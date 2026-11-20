@@ -5,6 +5,7 @@ import { formatHeading, formatSpeed } from '../../../shared/format/aviation-form
 import { useMovingMap } from '../hooks/use-moving-map';
 import type { MapViewHandle } from '../map/MapView';
 import { MapControls } from './MapControls';
+import { TaxiAlerts } from './TaxiAlerts';
 
 // MapLibre is large: load it only when the moving map is shown (NFR-08).
 const MapView = lazy(() => import('../map/MapView').then((m) => ({ default: m.MapView })));
@@ -22,17 +23,28 @@ const useStyles = makeStyles({
     position: 'absolute',
     left: tokens.spacingHorizontalM,
     bottom: tokens.spacingVerticalXXL,
+    maxWidth: `calc(100% - 2 * ${tokens.spacingHorizontalM} - 64px)`,
     display: 'flex',
-    gap: tokens.spacingHorizontalL,
+    flexWrap: 'wrap',
+    columnGap: tokens.spacingHorizontalL,
+    rowGap: tokens.spacingVerticalS,
     padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
     borderRadius: tokens.borderRadiusMedium,
     backgroundColor: tokens.colorNeutralBackground2,
     boxShadow: tokens.shadow8,
   },
-  notice: {
+  overlayTop: {
     position: 'absolute',
     top: tokens.spacingVerticalM,
     left: tokens.spacingHorizontalM,
+    // Leave room for the map controls on the right.
+    maxWidth: 'calc(100% - 96px)',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: tokens.spacingVerticalXS,
+  },
+  notice: {
     padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
     borderRadius: tokens.borderRadiusMedium,
     backgroundColor: tokens.colorNeutralBackground2,
@@ -64,6 +76,7 @@ export function MovingMap() {
             sources={map.sources}
             built={map.built}
             airport={map.airport}
+            route={map.route}
             sample={map.sample}
             orientation={map.orientation}
             follow={map.follow}
@@ -76,11 +89,14 @@ export function MovingMap() {
       ) : (
         <Spinner className={styles.loading} label="Loading map…" />
       )}
-      {notice ? (
-        <Caption1 className={styles.notice} role="status">
-          {notice}
-        </Caption1>
-      ) : null}
+      <div className={styles.overlayTop}>
+        {notice ? (
+          <Caption1 className={styles.notice} role="status">
+            {notice}
+          </Caption1>
+        ) : null}
+        <TaxiAlerts alerts={map.stale ? [] : map.alerts} />
+      </div>
       <div className={styles.data}>
         <ValueReadout
           label="GS"
@@ -116,6 +132,24 @@ export function MovingMap() {
                 stale={map.stale}
               />
             ) : null}
+          </>
+        ) : null}
+        {map.progress ? (
+          <>
+            <ValueReadout
+              label="RMN"
+              accessibleLabel="Remaining taxi distance"
+              value={String(map.progress.remainingM)}
+              unit="m"
+              accessibleUnit="metres"
+              stale={map.stale}
+            />
+            <ValueReadout
+              label="NEXT"
+              accessibleLabel="Next taxiway"
+              value={map.progress.nextLeg ?? (map.route?.limit.kind === 'stand' ? 'STAND' : 'HOLD')}
+              stale={map.stale}
+            />
           </>
         ) : null}
       </div>

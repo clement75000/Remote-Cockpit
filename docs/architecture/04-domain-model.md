@@ -207,6 +207,8 @@ classDiagram
 - `locateOnAirport(airport, position, heading)` answers runway / stand / taxiway / apron, with the centreline offset. Local geometry uses a gnomonic projection centred on the aircraft, so great-circle centrelines are straight and the computation adds no measurable error.
 - The `Airport` crosses the wire unchanged, so lengths are unit-suffixed plain numbers (`widthM`, `elevationFt`). A contract test keeps it in sync with `airportDtoSchema`.
 
+**Taxi assistant (Phase 4, [ADR-0010](../adr/0010-taxi-assistant.md)):** `parseTaxiInstruction` → `resolveTaxiRoute` (Dijkstra over node × position in the VIA list) → `trackTaxiProgress` (alerts). All three are pure; the tablet runs the tracker on every position sample.
+
 **Domain services:**
 
 - `TaxiInstructionParser`: phraseology → `TaxiInstruction` | `ParseError`.

@@ -6,6 +6,7 @@ import {
   sampleAirportSourceData,
 } from '../testing/airport-fakes';
 import { ManualClock } from '../testing/fakes';
+import { createResolveTaxiRoute } from '../use-cases/resolve-taxi-route';
 import { AirportMapService } from './airport-map-service';
 
 const DAY = 86_400_000;
@@ -128,5 +129,30 @@ describe('AirportMapService.findNearest', () => {
     source.failure = { kind: 'unavailable', reason: 'busy' };
     const result = await service.findNearest({ lat: 10, lon: 10 });
     expect(result.ok).toBe(false);
+  });
+});
+
+describe('createResolveTaxiRoute', () => {
+  const from = { lat: 49.011, lon: 2.512 }; // on taxiway A of the sample airport
+
+  it('parses, loads the airport and resolves the route', async () => {
+    const { service, source } = setup();
+    const resolve = createResolveTaxiRoute({ airports: service });
+    const result = await resolve(icao('LFXX'), 'taxi via A hold short 09', from);
+    expect(result.ok && result.value.limit.label).toBe('HOLD SHORT RWY 09');
+    await resolve(icao('LFXX'), 'taxi via A hold short 27', from);
+    expect(source.fetchCount).toBe(1);
+  });
+
+  it('separates clearance, airport and routing failures', async () => {
+    const { service } = setup();
+    const resolve = createResolveTaxiRoute({ airports: service });
+    const kind = async (code: string, text: string) => {
+      const result = await resolve(icao(code), text, from);
+      return result.ok ? null : result.error.kind;
+    };
+    expect(await kind('LFXX', 'hold short 09')).toBe('instruction');
+    expect(await kind('ZZZZ', 'taxi via A hold short 09')).toBe('airport');
+    expect(await kind('LFXX', 'taxi via Q hold short 09')).toBe('route');
   });
 });

@@ -12,17 +12,17 @@
 
 ## Commands
 
-| Command              | Purpose                                                                                                                                |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install`       | Install all workspaces                                                                                                                 |
-| `pnpm dev`           | Run api + web in watch mode                                                                                                            |
-| `pnpm lint`          | ESLint (includes architecture boundary rules)                                                                                          |
-| `pnpm typecheck`     | `tsc --noEmit` for every workspace                                                                                                     |
-| `pnpm test`          | Vitest (unit + integration)                                                                                                            |
-| `pnpm test:coverage` | Vitest with coverage thresholds                                                                                                        |
-| `pnpm build`         | Production builds                                                                                                                      |
-| `pnpm e2e`           | Playwright end-to-end tests. Reuses a running `pnpm dev`; set `E2E_WEB_PORT=5183 E2E_API_PORT=4390` to run on fresh, isolated servers. |
-| `pnpm format`        | Prettier write                                                                                                                         |
+| Command              | Purpose                                                                                                                                                                                                                                                     |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`       | Install all workspaces                                                                                                                                                                                                                                      |
+| `pnpm dev`           | Run api + web in watch mode                                                                                                                                                                                                                                 |
+| `pnpm lint`          | ESLint (includes architecture boundary rules)                                                                                                                                                                                                               |
+| `pnpm typecheck`     | `tsc --noEmit` for every workspace                                                                                                                                                                                                                          |
+| `pnpm test`          | Vitest (unit + integration)                                                                                                                                                                                                                                 |
+| `pnpm test:coverage` | Vitest with coverage thresholds                                                                                                                                                                                                                             |
+| `pnpm build`         | Production builds                                                                                                                                                                                                                                           |
+| `pnpm e2e`           | Playwright end-to-end tests. Reuses a running `pnpm dev`; set `E2E_WEB_PORT=5183 E2E_API_PORT=4390` to run on fresh, isolated servers. The taxi flow needs the ground-only mock loop (`RC_MOCK_SCENARIO=ground`), which isolated servers set automatically. |
+| `pnpm format`        | Prettier write                                                                                                                                                                                                                                              |
 
 ## Feature workflow
 

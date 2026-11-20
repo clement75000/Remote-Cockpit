@@ -17,6 +17,11 @@ const reuse = !process.env.CI && !isolated;
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  // Each map page renders WebGL in software (SwiftShader). Two workers keep the long taxi flow
+  // from starving the other tests of CPU, locally and on CI runners alike.
+  workers: 2,
+  // Software-rendered maps are slow on shared runners: give each test a minute by default.
+  timeout: 60_000,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'list',
@@ -46,6 +51,8 @@ export default defineConfig({
         RC_LOG_LEVEL: 'warn',
         // Never load OpenStreetMap tiles from automated tests (OSM tile usage policy).
         RC_MAP_TILES: 'none',
+        // Ground-only mock loop: the taxi assistant flow is then reachable at any time.
+        RC_MOCK_SCENARIO: 'ground',
       },
       reuseExistingServer: reuse,
       timeout: 60_000,

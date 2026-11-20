@@ -9,6 +9,7 @@ import {
   PairingService,
   SimulatorSupervisor,
   createGetSystemHealth,
+  createResolveTaxiRoute,
   type AirportCache,
   type AirportDataSource,
   type Clock,
@@ -21,6 +22,8 @@ import {
 import {
   JsonFileAirportCache,
   JsonFileDeviceRepository,
+  MOCK_GROUND_SCENARIO,
+  MOCK_SCENARIO,
   MockAirportDataSource,
   MockSimulatorProvider,
   NodeCrypto,
@@ -33,6 +36,7 @@ import { NodeSimConnectConnector, SimConnectTransport } from '@remote-cockpit/si
 import type { AirportDataSetting, AppConfig, SimProviderSetting } from './config';
 import { aircraftRoutes } from './http/aircraft.routes';
 import { airportRoutes } from './http/airport.routes';
+import { taxiRoutes } from './http/taxi.routes';
 import { postForm } from './http/outbound';
 import { healthRoutes } from './http/health.routes';
 import { mapRoutes, resolveMapSources } from './http/map.routes';
@@ -75,7 +79,12 @@ const providerFactories: Readonly<
   Record<SimProviderSetting, (deps: ProviderDeps) => ISimulatorProvider | null>
 > = {
   none: () => null,
-  mock: ({ clock, scheduler }) => new MockSimulatorProvider({ clock, scheduler }),
+  mock: ({ config, clock, scheduler }) =>
+    new MockSimulatorProvider({
+      clock,
+      scheduler,
+      scenario: config.mockScenario === 'ground' ? MOCK_GROUND_SCENARIO : MOCK_SCENARIO,
+    }),
   simbridge: ({ config, clock, scheduler }) =>
     new SimBridgeProvider({
       stateTransport: new SimConnectTransport({ connector: new NodeSimConnectConnector(), clock }),
@@ -187,6 +196,11 @@ export async function composeApp(
     pairing,
   });
   await server.register(airportRoutes, { prefix: '/api/v1', airports, pairing });
+  await server.register(taxiRoutes, {
+    prefix: '/api/v1',
+    resolveTaxiRoute: airports ? createResolveTaxiRoute({ airports }) : null,
+    pairing,
+  });
   await server.register(websocketGateway, {
     getSystemHealth,
     aircraftState,

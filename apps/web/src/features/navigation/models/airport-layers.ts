@@ -107,7 +107,8 @@ export function parseLabelImageId(id: string): { style: LabelStyle; text: string
   return known ? { style: known, text: text.join('|') } : null;
 }
 
-const labelImage = (style: LabelStyle, themeId: string): ExpressionSpecification => [
+/** `icon-image` expression for a label drawn from the feature's `name` property. */
+export const labelImage = (style: LabelStyle, themeId: string): ExpressionSpecification => [
   'concat',
   `${LABEL_PREFIX}${style}|${themeId}|`,
   ['get', 'name'],

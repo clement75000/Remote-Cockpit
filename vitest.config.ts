@@ -36,6 +36,13 @@ export default defineConfig({
         'packages/checklist/src/**': CORE_THRESHOLD,
         'packages/performance/src/**': CORE_THRESHOLD,
         'packages/maps/src/core/**': CORE_THRESHOLD,
+        // Phase 4 exit criterion: taxi clearance parser and route resolver at 90 % or more.
+        'packages/maps/src/core/taxi/**': {
+          lines: 90,
+          statements: 90,
+          functions: 90,
+          branches: 80,
+        },
       },
     },
   },

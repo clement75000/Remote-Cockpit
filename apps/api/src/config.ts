@@ -20,6 +20,7 @@ const configSchema = z
       .transform((value) => value.split(',').map((origin) => origin.trim()))
       .pipe(z.array(z.url()).min(1)),
     RC_SIM_PROVIDER: z.enum(['none', 'mock', 'simbridge']).default('simbridge'),
+    RC_MOCK_SCENARIO: z.enum(['flight', 'ground']).default('flight'),
     RC_SIMBRIDGE_URL: z.url().default('http://127.0.0.1:8380'),
     RC_DATA_DIR: z.string().min(1).default('.data'),
     RC_WEB_DIST: z.string().min(1).default(DEFAULT_WEB_DIST),
@@ -68,6 +69,8 @@ export interface AppConfig {
   readonly webOrigins: readonly string[];
   readonly simProvider: SimProviderSetting;
   readonly simBridgeUrl: string;
+  /** Mock provider script: a full circuit, or a ground-only taxi loop (e2e). */
+  readonly mockScenario: 'flight' | 'ground';
   /** Absolute directory for persistent state (paired devices). */
   readonly dataDir: string;
   /** Absolute directory of the built web app, served when it exists. */
@@ -105,6 +108,7 @@ export function loadConfig(
       webOrigins: c.RC_WEB_ORIGIN,
       simProvider: c.RC_SIM_PROVIDER,
       simBridgeUrl: c.RC_SIMBRIDGE_URL,
+      mockScenario: c.RC_MOCK_SCENARIO,
       dataDir: resolve(c.RC_DATA_DIR),
       webDist: resolve(c.RC_WEB_DIST),
       devPairingCode: c.RC_DEV_PAIRING_CODE ?? null,

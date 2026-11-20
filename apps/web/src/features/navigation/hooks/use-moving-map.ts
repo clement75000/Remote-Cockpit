@@ -1,6 +1,6 @@
 import { useMemo, useReducer } from 'react';
 import { STALE_AFTER_MS } from '@remote-cockpit/domain';
-import { locateOnAirport } from '@remote-cockpit/maps';
+import { locateOnAirport, trackTaxiProgress } from '@remote-cockpit/maps';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useMapSources } from '../../../shared/api/use-map-sources';
 import { useNow } from '../../../shared/hooks/use-now';
@@ -8,6 +8,8 @@ import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { useResolvedTheme } from '../../../shared/theme/use-theme';
 import type { MapSample } from '../map/MapView';
 import { describeLocation } from '../models/airport-location';
+import { describeTaxiAlert } from '../models/taxi-alerts';
+import { useTaxiRouteStore } from '../state/taxi-route-store';
 import { followReducer } from '../models/map-camera';
 import { useAirportMap } from './use-airport-map';
 
@@ -49,10 +51,28 @@ export function useMovingMap() {
     [airport, sample],
   );
 
+  // The cleared taxi route applies only while its airport is the one shown.
+  const active = useTaxiRouteStore((s) => s.active);
+  const route = airport && active?.icao === airport.icao ? active.route : null;
+  const progress = useMemo(
+    () =>
+      route && airport && sample
+        ? trackTaxiProgress(route, airport, sample.position, sample.heading)
+        : null,
+    [route, airport, sample],
+  );
+  const alerts = useMemo(
+    () => (progress ? progress.alerts.map(describeTaxiAlert) : []),
+    [progress],
+  );
+
   return {
     sample,
     airport,
     location,
+    route,
+    progress,
+    alerts,
     stale: sample !== null && now - sample.receivedAt > STALE_AFTER_MS,
     sources: sources.data ?? [],
     sourcesLoaded: sources.isSuccess || sources.isError,

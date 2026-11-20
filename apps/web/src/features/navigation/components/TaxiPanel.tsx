@@ -1,0 +1,167 @@
+import {
+  Body1,
+  Button,
+  Caption1,
+  Card,
+  Field,
+  Input,
+  Subtitle2,
+  makeStyles,
+  tokens,
+} from '@fluentui/react-components';
+import { useState, type SyntheticEvent } from 'react';
+import { aviationVars, touchTarget } from '@remote-cockpit/ui';
+import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
+import { useAirportMap } from '../hooks/use-airport-map';
+import { useTaxiClearance } from '../hooks/use-taxi-clearance';
+import { useTaxiRouteStore } from '../state/taxi-route-store';
+
+const useStyles = makeStyles({
+  root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
+  form: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    gap: tokens.spacingHorizontalS,
+  },
+  field: { flexGrow: 1, minWidth: '16em' },
+  button: { minHeight: touchTarget.standard },
+  readback: { fontFamily: tokens.fontFamilyMonospace, fontWeight: tokens.fontWeightSemibold },
+  legs: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: tokens.spacingHorizontalS,
+    margin: 0,
+    padding: 0,
+    listStyleType: 'none',
+  },
+  leg: {
+    fontFamily: tokens.fontFamilyMonospace,
+    padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS}`,
+    borderRadius: tokens.borderRadiusMedium,
+    border: `${tokens.strokeWidthThin} solid ${aviationVars.avManaged}`,
+  },
+  muted: { color: tokens.colorNeutralForeground3 },
+  caution: { color: aviationVars.avCaution },
+  warning: { color: aviationVars.avWarning },
+});
+
+const formatLength = (metres: number): string =>
+  metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${String(Math.round(metres))} m`;
+
+/**
+ * Taxi assistant input (FR-NAV-05/06): the pilot types the ATC clearance, the app reads it back
+ * and draws the route. The read-back lets the pilot catch a misunderstanding before moving.
+ */
+export function TaxiPanel() {
+  const styles = useStyles();
+  const state = useAircraftState();
+  const p = state.data?.position;
+  const fix = p ? { lat: p.lat, lon: p.lon, onGround: p.onGround } : null;
+  const airportMap = useAirportMap(fix);
+  const active = useTaxiRouteStore((s) => s.active);
+  const clearRoute = useTaxiRouteStore((s) => s.clearRoute);
+  const clearance = useTaxiClearance();
+  const [draft, setDraft] = useState('');
+
+  const icao = airportMap.airport?.icao ?? null;
+  const unavailable = !icao
+    ? 'Select an airport first.'
+    : !p
+      ? 'Waiting for the aircraft position.'
+      : null;
+
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    if (!icao || !p || draft.trim() === '') return;
+    clearance.mutate({ icao, clearance: draft, from: { lat: p.lat, lon: p.lon } });
+  };
+
+  const route = active?.icao === icao ? active.route : null;
+  return (
+    <Card className={styles.root} aria-labelledby="taxi-panel-title">
+      <Subtitle2 as="h2" id="taxi-panel-title">
+        Taxi clearance
+      </Subtitle2>
+      <form className={styles.form} onSubmit={submit} aria-label="Enter taxi clearance">
+        <Field
+          className={styles.field}
+          label="ATC clearance"
+          hint="e.g. TAXI VIA A A3 B HOLD SHORT 26L"
+          validationState={clearance.isError ? 'error' : 'none'}
+          validationMessage={clearance.isError ? clearance.error.message : null}
+        >
+          <Input
+            value={draft}
+            maxLength={200}
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(_, data) => {
+              setDraft(data.value.toUpperCase());
+            }}
+          />
+        </Field>
+        <Button
+          className={styles.button}
+          type="submit"
+          appearance="primary"
+          disabled={unavailable !== null || draft.trim() === '' || clearance.isPending}
+        >
+          {clearance.isPending ? 'Resolving…' : 'Show route'}
+        </Button>
+        {route ? (
+          <Button
+            className={styles.button}
+            onClick={() => {
+              clearRoute();
+              clearance.reset();
+            }}
+          >
+            Clear route
+          </Button>
+        ) : null}
+      </form>
+      {unavailable ? <Caption1 className={styles.muted}>{unavailable}</Caption1> : null}
+
+      {route ? (
+        <section aria-label="Cleared route">
+          <Body1 block className={styles.readback}>
+            {route.readback}
+          </Body1>
+          <ul className={styles.legs} aria-label="Route legs">
+            {route.legs.map((leg, i) => (
+              <li key={`${String(i)}-${leg.name ?? ''}`} className={styles.leg}>
+                {leg.name ?? 'link'} {formatLength(leg.lengthM)}
+              </li>
+            ))}
+          </ul>
+          <Caption1 block>
+            {formatLength(route.lengthM)} to {route.limit.label}
+            {route.limit.estimated ? ' (estimated position)' : ''}
+          </Caption1>
+          {route.runwayCrossings.map((crossing) => (
+            <Caption1
+              block
+              key={`${crossing.runway}-${String(crossing.alongM)}`}
+              className={crossing.cleared ? styles.caution : styles.warning}
+            >
+              Crosses RWY {crossing.runway} after {formatLength(crossing.alongM)}:{' '}
+              {crossing.cleared ? 'crossing cleared' : 'NOT cleared, ask ATC'}
+            </Caption1>
+          ))}
+          {route.warnings
+            .filter((w) => !w.includes('crossing clearance'))
+            .map((warning) => (
+              <Caption1 block key={warning} className={styles.caution}>
+                {warning}
+              </Caption1>
+            ))}
+          <Caption1 block className={styles.muted}>
+            Advisory only: follow ATC instructions and the official chart.
+          </Caption1>
+        </section>
+      ) : null}
+    </Card>
+  );
+}

@@ -21,6 +21,8 @@ import {
   airportResponseSchema,
   healthResponseSchema,
   nearestAirportResponseSchema,
+  taxiRouteDtoSchema,
+  taxiRouteResponseSchema,
   serverMessageSchema,
   type ServerMessage,
 } from '@remote-cockpit/shared';
@@ -251,6 +253,87 @@ describe('airport routes', () => {
     expect(config().airportData).toBe('overpass');
     expect(config({ RC_AIRPORT_DATA: 'mock' }).airportData).toBe('mock');
     expect(loadConfig({ RC_AIRPORT_DATA: 'navigraph' }).ok).toBe(false);
+    expect(config().mockScenario).toBe('flight');
+    expect(config({ RC_MOCK_SCENARIO: 'ground' }).mockScenario).toBe('ground');
+  });
+});
+
+describe('POST /api/v1/airports/:icao/taxi-route', () => {
+  const from = { lat: 49.011, lon: 2.512 }; // on taxiway A of the sample airport
+
+  async function startPaired(withAirports = true) {
+    const source = new FakeAirportDataSource();
+    source.airports.set('LFXX', sampleAirportSourceData('LFXX'));
+    const harness = await start(withAirports ? { airportSource: source } : {});
+    const token = await pair(harness.app);
+    const post = (icao: string, payload: unknown) =>
+      harness.app.inject({
+        method: 'POST',
+        url: `/api/v1/airports/${icao}/taxi-route`,
+        headers: { authorization: `Bearer ${token}` },
+        payload: payload as Record<string, unknown>,
+      });
+    return { ...harness, post };
+  }
+
+  it('requires pairing', async () => {
+    const { app } = await start();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/airports/LFXX/taxi-route',
+      payload: { instruction: 'taxi via A hold short 09', from },
+    });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('resolves a clearance into a route matching the shared contract', async () => {
+    const { post } = await startPaired();
+    const response = await post('lfxx', { instruction: 'taxi via A hold short 09', from });
+    expect(response.statusCode).toBe(200);
+    const { route } = taxiRouteResponseSchema.parse(response.json());
+    expect(route.readback).toBe('TAXI VIA A HOLD SHORT RWY 09');
+    expect(route.limit.label).toBe('HOLD SHORT RWY 09');
+  });
+
+  it('answers problems a pilot can act on', async () => {
+    const { post } = await startPaired();
+    const problem = async (icao: string, payload: unknown) => {
+      const response = await post(icao, payload);
+      return { status: response.statusCode, ...response.json<{ code: string; detail?: string }>() };
+    };
+    expect(await problem('LF', { instruction: 'x', from })).toMatchObject({ code: 'INVALID_ICAO' });
+    expect(await problem('LFXX', { instruction: '', from })).toMatchObject({
+      status: 400,
+      code: 'INVALID_REQUEST',
+    });
+    expect(await problem('LFXX', { instruction: 'taxi via A', from })).toMatchObject({
+      status: 422,
+      code: 'TAXI_INSTRUCTION_INVALID',
+      detail: 'The clearance needs a limit: HOLD SHORT …, or TO a runway, holding point or stand.',
+    });
+    expect(await problem('LFXX', { instruction: 'taxi via Q hold short 09', from })).toMatchObject({
+      status: 422,
+      code: 'TAXI_ROUTE_NOT_FOUND',
+      detail: 'Taxiway Q is not in the airport data.',
+    });
+    expect(await problem('ZZZZ', { instruction: 'taxi via A hold short 09', from })).toMatchObject({
+      status: 404,
+      code: 'AIRPORT_NOT_FOUND',
+    });
+  });
+
+  it('reports no airport when airport data is disabled', async () => {
+    const { post } = await startPaired(false);
+    expect((await post('LFXX', { instruction: 'taxi via A hold short 09', from })).statusCode).toBe(
+      404,
+    );
+  });
+
+  it('keeps the domain route and the wire contract in sync', async () => {
+    const { post } = await startPaired();
+    const response = await post('LFXX', { instruction: 'taxi via A hold short 09', from });
+    const body = response.json<{ route: unknown }>();
+    expect(taxiRouteDtoSchema.safeParse(body.route).success).toBe(true);
   });
 });
 
