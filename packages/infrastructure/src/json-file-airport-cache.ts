@@ -1,8 +1,8 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { AirportCache, CachedAirport } from '@remote-cockpit/application';
-import type { AirportSourceData, Icao } from '@remote-cockpit/maps';
+import { parseIcao, type AirportSourceData, type Icao } from '@remote-cockpit/maps';
 
 /**
  * Cached airport source data, one JSON file per airport (`<dir>/LFPG.json`). The file is
@@ -101,6 +101,25 @@ export class JsonFileAirportCache implements AirportCache {
     const body = { version: SCHEMA_VERSION, storedAt: entry.storedAt, data: entry.data };
     await writeFile(temporary, JSON.stringify(body), 'utf8');
     await rename(temporary, target);
+  }
+
+  async list(): Promise<readonly CachedAirport[]> {
+    let names: string[];
+    try {
+      names = await readdir(this.directory);
+    } catch (error) {
+      if (isNotFound(error)) return [];
+      throw error;
+    }
+    const entries: CachedAirport[] = [];
+    for (const name of names) {
+      // Skips `.tmp` leftovers and foreign files.
+      const icao = name.endsWith('.json') ? parseIcao(name.slice(0, -'.json'.length)) : null;
+      if (!icao?.ok) continue;
+      const entry = await this.read(icao.value);
+      if (entry) entries.push(entry);
+    }
+    return entries;
   }
 
   // `Icao` is validated (`^[A-Z][A-Z0-9]{3}$`), so it is always a safe file name.

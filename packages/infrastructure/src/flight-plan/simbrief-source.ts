@@ -22,14 +22,25 @@ import { err, ok, type Result } from '@remote-cockpit/shared';
  */
 export const DEFAULT_SIMBRIEF_URL = 'https://www.simbrief.com/api/xml.fetcher.php';
 
+/*
+ * The XML quirks are normalised with `preprocess` rather than unions: a failed union reports only
+ * one branch, which hides the offending field; this way errors keep their full path.
+ */
+const isEmptyElement = (value: unknown): boolean =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.keys(value).length === 0;
 /** An empty XML element (`<plan_rwy/>`) serialised as `{}`: treated as absent. */
-const empty = z.strictObject({}).transform(() => undefined);
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (isEmptyElement(value) ? undefined : value), schema.optional());
 const text = z.union([z.string(), z.number()]).transform(String);
-const optionalText = z.union([text, empty]).optional();
+const optionalText = optional(text);
 const number = z.union([z.string(), z.number()]).transform(Number).pipe(z.number());
-const optionalNumber = z.union([number, empty]).optional();
+const optionalNumber = optional(number);
+/** A list, which XML→JSON turns into a bare object when it has a single element. */
 const listOf = <T extends z.ZodType>(item: T) =>
-  z.union([z.array(item), item.transform((one) => [one])]);
+  z.preprocess((value): unknown => (Array.isArray(value) ? value : [value]), z.array(item));
 
 const airportSchema = z.object({
   icao_code: text,
@@ -65,8 +76,14 @@ const ofpSchema = z.object({
     .optional(),
   origin: airportSchema,
   destination: airportSchema,
-  alternate: z.union([listOf(airportSchema), empty]).optional(),
-  navlog: z.union([z.object({ fix: listOf(fixSchema) }), empty]).optional(),
+  alternate: optional(listOf(airportSchema)),
+  // `json=v2` sends the fixes as an array directly; the XML-shaped form wraps them in `{ fix }`.
+  navlog: optional(
+    z.preprocess(
+      (value): unknown => (Array.isArray(value) ? { fix: value } : value),
+      z.object({ fix: optional(listOf(fixSchema)) }),
+    ),
+  ),
 });
 
 /** Names the first offending field, so a format change is diagnosable from the UI message. */

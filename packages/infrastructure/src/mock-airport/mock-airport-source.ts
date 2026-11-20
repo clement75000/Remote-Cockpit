@@ -65,6 +65,7 @@ function buildMockAirport(fetchedAt: number): AirportSourceData {
 export const noAirportCache: AirportCache = {
   read: () => Promise.resolve(null),
   write: () => Promise.resolve(),
+  list: () => Promise.resolve([]),
 };
 
 export class MockAirportDataSource implements AirportDataSource {

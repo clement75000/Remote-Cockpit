@@ -67,6 +67,18 @@ describe('JsonFileAirportCache', () => {
     await writeFile(join(directory, 'LFYY.json'), JSON.stringify({ version: 0, data: {} }));
     expect(await cache.read(icao('LFYY'))).toBeNull();
   });
+
+  it('lists readable entries, skipping corrupt, temporary and foreign files', async () => {
+    directory = await mkdtemp(join(tmpdir(), 'rc-airports-'));
+    const cache = new JsonFileAirportCache(join(directory, 'airports'));
+    expect(await cache.list()).toEqual([]); // no directory yet
+    const entry = { data: sampleAirportSourceData('LFXX'), storedAt: 1 };
+    await cache.write(icao('LFXX'), entry);
+    await writeFile(join(directory, 'airports', 'LFYY.json'), '{not json');
+    await writeFile(join(directory, 'airports', 'LFZZ.json.tmp'), '{}');
+    await writeFile(join(directory, 'airports', 'notes.json'), '{}');
+    expect(await cache.list()).toEqual([entry]);
+  });
 });
 
 /** Runs a mock scenario and reports where the aircraft is on the mock airport over time. */

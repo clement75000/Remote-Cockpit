@@ -166,6 +166,21 @@ describe('SimBriefClient', () => {
     expect(result.ok && result.value.waypoints.map((w) => w.ident)).toEqual(['ABNUR', 'EGLL']);
   });
 
+  it('accepts the json=v2 navlog, an array of fixes without the `fix` wrapper', async () => {
+    const v2 = { ...OFP, navlog: OFP.navlog.fix };
+    const client = new SimBriefClient({ now: () => 0, fetch: () => jsonResponse(200, v2) });
+    const result = await client.fetchLatest({ userId: '123456' });
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    expect(result.value.waypoints.map((w) => w.ident)).toEqual([
+      'PG270',
+      'OPALE',
+      'ABNUR',
+      'BIG',
+      'EGLL',
+    ]);
+    expect(result.value.markers?.map((m) => m.kind)).toEqual(['toc', 'tod']);
+  });
+
   it('treats empty XML elements (serialised as {}) as absent', async () => {
     const [first, ...rest] = OFP.navlog.fix;
     const sparse = {
@@ -199,6 +214,18 @@ describe('SimBriefClient', () => {
       kind: 'invalidData',
       reason: expect.stringContaining('origin.pos_lat') as unknown,
     });
+
+    const badFix = {
+      ...OFP,
+      navlog: { fix: OFP.navlog.fix.map((f, i) => (i === 2 ? { ...f, pos_long: 'x' } : f)) },
+    };
+    const fixResult = await new SimBriefClient({
+      now: () => 0,
+      fetch: () => jsonResponse(200, badFix),
+    }).fetchLatest({ userId: '123456' });
+    expect(
+      !fixResult.ok && fixResult.error.kind === 'invalidData' && fixResult.error.reason,
+    ).toContain('navlog.fix.2.pos_long');
   });
 
   it('reports unknown pilots, outages and malformed answers', async () => {

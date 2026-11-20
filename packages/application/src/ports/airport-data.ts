@@ -27,4 +27,6 @@ export interface CachedAirport {
 export interface AirportCache {
   read(icao: Icao): Promise<CachedAirport | null>;
   write(icao: Icao, entry: CachedAirport): Promise<void>;
+  /** Every readable entry; used once per process to answer "nearest airport" offline. */
+  list(): Promise<readonly CachedAirport[]>;
 }
