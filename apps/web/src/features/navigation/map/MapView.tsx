@@ -2,18 +2,21 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import { GeoJSONSource, Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { motionSample, predictPosition, trackVectorEnd } from '@remote-cockpit/maps';
 import type { GeoPoint } from '@remote-cockpit/domain';
+import type { Airport } from '@remote-cockpit/maps';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
 import type { BuiltTheme } from '@remote-cockpit/ui';
-import { FOLLOW_ZOOM, mapBearing, type MapOrientation } from '../models/map-camera';
+import { parseLabelImageId } from '../models/airport-layers';
+import { followZoom, mapBearing, type MapOrientation } from '../models/map-camera';
 import {
   BASEMAP_SOURCE,
   OWNSHIP_SOURCE,
   buildMapStyle,
   ownshipFeatures,
 } from '../models/map-style';
+import { LABEL_PIXEL_RATIO, drawLabel } from './label-icon';
 import { OWNSHIP_PIXEL_RATIO, drawOwnshipIcon } from './ownship-icon';
 
 export interface MapSample {
@@ -21,6 +24,7 @@ export interface MapSample {
   readonly heading: number;
   readonly track: number;
   readonly groundSpeed: number;
+  readonly onGround: boolean;
   /** Client time (ms) the sample arrived: dead reckoning starts from here. */
   readonly receivedAt: number;
 }
@@ -33,6 +37,8 @@ export interface MapViewHandle {
 export interface MapViewProps {
   readonly sources: readonly MapTileSourceDto[];
   readonly built: BuiltTheme;
+  /** Airport diagram drawn under the own-ship (Phase 3); `null` = none. */
+  readonly airport: Airport | null;
   readonly sample: MapSample | null;
   readonly orientation: MapOrientation;
   readonly follow: boolean;
@@ -54,7 +60,19 @@ const DRAG_THRESHOLD_PX = 6;
 const useStyles = makeStyles({
   // MapLibre's stylesheet forces `position: relative` on the container, so size it in normal
   // flow; the parent frame has an explicit height.
-  container: { width: '100%', height: '100%' },
+  container: {
+    width: '100%',
+    height: '100%',
+    // MapLibre's attribution control is white by default: follow the theme instead, so it does
+    // not glare in Night mode.
+    '& .maplibregl-ctrl.maplibregl-ctrl-attrib': {
+      backgroundColor: tokens.colorNeutralBackground2,
+      color: tokens.colorNeutralForeground2,
+    },
+    '& .maplibregl-ctrl-attrib a': { color: tokens.colorNeutralForeground2 },
+  },
+  /** The attribution button's icon is a dark image: invert it on dark themes. */
+  darkControls: { '& .maplibregl-ctrl-attrib-button': { filter: 'invert(1)' } },
   unsupported: {
     width: '100%',
     height: '100%',
@@ -101,7 +119,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
     try {
       map = new MapLibreMap({
         container,
-        style: buildMapStyle(latest.current.sources, latest.current.built),
+        style: buildMapStyle(latest.current.sources, latest.current.built, latest.current.airport),
         center: [0, 20],
         zoom: 2,
         attributionControl: { compact: true },
@@ -117,15 +135,21 @@ export function MapView({ ref, ...props }: MapViewProps) {
     }
     mapRef.current = map;
 
-    // The own-ship icon id embeds the theme id, so a theme change asks for a new icon here.
+    // Icon and label ids embed the theme id, so a theme change asks for new images here.
     map.setMissingStyleImageResolver((id) => {
-      if (!id.startsWith('ownship-') || map.hasImage(id)) return;
+      if (map.hasImage(id)) return;
       const { theme } = latest.current.built;
-      const icon = drawOwnshipIcon({
-        fill: theme.colorNeutralForeground1,
-        outline: theme.colorNeutralBackground1,
-      });
-      if (icon) map.addImage(id, icon, { pixelRatio: OWNSHIP_PIXEL_RATIO });
+      if (id.startsWith('ownship-')) {
+        const icon = drawOwnshipIcon({
+          fill: theme.colorNeutralForeground1,
+          outline: theme.colorNeutralBackground1,
+        });
+        if (icon) map.addImage(id, icon, { pixelRatio: OWNSHIP_PIXEL_RATIO });
+        return;
+      }
+      const label = parseLabelImageId(id);
+      const image = label ? drawLabel(label.style, label.text, theme) : null;
+      if (image) map.addImage(id, image, { pixelRatio: LABEL_PIXEL_RATIO });
     });
     // Detect the pilot's drag at pointer level: the follow loop's per-frame jumpTo would
     // otherwise cancel MapLibre's drag gesture before 'dragstart' is ever emitted.
@@ -177,7 +201,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
         map.jumpTo({
           center: [position.lon, position.lat],
           bearing: mapBearing(orientation, sample.track),
-          ...(zoomedToAircraft ? {} : { zoom: FOLLOW_ZOOM }),
+          ...(zoomedToAircraft ? {} : { zoom: followZoom(sample.onGround) }),
         });
         zoomedToAircraft = true;
       }
@@ -194,15 +218,17 @@ export function MapView({ ref, ...props }: MapViewProps) {
     };
   }, []);
 
-  // Theme or tile source changed: restyle in place (MapLibre diffs the style). The map was
-  // created with the initial style, so only later changes are applied.
-  const { sources, built } = props;
-  const appliedStyle = useRef({ sources, built });
+  // Theme, tile source or airport changed: restyle in place (MapLibre diffs the style). The map
+  // was created with the initial style, so only later changes are applied.
+  const { sources, built, airport } = props;
+  const appliedStyle = useRef({ sources, built, airport });
   useEffect(() => {
-    if (appliedStyle.current.sources === sources && appliedStyle.current.built === built) return;
-    appliedStyle.current = { sources, built };
-    mapRef.current?.setStyle(buildMapStyle(sources, built));
-  }, [sources, built]);
+    const applied = appliedStyle.current;
+    if (applied.sources === sources && applied.built === built && applied.airport === airport)
+      return;
+    appliedStyle.current = { sources, built, airport };
+    mapRef.current?.setStyle(buildMapStyle(sources, built, airport));
+  }, [sources, built, airport]);
 
   // Leaving track-up while not following: return to north-up immediately.
   const { orientation } = props;
@@ -217,5 +243,12 @@ export function MapView({ ref, ...props }: MapViewProps) {
       </div>
     );
   }
-  return <div ref={containerRef} className={styles.container} data-testid="moving-map" />;
+  const dark = props.built.definition.mode === 'dark';
+  return (
+    <div
+      ref={containerRef}
+      className={mergeClasses(styles.container, dark && styles.darkControls)}
+      data-testid="moving-map"
+    />
+  );
 }

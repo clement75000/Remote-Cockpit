@@ -21,6 +21,7 @@
 | GET     | `/api/v1/commands/:id`                     | Command status                                              | 7   |
 | GET     | `/api/v1/map/sources`                      | Base-map tile sources configured on the server (ADR-0006)   | 2   |
 | GET     | `/api/v1/airports/:icao`                   | Airport layout (runways, taxiways, stands, …)               | 3   |
+| GET     | `/api/v1/airports/nearest?lat=&lon=`       | Nearest airport with an ICAO code (≤ 10 km), or `null`      | 3   |
 | POST    | `/api/v1/airports/:icao/taxi-route`        | Resolve `{instruction}` → `TaxiRoute`                       | 4   |
 | GET     | `/api/v1/flight-plan`                      | Active flight plan                                          | 5   |
 | GET     | `/api/v1/flight-plan/vertical-profile`     | Computed/aircraft vertical profile                          | 6   |
@@ -43,6 +44,10 @@
   "code": "FCU_ALT_OUT_OF_RANGE"
 }
 ```
+
+Airport endpoints answer `400 INVALID_ICAO` / `INVALID_POSITION`, `404 AIRPORT_NOT_FOUND`,
+`503 AIRPORT_DATA_UNAVAILABLE` (provider down and nothing cached) and `502 AIRPORT_DATA_INVALID`.
+A layout served from an expired cache while the provider is down carries `stale: true`.
 
 ## 15.2 WebSocket protocol (`/ws`)
 

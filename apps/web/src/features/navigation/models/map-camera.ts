@@ -7,8 +7,11 @@ export type MapOrientation = MapOrientationPreference;
 export const mapBearing = (orientation: MapOrientation, track: number): number =>
   orientation === 'trackUp' ? track : 0;
 
-/** Default zoom when the map first centres on the aircraft: airport-level detail. */
-export const FOLLOW_ZOOM = 13;
+/** Zoom when the map first centres on the aircraft: taxiway detail on the ground, terminal area in flight. */
+export const FOLLOW_ZOOM_GROUND = 15.5;
+export const FOLLOW_ZOOM_AIRBORNE = 11;
+export const followZoom = (onGround: boolean): number =>
+  onGround ? FOLLOW_ZOOM_GROUND : FOLLOW_ZOOM_AIRBORNE;
 
 /**
  * Whether the camera follows the aircraft. Following stops as soon as the pilot pans or

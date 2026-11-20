@@ -3,3 +3,4 @@ export * from './ws';
 export * from './aircraft';
 export * from './pairing';
 export * from './map';
+export * from './airport';
