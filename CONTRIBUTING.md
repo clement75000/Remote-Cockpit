@@ -1,0 +1,91 @@
+# Contributing to Remote-Cockpit
+
+## Prerequisites
+
+- Node.js ≥ 22. Node 24 LTS is recommended; see `.nvmrc`.
+- pnpm, the version pinned in `package.json` → `packageManager`. Install with `npm i -g pnpm@<version>`.
+- Optional, for live testing:
+  - MSFS 2020/2024
+  - FBW A32NX
+  - FBW SimBridge
+  - the MobiFlight WASM module
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `pnpm install` | Install all workspaces |
+| `pnpm dev` | Run api + web in watch mode |
+| `pnpm lint` | ESLint (includes architecture boundary rules) |
+| `pnpm typecheck` | `tsc --noEmit` for every workspace |
+| `pnpm test` | Vitest (unit + integration) |
+| `pnpm test:coverage` | Vitest with coverage thresholds |
+| `pnpm build` | Production builds |
+| `pnpm e2e` | Playwright end-to-end tests |
+| `pnpm format` | Prettier write |
+
+## Feature workflow
+
+For every feature:
+1. **Analyze**
+2. **Model**
+3. **Define interfaces**
+4. **Write tests**
+5. **Implement domain logic**
+6. **Implement infrastructure**
+7. **Implement UI**
+8. **Validate architecture**
+9. **Document decisions** (ADR when a decision is hard to reverse)
+
+## Coding standards
+
+### TypeScript
+- `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` are on; don't turn them off.
+- No `any`, no `@ts-ignore` / `@ts-expect-error` without a linked issue, no `as` casts to escape the type system. Parse with zod at boundaries instead.
+- Prefer `readonly`, discriminated unions and exhaustive `switch` with `assertNever`.
+- Units are branded types from `@remote-cockpit/domain`; never pass bare numbers across module boundaries for physical quantities.
+
+### Architecture
+
+Layering is enforced by `eslint.config.js` (see [ADR-0002](docs/adr/0002-clean-architecture-layering.md)):
+
+| Package | May depend on |
+|---|---|
+| `domain` | `shared` |
+| `checklist`, `performance` | `domain`, `shared` |
+| `maps` (core) | `domain`, `shared` |
+| `application` | the above |
+| adapters (`simbridge`, `simconnect`, `vatsim`, `infrastructure`, `maps` providers) | `application` and below |
+| `apps/api` | everything except `ui` |
+| `apps/web` | `ui`, `shared` and the pure packages only |
+
+**Adding a package?** Add it to the boundary table in `eslint.config.js` and here.
+
+### React
+- Functional components only.
+- Components under 200 lines (target under 100).
+- No data fetching in presentational components; containers use feature hooks.
+- No business logic in JSX: compute in `models/` (pure) or domain packages.
+- Server data goes in React Query, client-only state in Zustand. See [state management](docs/architecture/12-state-management.md).
+- Features import each other only through their `index.ts`.
+
+### Testing
+- Domain/application coverage ≥ 80% (enforced by Vitest thresholds).
+- Tests live next to the code (`*.test.ts`) or in the feature's `tests/` folder.
+- Every simulator provider must pass the provider contract suite (`@remote-cockpit/application/testing`).
+
+## Definition of Done
+
+A feature is done only when it is:
+- [ ] Implemented
+- [ ] Tested (unit; integration where it crosses a process boundary)
+- [ ] Documented (docs + ADR if needed)
+- [ ] Typed (no escapes)
+- [ ] Linted (including boundaries)
+- [ ] Responsive (tablet portrait/landscape, desktop)
+- [ ] Accessible (keyboard, screen-reader names, contrast in all 3 themes)
+- [ ] Free of new architectural debt (reviewed)
+
+## Commits
+
+Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`), with a scope where useful (`feat(taxi-assistant): …`).
