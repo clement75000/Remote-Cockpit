@@ -1,2 +1,33 @@
-﻿# Remote-Cockpit
+# Remote-Cockpit
 
+A pilot operations platform for Microsoft Flight Simulator 2020/2024. It combines remote cockpit
+control, an airline-style EFB, airport navigation with a taxi assistant, VNAV monitoring and a
+VATSIM companion. It runs on a tablet, a second monitor, a desktop or a home-cockpit touchscreen.
+The first supported aircraft is the FlyByWire A32NX.
+
+> **Status: Phase 0 (Foundation).** Architecture, tooling and the application shell are in place.
+> See the [roadmap](docs/architecture/15-mvp-and-roadmap.md).
+
+## Quick start
+
+```sh
+npm i -g pnpm@12.21.0        # or prefix every command with: npx pnpm@12.21.0
+pnpm install
+pnpm dev                     # API on :4380, web on http://localhost:5173
+```
+
+The other commands are listed in [CONTRIBUTING.md](CONTRIBUTING.md): lint, typecheck, test, build and e2e.
+
+## Documentation
+
+Start with [docs/README.md](docs/README.md). It covers the 21 architecture deliverables and the ADRs.
+
+## Repository layout
+
+| Path         | Contents                                                                               |
+| ------------ | -------------------------------------------------------------------------------------- |
+| `apps/api`   | Fastify backend: the composition root and the only process that talks to the simulator |
+| `apps/web`   | React + Fluent UI web app, organised by pilot workspace                                |
+| `packages/*` | `domain`, `application`, the pure bounded contexts, the adapters, `ui` and `shared`    |
+
+_For simulation use only._

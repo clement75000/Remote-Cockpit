@@ -1,0 +1,29 @@
+{
+  "name": "@remote-cockpit/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Backend API: composition root and the only process that talks to the simulator.",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/cors": "11.4.3",
+    "@fastify/websocket": "11.3.7",
+    "@remote-cockpit/application": "workspace:*",
+    "@remote-cockpit/domain": "workspace:*",
+    "@remote-cockpit/shared": "workspace:*",
+    "fastify": "5.12.8",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/ws": "8.18.2",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.15",
+    "vitest": "5.1.1"
+  }
+}

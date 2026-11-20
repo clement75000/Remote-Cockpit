@@ -1,0 +1,37 @@
+# Remote-Cockpit Documentation
+
+## Reading order
+
+| #   | Document                                                                                   | Deliverables |
+| --- | ------------------------------------------------------------------------------------------ | ------------ |
+| 01  | [Executive Summary & Product Vision](architecture/01-executive-summary.md)                 | 1, 2         |
+| 02  | [User Personas](architecture/02-personas.md)                                               | 3            |
+| 03  | [Functional & Non-Functional Requirements](architecture/03-requirements.md)                | 4, 5         |
+| 04  | [Domain Model](architecture/04-domain-model.md)                                            | 6            |
+| 05  | [System Architecture](architecture/05-system-architecture.md)                              | 7            |
+| 06  | [Information Architecture & Sitemap](architecture/06-information-architecture.md)          | 8, 9         |
+| 07  | [User Flows](architecture/07-user-flows.md)                                                | 10           |
+| 08  | [Wireframes](architecture/08-wireframes.md)                                                | 11           |
+| 09  | [Design System](architecture/09-design-system.md)                                          | 12           |
+| 10  | [Folder Structure & Component Architecture](architecture/10-folder-structure.md)           | 13, 14       |
+| 11  | [API Design](architecture/11-api-design.md)                                                | 15           |
+| 12  | [State Management Strategy](architecture/12-state-management.md)                           | 16           |
+| 13  | [Simulator Integration (SimBridge + SimConnect)](architecture/13-simulator-integration.md) | 17           |
+| 14  | [Security Design](architecture/14-security.md)                                             | 18           |
+| 15  | [MVP Plan & Development Roadmap](architecture/15-mvp-and-roadmap.md)                       | 19, 21       |
+| 16  | [Risk Analysis](architecture/16-risk-analysis.md)                                          | 20           |
+
+## Architecture Decision Records
+
+| ADR                                               | Title                                                      |
+| ------------------------------------------------- | ---------------------------------------------------------- |
+| [0001](adr/0001-monorepo-pnpm-turborepo.md)       | Monorepo with pnpm workspaces and Turborepo                |
+| [0002](adr/0002-clean-architecture-layering.md)   | Clean Architecture layering, enforced mechanically         |
+| [0003](adr/0003-simbridge-plus-simconnect.md)     | SimBridge + SimConnect composite simulator provider        |
+| [0004](adr/0004-manual-di-composition-root.md)    | Manual constructor DI in a single composition root         |
+| [0005](adr/0005-websocket-event-telemetry.md)     | WebSocket event channel for telemetry                      |
+| [0006](adr/0006-maplibre-provider-based-maps.md)  | MapLibre GL rendering with provider-based map data         |
+| [0007](adr/0007-intent-commands-with-readback.md) | Intent-based aircraft commands with read-back confirmation |
+| [0008](adr/0008-react-query-zustand-split.md)     | React Query for server state, Zustand for client state     |
+
+To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.
