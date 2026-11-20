@@ -27,6 +27,7 @@ import {
   MockAirportDataSource,
   MockSimulatorProvider,
   NodeCrypto,
+  noAirportCache,
   systemClock,
   systemScheduler,
 } from '@remote-cockpit/infrastructure';
@@ -174,7 +175,11 @@ export async function composeApp(
   const airports = airportSource
     ? new AirportMapService({
         source: airportSource,
-        cache: overrides.airportCache ?? new JsonFileAirportCache(join(config.dataDir, 'airports')),
+        cache:
+          overrides.airportCache ??
+          (config.airportData === 'mock'
+            ? noAirportCache
+            : new JsonFileAirportCache(join(config.dataDir, 'airports'))),
         clock,
         onCacheError: (error) => {
           server.log.warn({ err: error }, 'airport cache error');

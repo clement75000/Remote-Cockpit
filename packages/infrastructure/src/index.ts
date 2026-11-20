@@ -8,4 +8,8 @@ export * from './json-file-device-repository';
 export * from './mock-simulator/mock-simulator-provider';
 export * from './json-file-airport-cache';
 export * from './mock-airport/mock-airport-source';
-export { MOCK_GROUND_SCENARIO, MOCK_SCENARIO } from './mock-simulator/scenario';
+export {
+  GROUND_LOOP_CLEARANCE,
+  MOCK_GROUND_SCENARIO,
+  MOCK_SCENARIO,
+} from './mock-simulator/scenario';

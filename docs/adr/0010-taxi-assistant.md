@@ -50,6 +50,7 @@ The airport data comes from OSM (ADR-0006). It has unnamed connectors, holding p
 ## Consequences
 
 - ✅ The full clearance → route → alert chain is testable without a simulator: a ground-only mock loop (`RC_MOCK_SCENARIO=ground`) drives an end-to-end test.
+- ✅ The Mock provider flies real Paris-CDG geometry (an OpenStreetMap extract in `packages/infrastructure/src/mock-simulator/lfpg-departure.ts`). It departs stand R01, taxis `VIA N B Q Q5 HOLD SHORT 27L` exactly on the centrelines, then takes off from 27L. The offline mock airport is the same subset, so mock and real airport data agree, and tests use real taxiway names.
 - ✅ Route resolution stays next to the airport cache. Monitoring has zero latency and works through brief network drops.
 - ⚠️ Quality depends on the data (R6). Missing holding points become estimated positions, and fragmented graphs become "no route" with an explanation. A charted source (Navigraph, R11) would improve both.
 - ⚠️ Phraseology varies by country. The parser covers ICAO forms and common shortcuts. Unknown words are reported, never guessed.

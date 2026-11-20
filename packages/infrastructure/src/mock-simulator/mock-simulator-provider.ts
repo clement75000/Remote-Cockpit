@@ -55,7 +55,9 @@ export class MockSimulatorProvider implements ISimulatorProvider {
   private connection: ConnectionStatus = 'disconnected';
   private readonly listeners = new Set<(event: ProviderEvent) => void>();
   private cancelSampling: Cancel | null = null;
-  private kinematics: KinematicState = initialKinematicState();
+  private kinematics: KinematicState;
+  /** Segment of the previous tick: a new segment starts its path from the beginning. */
+  private currentSegment: ScenarioSegment | null = null;
   private elapsedS = 0;
   private readonly periodMs: number;
   private readonly scenario: readonly ScenarioSegment[];
@@ -63,6 +65,7 @@ export class MockSimulatorProvider implements ISimulatorProvider {
   constructor(private readonly options: MockSimulatorOptions) {
     this.periodMs = 1000 / (options.sampleRateHz ?? 10);
     this.scenario = options.scenario ?? MOCK_SCENARIO;
+    this.kinematics = initialKinematicState(this.scenario);
   }
 
   connect(signal?: AbortSignal): Promise<Result<void, ProviderError>> {
@@ -110,11 +113,17 @@ export class MockSimulatorProvider implements ISimulatorProvider {
     const dtS = this.periodMs / 1000;
     const segment = segmentAt(this.scenario, this.elapsedS);
     this.elapsedS += dtS;
-    // Restart the scenario from the stand once it has looped.
-    this.kinematics =
-      this.elapsedS % this.scenarioLength() < dtS
-        ? initialKinematicState()
-        : step(this.kinematics, segment, dtS);
+    if (segment !== this.currentSegment) {
+      this.kinematics = { ...this.kinematics, pathM: 0 };
+      this.currentSegment = segment;
+    }
+    // Restart the scenario from its start once it has looped.
+    if (this.elapsedS % this.scenarioLength() < dtS) {
+      this.kinematics = initialKinematicState(this.scenario);
+      this.currentSegment = null;
+    } else {
+      this.kinematics = step(this.kinematics, segment, dtS);
+    }
     this.emit({ type: 'aircraft.stateSampled', state: this.toState() });
   }
 
