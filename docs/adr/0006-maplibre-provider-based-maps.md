@@ -36,6 +36,28 @@ The app needs a moving map and geo-referenced airport diagrams from interchangea
   - Its worker is registered with `setWorkerUrl` from a Vite `?url` import, because bundler pre-bundling breaks MapLibre's relative worker path.
   - Without WebGL, the map shows an explanatory fallback.
 
+## Addendum (Phase 3 implementation)
+
+- **Airport data source.** `RC_AIRPORT_DATA=overpass|mock|none`. Overpass (OpenStreetMap) is the first provider (`@remote-cockpit/maps/providers`). It makes two queries per airport: the aerodrome by `icao` tag, then every `aeroway` feature in its padded bounding box. `RC_OVERPASS_URL` can point at a self-hosted instance.
+- **Anti-corruption layer.** OSM tags stop in `overpass-mapper.ts`:
+  - runway and taxiway areas are ignored, because only centrelines are routable;
+  - widths can be in metres or feet;
+  - a stand's position is the end of its `parking_position` line;
+  - each closed outer ring of an apron or terminal multipolygon becomes its own area.
+  - The Overpass JSON is validated with zod before mapping.
+- **Shielding the provider.** `AirportMapService` (application) caches built airports in memory (LRU) and source data on disk (`RC_DATA_DIR/airports/<ICAO>.json`, refreshed after 28 days). It coalesces concurrent requests and serves an expired entry, marked `stale`, when the provider is down (NFR-15). It caches nearest-airport searches per ~5 km grid cell.
+- **One map.** The diagram is drawn on the moving map (from zoom 11) rather than on a separate map. Taxi guidance in Phase 4 then sits on the same picture as the own-ship.
+  - The airport is a GeoJSON source carried inside the style. A theme change therefore keeps it, and a new airport reaches MapLibre as a style-diff data update.
+  - Runways and taxiways are drawn at their real width in metres at every zoom.
+- **Labels without a glyph server.** Taxiway, runway, holding-point and stand labels are canvas-drawn images in theme colours, resolved through `setMissingStyleImageResolver` like the own-ship. The map keeps working offline.
+  - Taxiway labels look like taxiway location signs.
+  - Runway labels are framed in warning red, like mandatory signs.
+  - Taxiway centrelines use the new `avTaxiway` aviation token (ICAO yellow; ADR-0009 enforces its contrast).
+- **Geo-referencing check (FR-NAV-04).** The map shows the aircraft's position on the airport (`POS`) and its distance from the runway or taxiway centreline (`CL`).
+  - With the aircraft lined up on a centreline in MSFS, `CL` is the combined error of the scenery and the airport data, and must stay under 5 m.
+  - The location maths itself is exact to the centimetre.
+- **Hotspots.** OpenStreetMap has no established hotspot tagging. The model supports hotspots, and the UI says when a source provides none, so pilots refer to the official chart. A charted source (Navigraph) is the planned remedy (R11).
+
 ## Rationale
 
 | Lens            | Rationale                                                                      |

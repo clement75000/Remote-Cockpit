@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { isValidTileTemplate } from '@remote-cockpit/maps';
+import { DEFAULT_OVERPASS_ENDPOINT } from '@remote-cockpit/maps/providers';
 
 /**
  * Built web app. `src/` (dev, tsx) and `dist/` (bundle) are both one level below `apps/api`,
@@ -30,6 +31,8 @@ const configSchema = z
     RC_MAP_TILE_URL: z.string().optional(),
     RC_MAP_ATTRIBUTION: z.string().default('Map data © contributors'),
     RC_MAP_MAX_ZOOM: z.coerce.number().int().min(1).max(22).default(19),
+    RC_AIRPORT_DATA: z.enum(['overpass', 'mock', 'none']).default('overpass'),
+    RC_OVERPASS_URL: z.url().default(DEFAULT_OVERPASS_ENDPOINT),
     RC_LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -46,6 +49,8 @@ const configSchema = z
   });
 
 export type SimProviderSetting = z.infer<typeof configSchema>['RC_SIM_PROVIDER'];
+
+export type AirportDataSetting = z.infer<typeof configSchema>['RC_AIRPORT_DATA'];
 
 export type MapTilesSetting =
   | { readonly kind: 'openstreetmap' }
@@ -70,6 +75,9 @@ export interface AppConfig {
   /** Fixed pairing code for development/e2e only. */
   readonly devPairingCode: string | null;
   readonly mapTiles: MapTilesSetting;
+  /** Airport layout provider (Phase 3). `mock` serves the Mock scenario's synthetic airport. */
+  readonly airportData: AirportDataSetting;
+  readonly overpassUrl: string;
   readonly logLevel: z.infer<typeof configSchema>['RC_LOG_LEVEL'];
 }
 
@@ -111,6 +119,8 @@ export function loadConfig(
           : c.RC_MAP_TILES === 'none'
             ? { kind: 'none' }
             : { kind: 'openstreetmap' },
+      airportData: c.RC_AIRPORT_DATA,
+      overpassUrl: c.RC_OVERPASS_URL,
       logLevel: c.RC_LOG_LEVEL,
     },
   };

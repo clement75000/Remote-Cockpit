@@ -1,7 +1,9 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { GeoPoint } from '@remote-cockpit/domain';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
+import type { Airport } from '@remote-cockpit/maps';
 import type { BuiltTheme } from '@remote-cockpit/ui';
+import { AIRPORT_SOURCE, airportFeatures, airportLayers } from './airport-layers';
 
 export const BASEMAP_SOURCE = 'basemap';
 export const OWNSHIP_SOURCE = 'ownship';
@@ -58,11 +60,13 @@ export function ownshipFeatures(
 /**
  * Complete MapLibre style for the moving map, derived from the server's tile sources and the
  * pilot's theme: every colour comes from the theme, and the base map is toned with the theme's
- * map tuning (ADR-0009). No glyphs or sprites are needed, so the map works with no style server.
+ * map tuning (ADR-0009). No glyphs or sprites are needed (labels and icons are drawn on a canvas),
+ * so the map works with no style server.
  */
 export function buildMapStyle(
   sources: readonly MapTileSourceDto[],
   built: BuiltTheme,
+  airport: Airport | null = null,
 ): StyleSpecification {
   const { theme, map, definition } = built;
   const basemap = sources[0];
@@ -86,6 +90,8 @@ export function buildMapStyle(
       },
     });
   }
+  // The airport sits between the base map and the own-ship, which always stays on top.
+  layers.push(...airportLayers(built, airport?.reference.lat ?? 0));
   layers.push(
     {
       id: 'track-vector',
@@ -125,6 +131,13 @@ export function buildMapStyle(
             },
           }
         : {}),
+      // Airport data travels inside the style: a restyle (theme change) then keeps it, and a new
+      // airport is applied by MapLibre's style diff as a plain data update.
+      [AIRPORT_SOURCE]: {
+        type: 'geojson',
+        data: airportFeatures(airport),
+        ...(airport ? { attribution: airport.source.attribution } : {}),
+      },
       [OWNSHIP_SOURCE]: { type: 'geojson', data: ownshipFeatures(null, 0, null) },
     },
     layers,

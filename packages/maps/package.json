@@ -14,7 +14,8 @@
   },
   "dependencies": {
     "@remote-cockpit/domain": "workspace:*",
-    "@remote-cockpit/shared": "workspace:*"
+    "@remote-cockpit/shared": "workspace:*",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "vitest": "5.1.1"

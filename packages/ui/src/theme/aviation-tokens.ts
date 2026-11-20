@@ -12,6 +12,8 @@ export interface AviationTokens {
   readonly avManaged: string;
   readonly avAdvisory: string;
   readonly avNeutral: string;
+  /** Taxiway centrelines and taxiway signs (ICAO Annex 14: taxiway markings are yellow). */
+  readonly avTaxiway: string;
 }
 
 export const AVIATION_TOKEN_KEYS: readonly (keyof AviationTokens)[] = [
@@ -22,6 +24,7 @@ export const AVIATION_TOKEN_KEYS: readonly (keyof AviationTokens)[] = [
   'avManaged',
   'avAdvisory',
   'avNeutral',
+  'avTaxiway',
 ];
 
 /** CSS variable references for `makeStyles`. FluentProvider emits every theme key as a variable. */
@@ -33,6 +36,7 @@ export const aviationVars: Readonly<Record<keyof AviationTokens, string>> = {
   avManaged: 'var(--avManaged)',
   avAdvisory: 'var(--avAdvisory)',
   avNeutral: 'var(--avNeutral)',
+  avTaxiway: 'var(--avTaxiway)',
 };
 
 /** Base palettes per surface lightness. Starting points: the builder enforces contrast. */
@@ -45,6 +49,7 @@ export const AVIATION_PALETTES = {
     avManaged: '#AD1457',
     avAdvisory: '#5E35B1',
     avNeutral: '#455A64',
+    avTaxiway: '#8A6A00',
   },
   dark: {
     avWarning: '#FF4D4D',
@@ -54,6 +59,7 @@ export const AVIATION_PALETTES = {
     avManaged: '#FF6EC7',
     avAdvisory: '#B39DDB',
     avNeutral: '#B0BEC5',
+    avTaxiway: '#FFD54F',
   },
   /** Red-shifted for dark adaptation. */
   night: {
@@ -64,5 +70,6 @@ export const AVIATION_PALETTES = {
     avManaged: '#C25B9B',
     avAdvisory: '#9C8AC4',
     avNeutral: '#8C7B70',
+    avTaxiway: '#C9A227',
   },
 } as const satisfies Record<string, AviationTokens>;

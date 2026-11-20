@@ -1,12 +1,15 @@
 import { useMemo, useReducer } from 'react';
 import { STALE_AFTER_MS } from '@remote-cockpit/domain';
+import { locateOnAirport } from '@remote-cockpit/maps';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useMapSources } from '../../../shared/api/use-map-sources';
 import { useNow } from '../../../shared/hooks/use-now';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { useResolvedTheme } from '../../../shared/theme/use-theme';
 import type { MapSample } from '../map/MapView';
+import { describeLocation } from '../models/airport-location';
 import { followReducer } from '../models/map-camera';
+import { useAirportMap } from './use-airport-map';
 
 /** Everything the moving map needs; MovingMap stays purely presentational. */
 export function useMovingMap() {
@@ -28,14 +31,28 @@ export function useMovingMap() {
             heading: p.heading,
             track: p.track,
             groundSpeed: p.groundSpeed,
+            onGround: p.onGround,
             receivedAt,
           }
         : null,
     [p, receivedAt],
   );
 
+  const fix = useMemo(() => (p ? { lat: p.lat, lon: p.lon, onGround: p.onGround } : null), [p]);
+  const airportMap = useAirportMap(fix);
+  const airport = airportMap.airport;
+  const location = useMemo(
+    () =>
+      airport && sample
+        ? describeLocation(locateOnAirport(airport, sample.position, sample.heading))
+        : null,
+    [airport, sample],
+  );
+
   return {
     sample,
+    airport,
+    location,
     stale: sample !== null && now - sample.receivedAt > STALE_AFTER_MS,
     sources: sources.data ?? [],
     sourcesLoaded: sources.isSuccess || sources.isError,

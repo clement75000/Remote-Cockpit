@@ -4,16 +4,23 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import {
+  FakeAirportDataSource,
   FakeCrypto,
+  InMemoryAirportCache,
   InMemoryDeviceRepository,
   ManualClock,
   ManualScheduler,
   TestSimulatorProvider,
   sampleAircraftState,
+  sampleAirportSourceData,
   sampleDetectedA32nx,
 } from '@remote-cockpit/application/testing';
+import { buildAirport } from '@remote-cockpit/maps';
 import {
+  airportDtoSchema,
+  airportResponseSchema,
   healthResponseSchema,
+  nearestAirportResponseSchema,
   serverMessageSchema,
   type ServerMessage,
 } from '@remote-cockpit/shared';
@@ -55,6 +62,9 @@ async function start(
     crypto: new FakeCrypto([CODE]),
     devices: new InMemoryDeviceRepository(),
     onPairingCode: () => undefined,
+    // No outbound requests or files from tests unless a test opts in.
+    airportSource: null,
+    airportCache: new InMemoryAirportCache(),
     ...overrides,
   });
   server = composed.server;
@@ -162,6 +172,85 @@ describe('map sources', () => {
     const result = loadConfig({ RC_MAP_TILES: 'custom', RC_MAP_TILE_URL: 'tiles.png' });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.issues[0]).toContain('RC_MAP_TILE_URL');
+  });
+});
+
+describe('airport routes', () => {
+  async function startWithAirports() {
+    const source = new FakeAirportDataSource();
+    source.airports.set('LFXX', sampleAirportSourceData('LFXX'));
+    source.nearby.push({ icao: 'LFXX', name: 'LFXX Test', reference: { lat: 49.01, lon: 2.55 } });
+    const harness = await start({ airportSource: source });
+    const token = await pair(harness.app);
+    const get = (url: string) =>
+      harness.app.inject({ url, headers: { authorization: `Bearer ${token}` } });
+    return { ...harness, source, get };
+  }
+
+  it('require pairing', async () => {
+    const { app } = await start();
+    expect((await app.inject('/api/v1/airports/LFXX')).statusCode).toBe(401);
+    expect((await app.inject('/api/v1/airports/nearest?lat=1&lon=1')).statusCode).toBe(401);
+  });
+
+  it('serve the airport layout, validated by the shared contract', async () => {
+    const { get } = await startWithAirports();
+    const response = await get('/api/v1/airports/lfxx');
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['cache-control']).toBe('private, max-age=3600');
+    const body = airportResponseSchema.parse(response.json());
+    expect(body.stale).toBe(false);
+    expect(body.airport.runways[0]?.ends.map((e) => e.designator)).toEqual(['09', '27']);
+  });
+
+  it('answer problems for bad codes, unknown airports and provider outages', async () => {
+    const { get, source } = await startWithAirports();
+    expect((await get('/api/v1/airports/LF')).json()).toMatchObject({
+      status: 400,
+      code: 'INVALID_ICAO',
+    });
+    expect((await get('/api/v1/airports/ZZZZ')).json()).toMatchObject({
+      status: 404,
+      code: 'AIRPORT_NOT_FOUND',
+    });
+    source.failure = { kind: 'unavailable', reason: 'Overpass busy (HTTP 504)' };
+    const outage = await get('/api/v1/airports/LFYY');
+    expect(outage.statusCode).toBe(503);
+    expect(outage.json()).toMatchObject({
+      code: 'AIRPORT_DATA_UNAVAILABLE',
+      detail: 'Overpass busy (HTTP 504)',
+    });
+    source.failure = { kind: 'invalidData', reason: 'bad' };
+    expect((await get('/api/v1/airports/LFYY')).statusCode).toBe(502);
+  });
+
+  it('find the nearest airport and validate the position', async () => {
+    const { get } = await startWithAirports();
+    const response = await get('/api/v1/airports/nearest?lat=49.0105&lon=2.55');
+    const body = nearestAirportResponseSchema.parse(response.json());
+    expect(body.airport).toMatchObject({ icao: 'LFXX', distanceM: 56 });
+    for (const query of ['lat=91&lon=0', 'lat=abc&lon=0', 'lon=2']) {
+      expect((await get(`/api/v1/airports/nearest?${query}`)).statusCode).toBe(400);
+    }
+  });
+
+  it('report no airports when airport data is disabled', async () => {
+    const { app } = await start();
+    const token = await pair(app);
+    const headers = { authorization: `Bearer ${token}` };
+    expect((await app.inject({ url: '/api/v1/airports/LFXX', headers })).statusCode).toBe(404);
+    const nearest = await app.inject({ url: '/api/v1/airports/nearest?lat=1&lon=1', headers });
+    expect(nearest.json()).toEqual({ airport: null });
+  });
+
+  it('keep the domain model and the wire contract in sync', () => {
+    expect(airportDtoSchema.safeParse(buildAirport(sampleAirportSourceData())).success).toBe(true);
+  });
+
+  it('select the airport data provider from configuration', () => {
+    expect(config().airportData).toBe('overpass');
+    expect(config({ RC_AIRPORT_DATA: 'mock' }).airportData).toBe('mock');
+    expect(loadConfig({ RC_AIRPORT_DATA: 'navigraph' }).ok).toBe(false);
   });
 });
 

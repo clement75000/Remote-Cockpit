@@ -4,10 +4,13 @@ import cors from '@fastify/cors';
 import websocket from '@fastify/websocket';
 import {
   AircraftStateService,
+  AirportMapService,
   EventBus,
   PairingService,
   SimulatorSupervisor,
   createGetSystemHealth,
+  type AirportCache,
+  type AirportDataSource,
   type Clock,
   type CryptoPort,
   type DeviceRepository,
@@ -16,23 +19,29 @@ import {
   type Scheduler,
 } from '@remote-cockpit/application';
 import {
+  JsonFileAirportCache,
   JsonFileDeviceRepository,
+  MockAirportDataSource,
   MockSimulatorProvider,
   NodeCrypto,
   systemClock,
   systemScheduler,
 } from '@remote-cockpit/infrastructure';
+import { OverpassAirportSource } from '@remote-cockpit/maps/providers';
 import { SimBridgeClient, SimBridgeProvider } from '@remote-cockpit/simbridge';
 import { NodeSimConnectConnector, SimConnectTransport } from '@remote-cockpit/simconnect';
-import type { AppConfig, SimProviderSetting } from './config';
+import type { AirportDataSetting, AppConfig, SimProviderSetting } from './config';
 import { aircraftRoutes } from './http/aircraft.routes';
+import { airportRoutes } from './http/airport.routes';
+import { postForm } from './http/outbound';
 import { healthRoutes } from './http/health.routes';
 import { mapRoutes, resolveMapSources } from './http/map.routes';
 import { pairingRoutes } from './http/pairing.routes';
 import { registerWebApp } from './http/web-app';
+import { API_VERSION } from './version';
 import { websocketGateway } from './ws/gateway';
 
-export const API_VERSION = '0.1.0';
+export { API_VERSION } from './version';
 
 /** Test seams. Anything not overridden is built from configuration. */
 export interface CompositionOverrides {
@@ -42,6 +51,8 @@ export interface CompositionOverrides {
   readonly crypto?: CryptoPort;
   readonly devices?: DeviceRepository;
   readonly onPairingCode?: (code: PairingCode) => void;
+  readonly airportSource?: AirportDataSource | null;
+  readonly airportCache?: AirportCache;
 }
 
 export interface ComposedApp {
@@ -70,6 +81,20 @@ const providerFactories: Readonly<
       stateTransport: new SimConnectTransport({ connector: new NodeSimConnectConnector(), clock }),
       simBridge: new SimBridgeClient({ baseUrl: config.simBridgeUrl }),
       scheduler,
+    }),
+};
+
+/** One factory per `RC_AIRPORT_DATA` value. */
+const airportSourceFactories: Readonly<
+  Record<AirportDataSetting, (deps: ProviderDeps) => AirportDataSource | null>
+> = {
+  none: () => null,
+  mock: ({ clock }) => new MockAirportDataSource(() => clock.now()),
+  overpass: ({ config, clock }) =>
+    new OverpassAirportSource({
+      http: postForm,
+      endpoint: config.overpassUrl,
+      now: () => clock.now(),
     }),
 };
 
@@ -129,6 +154,21 @@ export async function composeApp(
     ...(config.devPairingCode === null ? {} : { fixedCode: config.devPairingCode }),
   });
 
+  const airportSource =
+    overrides.airportSource === undefined
+      ? airportSourceFactories[config.airportData]({ config, clock, scheduler })
+      : overrides.airportSource;
+  const airports = airportSource
+    ? new AirportMapService({
+        source: airportSource,
+        cache: overrides.airportCache ?? new JsonFileAirportCache(join(config.dataDir, 'airports')),
+        clock,
+        onCacheError: (error) => {
+          server.log.warn({ err: error }, 'airport cache error');
+        },
+      })
+    : null;
+
   const getSystemHealth = createGetSystemHealth({
     clock,
     startedAt: clock.now(),
@@ -146,6 +186,7 @@ export async function composeApp(
     sources: resolveMapSources(config.mapTiles),
     pairing,
   });
+  await server.register(airportRoutes, { prefix: '/api/v1', airports, pairing });
   await server.register(websocketGateway, {
     getSystemHealth,
     aircraftState,
