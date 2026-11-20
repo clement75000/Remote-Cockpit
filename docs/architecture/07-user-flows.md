@@ -70,16 +70,17 @@ stateDiagram-v2
 ```
 
 **Rules:**
+
 - A sensed item shows a green ✓ with a "sensor" glyph. The pilot can still override it.
 - A skipped item stays amber in the summary, so the pilot is aware of it.
 - Progress persists server-side per flight (FR-OPS-09).
 
 ### Rationale
 
-| Lens | Rationale |
-|---|---|
-| Aviation | The flows follow FCOM normal procedures and real clearance phraseology. |
-| UX | Each flow has at most one input step per task, and errors are recoverable inline. |
-| Technical | Flows double as e2e scenarios, so documentation and tests cannot drift apart. |
-| Maintainability | Changing a flow changes a test, which gives visible review signal. |
-| Scalability | Per-aircraft flows reuse the same structure with different checklist data. |
+| Lens            | Rationale                                                                         |
+| --------------- | --------------------------------------------------------------------------------- |
+| Aviation        | The flows follow FCOM normal procedures and real clearance phraseology.           |
+| UX              | Each flow has at most one input step per task, and errors are recoverable inline. |
+| Technical       | Flows double as e2e scenarios, so documentation and tests cannot drift apart.     |
+| Maintainability | Changing a flow changes a test, which gives visible review signal.                |
+| Scalability     | Per-aircraft flows reuse the same structure with different checklist data.        |

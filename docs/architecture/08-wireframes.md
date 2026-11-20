@@ -127,10 +127,10 @@ These are low-fidelity ASCII wireframes. They define layout and hierarchy, not f
 
 ### Rationale
 
-| Lens | Rationale |
-|---|---|
-| Aviation | FCU order matches the Airbus glareshield left-to-right; managed dots and annunciator bars reproduce the real cues. |
-| UX | Critical values sit top-left; actions are grouped by task; alerts appear in a fixed location. |
-| Technical | Layout regions map to independent feature components (split panes, lazy-loaded). |
-| Maintainability | Wireframes are text in Git, so they are reviewed in PRs alongside the code. |
-| Scalability | The same regions recompose for portrait, landscape and ultrawide. |
+| Lens            | Rationale                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Aviation        | FCU order matches the Airbus glareshield left-to-right; managed dots and annunciator bars reproduce the real cues. |
+| UX              | Critical values sit top-left; actions are grouped by task; alerts appear in a fixed location.                      |
+| Technical       | Layout regions map to independent feature components (split panes, lazy-loaded).                                   |
+| Maintainability | Wireframes are text in Git, so they are reviewed in PRs alongside the code.                                        |
+| Scalability     | The same regions recompose for portrait, landscape and ultrawide.                                                  |

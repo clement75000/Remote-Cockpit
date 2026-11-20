@@ -39,6 +39,7 @@ remote-cockpit/
 **Package scope:** `@remote-cockpit/<name>`.
 
 **Internal packages:**
+
 - Internal packages export their TypeScript source (`"exports": "./src/index.ts"`).
 - Vite, Vitest and tsx compile them in place, so there is no per-package build step to keep in sync.
 - `apps/api` is bundled with esbuild for production.
@@ -55,9 +56,12 @@ apps/web/src/features/<feature>/
 └─ index.ts        public API: what other features/app may import (lint-enforced)
 ```
 
+Subfolders are created when a feature first needs them, so no empty placeholder folders are committed.
+
 **Features:** `flight-deck`, `navigation`, `flight-plan`, `airport-map`, `taxi-assistant`, `vnav`, `efb`, `checklist`, `vatsim`.
 
 **Cross-feature rule:**
+
 - A feature imports another feature only through its `index.ts`. Deep imports are linted.
 - Shared needs move to `apps/web/src/shared` (web-only) or to a package (cross-process).
 
@@ -82,35 +86,36 @@ flowchart TB
 
 ### Layered responsibilities
 
-| Layer | Example | Rules |
-|---|---|---|
-| **Workspace** | `FlightDeckWorkspace` | Layout and module routing only. No data fetching. |
-| **Container** | `FcuPanel` | Calls hooks (`useAutoflight`, `useAircraftCommand`), passes plain props down. |
-| **Presentational** | `FcuWindow`, `ValueReadout` | Props in, events out. No hooks except UI-local state. Storybook-able. |
-| **Hook** | `useAutoflight()` | Selects from React Query cache, maps DTO → view model, exposes commands. |
-| **Service** | `commandsService.send()` | Typed calls to `/api/v1`, zod-validated responses. |
+| Layer              | Example                     | Rules                                                                         |
+| ------------------ | --------------------------- | ----------------------------------------------------------------------------- |
+| **Workspace**      | `FlightDeckWorkspace`       | Layout and module routing only. No data fetching.                             |
+| **Container**      | `FcuPanel`                  | Calls hooks (`useAutoflight`, `useAircraftCommand`), passes plain props down. |
+| **Presentational** | `FcuWindow`, `ValueReadout` | Props in, events out. No hooks except UI-local state. Storybook-able.         |
+| **Hook**           | `useAutoflight()`           | Selects from React Query cache, maps DTO → view model, exposes commands.      |
+| **Service**        | `commandsService.send()`    | Typed calls to `/api/v1`, zod-validated responses.                            |
 
 ### Data access pattern
 
 ```ts
 // features/flight-deck/hooks/useAutoflight.ts
 export function useAutoflight(): AutoflightViewModel | undefined {
-  const { data } = useAircraftState();       // React Query, fed by WS
+  const { data } = useAircraftState(); // React Query, fed by WS
   return data ? toAutoflightViewModel(data.autoflight) : undefined; // pure mapper in models/
 }
 ```
 
 **No prop drilling.**
+
 - Containers read through hooks.
 - Cross-cutting concerns (theme, connection, pairing) come from context-backed hooks.
 - Deep trees use local composition (`children`) rather than threading props.
 
 ### Rationale
 
-| Lens | Rationale |
-|---|---|
-| Aviation | Features match pilot tasks, so an aviation SME can review a feature folder end to end. |
-| UX | The presentational/container split allows rapid UI iteration and visual tests without a simulator. |
-| Technical | Source-exported internal packages avoid build orchestration, and pnpm strictness enforces declared dependencies. |
-| Maintainability | A predictable folder skeleton, public `index.ts` APIs, and small components. |
-| Scalability | Features are independently maintainable and can later be extracted into packages or lazy chunks. |
+| Lens            | Rationale                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Aviation        | Features match pilot tasks, so an aviation SME can review a feature folder end to end.                           |
+| UX              | The presentational/container split allows rapid UI iteration and visual tests without a simulator.               |
+| Technical       | Source-exported internal packages avoid build orchestration, and pnpm strictness enforces declared dependencies. |
+| Maintainability | A predictable folder skeleton, public `index.ts` APIs, and small components.                                     |
+| Scalability     | Features are independently maintainable and can later be extracted into packages or lazy chunks.                 |

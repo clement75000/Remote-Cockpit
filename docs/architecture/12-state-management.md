@@ -4,22 +4,23 @@
 
 ## 16.1 Ownership matrix: one source of truth per datum
 
-| Data | Owner (truth) | Client mechanism | Persistence |
-|---|---|---|---|
-| Aircraft state (position, FCU, systems) | Simulator, via backend | React Query cache, **fed by WS** | none (live) |
-| Aircraft capabilities | Backend | React Query (`staleTime: Infinity`, invalidated on `aircraft.detected`) | none |
-| Command status | Backend | React Query mutation + `commands` channel | audit log |
-| Airport layouts | Backend (provider cache) | React Query (`staleTime: 24 h`) | SQLite cache |
-| Flight plan / vertical profile | Backend | React Query | none |
-| VATSIM data | Backend (polls the feed every 15 s) | React Query (`refetchInterval` disabled; WS invalidates) | none |
-| Weather / OFP | Backend | React Query (`staleTime: 5 min`) | cache |
-| Checklist progress | **Backend** (per flight) | React Query + optimistic mutations | SQLite |
-| Theme, density, units, layout | Client | **Zustand** + `persist` (localStorage) | localStorage |
-| Active workspace, split-pane state | Client | Zustand | localStorage |
-| Taxi instruction draft, form drafts | Client | Zustand (session) or component state | none |
-| Pairing token | Client | Zustand `persist` (separate store) | localStorage |
+| Data                                    | Owner (truth)                       | Client mechanism                                                        | Persistence  |
+| --------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------- | ------------ |
+| Aircraft state (position, FCU, systems) | Simulator, via backend              | React Query cache, **fed by WS**                                        | none (live)  |
+| Aircraft capabilities                   | Backend                             | React Query (`staleTime: Infinity`, invalidated on `aircraft.detected`) | none         |
+| Command status                          | Backend                             | React Query mutation + `commands` channel                               | audit log    |
+| Airport layouts                         | Backend (provider cache)            | React Query (`staleTime: 24 h`)                                         | SQLite cache |
+| Flight plan / vertical profile          | Backend                             | React Query                                                             | none         |
+| VATSIM data                             | Backend (polls the feed every 15 s) | React Query (`refetchInterval` disabled; WS invalidates)                | none         |
+| Weather / OFP                           | Backend                             | React Query (`staleTime: 5 min`)                                        | cache        |
+| Checklist progress                      | **Backend** (per flight)            | React Query + optimistic mutations                                      | SQLite       |
+| Theme, density, units, layout           | Client                              | **Zustand** + `persist` (localStorage)                                  | localStorage |
+| Active workspace, split-pane state      | Client                              | Zustand                                                                 | localStorage |
+| Taxi instruction draft, form drafts     | Client                              | Zustand (session) or component state                                    | none         |
+| Pairing token                           | Client                              | Zustand `persist` (separate store)                                      | localStorage |
 
 **Rules:**
+
 1. **Server data never lives in Zustand.** If it came from the API or WS, it is in React Query.
 2. **No derived state is stored.** Derived values (e.g. "distance to constraint") are computed in selectors and hooks with pure functions from domain packages.
 3. **Component state** (`useState`) is for ephemeral UI only (open popover, hover).
@@ -31,7 +32,9 @@
 ws.on('event', (msg) => {
   switch (msg.channel) {
     case 'aircraft.position':
-      queryClient.setQueryData(queryKeys.aircraft.state(), (prev) => mergePosition(prev, msg.payload));
+      queryClient.setQueryData(queryKeys.aircraft.state(), (prev) =>
+        mergePosition(prev, msg.payload),
+      );
       break;
     case 'aircraft.detected':
       void queryClient.invalidateQueries({ queryKey: queryKeys.aircraft.capabilities() });
@@ -47,7 +50,7 @@ ws.on('event', (msg) => {
 ## 16.3 Optimistic commands
 
 1. `useAircraftCommand()` wraps `useMutation`.
-2. `onMutate` writes a *pending overlay*, kept in a separate query key `commands.pending`, never in the aircraft state itself.
+2. `onMutate` writes a _pending overlay_, kept in a separate query key `commands.pending`, never in the aircraft state itself.
 3. The `commands` channel confirms or fails the command, and the overlay is cleared.
 4. The displayed value is always the sim's read-back. The overlay only drives the ⟳ indicator. This prevents "UI says ALT 350, aircraft says 330" divergence.
 
@@ -64,10 +67,10 @@ Each store is under 60 lines, exposes typed selectors, and holds no business log
 
 ### Rationale
 
-| Lens | Rationale |
-|---|---|
-| Aviation | Displayed values are always the aircraft's, the same principle as PFD values coming from ADIRU, not from the pilot's input. |
-| UX | Optimistic pending indicators give immediate feedback without lying about state. |
-| Technical | React Query handles caching, dedupe and invalidation; Zustand is minimal for client-only state. |
-| Maintainability | The ownership matrix makes "where does this live?" a lookup, not a debate. |
-| Scalability | Narrow selectors and channel-based updates keep render cost flat as features grow. |
+| Lens            | Rationale                                                                                                                   |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Aviation        | Displayed values are always the aircraft's, the same principle as PFD values coming from ADIRU, not from the pilot's input. |
+| UX              | Optimistic pending indicators give immediate feedback without lying about state.                                            |
+| Technical       | React Query handles caching, dedupe and invalidation; Zustand is minimal for client-only state.                             |
+| Maintainability | The ownership matrix makes "where does this live?" a lookup, not a debate.                                                  |
+| Scalability     | Narrow selectors and channel-based updates keep render cost flat as features grow.                                          |

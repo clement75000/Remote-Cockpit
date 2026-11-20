@@ -46,6 +46,7 @@ flowchart LR
 ```
 
 **Why the backend runs on the simulator PC.**
+
 - SimConnect is a local named-pipe/TCP API, and SimBridge listens on localhost.
 - The browser can't speak SimConnect at all.
 - A local backend keeps every simulator integration in **one process**, which satisfies "all simulator communications must be centralized".
@@ -90,18 +91,18 @@ flowchart TB
   web --> ui & shared & domain & checklist & performance & mapscore
 ```
 
-**Dependency rules** (enforced by ESLint `no-restricted-imports` per package, *and* by pnpm strict dependency resolution):
+**Dependency rules** (enforced by ESLint `no-restricted-imports` per package, _and_ by pnpm strict dependency resolution):
 
-| Layer | May import | Must never import |
-|---|---|---|
-| `domain` | nothing (plus `shared` primitives) | any other package, Node APIs, React |
-| `checklist`, `performance`, `maps/core` | `domain`, `shared` | adapters, React, Node I/O |
-| `application` | core packages, `shared` | adapters, Fastify, React |
-| adapters | `application`, core, `shared` | other adapters, `apps/*` |
-| `apps/api` | everything except `web`/`ui` | — |
-| `apps/web` | `ui`, `shared`, pure core packages | `application`, adapters, `simbridge` |
+| Layer                                   | May import                         | Must never import                    |
+| --------------------------------------- | ---------------------------------- | ------------------------------------ |
+| `domain`                                | nothing (plus `shared` primitives) | any other package, Node APIs, React  |
+| `checklist`, `performance`, `maps/core` | `domain`, `shared`                 | adapters, React, Node I/O            |
+| `application`                           | core packages, `shared`            | adapters, Fastify, React             |
+| adapters                                | `application`, core, `shared`      | other adapters, `apps/*`             |
+| `apps/api`                              | everything except `web`/`ui`       | —                                    |
+| `apps/web`                              | `ui`, `shared`, pure core packages | `application`, adapters, `simbridge` |
 
-React components therefore *cannot* reach SimBridge: the package isn't even a dependency of `apps/web`.
+React components therefore _cannot_ reach SimBridge: the package isn't even a dependency of `apps/web`.
 
 ## 7.4 C4 Level 3: inside `apps/api`
 
@@ -155,10 +156,10 @@ sequenceDiagram
 
 ### Rationale
 
-| Lens | Rationale |
-|---|---|
-| Aviation | One authoritative backend mirrors a single aircraft data bus: every display shows the same values. |
-| UX | Push telemetry over WS keeps every device in sync instantly (tablet + 2nd monitor). |
-| Technical | The browser cannot speak SimConnect; a local backend is required and doubles as a security boundary. |
-| Maintainability | Layer rules are mechanically enforced, so architecture erosion fails CI. |
-| Scalability | New providers or networks are new adapters plus one line in the composition root. |
+| Lens            | Rationale                                                                                            |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| Aviation        | One authoritative backend mirrors a single aircraft data bus: every display shows the same values.   |
+| UX              | Push telemetry over WS keeps every device in sync instantly (tablet + 2nd monitor).                  |
+| Technical       | The browser cannot speak SimConnect; a local backend is required and doubles as a security boundary. |
+| Maintainability | Layer rules are mechanically enforced, so architecture erosion fails CI.                             |
+| Scalability     | New providers or networks are new adapters plus one line in the composition root.                    |

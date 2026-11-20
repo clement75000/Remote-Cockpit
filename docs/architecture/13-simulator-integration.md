@@ -4,20 +4,21 @@
 
 ## 17.1 What each transport can do
 
-| Need | SimBridge | SimConnect (+ MobiFlight WASM) |
-|---|---|---|
-| Remote MCDU (display + key presses) | ✅ WS `/interfaces/v1/mcdu` | ❌ |
-| SimBrief OFP proxy | ✅ | ❌ |
-| Terrain / ND terrain map | ✅ | ❌ |
-| Local file / document API | ✅ | ❌ |
-| SimVars (position, IAS, GS, radios…) | ❌ | ✅ native |
-| A32NX LVARs (`L:A32NX_…` FCU, lights, doors…) | ❌ | ✅ via WASM module |
-| H-events / K-events (FCU knobs, pushbuttons) | ❌ | ✅ (K native; H via WASM) |
-| Aircraft title / detection | ❌ | ✅ `TITLE`, `ATC MODEL` |
-| MSFS version detection | ❌ | ✅ `SimConnect_Open` app info |
+| Need                                          | SimBridge                   | SimConnect (+ MobiFlight WASM) |
+| --------------------------------------------- | --------------------------- | ------------------------------ |
+| Remote MCDU (display + key presses)           | ✅ WS `/interfaces/v1/mcdu` | ❌                             |
+| SimBrief OFP proxy                            | ✅                          | ❌                             |
+| Terrain / ND terrain map                      | ✅                          | ❌                             |
+| Local file / document API                     | ✅                          | ❌                             |
+| SimVars (position, IAS, GS, radios…)          | ❌                          | ✅ native                      |
+| A32NX LVARs (`L:A32NX_…` FCU, lights, doors…) | ❌                          | ✅ via WASM module             |
+| H-events / K-events (FCU knobs, pushbuttons)  | ❌                          | ✅ (K native; H via WASM)      |
+| Aircraft title / detection                    | ❌                          | ✅ `TITLE`, `ATC MODEL`        |
+| MSFS version detection                        | ❌                          | ✅ `SimConnect_Open` app info  |
 
 **Conclusion:**
-- A *SimBridge-first* platform is still SimBridge-first: SimBridge is used wherever it offers the capability.
+
+- A _SimBridge-first_ platform is still SimBridge-first: SimBridge is used wherever it offers the capability.
 - Live state and cockpit commands **must** go through SimConnect.
 - Both are combined behind one port.
 
@@ -26,10 +27,10 @@
 ```ts
 // packages/application/src/ports/simulator-provider.ts
 export interface ISimulatorProvider {
-  readonly id: ProviderId;                         // 'simbridge' | 'mock' | 'test'
+  readonly id: ProviderId; // 'simbridge' | 'mock' | 'test'
   connect(signal?: AbortSignal): Promise<Result<void, ProviderError>>;
   disconnect(): Promise<void>;
-  status(): ProviderStatus;                        // per-transport health
+  status(): ProviderStatus; // per-transport health
   onEvent(listener: (e: ProviderEvent) => void): Unsubscribe; // stateSampled, connectionChanged, aircraftDetected
   execute(command: AircraftCommand): Promise<Result<void, ProviderError>>; // fire; read-back via events
 }
@@ -58,11 +59,11 @@ flowchart LR
 
 ```ts
 interface AircraftProfile {
-  readonly typeId: AircraftTypeId;                     // 'FBW_A32NX'
+  readonly typeId: AircraftTypeId; // 'FBW_A32NX'
   readonly matches: (title: string, atcModel: string) => boolean;
   readonly capabilities: AircraftCapabilities;
   readonly subscriptions: readonly VariableSubscription[]; // what to read & how often
-  readonly toState: (raw: RawVariableSnapshot) => AircraftState;  // ACL
+  readonly toState: (raw: RawVariableSnapshot) => AircraftState; // ACL
   readonly translate: (cmd: AircraftCommand) => Result<readonly SimAction[], UnsupportedCommand>;
   readonly expectedReadback: (cmd: AircraftCommand) => StatePredicate;
 }
@@ -74,6 +75,7 @@ type SimAction =
 ```
 
 **Properties:**
+
 - Profiles are **pure data + pure functions**, unit-tested without a simulator.
 - Each profile is versioned (`a32nx/v1`) and records the FBW release range it was verified against.
 
@@ -104,10 +106,10 @@ stateDiagram-v2
 
 ## 17.6 Mock & Test providers
 
-| Provider | Use | Behaviour |
-|---|---|---|
-| `MockSimulatorProvider` | dev, demo, e2e | Simulated A32NX: scripted taxi/flight scenario, commands applied after 50–150 ms latency, deterministic seed |
-| `TestSimulatorProvider` | unit/integration tests | Fully manual: tests push states and assert executed commands; no timers |
+| Provider                | Use                    | Behaviour                                                                                                    |
+| ----------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `MockSimulatorProvider` | dev, demo, e2e         | Simulated A32NX: scripted taxi/flight scenario, commands applied after 50–150 ms latency, deterministic seed |
+| `TestSimulatorProvider` | unit/integration tests | Fully manual: tests push states and assert executed commands; no timers                                      |
 
 Every provider must pass `describeSimulatorProviderContract()` from `packages/application/src/testing`. That is the guarantee that the Mock behaves like the real provider.
 
@@ -119,10 +121,10 @@ Every provider must pass `describeSimulatorProviderContract()` from `packages/ap
 
 ### Rationale
 
-| Lens | Rationale |
-|---|---|
-| Aviation | Read-back gives a closed loop, as in crew communication: an instruction counts only once the aircraft confirms it. |
-| UX | Degraded mode keeps the tool useful when SimBridge isn't running, which is common. |
-| Technical | It is the only way to reach LVARs and H-events. SimBridge stays primary for what it owns. |
-| Maintainability | FBW LVAR churn is isolated in one versioned profile with unit tests. |
-| Scalability | Fenix, PMDG and WT CJ4 are new profiles. A future SimBridge variable API slots in as another transport behind the router. |
+| Lens            | Rationale                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Aviation        | Read-back gives a closed loop, as in crew communication: an instruction counts only once the aircraft confirms it.        |
+| UX              | Degraded mode keeps the tool useful when SimBridge isn't running, which is common.                                        |
+| Technical       | It is the only way to reach LVARs and H-events. SimBridge stays primary for what it owns.                                 |
+| Maintainability | FBW LVAR churn is isolated in one versioned profile with unit tests.                                                      |
+| Scalability     | Fenix, PMDG and WT CJ4 are new profiles. A future SimBridge variable API slots in as another transport behind the router. |

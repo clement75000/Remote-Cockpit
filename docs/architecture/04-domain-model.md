@@ -45,7 +45,10 @@ type Hectopascals = Brand<number, 'Hectopascals'>;
 type Celsius = Brand<number, 'Celsius'>;
 type PercentMac = Brand<number, 'PercentMac'>;
 
-interface GeoPoint { readonly lat: number; readonly lon: number } // WGS84, degrees
+interface GeoPoint {
+  readonly lat: number;
+  readonly lon: number;
+} // WGS84, degrees
 type Altitude =
   | { readonly kind: 'feet'; readonly value: Feet }
   | { readonly kind: 'flightLevel'; readonly value: number }; // FL350
@@ -82,10 +85,24 @@ classDiagram
 
 ```ts
 type Capability =
-  | 'fcu' | 'autopilot' | 'lighting' | 'engines' | 'apu' | 'radios'
-  | 'doors' | 'pushback' | 'groundServices' | 'elecSystem' | 'fuelSystem'
-  | 'hydSystem' | 'bleedSystem' | 'pressSystem' | 'mcdu' | 'boarding'
-  | 'flightPlanSync' | 'vnavProfile';
+  | 'fcu'
+  | 'autopilot'
+  | 'lighting'
+  | 'engines'
+  | 'apu'
+  | 'radios'
+  | 'doors'
+  | 'pushback'
+  | 'groundServices'
+  | 'elecSystem'
+  | 'fuelSystem'
+  | 'hydSystem'
+  | 'bleedSystem'
+  | 'pressSystem'
+  | 'mcdu'
+  | 'boarding'
+  | 'flightPlanSync'
+  | 'vnavProfile';
 
 interface AircraftCapabilities {
   readonly aircraftType: AircraftTypeId; // 'FBW_A32NX' | 'FBW_A380X' | ...
@@ -130,6 +147,7 @@ stateDiagram-v2
 ```
 
 **Invariants (examples):**
+
 - FCU ALT is in 100 ft steps, between 100 and 49,000 ft.
 - FCU SPD is 100–399 kt, or Mach 0.10–0.99.
 - An ENG MASTER OFF command in flight requires `guardConfirmed: true`.
@@ -175,6 +193,7 @@ classDiagram
 ```
 
 **Domain services:**
+
 - `TaxiInstructionParser`: phraseology → `TaxiInstruction` | `ParseError`.
 - `TaxiRouteResolver`: shortest path that follows the named taxiways in order.
 - `TaxiProgressTracker`: map-matching, cross-track error and deviation detection.
@@ -182,10 +201,23 @@ classDiagram
 ## 6.8 Checklist (`packages/checklist`)
 
 ```ts
-interface ChecklistDefinition { id: ChecklistId; title: string; phase: FlightPhase; items: ChecklistItemDefinition[] }
-interface ChecklistItemDefinition { id: ItemId; challenge: string; response: string; sensor?: StatePredicate }
+interface ChecklistDefinition {
+  id: ChecklistId;
+  title: string;
+  phase: FlightPhase;
+  items: ChecklistItemDefinition[];
+}
+interface ChecklistItemDefinition {
+  id: ItemId;
+  challenge: string;
+  response: string;
+  sensor?: StatePredicate;
+}
 type ItemStatus = 'pending' | 'checked' | 'sensedComplete' | 'skipped';
-interface ChecklistSession { flightId: FlightId; progress: ReadonlyMap<ChecklistId, ReadonlyMap<ItemId, ItemStatus>> }
+interface ChecklistSession {
+  flightId: FlightId;
+  progress: ReadonlyMap<ChecklistId, ReadonlyMap<ItemId, ItemStatus>>;
+}
 ```
 
 `StatePredicate` is a declarative, serialisable predicate over `AircraftState` (e.g. `{ path: 'lighting.beacon', equals: 'on' }`). It is never arbitrary code, so checklists can be data-driven per aircraft.
@@ -218,10 +250,10 @@ type DomainEvent =
 
 ### Rationale
 
-| Lens | Rationale |
-|---|---|
-| Aviation | The domain language matches the FCOM and the phraseology (FCU windows, managed/selected, HOLD SHORT, %MAC). |
-| UX | A derived `FlightPhase` lets the UI surface the right checklist and workspace automatically. |
-| Technical | Branded units and discriminated unions catch errors at compile time, and exhaustive switches cover every command. |
-| Maintainability | Pure contexts can be tested in isolation, and ACLs keep external churn (FBW LVAR renames) at the edge. |
-| Scalability | Capabilities and data-driven checklists let new aircraft be added without code changes in the core. |
+| Lens            | Rationale                                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Aviation        | The domain language matches the FCOM and the phraseology (FCU windows, managed/selected, HOLD SHORT, %MAC).       |
+| UX              | A derived `FlightPhase` lets the UI surface the right checklist and workspace automatically.                      |
+| Technical       | Branded units and discriminated unions catch errors at compile time, and exhaustive switches cover every command. |
+| Maintainability | Pure contexts can be tested in isolation, and ACLs keep external churn (FBW LVAR renames) at the edge.            |
+| Scalability     | Capabilities and data-driven checklists let new aircraft be added without code changes in the core.               |

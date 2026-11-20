@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Node.js ≥ 22. Node 24 LTS is recommended; see `.nvmrc`.
-- pnpm, the version pinned in `package.json` → `packageManager`. Install with `npm i -g pnpm@<version>`.
+- pnpm, the version pinned in `package.json` → `packageManager`. Install it with `npm i -g pnpm@<version>`, or run it without installing as `npx pnpm@<version> <command>`. Node ≥ 25 no longer bundles corepack.
 - Optional, for live testing:
   - MSFS 2020/2024
   - FBW A32NX
@@ -12,21 +12,22 @@
 
 ## Commands
 
-| Command | Purpose |
-|---|---|
-| `pnpm install` | Install all workspaces |
-| `pnpm dev` | Run api + web in watch mode |
-| `pnpm lint` | ESLint (includes architecture boundary rules) |
-| `pnpm typecheck` | `tsc --noEmit` for every workspace |
-| `pnpm test` | Vitest (unit + integration) |
-| `pnpm test:coverage` | Vitest with coverage thresholds |
-| `pnpm build` | Production builds |
-| `pnpm e2e` | Playwright end-to-end tests |
-| `pnpm format` | Prettier write |
+| Command              | Purpose                                       |
+| -------------------- | --------------------------------------------- |
+| `pnpm install`       | Install all workspaces                        |
+| `pnpm dev`           | Run api + web in watch mode                   |
+| `pnpm lint`          | ESLint (includes architecture boundary rules) |
+| `pnpm typecheck`     | `tsc --noEmit` for every workspace            |
+| `pnpm test`          | Vitest (unit + integration)                   |
+| `pnpm test:coverage` | Vitest with coverage thresholds               |
+| `pnpm build`         | Production builds                             |
+| `pnpm e2e`           | Playwright end-to-end tests                   |
+| `pnpm format`        | Prettier write                                |
 
 ## Feature workflow
 
 For every feature:
+
 1. **Analyze**
 2. **Model**
 3. **Define interfaces**
@@ -40,6 +41,7 @@ For every feature:
 ## Coding standards
 
 ### TypeScript
+
 - `strict`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` are on; don't turn them off.
 - No `any`, no `@ts-ignore` / `@ts-expect-error` without a linked issue, no `as` casts to escape the type system. Parse with zod at boundaries instead.
 - Prefer `readonly`, discriminated unions and exhaustive `switch` with `assertNever`.
@@ -49,19 +51,20 @@ For every feature:
 
 Layering is enforced by `eslint.config.js` (see [ADR-0002](docs/adr/0002-clean-architecture-layering.md)):
 
-| Package | May depend on |
-|---|---|
-| `domain` | `shared` |
-| `checklist`, `performance` | `domain`, `shared` |
-| `maps` (core) | `domain`, `shared` |
-| `application` | the above |
-| adapters (`simbridge`, `simconnect`, `vatsim`, `infrastructure`, `maps` providers) | `application` and below |
-| `apps/api` | everything except `ui` |
-| `apps/web` | `ui`, `shared` and the pure packages only |
+| Package                                                                            | May depend on                             |
+| ---------------------------------------------------------------------------------- | ----------------------------------------- |
+| `domain`                                                                           | `shared`                                  |
+| `checklist`, `performance`                                                         | `domain`, `shared`                        |
+| `maps` (core)                                                                      | `domain`, `shared`                        |
+| `application`                                                                      | the above                                 |
+| adapters (`simbridge`, `simconnect`, `vatsim`, `infrastructure`, `maps` providers) | `application` and below                   |
+| `apps/api`                                                                         | everything except `ui`                    |
+| `apps/web`                                                                         | `ui`, `shared` and the pure packages only |
 
 **Adding a package?** Add it to the boundary table in `eslint.config.js` and here.
 
 ### React
+
 - Functional components only.
 - Components under 200 lines (target under 100).
 - No data fetching in presentational components; containers use feature hooks.
@@ -70,6 +73,7 @@ Layering is enforced by `eslint.config.js` (see [ADR-0002](docs/adr/0002-clean-a
 - Features import each other only through their `index.ts`.
 
 ### Testing
+
 - Domain/application coverage ≥ 80% (enforced by Vitest thresholds).
 - Tests live next to the code (`*.test.ts`) or in the feature's `tests/` folder.
 - Every simulator provider must pass the provider contract suite (`@remote-cockpit/application/testing`).
@@ -77,6 +81,7 @@ Layering is enforced by `eslint.config.js` (see [ADR-0002](docs/adr/0002-clean-a
 ## Definition of Done
 
 A feature is done only when it is:
+
 - [ ] Implemented
 - [ ] Tested (unit; integration where it crosses a process boundary)
 - [ ] Documented (docs + ADR if needed)
