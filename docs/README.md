@@ -35,6 +35,7 @@
 | [0008](adr/0008-react-query-zustand-split.md)          | React Query for server state, Zustand for client state     |
 | [0009](adr/0009-generated-accessible-theme-system.md)  | Generated, contrast-enforced theme system                  |
 | [0010](adr/0010-taxi-assistant.md)                     | Taxi assistant: clearance parsing, ordered routing         |
+| [0012](adr/0012-live-fms-link-and-traffic.md)          | Live FMS flight plan (A32NX) and simulator traffic         |
 | [0011](adr/0011-flight-plan-sources-and-sequencing.md) | Flight plan: SimBrief and .pln sources, server sequencing  |
 
 To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.

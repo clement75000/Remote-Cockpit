@@ -9,6 +9,7 @@ import { pairDevice } from './fixtures';
 test('shows an airport chosen by ICAO and where the aircraft is on it', async ({ page }) => {
   await pairDevice(page);
   await page.getByTitle('Navigation').click();
+  await page.getByRole('link', { name: 'TAXI' }).click();
 
   const panel = page.locator('[aria-labelledby="airport-panel-title"]');
   const icao = panel.getByRole('textbox', { name: 'ICAO code' });

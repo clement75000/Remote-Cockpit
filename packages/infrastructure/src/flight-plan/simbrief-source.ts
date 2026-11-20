@@ -16,14 +16,18 @@ import { err, ok, type Result } from '@remote-cockpit/shared';
 /**
  * SimBrief OFP adapter (anti-corruption layer): the latest flight plan a pilot generated on
  * SimBrief → flight plan input. Uses the public fetcher API with `json=v2`
- * (https://forum.navigraph.com/docs?topic=simbrief). Only the fields used are validated; values
- * arrive as strings, and single-element lists may arrive as an object, so both are accepted.
+ * (https://forum.navigraph.com/docs?topic=simbrief). Only the fields used are validated. The JSON
+ * is converted from XML, so values arrive as strings, single-element lists may arrive as an object,
+ * and an empty element arrives as `{}` rather than `""`; all three are accepted.
  */
 export const DEFAULT_SIMBRIEF_URL = 'https://www.simbrief.com/api/xml.fetcher.php';
 
+/** An empty XML element (`<plan_rwy/>`) serialised as `{}`: treated as absent. */
+const empty = z.strictObject({}).transform(() => undefined);
 const text = z.union([z.string(), z.number()]).transform(String);
-const optionalText = text.optional();
+const optionalText = z.union([text, empty]).optional();
 const number = z.union([z.string(), z.number()]).transform(Number).pipe(z.number());
+const optionalNumber = z.union([number, empty]).optional();
 const listOf = <T extends z.ZodType>(item: T) =>
   z.union([z.array(item), item.transform((one) => [one])]);
 
@@ -33,7 +37,7 @@ const airportSchema = z.object({
   pos_lat: number,
   pos_long: number,
   plan_rwy: optionalText,
-  elevation: number.optional(),
+  elevation: optionalNumber,
 });
 
 const fixSchema = z.object({
@@ -44,7 +48,7 @@ const fixSchema = z.object({
   pos_long: number,
   via_airway: optionalText,
   is_sid_star: optionalText,
-  altitude_feet: number.optional(),
+  altitude_feet: optionalNumber,
 });
 
 const ofpSchema = z.object({
@@ -55,15 +59,23 @@ const ofpSchema = z.object({
       icao_airline: optionalText,
       flight_number: optionalText,
       route: optionalText,
-      initial_altitude: number.optional(),
+      initial_altitude: optionalNumber,
     })
     .partial()
     .optional(),
   origin: airportSchema,
   destination: airportSchema,
-  alternate: listOf(airportSchema).optional(),
-  navlog: z.object({ fix: listOf(fixSchema) }).optional(),
+  alternate: z.union([listOf(airportSchema), empty]).optional(),
+  navlog: z.union([z.object({ fix: listOf(fixSchema) }), empty]).optional(),
 });
+
+/** Names the first offending field, so a format change is diagnosable from the UI message. */
+function describeIssue(error: z.ZodError): string {
+  const [issue] = error.issues;
+  if (!issue) return 'unexpected SimBrief OFP format';
+  const path = issue.path.map(String).join('.');
+  return `unexpected SimBrief OFP format at ${path || '(root)'}: ${issue.message}`;
+}
 type Ofp = z.infer<typeof ofpSchema>;
 type Fix = z.infer<typeof fixSchema>;
 
@@ -199,7 +211,7 @@ export class SimBriefClient implements SimBriefSource {
     if (status.success && status.data.fetch.status !== 'Success')
       return err({ kind: 'invalidData', reason: `SimBrief: ${status.data.fetch.status}` });
     const ofp = ofpSchema.safeParse(body);
-    if (!ofp.success) return err({ kind: 'invalidData', reason: 'unexpected SimBrief OFP format' });
+    if (!ofp.success) return err({ kind: 'invalidData', reason: describeIssue(ofp.error) });
     return ok(mapOfp(ofp.data, this.options.now()));
   }
 }

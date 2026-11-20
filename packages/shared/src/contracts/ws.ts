@@ -16,6 +16,7 @@ export const channelSchema = z.enum([
   'taxi.progress',
   'flightPlan',
   'flightPlan.progress',
+  'traffic',
   'checklist',
   'network',
 ]);

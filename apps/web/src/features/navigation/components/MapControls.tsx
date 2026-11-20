@@ -1,13 +1,28 @@
-import { Button, makeStyles, tokens } from '@fluentui/react-components';
+import {
+  Button,
+  Menu,
+  MenuItemCheckbox,
+  MenuList,
+  MenuPopover,
+  MenuTrigger,
+  makeStyles,
+  tokens,
+} from '@fluentui/react-components';
 import {
   Add24Regular,
   CompassNorthwest24Regular,
+  Layer24Regular,
   Navigation24Regular,
   Subtract24Regular,
   Target24Regular,
 } from '@fluentui/react-icons';
 import { touchTarget } from '@remote-cockpit/ui';
 import type { MapOrientation } from '../models/map-camera';
+import {
+  MAP_LAYER_GROUPS,
+  type MapLayerGroup,
+  type MapLayerVisibility,
+} from '../models/map-layers';
 
 const useStyles = makeStyles({
   root: {
@@ -18,6 +33,8 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     gap: tokens.spacingVerticalS,
   },
+  /** Touch-friendly menu rows. */
+  layerItem: { minHeight: touchTarget.standard },
   button: {
     minWidth: touchTarget.standard,
     minHeight: touchTarget.standard,
@@ -32,6 +49,8 @@ export interface MapControlsProps {
   readonly onRecenter: () => void;
   readonly onZoomIn: () => void;
   readonly onZoomOut: () => void;
+  readonly layers: MapLayerVisibility;
+  readonly onLayerChange: (group: MapLayerGroup, visible: boolean) => void;
 }
 
 /** Large, always-reachable map controls (NFR-05). */
@@ -63,6 +82,35 @@ export function MapControls(props: MapControlsProps) {
           onClick={props.onRecenter}
         />
       )}
+      <Menu
+        checkedValues={{
+          layers: MAP_LAYER_GROUPS.filter((g) => props.layers[g.id]).map((g) => g.id),
+        }}
+        onCheckedValueChange={(_, data) => {
+          for (const group of MAP_LAYER_GROUPS) {
+            const visible = data.checkedItems.includes(group.id);
+            if (visible !== props.layers[group.id]) props.onLayerChange(group.id, visible);
+          }
+        }}
+      >
+        <MenuTrigger disableButtonEnhancement>
+          <Button className={styles.button} icon={<Layer24Regular />} aria-label="Map layers" />
+        </MenuTrigger>
+        <MenuPopover>
+          <MenuList aria-label="Map layers">
+            {MAP_LAYER_GROUPS.map((group) => (
+              <MenuItemCheckbox
+                key={group.id}
+                className={styles.layerItem}
+                name="layers"
+                value={group.id}
+              >
+                {group.label}
+              </MenuItemCheckbox>
+            ))}
+          </MenuList>
+        </MenuPopover>
+      </Menu>
       <Button
         className={styles.button}
         icon={<Add24Regular />}

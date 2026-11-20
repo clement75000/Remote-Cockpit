@@ -5,6 +5,7 @@ import {
   flightPlanDtoSchema,
   flightPlanProgressDtoSchema,
   simulatorConnectionDtoSchema,
+  trafficDtoSchema,
   type Channel,
   type ServerMessage,
 } from '@remote-cockpit/shared';
@@ -18,6 +19,7 @@ export const TELEMETRY_CHANNELS: readonly Channel[] = [
   'aircraft.position',
   'flightPlan',
   'flightPlan.progress',
+  'traffic',
 ];
 
 interface Route {
@@ -38,6 +40,7 @@ const ROUTES: Readonly<Partial<Record<Channel, Route>>> = {
     key: queryKeys.flightPlanProgress(),
     schema: flightPlanProgressDtoSchema,
   },
+  traffic: { key: queryKeys.traffic(), schema: trafficDtoSchema },
 };
 
 /**

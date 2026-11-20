@@ -166,6 +166,41 @@ describe('SimBriefClient', () => {
     expect(result.ok && result.value.waypoints.map((w) => w.ident)).toEqual(['ABNUR', 'EGLL']);
   });
 
+  it('treats empty XML elements (serialised as {}) as absent', async () => {
+    const [first, ...rest] = OFP.navlog.fix;
+    const sparse = {
+      ...OFP,
+      general: { ...OFP.general, route: {}, initial_altitude: {} },
+      origin: { ...OFP.origin, plan_rwy: {}, name: {} },
+      alternate: {},
+      navlog: { fix: [{ ...first, name: {}, via_airway: {}, altitude_feet: {} }, ...rest] },
+    };
+    const client = new SimBriefClient({ now: () => 0, fetch: () => jsonResponse(200, sparse) });
+    const result = await client.fetchLatest({ userId: '123456' });
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    expect(result.value).toMatchObject({
+      route: '',
+      cruiseAltitudeFt: null,
+      alternate: null,
+      origin: { runway: null, name: null },
+    });
+    expect(result.value.waypoints[0]).toMatchObject({
+      ident: 'PG270',
+      via: null,
+      plannedAltitudeFt: null,
+    });
+  });
+
+  it('names the offending field when the OFP is malformed', async () => {
+    const broken = { ...OFP, origin: { ...OFP.origin, pos_lat: 'north' } };
+    const client = new SimBriefClient({ now: () => 0, fetch: () => jsonResponse(200, broken) });
+    const result = await client.fetchLatest({ userId: '123456' });
+    expect(!result.ok && result.error).toMatchObject({
+      kind: 'invalidData',
+      reason: expect.stringContaining('origin.pos_lat') as unknown,
+    });
+  });
+
   it('reports unknown pilots, outages and malformed answers', async () => {
     const answer = (fetchImpl: () => Promise<Response>) =>
       new SimBriefClient({ now: () => 0, fetch: fetchImpl }).fetchLatest({

@@ -4,11 +4,13 @@ import {
   destinationPoint,
   meters,
   type DomainEvent,
+  type FlightPlanInput,
 } from '@remote-cockpit/domain';
+import type { FmsFlightPlanReader, FmsReadResult } from '../ports/fms';
 import { err } from '@remote-cockpit/shared';
 import { EventBus } from '../events/event-bus';
 import { sampleAircraftState } from '../testing/builders';
-import { ManualClock } from '../testing/fakes';
+import { ManualClock, ManualScheduler } from '../testing/fakes';
 import {
   FakeSimBriefSource,
   InMemoryFlightPlanRepository,
@@ -121,6 +123,118 @@ describe('FlightPlanService', () => {
     expect((await service.importSimBrief({ username: 'pilot' })).ok).toBe(true);
     expect(service.current()?.id).toBe('plan-1');
     expect(persistErrors).toHaveLength(1);
+    service.dispose();
+  });
+});
+
+describe('FlightPlanService with a live FMS link', () => {
+  class ScriptedReader implements FmsFlightPlanReader {
+    next: FmsReadResult = { status: 'unreachable', detail: 'Developer Mode is off' };
+    reads = 0;
+    read(): Promise<FmsReadResult> {
+      this.reads += 1;
+      return Promise.resolve(this.next);
+    }
+  }
+  const connected = (
+    id: string,
+    activeLegIndex = 0,
+    extra: Partial<FlightPlanInput> = {},
+  ): FmsReadResult => ({
+    status: 'connected',
+    snapshot: { input: { ...sampleFlightPlanInput(id), source: 'fms', ...extra }, activeLegIndex },
+  });
+
+  function setupLive() {
+    const eventBus = new EventBus();
+    const events: DomainEvent[] = [];
+    eventBus.subscribeAll((event) => events.push(event));
+    const clock = new ManualClock(0);
+    const scheduler = new ManualScheduler(clock);
+    const reader = new ScriptedReader();
+    const service = new FlightPlanService({
+      eventBus,
+      repository: new InMemoryFlightPlanRepository(),
+      simBrief: new FakeSimBriefSource(),
+      parsePlanFile: fakePlanFileParser,
+      clock,
+      fms: { reader, scheduler, intervalMs: 2_000, offlineIntervalMs: 5_000 },
+    });
+    const changes = () => events.filter((e) => e.type === 'flightPlan.changed');
+    const flush = async (ms: number) => {
+      scheduler.advance(ms);
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    };
+    return { eventBus, events, scheduler, reader, service, changes, flush };
+  }
+
+  it('reports the link state, and that it is off without a reader', async () => {
+    const { service, reader, flush } = setupLive();
+    expect(service.fmsLink().status).toBe('unreachable');
+    service.start();
+    await flush(0);
+    expect(service.fmsLink()).toEqual({ status: 'unreachable', detail: 'Developer Mode is off' });
+    expect(reader.reads).toBe(1);
+    await flush(5_000); // slower polling while offline
+    expect(reader.reads).toBe(2);
+    expect(setup().service.fmsLink().status).toBe('disabled');
+  });
+
+  it('gives the FMS plan priority and announces it only when it changes', async () => {
+    const { service, reader, changes, flush } = setupLive();
+    await service.importPlanFile('PLAN:imported');
+    reader.next = connected('fms-EDDM-LFPG');
+    service.start();
+    await flush(0);
+    expect(service.current()?.id).toBe('fms-EDDM-LFPG');
+    expect(service.fmsLink().status).toBe('connected');
+    const announced = changes().length;
+    await flush(2_000); // same plan
+    expect(changes()).toHaveLength(announced);
+    reader.next = connected('fms-EDDM-LFPG', 0, { approach: 'ILS09L' }); // pilot edits the MCDU
+    await flush(2_000);
+    expect(changes()).toHaveLength(announced + 1);
+    expect(service.current()?.approach).toBe('ILS09L');
+    // Importing while the FMS is connected stores the import but keeps the FMS plan active.
+    await service.importPlanFile('PLAN:later');
+    expect(service.current()?.id).toBe('fms-EDDM-LFPG');
+    service.dispose();
+  });
+
+  it('uses the FMS active leg instead of sequencing', async () => {
+    const { service, reader, eventBus, flush } = setupLive();
+    reader.next = connected('fms-plan', 2);
+    service.start();
+    await flush(0);
+    eventBus.publish({ type: 'aircraft.stateSampled', state: sampleAircraftState() }); // at the origin
+    expect(service.progress()?.activeLegIndex).toBe(2);
+    reader.next = connected('fms-plan', 1);
+    await flush(2_000);
+    eventBus.publish({ type: 'aircraft.stateSampled', state: sampleAircraftState() });
+    expect(service.progress()?.activeLegIndex).toBe(1);
+    service.dispose();
+  });
+
+  it('falls back to the imported plan after repeated failures, or at once when the MCDU empties', async () => {
+    const { service, reader, changes, flush } = setupLive();
+    await service.importPlanFile('PLAN:imported');
+    reader.next = connected('fms-plan');
+    service.start();
+    await flush(0);
+    reader.next = { status: 'unreachable', detail: 'gone' };
+    await flush(2_000);
+    await flush(5_000);
+    expect(service.current()?.id).toBe('fms-plan'); // two failures: kept
+    await flush(5_000);
+    expect(service.current()?.id).toBe('imported');
+    expect(changes().at(-1)).toMatchObject({ plan: { id: 'imported' } });
+
+    reader.next = connected('fms-plan');
+    await flush(5_000);
+    expect(service.current()?.id).toBe('fms-plan');
+    reader.next = { status: 'empty', detail: 'The MCDU has no active flight plan.' };
+    await flush(2_000);
+    expect(service.current()?.id).toBe('imported');
     service.dispose();
   });
 });

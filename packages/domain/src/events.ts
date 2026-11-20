@@ -1,5 +1,6 @@
 import type { AircraftState, DetectedAircraft } from './aircraft';
 import type { FlightPlan, FlightPlanProgress } from './flight-plan';
+import type { TrafficTarget } from './traffic';
 import type { ConnectionStatus } from './simulator';
 
 /**
@@ -10,6 +11,8 @@ export type DomainEvent =
   | { readonly type: 'simulator.connectionChanged'; readonly status: ConnectionStatus }
   | { readonly type: 'aircraft.detected'; readonly aircraft: DetectedAircraft }
   | { readonly type: 'aircraft.stateSampled'; readonly state: AircraftState }
+  /** The latest picture of the aircraft around the user (replaces the previous one). */
+  | { readonly type: 'traffic.updated'; readonly targets: readonly TrafficTarget[] }
   /** A plan was imported or cleared (`null`). */
   | { readonly type: 'flightPlan.changed'; readonly plan: FlightPlan | null }
   /** Sequencing result for the latest aircraft sample; `null` when it cannot be computed. */

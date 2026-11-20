@@ -1,4 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
 import { useMemo, useReducer } from 'react';
+import type { TrafficTarget } from '@remote-cockpit/domain';
+import { queryKeys } from '../../../shared/api/query-keys';
 import { STALE_AFTER_MS } from '@remote-cockpit/domain';
 import { locateOnAirport, trackTaxiProgress } from '@remote-cockpit/maps';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
@@ -21,6 +24,8 @@ export function useMovingMap() {
   const built = useResolvedTheme();
   const orientation = usePreferencesStore((s) => s.mapOrientation);
   const setOrientation = usePreferencesStore((s) => s.setMapOrientation);
+  const layers = usePreferencesStore((s) => s.mapLayers);
+  const setLayerVisible = usePreferencesStore((s) => s.setMapLayerVisible);
   const [follow, dispatch] = useReducer(followReducer, true);
   const now = useNow(1_000);
 
@@ -79,7 +84,22 @@ export function useMovingMap() {
   const nextWaypoint =
     plan && activeLegIndex !== null ? (plan.legs[activeLegIndex]?.to.ident ?? null) : null;
 
+  // Traffic is pushed over the WebSocket only (no REST bootstrap).
+  const targets = useQuery({
+    queryKey: queryKeys.traffic(),
+    queryFn: (): readonly TrafficTarget[] => [],
+    staleTime: Infinity,
+  }).data;
+  const ownAltitudeFt = p ? p.altitudeMsl : null;
+  const traffic = useMemo(
+    () => (targets && targets.length > 0 ? { targets, ownAltitudeFt } : null),
+    [targets, ownAltitudeFt],
+  );
+
   return {
+    traffic,
+    layers,
+    setLayerVisible,
     sample,
     airport,
     location,

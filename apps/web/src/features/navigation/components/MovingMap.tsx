@@ -1,4 +1,4 @@
-import { Caption1, Spinner, makeStyles, tokens } from '@fluentui/react-components';
+import { Caption1, Spinner, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { Suspense, lazy, useRef, useState } from 'react';
 import { ValueReadout } from '@remote-cockpit/ui';
 import { formatHeading, formatSpeed } from '../../../shared/format/aviation-format';
@@ -14,6 +14,7 @@ const useStyles = makeStyles({
   frame: {
     position: 'relative',
     height: 'clamp(320px, 62vh, 900px)',
+    boxSizing: 'border-box',
     borderRadius: tokens.borderRadiusLarge,
     overflow: 'hidden',
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
@@ -53,7 +54,8 @@ const useStyles = makeStyles({
 });
 
 /** Moving map (FR-NAV-01/02): own-ship, track vector, GS/TRK, north-up/track-up, auto-centre. */
-export function MovingMap() {
+/** `className` lets a page size the map (e.g. full height); otherwise ~62 % of the viewport. */
+export function MovingMap({ className }: { readonly className?: string } = {}) {
   const styles = useStyles();
   const map = useMovingMap();
   const handle = useRef<MapViewHandle>(null);
@@ -68,7 +70,7 @@ export function MovingMap() {
         : null;
 
   return (
-    <section className={styles.frame} aria-label="Moving map">
+    <section className={mergeClasses(styles.frame, className)} aria-label="Moving map">
       {map.sourcesLoaded ? (
         <Suspense fallback={<Spinner className={styles.loading} label="Loading map…" />}>
           <MapView
@@ -78,6 +80,8 @@ export function MovingMap() {
             airport={map.airport}
             route={map.route}
             flightPlan={map.flightPlan}
+            visibility={map.layers}
+            traffic={map.traffic}
             sample={map.sample}
             orientation={map.orientation}
             follow={map.follow}
@@ -179,6 +183,8 @@ export function MovingMap() {
         onRecenter={map.recenter}
         onZoomIn={() => handle.current?.zoomIn()}
         onZoomOut={() => handle.current?.zoomOut()}
+        layers={map.layers}
+        onLayerChange={map.setLayerVisible}
       />
     </section>
   );

@@ -24,6 +24,7 @@ import {
   healthResponseSchema,
   nearestAirportResponseSchema,
   taxiRouteDtoSchema,
+  trafficDtoSchema,
   flightPlanProgressDtoSchema,
   flightPlanResponseSchema,
   taxiRouteResponseSchema,
@@ -72,6 +73,7 @@ async function start(
     airportSource: null,
     airportCache: new InMemoryAirportCache(),
     simBrief: new FakeSimBriefSource(),
+    fmsReader: null,
     flightPlanRepository: new InMemoryFlightPlanRepository(),
     ...overrides,
   });
@@ -369,6 +371,7 @@ describe('flight plan routes', () => {
     const { app, headers, simBrief } = await startPaired();
     expect((await app.inject({ url: '/api/v1/flight-plan', headers })).json()).toEqual({
       plan: null,
+      fms: { status: 'disabled', detail: 'The live FMS link is turned off.' },
     });
 
     const imported = await app.inject({
@@ -388,7 +391,7 @@ describe('flight plan routes', () => {
 
     const cleared = await app.inject({ method: 'DELETE', url: '/api/v1/flight-plan', headers });
     expect(cleared.statusCode).toBe(204);
-    expect((await app.inject({ url: '/api/v1/flight-plan', headers })).json()).toEqual({
+    expect((await app.inject({ url: '/api/v1/flight-plan', headers })).json()).toMatchObject({
       plan: null,
     });
   });
@@ -712,6 +715,46 @@ describe('WS /ws', () => {
 
     inbox.send({ v: 1, kind: 'ping', id: 'p1' });
     expect(await inbox.next((m) => m.kind === 'pong')).toEqual({ v: 1, kind: 'pong', id: 'p1' });
+    inbox.ws.terminate();
+  });
+
+  it('streams the traffic picture at 1 Hz and clears it on disconnect', async () => {
+    const { app, provider, scheduler } = await start();
+    const token = await pair(app);
+    const inbox = new Inbox(await app.injectWS('/ws'));
+    inbox.send({ v: 1, kind: 'auth', token });
+    inbox.send({ v: 1, kind: 'subscribe', channels: ['traffic'] });
+    expect(await inbox.next((m) => m.kind === 'snapshot')).toMatchObject({
+      channel: 'traffic',
+      payload: [],
+    });
+    await provider.connect();
+    const target = {
+      id: 'sim-7',
+      callsign: 'AFR1234',
+      aircraftType: 'A320',
+      position: { lat: 49.1, lon: 2.6 },
+      altitudeFt: 6000,
+      headingTrue: 270,
+      groundSpeedKt: 210,
+      verticalSpeedFpm: -800,
+      onGround: false,
+      source: 'simulator' as const,
+    };
+    provider.emit({ type: 'traffic.updated', targets: [target] });
+    provider.emit({ type: 'traffic.updated', targets: [target, { ...target, id: 'sim-8' }] });
+    await settle();
+    scheduler.advance(1_000);
+    await settle();
+    const latest = inbox.events('traffic').at(-1);
+    expect(trafficDtoSchema.parse(latest?.kind === 'event' ? latest.payload : null)).toHaveLength(
+      2,
+    );
+    await provider.disconnect();
+    scheduler.advance(1_000);
+    await settle();
+    const last = inbox.events('traffic').at(-1);
+    expect(last?.kind === 'event' ? last.payload : null).toEqual([]);
     inbox.ws.terminate();
   });
 

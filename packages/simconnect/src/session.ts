@@ -22,6 +22,12 @@ export type SampleRate =
   /** Checked once per second, delivered only when a value changed. */
   | { readonly kind: 'secondOnChange' };
 
+/** One aircraft returned by a nearby-aircraft request. */
+export interface NearbyObject {
+  readonly objectId: number;
+  readonly values: readonly SimVarValue[];
+}
+
 export interface SimConnectSession {
   /** Reported by the simulator on open, used for MSFS 2020 / 2024 detection. */
   readonly applicationName: string;
@@ -31,6 +37,14 @@ export interface SimConnectSession {
     rate: SampleRate,
     onData: (values: readonly SimVarValue[]) => void,
   ): Unsubscribe;
+  /**
+   * One request for `variables` on every aircraft within `radiusMeters` (the user aircraft
+   * included; SimConnect caps the radius at 200 km). Resolves when all answers arrived.
+   */
+  requestNearbyAircraft(
+    variables: readonly SimVarDefinition[],
+    radiusMeters: number,
+  ): Promise<readonly NearbyObject[]>;
   /** Fires once when the simulator quits or the connection drops. */
   onClose(listener: () => void): Unsubscribe;
   close(): void;

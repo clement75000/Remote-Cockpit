@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { QueryClient } from '@tanstack/react-query';
 import type {
@@ -150,6 +150,26 @@ describe('AppShell', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Online Flying' })).toBeDefined();
     expect(router.state.location.pathname).toBe('/online');
     expect(useLayoutStore.getState().lastWorkspace).toBe('online');
+  });
+
+  it('switches navigation pages without nesting URLs and recovers from unknown ones', async () => {
+    const router = renderApp('/navigation/map');
+    const pages = await screen.findByRole('navigation', { name: 'Navigation pages' });
+
+    fireEvent.click(within(pages).getByText('TAXI'));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/navigation/taxi');
+    });
+    fireEvent.click(within(pages).getByText('F-PLN'));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/navigation/plan');
+    });
+
+    // Used to loop forever (/navigation/map/taxi/map/map/…).
+    await router.navigate('/navigation/map/taxi');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/navigation/map');
+    });
   });
 
   it('switches theme in one tap and reflects it on the document', () => {

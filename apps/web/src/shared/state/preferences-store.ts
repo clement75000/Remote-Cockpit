@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { isHexColor, isPresetId, type ThemeSelection } from '@remote-cockpit/ui';
+import {
+  ALL_LAYERS_VISIBLE,
+  isMapLayerGroup,
+  type MapLayerGroup,
+  type MapLayerVisibility,
+} from '../../features/navigation/models/map-layers';
 
 /** Moving map orientation (docs §16.4). Kept here: a UI preference, not navigation logic. */
 export type MapOrientationPreference = 'northUp' | 'trackUp';
@@ -11,9 +17,12 @@ interface PreferencesState {
   readonly mapOrientation: MapOrientationPreference;
   /** SimBrief username or pilot ID, remembered for "load latest OFP" (Phase 5). */
   readonly simBriefPilot: string;
+  /** Map layer filter (which layer groups are shown). */
+  readonly mapLayers: MapLayerVisibility;
   setTheme: (theme: ThemeSelection) => void;
   setMapOrientation: (orientation: MapOrientationPreference) => void;
   setSimBriefPilot: (pilot: string) => void;
+  setMapLayerVisible: (group: MapLayerGroup, visible: boolean) => void;
 }
 
 export const DEFAULT_THEME: ThemeSelection = { kind: 'preset', id: 'dark' };
@@ -37,12 +46,22 @@ export function parseThemeSelection(value: unknown): ThemeSelection | null {
   return null;
 }
 
+/** Stored layer filter, completed with defaults for groups added since it was saved. */
+function parseMapLayers(value: unknown): MapLayerVisibility {
+  const visibility: Record<MapLayerGroup, boolean> = { ...ALL_LAYERS_VISIBLE };
+  if (typeof value === 'object' && value !== null)
+    for (const [group, visible] of Object.entries(value))
+      if (isMapLayerGroup(group) && typeof visible === 'boolean') visibility[group] = visible;
+  return visibility;
+}
+
 export const usePreferencesStore = create<PreferencesState>()(
   persist(
     (set) => ({
       theme: DEFAULT_THEME,
       mapOrientation: 'northUp',
       simBriefPilot: '',
+      mapLayers: ALL_LAYERS_VISIBLE,
       setTheme: (theme) => {
         set({ theme });
       },
@@ -51,6 +70,9 @@ export const usePreferencesStore = create<PreferencesState>()(
       },
       setSimBriefPilot: (simBriefPilot) => {
         set({ simBriefPilot });
+      },
+      setMapLayerVisible: (group, visible) => {
+        set((state) => ({ mapLayers: { ...state.mapLayers, [group]: visible } }));
       },
     }),
     {
@@ -61,12 +83,19 @@ export const usePreferencesStore = create<PreferencesState>()(
         theme: state.theme,
         mapOrientation: state.mapOrientation,
         simBriefPilot: state.simBriefPilot,
+        mapLayers: state.mapLayers,
       }),
       // v1 stored `theme: 'day' | 'dark' | 'night'`; parseThemeSelection reads both shapes.
       migrate: (persisted) => persisted,
       merge: (persisted, current) => {
         const stored = persisted as
-          { theme?: unknown; mapOrientation?: unknown; simBriefPilot?: unknown } | undefined;
+          | {
+              theme?: unknown;
+              mapOrientation?: unknown;
+              simBriefPilot?: unknown;
+              mapLayers?: unknown;
+            }
+          | undefined;
         const theme = parseThemeSelection(stored?.theme) ?? current.theme;
         const mapOrientation =
           stored?.mapOrientation === 'trackUp' || stored?.mapOrientation === 'northUp'
@@ -74,7 +103,13 @@ export const usePreferencesStore = create<PreferencesState>()(
             : current.mapOrientation;
         const simBriefPilot =
           typeof stored?.simBriefPilot === 'string' ? stored.simBriefPilot : current.simBriefPilot;
-        return { ...current, theme, mapOrientation, simBriefPilot };
+        return {
+          ...current,
+          theme,
+          mapOrientation,
+          simBriefPilot,
+          mapLayers: parseMapLayers(stored?.mapLayers),
+        };
       },
     },
   ),

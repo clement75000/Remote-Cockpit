@@ -1,10 +1,18 @@
 import { err, ok, type Result } from '@remote-cockpit/shared';
-import type { Clock, ProviderError, ProviderEvent, Unsubscribe } from '@remote-cockpit/application';
-import type { ConnectionStatus, SimulatorVersion } from '@remote-cockpit/domain';
+import type {
+  Cancel,
+  Clock,
+  ProviderError,
+  ProviderEvent,
+  Scheduler,
+  Unsubscribe,
+} from '@remote-cockpit/application';
+import type { ConnectionStatus, GeoPoint, SimulatorVersion } from '@remote-cockpit/domain';
 import { resolveProfile } from './profiles/profiles';
 import type { AircraftProfile } from './profiles/aircraft-profile';
 import { POSITION_SIMVARS, TITLE_SIMVAR, toPositionState } from './position-simvars';
 import type { SimConnectConnector, SimConnectSession } from './session';
+import { TRAFFIC_SIMVARS, trafficAround } from './traffic-simvars';
 
 /**
  * The live-state transport behind the composite provider (ADR-0003). `SimConnectTransport` is the
@@ -25,6 +33,14 @@ export interface SimConnectTransportOptions {
   readonly appName?: string;
   /** Sample every N simulation frames (default 4, ≈ 8-15 Hz). */
   readonly sampleEveryFrames?: number;
+  /** Traffic (other aircraft) polling; off without it. */
+  readonly traffic?: {
+    readonly scheduler: Scheduler;
+    /** Default 40 NM. */
+    readonly radiusNm?: number;
+    /** Default 2 s. */
+    readonly intervalMs?: number;
+  };
 }
 
 /** Maps SimConnect's `applicationName` to the simulator product. */
@@ -46,6 +62,8 @@ export class SimConnectTransport implements StateTransport {
   private title = '';
   private readonly cleanups: Unsubscribe[] = [];
   private readonly listeners = new Set<(event: ProviderEvent) => void>();
+  private ownPosition: GeoPoint | null = null;
+  private trafficTimer: Cancel | null = null;
 
   constructor(private readonly options: SimConnectTransportOptions) {}
 
@@ -83,7 +101,31 @@ export class SimConnectTransport implements StateTransport {
       ),
     );
     this.setConnection('connected');
+    this.scheduleTraffic(0);
     return ok(undefined);
+  }
+
+  /** Polls the aircraft around the user and publishes the picture (`traffic.updated`). */
+  private scheduleTraffic(delayMs: number): void {
+    const traffic = this.options.traffic;
+    if (!traffic || !this.session) return;
+    const interval = traffic.intervalMs ?? 2_000;
+    this.trafficTimer = traffic.scheduler.setTimeout(() => {
+      this.trafficTimer = null;
+      const session = this.session;
+      if (!session) return;
+      const radiusMeters = (traffic.radiusNm ?? 40) * 1852;
+      void session.requestNearbyAircraft(TRAFFIC_SIMVARS, radiusMeters).then(
+        (objects) => {
+          if (this.session !== session) return;
+          this.emit({ type: 'traffic.updated', targets: trafficAround(objects, this.ownPosition) });
+          this.scheduleTraffic(interval);
+        },
+        () => {
+          if (this.session === session) this.scheduleTraffic(interval);
+        },
+      );
+    }, delayMs);
   }
 
   stop(): Promise<void> {
@@ -125,6 +167,7 @@ export class SimConnectTransport implements StateTransport {
     if (!this.profile) return; // wait for detection so samples always carry an identity
     const position = toPositionState(values);
     if (!position) return;
+    this.ownPosition = position.position;
     this.emit({
       type: 'aircraft.stateSampled',
       state: {
@@ -138,6 +181,9 @@ export class SimConnectTransport implements StateTransport {
   private teardown(): void {
     if (!this.session) return;
     for (const cleanup of this.cleanups.splice(0)) cleanup();
+    this.trafficTimer?.();
+    this.trafficTimer = null;
+    this.ownPosition = null;
     this.session = null;
     this.profile = null;
     this.title = '';

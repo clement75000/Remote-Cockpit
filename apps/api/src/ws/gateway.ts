@@ -4,6 +4,7 @@ import type {
   Clock,
   EventBus,
   FlightPlanService,
+  TrafficService,
   IAircraftStateService,
   PairingService,
   Scheduler,
@@ -26,6 +27,7 @@ export interface WebsocketGatewayOptions {
   readonly getSystemHealth: () => SystemHealth;
   readonly aircraftState: IAircraftStateService;
   readonly flightPlans: Pick<FlightPlanService, 'current' | 'progress'>;
+  readonly traffic: Pick<TrafficService, 'current'>;
   readonly pairing: PairingService;
   readonly eventBus: EventBus;
   readonly clock: Clock;
@@ -57,6 +59,8 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
           options.flightPlans.current()?.id ?? null,
           options.flightPlans.progress(),
         );
+      case 'traffic':
+        return options.traffic.current();
       case 'aircraft.systems':
       case 'aircraft.autoflight':
       case 'commands':
@@ -73,7 +77,11 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
       case 'simulator.connectionChanged':
         deliveries.push(['simulator.connection', snapshot('simulator.connection')]);
         if (event.status === 'disconnected') {
-          deliveries.push(['aircraft.identity', null], ['aircraft.position', null]);
+          deliveries.push(
+            ['aircraft.identity', null],
+            ['aircraft.position', null],
+            ['traffic', []],
+          );
         }
         break;
       case 'aircraft.detected':
@@ -81,6 +89,9 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
         break;
       case 'aircraft.stateSampled':
         deliveries.push(['aircraft.position', toAircraftStateDto(event.state)]);
+        break;
+      case 'traffic.updated':
+        deliveries.push(['traffic', event.targets]);
         break;
       case 'flightPlan.changed':
         deliveries.push(

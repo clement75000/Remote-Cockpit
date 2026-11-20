@@ -120,6 +120,11 @@ const json = (status: number, body: unknown) =>
   Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
 type Fetch = (url: string, init?: RequestInit) => Promise<unknown>;
 let fetchMock: ReturnType<typeof vi.fn<Fetch>>;
+/** Requests other than the periodic FMS-link status poll (`GET /api/v1/flight-plan`). */
+const actions = () =>
+  fetchMock.mock.calls.filter(
+    ([url, init]) => !(url === '/api/v1/flight-plan' && (init?.method ?? 'GET') === 'GET'),
+  );
 
 beforeEach(() => {
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
@@ -142,7 +147,9 @@ describe('flight plan formatting', () => {
     expect(formatConstraint({ kind: 'altWindow', lowerFt: 5_000, upperFt: 11_000 })).toBe(
       '+5000/-FL110',
     );
-    expect(formatConstraint({ kind: 'speedAtOrBelow', speedKt: 250 })).toBe('250 kt');
+    expect(formatConstraint({ kind: 'speedAtOrBelow', speedKt: 250 })).toBe('≤250 kt');
+    expect(formatConstraint({ kind: 'speedAtOrAbove', speedKt: 160 })).toBe('≥160 kt');
+    expect(formatConstraint({ kind: 'speedAt', speedKt: 180 })).toBe('180 kt');
     expect(formatDuration(105)).toBe('1:45');
     expect(formatDuration(3_900)).toBe('1h05');
     expect(formatDuration(null)).toBeNull();
@@ -170,10 +177,11 @@ describe('flight plan map layers', () => {
       'all',
       ['==', ['get', 'layer'], 'waypoint'],
       ['!=', ['get', 'state'], 'flown'],
+      ['!=', ['get', 'state'], 'missed'],
     ]);
-    const ids = buildMapStyle([], built, null, null, { plan: PLAN, activeLegIndex: 1 }).layers.map(
-      (l) => l.id,
-    );
+    const ids = buildMapStyle([], built, {
+      flightPlan: { plan: PLAN, activeLegIndex: 1 },
+    }).layers.map((l) => l.id);
     expect(ids.indexOf('flight-plan-leg')).toBeLessThan(ids.indexOf('ownship'));
   });
 });
@@ -231,7 +239,7 @@ describe('FlightPlanPanel', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Load latest OFP' }));
     expect(await screen.findByText('LFPG/27L → EGLL/27R')).toBeDefined();
-    const [url, init] = fetchMock.mock.calls[0] ?? [''];
+    const [url, init] = actions()[0] ?? [''];
     expect(url).toBe('/api/v1/flight-plan/simbrief');
     expect(JSON.parse(init?.body as string)).toEqual({ username: 'pilot_1' });
     expect(usePreferencesStore.getState().simBriefPilot).toBe('pilot_1');
@@ -255,7 +263,7 @@ describe('FlightPlanPanel', () => {
       'textContent',
       'not an MSFS flight plan (.pln) file',
     );
-    const [url, init] = fetchMock.mock.calls[0] ?? [''];
+    const [url, init] = actions()[0] ?? [''];
     expect(url).toBe('/api/v1/flight-plan/plan-file');
     expect(JSON.parse(init?.body as string)).toEqual({
       fileName: 'route.pln',
@@ -270,7 +278,7 @@ describe('FlightPlanPanel', () => {
     await waitFor(() => {
       expect(client.getQueryData(queryKeys.flightPlan())).toBeNull();
     });
-    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('DELETE');
+    expect(actions()[0]?.[1]?.method).toBe('DELETE');
   });
 });
 

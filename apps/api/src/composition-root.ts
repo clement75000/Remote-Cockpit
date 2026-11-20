@@ -6,6 +6,7 @@ import {
   AircraftStateService,
   AirportMapService,
   FlightPlanService,
+  TrafficService,
   EventBus,
   PairingService,
   SimulatorSupervisor,
@@ -13,6 +14,7 @@ import {
   createResolveTaxiRoute,
   type AirportCache,
   type FlightPlanRepository,
+  type FmsFlightPlanReader,
   type SimBriefSource,
   type AirportDataSource,
   type Clock,
@@ -23,6 +25,7 @@ import {
   type Scheduler,
 } from '@remote-cockpit/application';
 import {
+  A32nxFmsReader,
   JsonFileAirportCache,
   JsonFileFlightPlanRepository,
   JsonFileDeviceRepository,
@@ -67,6 +70,7 @@ export interface CompositionOverrides {
   readonly airportCache?: AirportCache;
   readonly simBrief?: SimBriefSource;
   readonly flightPlanRepository?: FlightPlanRepository;
+  readonly fmsReader?: FmsFlightPlanReader | null;
 }
 
 export interface ComposedApp {
@@ -75,6 +79,8 @@ export interface ComposedApp {
   readonly pairing: PairingService;
   /** `null` when `RC_SIM_PROVIDER=none`. Started by `main.ts`, not here, so tests stay in control. */
   readonly supervisor: SimulatorSupervisor | null;
+  /** Started by `main.ts` (FMS link polling), like the supervisor. */
+  readonly flightPlans: FlightPlanService;
   readonly servesWebApp: boolean;
 }
 
@@ -97,7 +103,11 @@ const providerFactories: Readonly<
     }),
   simbridge: ({ config, clock, scheduler }) =>
     new SimBridgeProvider({
-      stateTransport: new SimConnectTransport({ connector: new NodeSimConnectConnector(), clock }),
+      stateTransport: new SimConnectTransport({
+        connector: new NodeSimConnectConnector(),
+        clock,
+        traffic: { scheduler }, // AI and multiplayer traffic within 40 NM, every 2 s
+      }),
       simBridge: new SimBridgeClient({ baseUrl: config.simBridgeUrl }),
       scheduler,
     }),
@@ -155,6 +165,7 @@ export async function composeApp(
 
   // Services subscribe before the provider can emit, so they never miss the first events.
   const aircraftState = new AircraftStateService(eventBus);
+  const traffic = new TrafficService(eventBus);
   if (provider) {
     provider.onEvent((event) => {
       eventBus.publish(event);
@@ -203,6 +214,18 @@ export async function composeApp(
       overrides.simBrief ??
       new SimBriefClient({ baseUrl: config.simBriefUrl, now: () => clock.now() }),
     parsePlanFile: parseMsfsPlanFile,
+    fms: (() => {
+      const reader =
+        overrides.fmsReader === undefined
+          ? config.fmsLink
+            ? new A32nxFmsReader({
+                debuggerUrl: config.avionicsDebuggerUrl,
+                now: () => clock.now(),
+              })
+            : null
+          : overrides.fmsReader;
+      return reader ? { reader, scheduler } : null;
+    })(),
     repository:
       overrides.flightPlanRepository ??
       new JsonFileFlightPlanRepository(join(config.dataDir, 'flight-plan.json')),
@@ -237,6 +260,7 @@ export async function composeApp(
   });
   await server.register(websocketGateway, {
     flightPlans,
+    traffic,
     getSystemHealth,
     aircraftState,
     pairing,
@@ -249,8 +273,9 @@ export async function composeApp(
   server.addHook('onClose', async () => {
     aircraftState.dispose();
     flightPlans.dispose();
+    traffic.dispose();
     await supervisor?.stop();
   });
 
-  return { server, eventBus, pairing, supervisor, servesWebApp };
+  return { server, eventBus, pairing, supervisor, flightPlans, servesWebApp };
 }

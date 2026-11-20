@@ -26,6 +26,19 @@ export function useFlightPlan() {
   });
 }
 
+/** State of the live FMS link (polled; it changes rarely and is not pushed). */
+export function useFmsLink() {
+  const paired = usePairingStore((state) => state.token !== null);
+  return useQuery({
+    queryKey: queryKeys.fmsLink(),
+    queryFn: async ({ signal }) =>
+      (await getJson('/api/v1/flight-plan', flightPlanResponseSchema, signal)).fms ?? null,
+    enabled: paired,
+    refetchInterval: 5_000,
+    retry: false,
+  });
+}
+
 /** Server-side sequencing of the active plan, pushed at 1 Hz. Never fetched: WS only. */
 export function useFlightPlanProgress(): FlightPlanProgressDto {
   const { data } = useQuery({

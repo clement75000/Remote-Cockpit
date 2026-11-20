@@ -121,40 +121,34 @@ function initialLeg(plan: FlightPlan, sample: PlanSample): number {
   return nearest;
 }
 
-export function sequenceFlightPlan(
+/** Last leg before the missed approach: where sequencing stops and the flight ends. */
+const lastRouteLeg = (plan: FlightPlan): number => {
+  for (let i = plan.legs.length - 1; i >= 0; i -= 1)
+    if (plan.legs[i]?.segment !== 'missedApproach') return i;
+  return plan.legs.length - 1;
+};
+
+/**
+ * Distances and times for a given active leg. Used as is when the active leg comes from the
+ * aircraft's FMS (ADR-0012), and after sequencing otherwise.
+ */
+export function progressAtLeg(
   plan: FlightPlan,
-  previousIndex: number | null,
+  activeLegIndex: number,
   sample: PlanSample,
 ): FlightPlanProgress {
-  const last = plan.legs.length - 1;
-  let index =
-    previousIndex === null ? initialLeg(plan, sample) : Math.max(0, Math.min(last, previousIndex));
-
-  // Direct-to / resynchronisation: far off the active leg but on a later one.
-  const active = legFix(plan, index, sample.position);
-  if (active && Math.abs(active.crossTrackNm) > RESYNC_CROSS_TRACK_NM && !sample.onGround) {
-    const later = bestLegFrom(plan, index + 1, sample.position, RESYNC_FIT_NM);
-    if (later !== null) index = later;
-  }
-
-  // Sequence every waypoint already passed (or within turn anticipation of it).
-  for (;;) {
-    const leg = plan.legs[index];
-    const fix = legFix(plan, index, sample.position);
-    if (!leg || !fix || index >= last) break;
-    const anticipation = turnAnticipationNm(leg, plan.legs[index + 1], sample.groundSpeedKt);
-    if (fix.lengthNm - fix.alongNm > anticipation || sample.onGround) break;
-    index += 1;
-  }
-
+  const last = lastRouteLeg(plan);
+  const index = Math.max(0, Math.min(plan.legs.length - 1, activeLegIndex));
   const leg = plan.legs[index];
   const fix = legFix(plan, index, sample.position);
   const distanceToNextNm = leg
     ? distanceBetween(sample.position, leg.to.position) / METERS_PER_NM
     : 0;
-  const remainingAfter = plan.legs.slice(index + 1).reduce((total, l) => total + l.distanceNm, 0);
+  const remainingAfter = plan.legs
+    .slice(index + 1, last + 1)
+    .reduce((total, l) => total + l.distanceNm, 0);
   const toDestination = distanceBetween(sample.position, plan.destination.position) / METERS_PER_NM;
-  const complete = index === last && sample.onGround && toDestination <= AT_DESTINATION_NM;
+  const complete = index >= last && sample.onGround && toDestination <= AT_DESTINATION_NM;
   return {
     activeLegIndex: index,
     distanceToNextNm: Math.round(distanceToNextNm * 10) / 10,
@@ -166,4 +160,32 @@ export function sequenceFlightPlan(
     distanceToDestinationNm: Math.round((distanceToNextNm + remainingAfter) * 10) / 10,
     complete,
   };
+}
+
+export function sequenceFlightPlan(
+  plan: FlightPlan,
+  previousIndex: number | null,
+  sample: PlanSample,
+): FlightPlanProgress {
+  const last = lastRouteLeg(plan);
+  let index =
+    previousIndex === null ? initialLeg(plan, sample) : Math.max(0, Math.min(last, previousIndex));
+
+  // Direct-to / resynchronisation: far off the active leg but on a later one.
+  const active = legFix(plan, index, sample.position);
+  if (active && Math.abs(active.crossTrackNm) > RESYNC_CROSS_TRACK_NM && !sample.onGround) {
+    const later = bestLegFrom(plan, index + 1, sample.position, RESYNC_FIT_NM);
+    if (later !== null && later <= last) index = later;
+  }
+
+  // Sequence every waypoint already passed (or within turn anticipation of it).
+  for (;;) {
+    const leg = plan.legs[index];
+    const fix = legFix(plan, index, sample.position);
+    if (!leg || !fix || index >= last) break;
+    const anticipation = turnAnticipationNm(leg, plan.legs[index + 1], sample.groundSpeedKt);
+    if (fix.lengthNm - fix.alongNm > anticipation || sample.onGround) break;
+    index += 1;
+  }
+  return progressAtLeg(plan, index, sample);
 }

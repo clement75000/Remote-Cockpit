@@ -7,6 +7,7 @@ import type {
   SimVarDefinition,
   SimVarType,
   SimVarValue,
+  NearbyObject,
 } from './session';
 
 // node-simconnect is CommonJS; its named exports are read from the default import.
@@ -17,7 +18,12 @@ const {
   SimConnectDataType,
   SimConnectPeriod,
   DataRequestFlag,
+  SimObjectType,
 } = nodeSimConnect;
+
+/** SimConnect's maximum radius for requests by object type. */
+const MAX_TYPE_RADIUS_METERS = 200_000;
+const NEARBY_TIMEOUT_MS = 3_000;
 
 type Connection = Awaited<ReturnType<typeof open>>['handle'];
 type RecvData = Parameters<Parameters<Connection['on']>[1]>[0];
@@ -106,6 +112,59 @@ class NodeSimConnectSession implements SimConnectSession {
       );
       this.handle.clearDataDefinition(id);
     };
+  }
+
+  /** Data definitions for nearby-aircraft requests, one per variable list. */
+  private readonly nearbyDefinitions = new Map<readonly SimVarDefinition[], number>();
+
+  requestNearbyAircraft(
+    variables: readonly SimVarDefinition[],
+    radiusMeters: number,
+  ): Promise<readonly NearbyObject[]> {
+    let definition = this.nearbyDefinitions.get(variables);
+    if (definition === undefined) {
+      definition = this.nextId++;
+      for (const variable of variables)
+        this.handle.addToDataDefinition(
+          definition,
+          variable.name,
+          variable.unit,
+          dataType(variable.type),
+        );
+      this.nearbyDefinitions.set(variables, definition);
+    }
+    const request = this.nextId++;
+    return new Promise((resolve) => {
+      const objects: NearbyObject[] = [];
+      const finish = () => {
+        clearTimeout(timer);
+        this.handle.off('simObjectDataByType', listener);
+        resolve(objects);
+      };
+      const listener = (recv: RecvData) => {
+        if (!isSimObjectData(recv) || recv.requestID !== request) return;
+        const entry = recv as unknown as SimObjectData & {
+          objectID: number;
+          entryNumber: number;
+          outOf: number;
+        };
+        if (entry.outOf > 0)
+          objects.push({
+            objectId: entry.objectID,
+            values: variables.map((variable) => readValue(entry.data, variable.type)),
+          });
+        if (entry.entryNumber >= entry.outOf) finish();
+      };
+      // Answers that never complete (simulator busy, closing) must not leave the poll hanging.
+      const timer = setTimeout(finish, NEARBY_TIMEOUT_MS);
+      this.handle.on('simObjectDataByType', listener);
+      this.handle.requestDataOnSimObjectType(
+        request,
+        definition,
+        Math.min(MAX_TYPE_RADIUS_METERS, Math.max(0, radiusMeters)),
+        SimObjectType.AIRCRAFT,
+      );
+    });
   }
 
   onClose(listener: () => void): Unsubscribe {

@@ -8,3 +8,4 @@ export * from './simconnect-transport';
 export * from './position-simvars';
 export * from './profiles/aircraft-profile';
 export * from './profiles/profiles';
+export * from './traffic-simvars';

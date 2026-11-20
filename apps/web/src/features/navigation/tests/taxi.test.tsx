@@ -125,7 +125,7 @@ describe('taxi route on the map', () => {
     expect(kinds).toEqual(['route', 'limit']);
     expect(taxiRouteFeatures(null).features).toEqual([]);
     const built = resolveTheme({ kind: 'preset', id: 'dark' });
-    const style = buildMapStyle([], built, AIRPORT, ROUTE);
+    const style = buildMapStyle([], built, { airport: AIRPORT, route: ROUTE });
     expect(style.sources[TAXI_ROUTE_SOURCE]).toBeDefined();
     const ids = style.layers.map((l) => l.id);
     // Route over the airport surfaces, under the airport labels; its limit marker on top.
