@@ -30,6 +30,11 @@ describe('A32NX FMS snapshot mapping (recorded)', () => {
       alternate: { icao: 'EBBR' },
       pendingRevision: false,
     });
+    // The route starts at the 26R threshold, not the airport reference point.
+    expect(plan.origin.runwayThreshold).toEqual({
+      lat: 48.366886397846216,
+      lon: 11.821166817977526,
+    });
     expect(plan.route).toBe(
       'MERS6N GIVMI Y101 INBED REKDI LOHRE BOMBI RUDUS BETEX IDOSA TOLVU RAPOR VEDUS MOPI9X',
     );

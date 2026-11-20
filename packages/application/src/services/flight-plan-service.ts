@@ -5,6 +5,7 @@ import {
   type FlightPlan,
   type FlightPlanInput,
   type FlightPlanProgress,
+  type GeoPoint,
 } from '@remote-cockpit/domain';
 import { err, ok, type Result } from '@remote-cockpit/shared';
 import type { EventBus } from '../events/event-bus';
@@ -18,6 +19,9 @@ import type {
 import type { FmsFlightPlanReader, FmsLinkStatus } from '../ports/fms';
 import type { Clock } from '../ports/clock';
 import type { Cancel, Scheduler } from '../ports/scheduler';
+
+/** Finds a runway threshold in the airport data; `null` when unknown. */
+export type RunwayLocator = (icao: string, runway: string) => Promise<GeoPoint | null>;
 
 export interface FlightPlanServiceOptions {
   readonly eventBus: EventBus;
@@ -33,6 +37,12 @@ export interface FlightPlanServiceOptions {
     readonly intervalMs?: number;
     readonly offlineIntervalMs?: number;
   } | null;
+  /**
+   * Locates the departure runway of imported plans (SimBrief and `.pln` give its name, not its
+   * position), so the route starts at the threshold. Runs in the background: an import never
+   * waits for the airport data.
+   */
+  readonly locateRunway?: RunwayLocator;
   readonly onPersistError?: (error: unknown) => void;
 }
 
@@ -69,6 +79,7 @@ export class FlightPlanService {
   private readonly loaded: Promise<void>;
   private pollTimer: Cancel | null = null;
   private stopped = false;
+  private refining: Promise<void> = Promise.resolve();
 
   constructor(private readonly options: FlightPlanServiceOptions) {
     this.link = options.fms
@@ -105,6 +116,11 @@ export class FlightPlanService {
   /** Resolves once the persisted plan (if any) has been read. */
   ready(): Promise<void> {
     return this.loaded;
+  }
+
+  /** Resolves once the background runway lookups started so far have finished; for tests. */
+  settled(): Promise<void> {
+    return this.refining;
   }
 
   /** Starts polling the FMS, when a reader is configured. */
@@ -201,7 +217,26 @@ export class FlightPlanService {
   private async activate(input: FlightPlanInput): Promise<FlightPlan> {
     const plan = buildFlightPlan(input);
     await this.replaceImported(plan);
+    this.refining = this.refining.then(() => this.locateDepartureRunway(input, plan));
     return plan;
+  }
+
+  /** Rebuilds the imported plan from its departure runway threshold, once that is known. */
+  private async locateDepartureRunway(input: FlightPlanInput, plan: FlightPlan): Promise<void> {
+    const locate = this.options.locateRunway;
+    const { icao, runway, runwayThreshold } = input.origin;
+    if (!locate || !runway || runwayThreshold) return;
+    let threshold: GeoPoint | null;
+    try {
+      threshold = await locate(icao, runway);
+    } catch {
+      return; // the plan simply keeps starting at the airport
+    }
+    // The pilot may have loaded another plan meanwhile.
+    if (!threshold || this.stopped || this.imported !== plan) return;
+    await this.replaceImported(
+      buildFlightPlan({ ...input, origin: { ...input.origin, runwayThreshold: threshold } }),
+    );
   }
 
   private async replaceImported(plan: FlightPlan | null): Promise<void> {

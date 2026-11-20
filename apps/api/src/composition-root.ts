@@ -214,6 +214,9 @@ export async function composeApp(
       overrides.simBrief ??
       new SimBriefClient({ baseUrl: config.simBriefUrl, now: () => clock.now() }),
     parsePlanFile: parseMsfsPlanFile,
+    ...(airports
+      ? { locateRunway: (icao: string, runway: string) => airports.runwayThreshold(icao, runway) }
+      : {}),
     fms: (() => {
       const reader =
         overrides.fmsReader === undefined

@@ -1,6 +1,6 @@
 import type { FlightPlanImportError, PlanFileParser } from '@remote-cockpit/application';
 import type {
-  FlightPlanAirport,
+  FlightPlanAirportInput,
   FlightPlanInput,
   FlightPlanWaypointInput,
   GeoPoint,
@@ -150,14 +150,14 @@ export const parseMsfsPlanFile: PlanFileParser = (content, now) => {
     /RUNWAY\s+(\d{1,2}[LRC]?)/i.exec(tag(plan, 'DeparturePosition') ?? '')?.[1] ??
     null;
   const arrivalRunway = points.find((p) => (p.arrival ?? p.approach) && p.runway)?.runway ?? null;
-  const origin: FlightPlanAirport = {
+  const origin: FlightPlanAirportInput = {
     icao: first.ident,
     name: tag(plan, 'DepartureName'),
     position: first.position,
     runway: departureRunway,
     elevationFt: first.elevationFt,
   };
-  const destination: FlightPlanAirport = {
+  const destination: FlightPlanAirportInput = {
     icao: last.ident,
     name: tag(plan, 'DestinationName'),
     position: last.position,

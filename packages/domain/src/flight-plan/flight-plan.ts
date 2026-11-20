@@ -64,8 +64,19 @@ export interface FlightPlanAirport {
   readonly position: GeoPoint;
   /** Planned runway (`27L`), when known. */
   readonly runway: string | null;
+  /**
+   * Threshold of that runway, when its position is known (from the FMS, or looked up in the
+   * airport data). The route starts (origin) or ends (destination) there rather than at the
+   * airport reference point.
+   */
+  readonly runwayThreshold: GeoPoint | null;
   readonly elevationFt: number | null;
 }
+
+/** As sources provide it: the runway threshold is optional. */
+export type FlightPlanAirportInput = Omit<FlightPlanAirport, 'runwayThreshold'> & {
+  readonly runwayThreshold?: GeoPoint | null;
+};
 
 /** Points of the planned vertical profile (used by VNAV in Phase 6). */
 export interface ProfileMarker {
@@ -112,9 +123,9 @@ export interface FlightPlanInput {
   readonly source: FlightPlanSource;
   readonly importedAt: number;
   readonly callsign: string | null;
-  readonly origin: FlightPlanAirport;
-  readonly destination: FlightPlanAirport;
-  readonly alternate: FlightPlanAirport | null;
+  readonly origin: FlightPlanAirportInput;
+  readonly destination: FlightPlanAirportInput;
+  readonly alternate: FlightPlanAirportInput | null;
   readonly cruiseAltitudeFt: number | null;
   readonly route: string;
   readonly approach: string | null;
@@ -140,9 +151,19 @@ function procedureOf(legs: readonly FlightPlanLeg[], segment: LegSegment): strin
  * circle from the previous waypoint, the first from the origin), names the SID and STAR, and
  * places the profile markers by distance from the origin. Pure and deterministic.
  */
+const airportOf = (input: FlightPlanAirportInput): FlightPlanAirport => ({
+  ...input,
+  runwayThreshold: input.runwayThreshold ?? null,
+});
+
+/** Where the route starts: the departure runway threshold when known, else the airport. */
+export const routeStart = (origin: FlightPlanAirportInput): GeoPoint =>
+  origin.runwayThreshold ?? origin.position;
+
 export function buildFlightPlan(input: FlightPlanInput): FlightPlan {
+  const origin = airportOf(input.origin);
   const legs: FlightPlanLeg[] = [];
-  let from = input.origin.position;
+  let from = routeStart(origin);
   for (const waypoint of input.waypoints) {
     const distanceNm = distanceBetween(from, waypoint.position) / METERS_PER_NM;
     legs.push({
@@ -172,7 +193,7 @@ export function buildFlightPlan(input: FlightPlanInput): FlightPlan {
 
   const markers: ProfileMarker[] = (input.markers ?? []).map((marker) => ({
     ...marker,
-    distanceFromOriginNm: round1(distanceAlongPlan(input.origin.position, legs, marker.position)),
+    distanceFromOriginNm: round1(distanceAlongPlan(routeStart(origin), legs, marker.position)),
   }));
 
   return {
@@ -180,9 +201,9 @@ export function buildFlightPlan(input: FlightPlanInput): FlightPlan {
     source: input.source,
     importedAt: input.importedAt,
     callsign: input.callsign,
-    origin: input.origin,
-    destination: input.destination,
-    alternate: input.alternate,
+    origin,
+    destination: airportOf(input.destination),
+    alternate: input.alternate ? airportOf(input.alternate) : null,
     cruiseAltitudeFt: input.cruiseAltitudeFt,
     route: input.route,
     sid: input.sid !== undefined ? input.sid : procedureOf(legs, 'sid'),
@@ -220,6 +241,6 @@ function distanceAlongPlan(
 /** Start of leg `index`: the previous waypoint, or the origin for the first leg. */
 export function legStart(plan: Pick<FlightPlan, 'origin' | 'legs'>, index: number): GeoPoint {
   return index <= 0
-    ? plan.origin.position
-    : (plan.legs[index - 1]?.to.position ?? plan.origin.position);
+    ? routeStart(plan.origin)
+    : (plan.legs[index - 1]?.to.position ?? routeStart(plan.origin));
 }

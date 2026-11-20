@@ -120,6 +120,23 @@ describe('AirportMapService.getAirport', () => {
   });
 });
 
+describe('AirportMapService.runwayThreshold', () => {
+  it('finds a runway end by designator, ignoring leading zeros and case', async () => {
+    const { service } = setup();
+    const built = await service.getAirport(icao('LFXX'));
+    const ends = built.ok ? built.value.airport.runways[0]?.ends : undefined;
+    expect(await service.runwayThreshold('LFXX', '27')).toEqual(ends?.[1].threshold);
+    expect(await service.runwayThreshold('lfxx', '9')).toEqual(ends?.[0].threshold);
+  });
+
+  it('answers null for an unknown runway, airport or code', async () => {
+    const { service } = setup();
+    expect(await service.runwayThreshold('LFXX', '18')).toBeNull();
+    expect(await service.runwayThreshold('ZZZZ', '09')).toBeNull();
+    expect(await service.runwayThreshold('not an icao', '09')).toBeNull();
+  });
+});
+
 describe('AirportMapService.findNearest', () => {
   it('returns the closest candidate, reusing the search within a grid cell', async () => {
     const { source, service } = setup();

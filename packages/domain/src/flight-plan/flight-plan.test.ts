@@ -115,6 +115,20 @@ describe('buildFlightPlan', () => {
     expect(PLAN.markers[0]).toMatchObject({ kind: 'toc', distanceFromOriginNm: 30 });
     expect(legStart(PLAN, 0)).toEqual(ORIGIN);
     expect(legStart(PLAN, 2)).toEqual(WP2);
+    expect(PLAN.origin.runwayThreshold).toBeNull();
+  });
+
+  it('starts the route at the departure runway threshold when known', () => {
+    const threshold = at(ORIGIN, 90, 2);
+    const plan = buildFlightPlan({
+      ...INPUT,
+      origin: { ...INPUT.origin, runwayThreshold: threshold },
+    });
+    expect(plan.origin.runwayThreshold).toEqual(threshold);
+    expect(legStart(plan, 0)).toEqual(threshold);
+    expect(plan.legs[0]?.distanceNm).toBe(22);
+    expect(plan.totalDistanceNm).toBe(102);
+    expect(plan.markers[0]).toMatchObject({ kind: 'toc', distanceFromOriginNm: 32 });
   });
 });
 

@@ -1,5 +1,5 @@
 import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
-import type { FlightPlan, GeoPoint } from '@remote-cockpit/domain';
+import { routeStart, type FlightPlan, type GeoPoint } from '@remote-cockpit/domain';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { labelImage } from './airport-layers';
 import { VECTOR_LEGS } from './flight-plan-format';
@@ -56,7 +56,7 @@ export function flightPlanFeatures(
 ): FlightPlanFeatureCollection {
   const collection: FlightPlanFeatureCollection = { type: 'FeatureCollection', features: [] };
   if (!plan) return collection;
-  let from = plan.origin.position;
+  let from = routeStart(plan.origin);
   plan.legs.forEach((leg, index) => {
     // No line across a discontinuity, nor for a vector leg (it has no defined end).
     const broken = plan.legs[index - 1]?.discontinuityAfter === true;

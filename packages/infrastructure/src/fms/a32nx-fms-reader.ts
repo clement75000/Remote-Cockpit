@@ -145,6 +145,7 @@ function airport(
     name: raw.name,
     position,
     runway: stripAirport(runway?.ident, raw.ident),
+    runwayThreshold: geo(runway?.at ?? null),
     elevationFt: null,
   };
 }
