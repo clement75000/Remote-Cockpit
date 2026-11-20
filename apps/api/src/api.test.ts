@@ -253,6 +253,14 @@ describe('airport routes', () => {
     expect(config().airportData).toBe('overpass');
     expect(config({ RC_AIRPORT_DATA: 'mock' }).airportData).toBe('mock');
     expect(loadConfig({ RC_AIRPORT_DATA: 'navigraph' }).ok).toBe(false);
+    expect(config().overpassUrls).toEqual(['https://overpass-api.de/api/interpreter']);
+    expect(
+      config({
+        RC_OVERPASS_URL:
+          'http://192.168.1.5/api/interpreter, https://overpass-api.de/api/interpreter',
+      }).overpassUrls,
+    ).toEqual(['http://192.168.1.5/api/interpreter', 'https://overpass-api.de/api/interpreter']);
+    expect(loadConfig({ RC_OVERPASS_URL: 'not a url' }).ok).toBe(false);
     expect(config().mockScenario).toBe('flight');
     expect(config({ RC_MOCK_SCENARIO: 'ground' }).mockScenario).toBe('ground');
   });

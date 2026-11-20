@@ -276,6 +276,29 @@ describe('resolveTaxiRoute', () => {
     expect(withRunway.limit.kind).toBe('holdingPoint');
   });
 
+  it('reaches the first cleared taxiway over apron taxiways the clearance does not name', () => {
+    // From the stand, "VIA C" needs A (not in the clearance) to reach C: apron movement.
+    const r = route('TAXI VIA C HOLD SHORT TWY B', STAND);
+    expect(r.legs.map((l) => l.name)).toEqual([null, 'A', 'Taxiway C']);
+  });
+
+  it('avoids uncleared runway crossings on the apron when another way exists', () => {
+    // From taxiway B (south of the runway), "VIA A1" can only be reached across the runway:
+    // the route still does it, but flags the crossing.
+    const forced = route('TAXI VIA A1 HOLD SHORT RWY 09', p(1000, -200));
+    expect(forced.runwayCrossings.map((c) => c.cleared)).toEqual([false]);
+    // From the stand, the same clearance never touches the runway.
+    expect(route('TAXI VIA A1 HOLD SHORT RWY 09', STAND).runwayCrossings).toEqual([]);
+  });
+
+  it('starts at the aircraft, linking it to the network when it stands off it', () => {
+    const offNetwork = p(2530, 300); // 30 m from the stand lead-in
+    const r = route('TAXI VIA A A1 HOLD SHORT 09', offNetwork);
+    expect(distanceBetween(r.path[0] ?? ORIGIN, offNetwork)).toBeLessThan(0.01);
+    expect(r.legs[0]).toMatchObject({ name: null });
+    expect(trackTaxiProgress(r, AIRPORT, offNetwork, 180).alerts).toEqual([]);
+  });
+
   it('starts from the aircraft, wherever it is on the network', () => {
     const r = route('TAXI VIA A A1 HOLD SHORT 09', p(800, 205));
     expect(r.legs.map((l) => l.name)).toEqual(['A', 'A1']);
@@ -297,8 +320,8 @@ describe('resolveTaxiRoute', () => {
     expect(failure('TAXI VIA A HOLD SHORT TWY B')).toMatchObject({ kind: 'limitNotFound' });
     expect(failure('TAXI TO STAND Q9 VIA A')).toMatchObject({ kind: 'limitNotFound' });
     expect(failure('TAXI TO HOLDING POINT X9 VIA A')).toMatchObject({ kind: 'limitNotFound' });
-    // B cannot be reached from the stand without first taking C, which is not cleared first.
-    expect(failure('TAXI VIA B C HOLD SHORT TWY A')).toEqual({ kind: 'noRoute' });
+    // B and A do not meet: B cannot be followed directly by A.
+    expect(failure('TAXI VIA B A HOLD SHORT TWY C')).toEqual({ kind: 'noRoute' });
     for (const error of [
       { kind: 'unknownTaxiway', name: 'Z' },
       { kind: 'startTooFar' },

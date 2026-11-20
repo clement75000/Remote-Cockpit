@@ -41,6 +41,12 @@ The airport data comes from OSM (ADR-0006). It has unnamed connectors, holding p
   - The route is drawn in managed magenta, as the active route on a navigation display. Its limit is a red stop marker.
 - **Advisory only.** Every screen says so. The assistant never replaces ATC, the chart or the lookout.
 
+### Amendment (real-data validation, LSZH)
+
+- **Apron movement before the clearance.** ATC clearances name taxiways from the point where the aircraft joins the manoeuvring area. Getting there from a stand uses apron taxilanes the clearance does not name. Before the first VIA taxiway, the resolver therefore allows any taxiway, at a 1.5× cost for named ones not belonging to the start.
+- **The route starts at the aircraft.** When the nearest mapped taxi line is more than 10 m away (stands often are), the route begins with a link from the aircraft. This avoids a false OFF ROUTE alert at the stand.
+- **Uncleared runway crossings are a last resort.** Each one costs the equivalent of 20 km of taxiing. A crossing appears only when no other route exists, and is then flagged as needing clearance.
+
 ## Consequences
 
 - ✅ The full clearance → route → alert chain is testable without a simulator: a ground-only mock loop (`RC_MOCK_SCENARIO=ground`) drives an end-to-end test.

@@ -99,11 +99,15 @@ const airportSourceFactories: Readonly<
 > = {
   none: () => null,
   mock: ({ clock }) => new MockAirportDataSource(() => clock.now()),
-  overpass: ({ config, clock }) =>
+  overpass: ({ config, clock, scheduler }) =>
     new OverpassAirportSource({
       http: postForm,
-      endpoint: config.overpassUrl,
+      endpoints: config.overpassUrls,
       now: () => clock.now(),
+      sleep: (ms) =>
+        new Promise<void>((resolve) => {
+          scheduler.setTimeout(resolve, ms);
+        }),
     }),
 };
 

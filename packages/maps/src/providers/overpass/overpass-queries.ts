@@ -6,9 +6,13 @@ import type { Icao } from '../../core/airport/airport';
  * interpolation cannot inject QL.
  */
 
-/** Aerodrome element(s) for an ICAO code, with their centre and bounding box. */
+/**
+ * Aerodrome element(s) for an ICAO code, with their bounding box. Overpass accepts a single
+ * geometry mode per `out` (`center` and `bb` together yield only `bb`), so the reference point is
+ * derived from the box.
+ */
 export const aerodromeQuery = (icao: Icao): string =>
-  `[out:json][timeout:25];nwr["aeroway"="aerodrome"]["icao"="${icao}"];out tags center bb;`;
+  `[out:json][timeout:25];nwr["aeroway"="aerodrome"]["icao"="${icao}"];out tags bb;`;
 
 export interface BoundingBox {
   readonly south: number;

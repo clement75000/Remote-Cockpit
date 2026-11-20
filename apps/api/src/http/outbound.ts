@@ -1,8 +1,11 @@
 import type { HttpPostForm } from '@remote-cockpit/maps/providers';
 import { API_VERSION } from '../version';
 
-/** Upper bound for an outbound data request; Overpass queries for large airports take ~10 s. */
-const OUTBOUND_TIMEOUT_MS = 60_000;
+/**
+ * Upper bound for one outbound data request. A large airport takes ~10 s on an idle Overpass
+ * server, but a loaded public instance queues requests for much longer.
+ */
+const OUTBOUND_TIMEOUT_MS = 120_000;
 
 /**
  * Outbound HTTP for data providers (Node's fetch). The User-Agent names the software only, never

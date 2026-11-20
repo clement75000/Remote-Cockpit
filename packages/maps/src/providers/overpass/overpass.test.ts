@@ -23,11 +23,11 @@ const icao = (value: string): Icao => {
 
 const g = (lat: number, lon: number) => ({ lat, lon });
 
+/** As `out tags bb` returns it (real Overpass output: bounds, no centre). */
 const AERODROME_WAY: OverpassElement = {
-  type: 'way',
+  type: 'relation',
   id: 1,
   tags: { aeroway: 'aerodrome', icao: 'LFXX', iata: 'XXX', name: 'Testville', ele: '119' },
-  center: g(49.01, 2.55),
   bounds: { minlat: 49.0, minlon: 2.5, maxlat: 49.02, maxlon: 2.6 },
 };
 const AERODROME_NODE: OverpassElement = {
@@ -45,6 +45,13 @@ const FEATURES: OverpassElement[] = [
     id: 10,
     tags: { aeroway: 'runway', ref: '09/27', width: '45', surface: 'asphalt' },
     geometry: [g(49.01, 2.51), g(49.01, 2.59)],
+  },
+  // Helicopter FATO tagged as a runway: not for aeroplanes, ignored.
+  {
+    type: 'way',
+    id: 12,
+    tags: { aeroway: 'runway', ref: 'H01/H19', surface: 'grass' },
+    geometry: [g(49.005, 2.52), g(49.0052, 2.52)],
   },
   // Runway also mapped as an area: not a centreline, ignored.
   {
@@ -186,23 +193,35 @@ describe('Overpass mapping (anti-corruption layer)', () => {
 });
 
 /** Fake Overpass server: answers queries in order and records them. */
-function fakeHttp(responses: (HttpResponse | Error)[]): HttpPostForm & { queries: string[] } {
+function fakeHttp(
+  responses: (HttpResponse | Error)[],
+): HttpPostForm & { queries: string[]; urls: string[] } {
   const queries: string[] = [];
-  const http = (_url: string, form: Readonly<Record<string, string>>) => {
+  const urls: string[] = [];
+  const http = (url: string, form: Readonly<Record<string, string>>) => {
+    urls.push(url);
     queries.push(form.data ?? '');
     const next = responses.shift();
     if (!next) throw new Error('unexpected request');
     return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
   };
-  return Object.assign(http, { queries });
+  return Object.assign(http, { queries, urls });
 }
 const json = (body: unknown, status = 200): HttpResponse => ({
   status,
   json: () => Promise.resolve(body),
 });
 
+const instantSleep = () => Promise.resolve();
+/** Single try, so each test controls exactly which responses are consumed. */
 const source = (http: HttpPostForm) =>
-  new OverpassAirportSource({ http, endpoint: 'https://overpass.test/api', now: () => 42 });
+  new OverpassAirportSource({
+    http,
+    endpoints: ['https://overpass.test/api'],
+    now: () => 42,
+    sleep: instantSleep,
+    retry: { attempts: 1, baseDelayMs: 0 },
+  });
 
 describe('OverpassAirportSource', () => {
   it('looks up the aerodrome, then fetches its features inside the bounding box', async () => {
@@ -215,10 +234,13 @@ describe('OverpassAirportSource', () => {
       iata: 'XXX',
       name: 'Testville',
       elevationM: 119,
-      reference: g(49.01, 2.55),
       source: { provider: 'overpass', attribution: OSM_ATTRIBUTION, fetchedAt: 42 },
     });
-    expect(http.queries[0]).toContain('["icao"="LFXX"]');
+    // Reference point from the middle of the bounding box (Overpass returns no centre with bb).
+    expect(result.value.reference.lat).toBeCloseTo(49.01, 9);
+    expect(result.value.reference.lon).toBeCloseTo(2.55, 9);
+    expect(http.queries[0]).toContain('["icao"="LFXX"];out tags bb;');
+
     expect(http.queries[1]).toMatch(/\[bbox:48\.99\d+,2\.49\d+,49\.02\d+,2\.60\d+\]/);
     // The built airport names the runway ends and links the holding point to the runway.
     const airport = buildAirport(result.value);
@@ -250,6 +272,71 @@ describe('OverpassAirportSource', () => {
       ok: false,
       error: { kind: 'unavailable', reason: 'Overpass: runtime error: Query timed out' },
     });
+  });
+
+  it('retries with exponential backoff, rotating through the endpoints', async () => {
+    const http = fakeHttp([
+      json(null, 502),
+      new Error('ETIMEDOUT'),
+      json({ elements: [], remark: 'runtime error: Query timed out' }),
+      json({ elements: [AERODROME_WAY] }),
+      json({ elements: FEATURES }),
+    ]);
+    const waits: number[] = [];
+    const retrying = new OverpassAirportSource({
+      http,
+      endpoints: ['https://own.test/api', 'https://public.test/api'],
+      now: () => 42,
+      sleep: (ms) => {
+        waits.push(ms);
+        return Promise.resolve();
+      },
+    });
+    const result = await retrying.fetchAirport(icao('LFXX'));
+    expect(result.ok).toBe(true);
+    expect(waits).toEqual([2_000, 4_000, 8_000]);
+    expect(http.urls).toEqual([
+      'https://own.test/api',
+      'https://public.test/api',
+      'https://own.test/api',
+      'https://public.test/api',
+      'https://own.test/api', // second query starts again from the first endpoint
+    ]);
+  });
+
+  it('gives up after the last try, and never retries invalid answers', async () => {
+    const busy = fakeHttp([json(null, 502), json(null, 502), json(null, 502)]);
+    const limited = new OverpassAirportSource({
+      http: busy,
+      endpoints: ['https://overpass.test/api'],
+      now: () => 0,
+      sleep: instantSleep,
+      retry: { attempts: 3, baseDelayMs: 10 },
+    });
+    expect(await limited.fetchAirport(icao('LFXX'))).toEqual({
+      ok: false,
+      error: { kind: 'unavailable', reason: 'Overpass busy (HTTP 502)' },
+    });
+    expect(busy.queries).toHaveLength(3);
+
+    const invalid = fakeHttp([json(null, 400)]);
+    const once = new OverpassAirportSource({
+      http: invalid,
+      endpoints: ['https://overpass.test/api'],
+      now: () => 0,
+      sleep: instantSleep,
+    });
+    expect((await once.fetchAirport(icao('LFXX'))).ok).toBe(false);
+    expect(invalid.queries).toHaveLength(1);
+
+    const none = new OverpassAirportSource({
+      http: invalid,
+      endpoints: [],
+      now: () => 0,
+      sleep: instantSleep,
+    });
+    const result = await none.fetchAirport(icao('LFXX'));
+    expect(result.ok ? null : result.error.kind).toBe('unavailable');
   });
 
   it('rejects malformed responses as invalid data', async () => {
