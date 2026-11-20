@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { isValidTileTemplate } from '@remote-cockpit/maps';
 
 /**
  * Built web app. `src/` (dev, tsx) and `dist/` (bundle) are both one level below `apps/api`,
@@ -8,28 +9,53 @@ import { z } from 'zod';
  */
 const DEFAULT_WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
-const configSchema = z.object({
-  RC_HOST: z.string().min(1).default('127.0.0.1'),
-  RC_PORT: z.coerce.number().int().min(1).max(65_535).default(4380),
-  RC_WEB_ORIGIN: z
-    .string()
-    .default('http://localhost:5173')
-    .transform((value) => value.split(',').map((origin) => origin.trim()))
-    .pipe(z.array(z.url()).min(1)),
-  RC_SIM_PROVIDER: z.enum(['none', 'mock', 'simbridge']).default('simbridge'),
-  RC_SIMBRIDGE_URL: z.url().default('http://127.0.0.1:8380'),
-  RC_DATA_DIR: z.string().min(1).default('.data'),
-  RC_WEB_DIST: z.string().min(1).default(DEFAULT_WEB_DIST),
-  RC_DEV_PAIRING_CODE: z
-    .string()
-    .regex(/^\d{6}$/, 'must be 6 digits')
-    .optional(),
-  RC_LOG_LEVEL: z
-    .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-    .default('info'),
-});
+const configSchema = z
+  .object({
+    RC_HOST: z.string().min(1).default('127.0.0.1'),
+    RC_PORT: z.coerce.number().int().min(1).max(65_535).default(4380),
+    RC_WEB_ORIGIN: z
+      .string()
+      .default('http://localhost:5173')
+      .transform((value) => value.split(',').map((origin) => origin.trim()))
+      .pipe(z.array(z.url()).min(1)),
+    RC_SIM_PROVIDER: z.enum(['none', 'mock', 'simbridge']).default('simbridge'),
+    RC_SIMBRIDGE_URL: z.url().default('http://127.0.0.1:8380'),
+    RC_DATA_DIR: z.string().min(1).default('.data'),
+    RC_WEB_DIST: z.string().min(1).default(DEFAULT_WEB_DIST),
+    RC_DEV_PAIRING_CODE: z
+      .string()
+      .regex(/^\d{6}$/, 'must be 6 digits')
+      .optional(),
+    RC_MAP_TILES: z.enum(['openstreetmap', 'custom', 'none']).default('openstreetmap'),
+    RC_MAP_TILE_URL: z.string().optional(),
+    RC_MAP_ATTRIBUTION: z.string().default('Map data © contributors'),
+    RC_MAP_MAX_ZOOM: z.coerce.number().int().min(1).max(22).default(19),
+    RC_LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+  })
+  .superRefine((env, ctx) => {
+    if (env.RC_MAP_TILES !== 'custom') return;
+    if (!env.RC_MAP_TILE_URL || !isValidTileTemplate(env.RC_MAP_TILE_URL)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RC_MAP_TILE_URL'],
+        message: 'must be an http(s) URL template with {z}, {x} and {y} when RC_MAP_TILES=custom',
+      });
+    }
+  });
 
 export type SimProviderSetting = z.infer<typeof configSchema>['RC_SIM_PROVIDER'];
+
+export type MapTilesSetting =
+  | { readonly kind: 'openstreetmap' }
+  | {
+      readonly kind: 'custom';
+      readonly url: string;
+      readonly attribution: string;
+      readonly maxZoom: number;
+    }
+  | { readonly kind: 'none' };
 
 export interface AppConfig {
   readonly host: string;
@@ -43,6 +69,7 @@ export interface AppConfig {
   readonly webDist: string;
   /** Fixed pairing code for development/e2e only. */
   readonly devPairingCode: string | null;
+  readonly mapTiles: MapTilesSetting;
   readonly logLevel: z.infer<typeof configSchema>['RC_LOG_LEVEL'];
 }
 
@@ -73,6 +100,17 @@ export function loadConfig(
       dataDir: resolve(c.RC_DATA_DIR),
       webDist: resolve(c.RC_WEB_DIST),
       devPairingCode: c.RC_DEV_PAIRING_CODE ?? null,
+      mapTiles:
+        c.RC_MAP_TILES === 'custom' && c.RC_MAP_TILE_URL
+          ? {
+              kind: 'custom',
+              url: c.RC_MAP_TILE_URL,
+              attribution: c.RC_MAP_ATTRIBUTION,
+              maxZoom: c.RC_MAP_MAX_ZOOM,
+            }
+          : c.RC_MAP_TILES === 'none'
+            ? { kind: 'none' }
+            : { kind: 'openstreetmap' },
       logLevel: c.RC_LOG_LEVEL,
     },
   };

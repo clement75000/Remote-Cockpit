@@ -5,14 +5,27 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * End-to-end tests against the real API running the Mock provider (simulated A32NX) with the
  * fixed development pairing code from `apps/api/.env.mock`.
+ *
+ * Ports default to the dev ports, so a running `pnpm dev` session is reused locally. Set
+ * `E2E_WEB_PORT` / `E2E_API_PORT` (e.g. 5183 / 4390) to run on fresh, isolated servers instead.
  */
+const WEB_PORT = Number(process.env.E2E_WEB_PORT ?? 5173);
+const API_PORT = Number(process.env.E2E_API_PORT ?? 4380);
+const isolated = WEB_PORT !== 5173 || API_PORT !== 4380;
+const reuse = !process.env.CI && !isolated;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: 'http://localhost:5173', trace: 'on-first-retry' },
+  use: {
+    baseURL: `http://localhost:${String(WEB_PORT)}`,
+    trace: 'on-first-retry',
+    // Software WebGL for MapLibre in headless Chromium.
+    launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] },
+  },
   projects: [
     {
       name: 'tablet-landscape',
@@ -26,15 +39,22 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm --filter @remote-cockpit/api start:mock',
-      url: 'http://127.0.0.1:4380/api/v1/health',
-      env: { RC_DATA_DIR: join(tmpdir(), 'remote-cockpit-e2e'), RC_LOG_LEVEL: 'warn' },
-      reuseExistingServer: !process.env.CI,
+      url: `http://127.0.0.1:${String(API_PORT)}/api/v1/health`,
+      env: {
+        RC_PORT: String(API_PORT),
+        RC_DATA_DIR: join(tmpdir(), `remote-cockpit-e2e-${String(API_PORT)}`),
+        RC_LOG_LEVEL: 'warn',
+        // Never load OpenStreetMap tiles from automated tests (OSM tile usage policy).
+        RC_MAP_TILES: 'none',
+      },
+      reuseExistingServer: reuse,
       timeout: 60_000,
     },
     {
-      command: 'pnpm dev',
-      url: 'http://localhost:5173',
-      reuseExistingServer: !process.env.CI,
+      command: `pnpm exec vite --port ${String(WEB_PORT)} --strictPort`,
+      url: `http://localhost:${String(WEB_PORT)}`,
+      env: { RC_API_URL: `http://127.0.0.1:${String(API_PORT)}` },
+      reuseExistingServer: reuse,
       timeout: 60_000,
     },
   ],

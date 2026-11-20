@@ -1,0 +1,55 @@
+import { useMemo, useReducer } from 'react';
+import { STALE_AFTER_MS } from '@remote-cockpit/domain';
+import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
+import { useMapSources } from '../../../shared/api/use-map-sources';
+import { useNow } from '../../../shared/hooks/use-now';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
+import { useResolvedTheme } from '../../../shared/theme/use-theme';
+import type { MapSample } from '../map/MapView';
+import { followReducer } from '../models/map-camera';
+
+/** Everything the moving map needs; MovingMap stays purely presentational. */
+export function useMovingMap() {
+  const state = useAircraftState();
+  const sources = useMapSources();
+  const built = useResolvedTheme();
+  const orientation = usePreferencesStore((s) => s.mapOrientation);
+  const setOrientation = usePreferencesStore((s) => s.setMapOrientation);
+  const [follow, dispatch] = useReducer(followReducer, true);
+  const now = useNow(1_000);
+
+  const p = state.data?.position;
+  const receivedAt = state.dataUpdatedAt;
+  const sample = useMemo<MapSample | null>(
+    () =>
+      p
+        ? {
+            position: { lat: p.lat, lon: p.lon },
+            heading: p.heading,
+            track: p.track,
+            groundSpeed: p.groundSpeed,
+            receivedAt,
+          }
+        : null,
+    [p, receivedAt],
+  );
+
+  return {
+    sample,
+    stale: sample !== null && now - sample.receivedAt > STALE_AFTER_MS,
+    sources: sources.data ?? [],
+    sourcesLoaded: sources.isSuccess || sources.isError,
+    built,
+    orientation,
+    toggleOrientation: () => {
+      setOrientation(orientation === 'northUp' ? 'trackUp' : 'northUp');
+    },
+    follow,
+    onUserMoved: () => {
+      dispatch({ type: 'userMoved' });
+    },
+    recenter: () => {
+      dispatch({ type: 'recenter' });
+    },
+  };
+}

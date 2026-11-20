@@ -10,9 +10,12 @@ test('streams live aircraft data from the simulator (mock A32NX)', async ({ page
   await expect(altitude).toBeVisible();
   await expect(page.getByLabel('Aircraft position')).toHaveText(/^N49°\d{2}\.\d{2}' E002°/);
 
-  // Live: the ground speed readout keeps updating while the mock A32NX taxis.
   const groundSpeed = page.getByRole('group', { name: /^Ground speed, / });
   await expect(groundSpeed).toHaveAttribute('aria-label', /Ground speed, \d+ knots/);
-  const first = await groundSpeed.getAttribute('aria-label');
-  await expect(groundSpeed).not.toHaveAttribute('aria-label', first ?? '', { timeout: 15_000 });
+
+  // Live: the position keeps updating. The mock never stands still for more than 10 s, and
+  // 0.01' of latitude/longitude is ~18 m, so any 20 s window shows a change.
+  const position = page.getByLabel('Aircraft position');
+  const first = await position.textContent();
+  await expect(position).not.toHaveText(first ?? '', { timeout: 20_000 });
 });

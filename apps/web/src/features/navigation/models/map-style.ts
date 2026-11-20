@@ -1,0 +1,132 @@
+import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
+import type { GeoPoint } from '@remote-cockpit/domain';
+import type { MapTileSourceDto } from '@remote-cockpit/shared';
+import type { BuiltTheme } from '@remote-cockpit/ui';
+
+export const BASEMAP_SOURCE = 'basemap';
+export const OWNSHIP_SOURCE = 'ownship';
+
+/** Own-ship icon id. Includes the theme id so a theme change triggers a redraw in new colours. */
+export const ownshipIconId = (themeId: string): string => `ownship-${themeId}`;
+
+interface OwnshipProperties {
+  kind: 'aircraft' | 'trackVector';
+  heading: number;
+}
+
+type Position = [number, number];
+
+/** Plain GeoJSON (mutable arrays, as MapLibre's `setData` expects). */
+export interface OwnshipFeatureCollection {
+  type: 'FeatureCollection';
+  features: {
+    type: 'Feature';
+    properties: OwnshipProperties;
+    geometry:
+      { type: 'Point'; coordinates: Position } | { type: 'LineString'; coordinates: Position[] };
+  }[];
+}
+
+const lngLat = (point: GeoPoint): Position => [point.lon, point.lat];
+
+/** GeoJSON for the own-ship symbol and its track vector (absent when stationary). */
+export function ownshipFeatures(
+  position: GeoPoint | null,
+  heading: number,
+  trackVectorEnd: GeoPoint | null,
+): OwnshipFeatureCollection {
+  if (!position) return { type: 'FeatureCollection', features: [] };
+  const aircraft = {
+    type: 'Feature' as const,
+    properties: { kind: 'aircraft' as const, heading },
+    geometry: { type: 'Point' as const, coordinates: lngLat(position) },
+  };
+  if (!trackVectorEnd) return { type: 'FeatureCollection', features: [aircraft] };
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: { kind: 'trackVector', heading },
+        geometry: { type: 'LineString', coordinates: [lngLat(position), lngLat(trackVectorEnd)] },
+      },
+      aircraft,
+    ],
+  };
+}
+
+/**
+ * Complete MapLibre style for the moving map, derived from the server's tile sources and the
+ * pilot's theme: every colour comes from the theme, and the base map is toned with the theme's
+ * map tuning (ADR-0009). No glyphs or sprites are needed, so the map works with no style server.
+ */
+export function buildMapStyle(
+  sources: readonly MapTileSourceDto[],
+  built: BuiltTheme,
+): StyleSpecification {
+  const { theme, map, definition } = built;
+  const basemap = sources[0];
+  const layers: LayerSpecification[] = [
+    {
+      id: 'background',
+      type: 'background',
+      paint: { 'background-color': theme.colorNeutralBackground1 },
+    },
+  ];
+  if (basemap) {
+    layers.push({
+      id: 'basemap',
+      type: 'raster',
+      source: BASEMAP_SOURCE,
+      paint: {
+        'raster-brightness-max': map.brightnessMax,
+        'raster-saturation': map.saturation,
+        'raster-contrast': map.contrast,
+        'raster-fade-duration': 0,
+      },
+    });
+  }
+  layers.push(
+    {
+      id: 'track-vector',
+      type: 'line',
+      source: OWNSHIP_SOURCE,
+      filter: ['==', ['get', 'kind'], 'trackVector'],
+      layout: { 'line-cap': 'round' },
+      paint: { 'line-color': theme.avNormal, 'line-width': 3 },
+    },
+    {
+      id: 'ownship',
+      type: 'symbol',
+      source: OWNSHIP_SOURCE,
+      filter: ['==', ['get', 'kind'], 'aircraft'],
+      layout: {
+        'icon-image': ownshipIconId(definition.id),
+        'icon-rotate': ['get', 'heading'],
+        'icon-rotation-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+      },
+    },
+  );
+
+  return {
+    version: 8,
+    sources: {
+      ...(basemap
+        ? {
+            [BASEMAP_SOURCE]: {
+              type: 'raster' as const,
+              tiles: [...basemap.tiles],
+              tileSize: basemap.tileSize,
+              minzoom: basemap.minZoom,
+              maxzoom: basemap.maxZoom,
+              attribution: basemap.attribution,
+            },
+          }
+        : {}),
+      [OWNSHIP_SOURCE]: { type: 'geojson', data: ownshipFeatures(null, 0, null) },
+    },
+    layers,
+  };
+}

@@ -107,6 +107,64 @@ describe('config', () => {
   });
 });
 
+describe('map sources', () => {
+  it('serve OpenStreetMap by default, to paired devices only', async () => {
+    const { app } = await start();
+    expect((await app.inject('/api/v1/map/sources')).statusCode).toBe(401);
+    const token = await pair(app);
+    const response = await app.inject({
+      url: '/api/v1/map/sources',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(response.json()).toMatchObject({
+      sources: [{ id: 'openstreetmap', attribution: '© OpenStreetMap contributors' }],
+    });
+  });
+
+  it('serve a custom tile server or none', async () => {
+    const custom = await start(
+      {},
+      {
+        RC_MAP_TILES: 'custom',
+        RC_MAP_TILE_URL: 'http://192.168.1.10:8080/{z}/{x}/{y}.png',
+        RC_MAP_ATTRIBUTION: '© Local tiles',
+        RC_MAP_MAX_ZOOM: '16',
+      },
+    );
+    const token = await pair(custom.app);
+    const headers = { authorization: `Bearer ${token}` };
+    expect((await custom.app.inject({ url: '/api/v1/map/sources', headers })).json()).toEqual({
+      sources: [
+        {
+          id: 'custom',
+          name: 'Custom tiles',
+          kind: 'raster',
+          tiles: ['http://192.168.1.10:8080/{z}/{x}/{y}.png'],
+          tileSize: 256,
+          minZoom: 0,
+          maxZoom: 16,
+          attribution: '© Local tiles',
+        },
+      ],
+    });
+    await custom.app.close();
+
+    const none = await start({}, { RC_MAP_TILES: 'none' });
+    const noneToken = await pair(none.app);
+    const noneResponse = await none.app.inject({
+      url: '/api/v1/map/sources',
+      headers: { authorization: `Bearer ${noneToken}` },
+    });
+    expect(noneResponse.json()).toEqual({ sources: [] });
+  });
+
+  it('rejects a custom tile configuration without a valid template', () => {
+    const result = loadConfig({ RC_MAP_TILES: 'custom', RC_MAP_TILE_URL: 'tiles.png' });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.issues[0]).toContain('RC_MAP_TILE_URL');
+  });
+});
+
 describe('GET /api/v1/health', () => {
   it('is public and reflects the provider state', async () => {
     const { app, provider } = await start();

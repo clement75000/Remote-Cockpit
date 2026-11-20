@@ -18,6 +18,24 @@ The app needs a moving map and geo-referenced airport diagrams from interchangea
 - ✅ No provider lock-in; offline caching possible; GPU performance on tablets.
 - ⚠️ OSM data quality varies (risk R6), so graph validation is needed.
 
+## Addendum (Phase 2 implementation)
+
+- **Tile source chosen by the server.**
+  - `RC_MAP_TILES=openstreetmap|custom|none`, with `RC_MAP_TILE_URL` for a self-hosted or offline tile server.
+  - The source reaches clients through `GET /api/v1/map/sources`, so the web app never hard-codes a provider.
+  - Providers live in `@remote-cockpit/maps/providers`, which only `apps/api` may import (lint-enforced).
+- **OpenStreetMap tile usage policy.** Attribution is always shown. Automated tests run with `RC_MAP_TILES=none` and never request OSM tiles. Heavy use must switch to `custom`.
+- **Theme-driven map.**
+  - Background, track vector and own-ship colours come from the active theme.
+  - Raster toning (brightness cap, saturation, contrast) is part of each `ThemeDefinition` (ADR-0009), so Night dims and desaturates the base map.
+  - The own-ship icon is drawn on a canvas in theme colours. Its image id contains the theme id, so a theme change triggers a redraw through MapLibre's missing-image resolver.
+- **Smooth 5 Hz → 30 fps.** Between samples the own-ship is dead-reckoned along track at ground speed (`predictPosition`, capped at 1 s), with a 1-minute track vector.
+- **Follow mode.** The camera follows the aircraft until the pilot drags or rotates the map, then a Recenter button appears. The drag is detected at pointer level, because the per-frame `jumpTo` cancels MapLibre's own drag gesture before `dragstart` fires.
+- **Bundling.**
+  - MapLibre is lazy-loaded with the Navigation workspace.
+  - Its worker is registered with `setWorkerUrl` from a Vite `?url` import, because bundler pre-bundling breaks MapLibre's relative worker path.
+  - Without WebGL, the map shows an explanatory fallback.
+
 ## Rationale
 
 | Lens            | Rationale                                                                      |

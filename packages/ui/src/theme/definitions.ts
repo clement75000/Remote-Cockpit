@@ -16,6 +16,24 @@ export const NEUTRAL_OVERRIDE_KEYS = [
 export type NeutralOverrideKey = (typeof NEUTRAL_OVERRIDE_KEYS)[number];
 
 /**
+ * How raster base-map tiles are toned to sit in the theme (MapLibre raster paint). Bright map
+ * tiles under a dark theme would dazzle, and under Night would ruin dark adaptation.
+ */
+export interface MapRasterTuning {
+  /** 0..1: caps tile brightness. */
+  readonly brightnessMax: number;
+  /** -1..1: -1 is greyscale. */
+  readonly saturation: number;
+  /** -1..1. */
+  readonly contrast: number;
+}
+
+export const DEFAULT_MAP_TUNING: Readonly<Record<ThemeMode, MapRasterTuning>> = {
+  light: { brightnessMax: 1, saturation: 0, contrast: 0 },
+  dark: { brightnessMax: 0.55, saturation: -0.35, contrast: 0.05 },
+};
+
+/**
  * Everything a theme is made of. A handful of inputs; the builder derives the ~400 Fluent tokens
  * and the aviation tokens from them, then enforces contrast (see `buildTheme`).
  */
@@ -28,6 +46,8 @@ export interface ThemeDefinition {
   readonly accent: string;
   readonly aviation: AviationTokens;
   readonly neutrals?: Readonly<Partial<Record<NeutralOverrideKey, string>>>;
+  /** Defaults to `DEFAULT_MAP_TUNING[mode]`. */
+  readonly map?: MapRasterTuning;
 }
 
 export type PresetId = 'day' | 'dark' | 'night' | 'glass' | 'high-contrast';
@@ -56,6 +76,7 @@ export const PRESETS: Readonly<Record<PresetId, ThemeDefinition>> = {
     mode: 'dark',
     accent: '#BF5A17',
     aviation: AVIATION_PALETTES.night,
+    map: { brightnessMax: 0.3, saturation: -0.9, contrast: 0 },
     neutrals: {
       colorNeutralBackground1: '#0A0605',
       colorNeutralBackground2: '#120B08',
@@ -88,6 +109,7 @@ export const PRESETS: Readonly<Record<PresetId, ThemeDefinition>> = {
     mode: 'dark',
     accent: '#4FC3F7',
     aviation: AVIATION_PALETTES.dark,
+    map: { brightnessMax: 0.5, saturation: -1, contrast: 0.25 },
     neutrals: {
       colorNeutralBackground1: '#000000',
       colorNeutralBackground2: '#000000',

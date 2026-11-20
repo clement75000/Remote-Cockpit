@@ -1,0 +1,17 @@
+import { z } from 'zod';
+
+export const mapTileSourceDtoSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  kind: z.literal('raster'),
+  tiles: z.array(z.string().min(1)).min(1),
+  tileSize: z.union([z.literal(256), z.literal(512)]),
+  minZoom: z.number().int().min(0),
+  maxZoom: z.number().int().max(24),
+  attribution: z.string(),
+});
+export type MapTileSourceDto = z.infer<typeof mapTileSourceDtoSchema>;
+
+/** `GET /api/v1/map/sources`: base maps configured on the server. Empty = no base map. */
+export const mapSourcesResponseSchema = z.object({ sources: z.array(mapTileSourceDtoSchema) });
+export type MapSourcesResponse = z.infer<typeof mapSourcesResponseSchema>;

@@ -5,8 +5,8 @@ control, an airline-style EFB, airport navigation with a taxi assistant, VNAV mo
 VATSIM companion. It runs on a tablet, a second monitor, a desktop or a home-cockpit touchscreen.
 The first supported aircraft is the FlyByWire A32NX.
 
-> **Status: Phase 1 (Simulator connectivity).** Device pairing, SimBridge + SimConnect and Mock
-> providers, and live aircraft status are in place.
+> **Status: Phase 2 (Moving map).** Device pairing, SimBridge + SimConnect and Mock providers,
+> live aircraft status, the themed moving map and the accessible theme system are in place.
 > See the [roadmap](docs/architecture/15-mvp-and-roadmap.md).
 
 ## Quick start

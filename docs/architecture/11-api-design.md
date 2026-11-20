@@ -19,6 +19,7 @@
 | GET     | `/api/v1/aircraft/state`                   | Latest `AircraftState` snapshot (bootstrap before WS)       | 1   |
 | POST    | `/api/v1/commands`                         | Submit an `AircraftCommand` → `202 {commandId, status}`     | 7   |
 | GET     | `/api/v1/commands/:id`                     | Command status                                              | 7   |
+| GET     | `/api/v1/map/sources`                      | Base-map tile sources configured on the server (ADR-0006)   | 2   |
 | GET     | `/api/v1/airports/:icao`                   | Airport layout (runways, taxiways, stands, …)               | 3   |
 | POST    | `/api/v1/airports/:icao/taxi-route`        | Resolve `{instruction}` → `TaxiRoute`                       | 4   |
 | GET     | `/api/v1/flight-plan`                      | Active flight plan                                          | 5   |
