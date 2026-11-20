@@ -51,17 +51,24 @@ For every feature:
 
 Layering is enforced by `eslint.config.js` (see [ADR-0002](docs/adr/0002-clean-architecture-layering.md)):
 
-| Package                                                                            | May depend on                             |
-| ---------------------------------------------------------------------------------- | ----------------------------------------- |
-| `domain`                                                                           | `shared`                                  |
-| `checklist`, `performance`                                                         | `domain`, `shared`                        |
-| `maps` (core)                                                                      | `domain`, `shared`                        |
-| `application`                                                                      | the above                                 |
-| adapters (`simbridge`, `simconnect`, `vatsim`, `infrastructure`, `maps` providers) | `application` and below                   |
-| `apps/api`                                                                         | everything except `ui`                    |
-| `apps/web`                                                                         | `ui`, `shared` and the pure packages only |
+| Package                                                                            | May depend on                                                             |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `domain`                                                                           | `shared`                                                                  |
+| `checklist`, `performance`                                                         | `domain`, `shared`                                                        |
+| `maps` (core)                                                                      | `domain`, `shared`                                                        |
+| `application`                                                                      | the above                                                                 |
+| adapters (`simbridge`, `simconnect`, `vatsim`, `infrastructure`, `maps` providers) | `application` and below; `simbridge` may also use `simconnect` (ADR-0003) |
+| `apps/api`                                                                         | everything except `ui`                                                    |
+| `apps/web`                                                                         | `ui`, `shared` and the pure packages only                                 |
 
 **Adding a package?** Add it to the boundary table in `eslint.config.js` and here.
+
+### Colours and themes (ADR-0009)
+
+- Never write a colour value outside `packages/ui/src/theme`. The `theme/no-color-literals` lint rule enforces this.
+- In `makeStyles`, use Fluent `tokens.*` and `aviationVars.*`. For canvas, map or chart code that needs real values, use `useThemeColors()`.
+- When a component pairs two tokens in a new way (e.g. a new text colour on a new surface), add the pair to `CONTRAST_REQUIREMENTS`. The theme tests then guarantee it for every preset and custom accent.
+- Aviation status colours carry meaning (amber = caution). Don't use them for decoration.
 
 ### React
 

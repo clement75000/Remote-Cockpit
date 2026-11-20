@@ -1,0 +1,68 @@
+/**
+ * Aviation semantic tokens (docs/architecture/09-design-system.md §12.1). Their *meaning* is fixed
+ * by flight-deck convention (amber = caution, magenta = managed …), so user themes cannot recolour
+ * them freely: the theme builder only adjusts their lightness until they are readable on the
+ * theme's surfaces.
+ */
+export interface AviationTokens {
+  readonly avWarning: string;
+  readonly avCaution: string;
+  readonly avNormal: string;
+  readonly avSelected: string;
+  readonly avManaged: string;
+  readonly avAdvisory: string;
+  readonly avNeutral: string;
+}
+
+export const AVIATION_TOKEN_KEYS: readonly (keyof AviationTokens)[] = [
+  'avWarning',
+  'avCaution',
+  'avNormal',
+  'avSelected',
+  'avManaged',
+  'avAdvisory',
+  'avNeutral',
+];
+
+/** CSS variable references for `makeStyles`. FluentProvider emits every theme key as a variable. */
+export const aviationVars: Readonly<Record<keyof AviationTokens, string>> = {
+  avWarning: 'var(--avWarning)',
+  avCaution: 'var(--avCaution)',
+  avNormal: 'var(--avNormal)',
+  avSelected: 'var(--avSelected)',
+  avManaged: 'var(--avManaged)',
+  avAdvisory: 'var(--avAdvisory)',
+  avNeutral: 'var(--avNeutral)',
+};
+
+/** Base palettes per surface lightness. Starting points: the builder enforces contrast. */
+export const AVIATION_PALETTES = {
+  light: {
+    avWarning: '#D32F2F',
+    avCaution: '#B26A00',
+    avNormal: '#1B7F3B',
+    avSelected: '#0277BD',
+    avManaged: '#AD1457',
+    avAdvisory: '#5E35B1',
+    avNeutral: '#455A64',
+  },
+  dark: {
+    avWarning: '#FF4D4D',
+    avCaution: '#FFB020',
+    avNormal: '#3DDC84',
+    avSelected: '#4FC3F7',
+    avManaged: '#FF6EC7',
+    avAdvisory: '#B39DDB',
+    avNeutral: '#B0BEC5',
+  },
+  /** Red-shifted for dark adaptation. */
+  night: {
+    avWarning: '#FF5A3C',
+    avCaution: '#E08A1E',
+    avNormal: '#8FBF3F',
+    avSelected: '#6FA8C8',
+    avManaged: '#C25B9B',
+    avAdvisory: '#9C8AC4',
+    avNeutral: '#8C7B70',
+  },
+} as const satisfies Record<string, AviationTokens>;

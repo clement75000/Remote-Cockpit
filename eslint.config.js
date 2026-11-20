@@ -46,7 +46,11 @@ const FORBIDDEN = {
     ...DELIVERY,
   ],
   'packages/application': [...ADAPTERS, ...DELIVERY],
-  'packages/simbridge': [...ADAPTERS.filter((a) => a !== pkg('simbridge')), ...DELIVERY],
+  // The composite provider in simbridge composes the SimConnect transport (ADR-0003).
+  'packages/simbridge': [
+    ...ADAPTERS.filter((a) => a !== pkg('simbridge') && a !== pkg('simconnect')),
+    ...DELIVERY,
+  ],
   'packages/simconnect': [...ADAPTERS.filter((a) => a !== pkg('simconnect')), ...DELIVERY],
   'packages/vatsim': [...ADAPTERS.filter((a) => a !== pkg('vatsim')), ...DELIVERY],
   'packages/infrastructure': [...ADAPTERS.filter((a) => a !== pkg('infrastructure')), ...DELIVERY],
@@ -81,6 +85,71 @@ const boundaryConfigs = Object.entries(FORBIDDEN).map(([dir, forbidden]) => ({
     ],
   },
 }));
+
+/**
+ * Theme enforcement (ADR-0009): colours exist only in `packages/ui/src/theme`. Everything else uses
+ * Fluent `tokens`, `aviationVars`, or `useThemeColors()` for canvas/map code, so every element
+ * follows the user's theme and inherits its contrast guarantees.
+ */
+/** Hex colours and CSS colour functions anywhere in a string. */
+const COLOR_IN_STRING = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i;
+/** Style properties whose value is a colour; a bare keyword there (`'red'`) is a colour literal. */
+const COLOR_PROPERTY =
+  /^(?:color|background|backgroundColor|borderColor|outlineColor|fill|stroke|caretColor|accentColor)$/;
+const ALLOWED_KEYWORDS = new Set([
+  'transparent',
+  'inherit',
+  'currentColor',
+  'none',
+  'initial',
+  'unset',
+]);
+
+/** Local rule: no colour literals outside the theme package. */
+const noColorLiterals = {
+  meta: {
+    type: 'problem',
+    messages: {
+      literal:
+        'Colour literal "{{value}}": use theme tokens (Fluent `tokens`, `aviationVars`, or `useThemeColors()` for canvas/map code). See ADR-0009.',
+    },
+    schema: [],
+  },
+  create(context) {
+    const check = (node, text) => {
+      const match = COLOR_IN_STRING.exec(text);
+      if (match) context.report({ node, messageId: 'literal', data: { value: match[0] } });
+    };
+    return {
+      Literal(node) {
+        if (typeof node.value !== 'string') return;
+        check(node, node.value);
+        const parent = node.parent;
+        const key = parent?.type === 'Property' && parent.value === node ? parent.key : null;
+        const keyName =
+          key?.type === 'Identifier' ? key.name : key?.type === 'Literal' ? key.value : null;
+        if (
+          typeof keyName === 'string' &&
+          COLOR_PROPERTY.test(keyName) &&
+          /^[a-z]+$/i.test(node.value) &&
+          !ALLOWED_KEYWORDS.has(node.value)
+        ) {
+          context.report({ node, messageId: 'literal', data: { value: node.value } });
+        }
+      },
+      TemplateElement(node) {
+        check(node, node.value.raw);
+      },
+    };
+  },
+};
+
+const themeEnforcement = {
+  files: ['apps/web/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'],
+  ignores: ['packages/ui/src/theme/**', '**/*.test.{ts,tsx}'],
+  plugins: { theme: { rules: { 'no-color-literals': noColorLiterals } } },
+  rules: { 'theme/no-color-literals': 'error' },
+};
 
 export default tseslint.config(
   {
@@ -136,5 +205,6 @@ export default tseslint.config(
       globals: globals.node,
     },
   },
+  themeEnforcement,
   ...boundaryConfigs,
 );

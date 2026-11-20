@@ -1,0 +1,70 @@
+import type { Unsubscribe } from '@remote-cockpit/application';
+import type {
+  SampleRate,
+  SimConnectConnector,
+  SimConnectSession,
+  SimVarDefinition,
+  SimVarValue,
+} from '../session';
+
+interface Subscription {
+  readonly variables: readonly SimVarDefinition[];
+  readonly rate: SampleRate;
+  readonly onData: (values: readonly SimVarValue[]) => void;
+}
+
+/** In-memory SimConnect session: tests push values for a set of variables. */
+export class FakeSimConnectSession implements SimConnectSession {
+  readonly subscriptions = new Set<Subscription>();
+  private readonly closeListeners = new Set<() => void>();
+  closed = false;
+
+  constructor(readonly applicationName = 'KittyHawk') {}
+
+  subscribe(
+    variables: readonly SimVarDefinition[],
+    rate: SampleRate,
+    onData: (values: readonly SimVarValue[]) => void,
+  ): Unsubscribe {
+    const subscription = { variables, rate, onData };
+    this.subscriptions.add(subscription);
+    return () => {
+      this.subscriptions.delete(subscription);
+    };
+  }
+
+  onClose(listener: () => void): Unsubscribe {
+    this.closeListeners.add(listener);
+    return () => {
+      this.closeListeners.delete(listener);
+    };
+  }
+
+  close(): void {
+    this.closed = true;
+  }
+
+  /** Delivers values to every subscription whose first variable has this name. */
+  push(firstVariable: string, values: readonly SimVarValue[]): void {
+    for (const subscription of [...this.subscriptions]) {
+      if (subscription.variables[0]?.name === firstVariable) subscription.onData(values);
+    }
+  }
+
+  /** Simulates the simulator quitting. */
+  quit(): void {
+    for (const listener of [...this.closeListeners]) listener();
+  }
+}
+
+export class FakeSimConnectConnector implements SimConnectConnector {
+  opened = 0;
+  failWith: Error | null = null;
+  session = new FakeSimConnectSession();
+
+  open(): Promise<SimConnectSession> {
+    this.opened += 1;
+    if (this.failWith) return Promise.reject(this.failWith);
+    return Promise.resolve(this.session);
+  }
+}

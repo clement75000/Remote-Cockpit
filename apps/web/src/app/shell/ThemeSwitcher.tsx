@@ -5,11 +5,11 @@ import {
   WeatherSunny20Regular,
 } from '@fluentui/react-icons';
 import type { ReactElement } from 'react';
-import { touchTarget, type ThemeId } from '@remote-cockpit/ui';
+import { touchTarget, type PresetId } from '@remote-cockpit/ui';
 import { usePreferencesStore } from '../../shared/state/preferences-store';
 
 const OPTIONS: readonly {
-  readonly id: ThemeId;
+  readonly id: PresetId;
   readonly label: string;
   readonly icon: ReactElement;
 }[] = [
@@ -22,7 +22,7 @@ const useStyles = makeStyles({
   button: { minWidth: touchTarget.standard, minHeight: touchTarget.standard },
 });
 
-/** One tap to any theme (FR-PLT-05). */
+/** One tap to the day/dark/night presets (FR-PLT-05). All themes: Settings › Appearance. */
 export function ThemeSwitcher() {
   const styles = useStyles();
   const theme = usePreferencesStore((state) => state.theme);
@@ -37,9 +37,9 @@ export function ThemeSwitcher() {
           appearance="subtle"
           icon={option.icon}
           aria-label={option.label}
-          checked={theme === option.id}
+          checked={theme.kind === 'preset' && theme.id === option.id}
           onClick={() => {
-            setTheme(option.id);
+            setTheme({ kind: 'preset', id: option.id });
           }}
         />
       ))}

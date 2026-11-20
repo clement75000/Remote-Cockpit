@@ -1,4 +1,12 @@
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+
+/**
+ * Built web app. `src/` (dev, tsx) and `dist/` (bundle) are both one level below `apps/api`,
+ * so the same relative path resolves to `apps/web/dist` in either case.
+ */
+const DEFAULT_WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
 const configSchema = z.object({
   RC_HOST: z.string().min(1).default('127.0.0.1'),
@@ -8,18 +16,33 @@ const configSchema = z.object({
     .default('http://localhost:5173')
     .transform((value) => value.split(',').map((origin) => origin.trim()))
     .pipe(z.array(z.url()).min(1)),
-  // Phase 0 ships no provider. 'mock' and 'simbridge' are added with their implementations in Phase 1.
-  RC_SIM_PROVIDER: z.enum(['none']).default('none'),
+  RC_SIM_PROVIDER: z.enum(['none', 'mock', 'simbridge']).default('simbridge'),
+  RC_SIMBRIDGE_URL: z.url().default('http://127.0.0.1:8380'),
+  RC_DATA_DIR: z.string().min(1).default('.data'),
+  RC_WEB_DIST: z.string().min(1).default(DEFAULT_WEB_DIST),
+  RC_DEV_PAIRING_CODE: z
+    .string()
+    .regex(/^\d{6}$/, 'must be 6 digits')
+    .optional(),
   RC_LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
 });
 
+export type SimProviderSetting = z.infer<typeof configSchema>['RC_SIM_PROVIDER'];
+
 export interface AppConfig {
   readonly host: string;
   readonly port: number;
   readonly webOrigins: readonly string[];
-  readonly simProvider: 'none';
+  readonly simProvider: SimProviderSetting;
+  readonly simBridgeUrl: string;
+  /** Absolute directory for persistent state (paired devices). */
+  readonly dataDir: string;
+  /** Absolute directory of the built web app, served when it exists. */
+  readonly webDist: string;
+  /** Fixed pairing code for development/e2e only. */
+  readonly devPairingCode: string | null;
   readonly logLevel: z.infer<typeof configSchema>['RC_LOG_LEVEL'];
 }
 
@@ -46,6 +69,10 @@ export function loadConfig(
       port: c.RC_PORT,
       webOrigins: c.RC_WEB_ORIGIN,
       simProvider: c.RC_SIM_PROVIDER,
+      simBridgeUrl: c.RC_SIMBRIDGE_URL,
+      dataDir: resolve(c.RC_DATA_DIR),
+      webDist: resolve(c.RC_WEB_DIST),
+      devPairingCode: c.RC_DEV_PAIRING_CODE ?? null,
       logLevel: c.RC_LOG_LEVEL,
     },
   };

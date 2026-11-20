@@ -37,7 +37,11 @@ export class TestSimulatorProvider implements ISimulatorProvider {
   }
 
   status(): ProviderStatus {
-    return { connection: this.connection, transports: {} };
+    return {
+      connection: this.connection,
+      transports: {},
+      simulatorVersion: this.connection === 'disconnected' ? null : 'unknown',
+    };
   }
 
   onEvent(listener: (event: ProviderEvent) => void): Unsubscribe {

@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest';
+import {
+  RAMP_STEPS,
+  contrastRatio,
+  ensureContrast,
+  generateRamp,
+  hexToOklch,
+  oklchToHex,
+  parseHex,
+  relativeLuminance,
+  toHex,
+} from './color';
+import { AVIATION_TOKEN_KEYS } from './aviation-tokens';
+import { CONTRAST_REQUIREMENTS } from './contrast-requirements';
+import { PRESETS, PRESET_IDS, customDefinition, isPresetId } from './definitions';
+import { buildTheme, getTheme, resolveTheme } from './build-theme';
+
+describe('color maths', () => {
+  it('parses and formats hex colours', () => {
+    expect(toHex(parseHex('#abc'))).toBe('#AABBCC');
+    expect(toHex(parseHex('1a5eaf'))).toBe('#1A5EAF');
+    expect(() => parseHex('blue')).toThrow(RangeError);
+  });
+
+  it('computes WCAG luminance and contrast', () => {
+    expect(relativeLuminance('#000000')).toBe(0);
+    expect(relativeLuminance('#FFFFFF')).toBeCloseTo(1, 6);
+    expect(contrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 6);
+    expect(contrastRatio('#777777', '#FFFFFF')).toBeCloseTo(4.48, 2);
+    expect(contrastRatio('#123456', '#123456')).toBe(1);
+  });
+
+  it('round-trips through OKLCH', () => {
+    for (const hex of ['#1A5EAF', '#FF4D4D', '#3DDC84', '#808080', '#000000', '#FFFFFF']) {
+      expect(oklchToHex(hexToOklch(hex))).toBe(hex);
+    }
+  });
+
+  it('maps out-of-gamut colours by reducing chroma', () => {
+    const hex = oklchToHex({ l: 0.9, c: 0.4, h: 260 });
+    expect(hex).toMatch(/^#[0-9A-F]{6}$/);
+    expect(hexToOklch(hex).l).toBeCloseTo(0.9, 2);
+  });
+
+  it('ensureContrast keeps passing colours and fixes failing ones minimally', () => {
+    expect(ensureContrast('#FFFFFF', '#000000', 4.5)).toBe('#FFFFFF');
+    const fixed = ensureContrast('#FFB020', '#FFFFFF', 4.5);
+    expect(contrastRatio(fixed, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(Math.abs(hexToOklch(fixed).h - hexToOklch('#FFB020').h)).toBeLessThan(15);
+    const lifted = ensureContrast('#202020', '#000000', 4.5);
+    expect(contrastRatio(lifted, '#000000')).toBeGreaterThanOrEqual(4.5);
+    expect(ensureContrast('#777777', '#777777', 21)).toMatch(/#000000|#FFFFFF/);
+  });
+
+  it('generates a 16-step ramp with strictly increasing lightness', () => {
+    const ramp = generateRamp('#BF5A17');
+    const lightness = RAMP_STEPS.map((step) => hexToOklch(ramp[step]).l);
+    expect(lightness).toHaveLength(16);
+    for (let i = 1; i < lightness.length; i++) {
+      expect(lightness[i]).toBeGreaterThan(lightness[i - 1] ?? 0);
+    }
+  });
+});
+
+describe('presets', () => {
+  it.each(PRESET_IDS)('%s meets every contrast requirement', (id) => {
+    const { report, theme } = resolveTheme({ kind: 'preset', id });
+    const failures = report.checks.filter((check) => !check.passes);
+    expect(failures).toEqual([]);
+    for (const key of AVIATION_TOKEN_KEYS) expect(theme[key]).toMatch(/^#[0-9A-F]{6}$/i);
+  });
+
+  it('keeps Night dark-adapted and Day light', () => {
+    expect(getTheme('night').colorNeutralBackground1).toBe('#0A0605');
+    expect(relativeLuminance(getTheme('day').colorNeutralBackground1)).toBeGreaterThan(0.8);
+  });
+
+  it('recognises preset ids', () => {
+    expect(isPresetId('glass')).toBe(true);
+    expect(isPresetId('toString')).toBe(false);
+    expect(isPresetId(3)).toBe(false);
+  });
+
+  it('caches built themes', () => {
+    expect(resolveTheme({ kind: 'preset', id: 'dark' })).toBe(
+      resolveTheme({ kind: 'preset', id: 'dark' }),
+    );
+  });
+});
+
+describe('custom themes', () => {
+  // Deliberately hostile accents: neon, pastel, near-white, near-black, grey, every hue.
+  const ACCENTS = [
+    '#FFFF00',
+    '#00FF00',
+    '#00FFFF',
+    '#FF00FF',
+    '#FF0000',
+    '#0000FF',
+    '#FFC0CB',
+    '#F5F5DC',
+    '#FAFAFA',
+    '#050505',
+    '#808080',
+    '#7F3FBF',
+    '#BF7F3F',
+    '#3FBF7F',
+    '#1E90FF',
+    '#8B0000',
+  ];
+
+  it.each(
+    ACCENTS.flatMap(
+      (accent) =>
+        [
+          [accent, 'light'],
+          [accent, 'dark'],
+        ] as const,
+    ),
+  )('accent %s on a %s base is accessible', (accent, mode) => {
+    const { report } = resolveTheme({ kind: 'custom', accent, mode });
+    expect(report.checks.filter((check) => !check.passes)).toEqual([]);
+  });
+
+  it('reports what it adjusted', () => {
+    const { report } = buildTheme(customDefinition('#FFFF00', 'light'));
+    expect(report.passes).toBe(true);
+    for (const adjustment of report.adjustments) expect(adjustment.from).not.toBe(adjustment.to);
+  });
+
+  it('falls back to the default accent for an invalid colour', () => {
+    const { definition, report } = buildTheme(customDefinition('not-a-colour', 'dark'));
+    expect(definition.accent).toBe('#1A5EAF');
+    expect(report.passes).toBe(true);
+  });
+
+  it('takes the accent hue into the brand colours', () => {
+    const green = resolveTheme({ kind: 'custom', accent: '#2E7D32', mode: 'dark' }).theme;
+    const hue = hexToOklch(green.colorBrandBackground).h;
+    expect(Math.abs(hue - hexToOklch('#2E7D32').h)).toBeLessThan(10);
+  });
+});
+
+describe('contrast requirements', () => {
+  it('cover text, brand buttons, aviation colours and control borders', () => {
+    const purposes = new Set(CONTRAST_REQUIREMENTS.map((r) => r.purpose));
+    expect(purposes).toContain('Text on primary buttons');
+    expect(purposes).toContain('Input and control borders');
+    expect(CONTRAST_REQUIREMENTS.length).toBeGreaterThan(30);
+    expect(Object.keys(PRESETS)).toEqual(PRESET_IDS);
+  });
+});

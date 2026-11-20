@@ -78,7 +78,15 @@ classDiagram
   AutoflightState --> FcuWindow
 ```
 
-`FlightPhase` is a discriminated union derived in the domain from state, never read raw from the aircraft:
+**Flight regime (Phase 1):** `FlightRegime` = `'parked' | 'taxi' | 'groundRoll' | 'climb' | 'level' | 'descent'`.
+
+- `classifyFlightRegime` derives it from a single position sample, with no history.
+- Thresholds: GS 1 kt and 40 kt on the ground; ±500 fpm in the air.
+- It drives the status-strip regime label.
+
+**Detected aircraft:** `DetectedAircraft` = identity + capabilities, published with `aircraft.detected`.
+
+**Flight phase (Phase 8):** `FlightPhase` is the procedural phase. It needs history (e.g. taxi-out versus taxi-in) and arrives with checklists. It is a discriminated union derived in the domain from state, never read raw from the aircraft:
 `'preflight' | 'taxiOut' | 'takeoff' | 'climb' | 'cruise' | 'descent' | 'approach' | 'landing' | 'taxiIn' | 'parked'`.
 
 ## 6.4 Aircraft Capabilities (extensibility seam)

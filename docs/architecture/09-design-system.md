@@ -31,6 +31,20 @@
 
 - Every status pairs colour with a glyph or text: ✓ / ⟳ / ✕ / ⚠, `STALE`, `ADVISORY`.
 
+## 12.1a Theme system (ADR-0009)
+
+Themes are **generated and contrast-checked**, never hand-maintained token by token:
+
+- **Inputs:** a light or dark base, one accent colour, the aviation palette for the base, and optional neutral overrides (`packages/ui/src/theme/definitions.ts`).
+- **Ramp:** a 16-step OKLCH ramp from the accent feeds Fluent's theme generator.
+- **Enforcement:** every pair in `CONTRAST_REQUIREMENTS` is brought to WCAG AA (4.5:1 for text, 3:1 for graphics) by moving lightness only.
+- **Presets:** Day, Dark, Night, Glass cockpit and High contrast, plus a **Custom** theme (accent and base) under Settings › Appearance. That page shows the contrast result.
+- **Rules for code:**
+  - Colours live only in `packages/ui/src/theme`; the `theme/no-color-literals` lint rule fails CI otherwise.
+  - Components use Fluent `tokens` and `aviationVars`.
+  - Canvas and map code uses `useThemeColors()`.
+  - A new token pairing gets a new entry in `CONTRAST_REQUIREMENTS`.
+
 ## 12.2 Typography
 
 | Token                           | Use                           | Font                                                                        |

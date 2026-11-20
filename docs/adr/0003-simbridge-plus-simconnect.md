@@ -35,6 +35,13 @@ It does **not** provide a general API to read or write SimVars, LVARs or H-event
 - ⚠️ The MobiFlight WASM module becomes a user-installed prerequisite for LVAR/H-event features (risk R10).
 - ⚠️ FBW variable churn must be tracked in profiles (risk R2).
 
+## Addendum (Phase 1 implementation)
+
+- The composite `SimBridgeProvider` lives in `packages/simbridge` and depends on the `StateTransport` interface exported by `packages/simconnect`. This is the one permitted adapter-to-adapter dependency, and the lint boundaries allow it explicitly.
+- `SimBridgeProvider` checks SimBridge before starting SimConnect, so the first status the pilot sees is already correct. It then re-checks SimBridge every 5 s.
+- Phase 1 reads SimVars only (position, title). The MobiFlight WASM module is not needed until commands (Phase 7).
+- MSFS 2020 / 2024 is detected from SimConnect's `applicationName` (`KittyHawk` / `SunRise`). **This needs confirming against a live MSFS 2024 install.** Any other name reports `unknown`.
+
 ## Rationale
 
 | Lens            | Rationale                                                                                              |

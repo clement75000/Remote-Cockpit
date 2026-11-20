@@ -5,7 +5,8 @@ control, an airline-style EFB, airport navigation with a taxi assistant, VNAV mo
 VATSIM companion. It runs on a tablet, a second monitor, a desktop or a home-cockpit touchscreen.
 The first supported aircraft is the FlyByWire A32NX.
 
-> **Status: Phase 0 (Foundation).** Architecture, tooling and the application shell are in place.
+> **Status: Phase 1 (Simulator connectivity).** Device pairing, SimBridge + SimConnect and Mock
+> providers, and live aircraft status are in place.
 > See the [roadmap](docs/architecture/15-mvp-and-roadmap.md).
 
 ## Quick start
@@ -13,7 +14,8 @@ The first supported aircraft is the FlyByWire A32NX.
 ```sh
 npm i -g pnpm@12.21.0        # or prefix every command with: npx pnpm@12.21.0
 pnpm install
-pnpm dev                     # API on :4380, web on http://localhost:5173
+pnpm dev                     # API on :4380 (real simulator), web on http://localhost:5173
+pnpm --filter @remote-cockpit/api dev:mock   # API with a simulated A32NX, pairing code 424242
 ```
 
 The other commands are listed in [CONTRIBUTING.md](CONTRIBUTING.md): lint, typecheck, test, build and e2e.

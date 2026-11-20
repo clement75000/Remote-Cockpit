@@ -49,11 +49,13 @@ Every message is an **envelope**:
 
 ```ts
 type ClientMessage =
+  | { v: 1; kind: 'auth'; token: string } // must be the first message
   | { v: 1; kind: 'subscribe'; channels: Channel[] }
   | { v: 1; kind: 'unsubscribe'; channels: Channel[] }
   | { v: 1; kind: 'ping'; id: string };
 
 type ServerMessage =
+  | { v: 1; kind: 'ready'; deviceId: string } // auth accepted
   | {
       v: 1;
       kind: 'event';
@@ -68,6 +70,7 @@ type ServerMessage =
 
 type Channel =
   | 'simulator.connection'
+  | 'aircraft.identity'
   | 'aircraft.position'
   | 'aircraft.systems'
   | 'aircraft.autoflight'
@@ -77,28 +80,34 @@ type Channel =
   | 'network';
 ```
 
-| Channel               | Rate               | Notes                                     |
-| --------------------- | ------------------ | ----------------------------------------- |
-| `aircraft.position`   | 5 Hz               | lat, lon, alt, hdg, trk, GS, VS, onGround |
-| `aircraft.autoflight` | on change, ≤ 10 Hz | FCU windows + annunciators                |
-| `aircraft.systems`    | on change, ≤ 4 Hz  | lights, engines, APU, doors, radios       |
-| `commands`            | on change          | command lifecycle                         |
-| `taxi.progress`       | 2 Hz while active  | remaining, XTE, deviation                 |
-| `network`             | ~15 s              | VATSIM snapshot timestamp (data via REST) |
+| Channel                | Rate               | Notes                                                            |
+| ---------------------- | ------------------ | ---------------------------------------------------------------- |
+| `simulator.connection` | on change          | provider, aggregate + per-transport status, MSFS version         |
+| `aircraft.identity`    | on change          | type, title, capabilities; `null` when none                      |
+| `aircraft.position`    | 5 Hz (trailing)    | lat, lon, alt, hdg, trk, GS, IAS, VS, onGround; `null` when none |
+| `aircraft.autoflight`  | on change, ≤ 10 Hz | FCU windows + annunciators                                       |
+| `aircraft.systems`     | on change, ≤ 4 Hz  | lights, engines, APU, doors, radios                              |
+| `commands`             | on change          | command lifecycle                                                |
+| `taxi.progress`        | 2 Hz while active  | remaining, XTE, deviation                                        |
+| `network`              | ~15 s              | VATSIM snapshot timestamp (data via REST)                        |
 
 **Mechanics:**
 
+- **Authentication first:** the first message must be `auth` with a paired device token. A wrong token, a different first message, or no `auth` within 5 s closes the socket with code **4401**. Browsers cannot set headers on WebSocket requests, and a token in the URL would end up in logs, hence the message.
 - **Snapshot on subscribe:** a newly subscribed client immediately receives the current value.
+- **Throttling keeps the latest value:** a throttled channel sends the newest sample on the trailing edge, so clients always converge on the current state.
+- **Disconnect clears:** when the simulator disconnects, `aircraft.identity` and `aircraft.position` receive `null`, so no client keeps showing old data as live.
 - **`seq`:** each channel has a monotonic sequence number, so clients can detect gaps and refetch over REST.
 - **Heartbeat:** a ping every 10 s; the client reconnects with exponential backoff (0.5 s → 8 s).
 
 ## 15.3 Authentication on the API
 
-- Phase 0: open (localhost only).
-- Phase 1+:
-  - `Authorization: Bearer <deviceToken>` on all `/api/v1` routes except `/health` and `/pairing`.
-  - The WS sends its token in the first message, or as the `Sec-WebSocket-Protocol` value.
-  - Details in [14-security](14-security.md).
+- `GET /api/v1/health` and `POST /api/v1/pairing` are public.
+- Every other `/api/v1` route requires `Authorization: Bearer <deviceToken>`. Without it the API answers `401` with Problem code `UNPAIRED_DEVICE`, and the web app returns to the pairing screen.
+- The WS authenticates with its first message (see §15.2).
+- Details in [14-security](14-security.md).
+
+**Phase 1 pairing errors:** `400 INVALID_REQUEST`, `401 INVALID_PAIRING_CODE`, `401 EXPIRED_PAIRING_CODE`.
 
 ### Rationale
 

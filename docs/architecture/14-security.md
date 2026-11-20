@@ -25,10 +25,20 @@ The backend can **command an aircraft and the simulator PC's local services**, a
 
 ### Device pairing (Phase 1)
 
-1. The backend shows a 6-digit pairing code and a QR code (console + `/settings` on localhost). It expires after 120 s.
-2. The client posts the code to `POST /api/v1/pairing` and receives a random 256-bit device token. Only a hash of the token is stored server-side.
-3. The token is sent as a bearer token on REST and WS, and paired devices can be revoked from settings.
-4. Read-only scopes (`view`) versus `command` scope: a second monitor can be view-only.
+1. The backend logs a 6-digit pairing code in its console. Only one code is valid at a time, and it rotates:
+   - after 10 minutes;
+   - after a successful pairing;
+   - after 5 wrong guesses. This caps brute force at 5 tries per 10⁶ codes.
+2. The client posts the code to `POST /api/v1/pairing` and receives a random 256-bit device token. Only the token's SHA-256 is stored, in `<RC_DATA_DIR>/devices.json`, written atomically. Codes are compared in constant time.
+3. The token is sent as a bearer token on REST and as the first WS message.
+4. `RC_DEV_PAIRING_CODE` fixes the code for development and e2e. The API logs a warning when it is set.
+
+**Implemented in Phase 1:** steps 1 to 4.
+**Still planned:**
+
+- QR code and a `/settings` page;
+- revoking devices from the UI (for now, delete the entry from `devices.json`);
+- read-only `view` scope versus `command` scope. This lands with commands in Phase 7, when the distinction first matters.
 
 ### Input handling
 

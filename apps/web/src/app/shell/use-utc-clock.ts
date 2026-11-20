@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useNow } from '../../shared/hooks/use-now';
 
 /** Formats a date as Zulu time, e.g. "14:32Z". */
 export const formatZulu = (date: Date): string =>
@@ -6,14 +6,5 @@ export const formatZulu = (date: Date): string =>
 
 /** Current UTC time as "HH:MMZ", refreshed every second so the minute rolls over promptly. */
 export function useUtcClock(): string {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setNow(new Date());
-    }, 1_000);
-    return () => {
-      window.clearInterval(id);
-    };
-  }, []);
-  return formatZulu(now);
+  return formatZulu(new Date(useNow()));
 }

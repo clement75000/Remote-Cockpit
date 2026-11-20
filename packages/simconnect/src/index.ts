@@ -1,6 +1,10 @@
 /**
- * SimConnect adapter and aircraft profiles (src/profiles/<aircraft>/). Delivered from Phase 1.
- * Design: docs/architecture/13-simulator-integration.md §17.3.
+ * SimConnect adapter and aircraft profiles (ADR-0003,
+ * docs/architecture/13-simulator-integration.md). Live aircraft state for the composite provider.
  */
-
-export {};
+export * from './session';
+export * from './node-simconnect-connector';
+export * from './simconnect-transport';
+export * from './position-simvars';
+export * from './profiles/aircraft-profile';
+export * from './profiles/profiles';

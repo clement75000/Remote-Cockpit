@@ -4,7 +4,8 @@ import { FluentProvider } from '@fluentui/react-components';
 import type { ReactElement } from 'react';
 import { AnnunciatorButton } from './components/AnnunciatorButton';
 import { StatusLight } from './components/StatusLight';
-import { THEME_IDS, getTheme } from './theme/themes';
+import { ValueReadout } from './components/ValueReadout';
+import { getTheme } from './theme/themes';
 
 const renderWithTheme = (ui: ReactElement) =>
   render(<FluentProvider theme={getTheme('dark')}>{ui}</FluentProvider>);
@@ -55,25 +56,38 @@ describe('AnnunciatorButton', () => {
   });
 });
 
+describe('ValueReadout', () => {
+  it('shows the value with its unit and a spoken description', () => {
+    renderWithTheme(
+      <ValueReadout
+        label="ALT"
+        value="23 450"
+        unit="ft"
+        accessibleLabel="Altitude"
+        accessibleUnit="feet"
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Altitude, 23 450 feet' });
+    expect(group.textContent).toBe('ALT23 450ft');
+  });
+
+  it('replaces missing or stale values with dashes', () => {
+    renderWithTheme(
+      <>
+        <ValueReadout label="GS" value={null} unit="kt" />
+        <ValueReadout label="IAS" value="250" unit="kt" stale />
+      </>,
+    );
+    expect(screen.getByRole('group', { name: 'GS, not available' }).textContent).toBe('GS---');
+    expect(screen.getByRole('group', { name: 'IAS, not available' }).textContent).toBe('IAS---');
+  });
+});
+
 describe('StatusLight', () => {
   it('renders its label alongside the tone', () => {
     renderWithTheme(<StatusLight tone="caution" label="Degraded" />);
     const status = screen.getByRole('status');
     expect(status.textContent).toBe('Degraded');
     expect(status.getAttribute('data-tone')).toBe('caution');
-  });
-});
-
-describe('themes', () => {
-  it('provides aviation tokens for every theme', () => {
-    for (const id of THEME_IDS) {
-      const theme = getTheme(id);
-      expect(theme.avNormal).toMatch(/^#[0-9A-F]{6}$/i);
-      expect(theme.colorNeutralBackground1).toBeTruthy();
-    }
-  });
-
-  it('uses a near-black background for night mode', () => {
-    expect(getTheme('night').colorNeutralBackground1).toBe('#0A0605');
   });
 });

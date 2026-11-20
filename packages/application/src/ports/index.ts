@@ -6,6 +6,8 @@
  * |-------------------------|-------|---------------------------------|
  * | ISimulatorProvider      | 0     | Simulator integration           |
  * | IAircraftStateService   | 0     | Aircraft state (shared kernel)  |
+ * | Clock, Scheduler        | 0-1   | Cross-cutting                   |
+ * | CryptoPort, DeviceRepo  | 1     | Device pairing (security)       |
  * | IAirportMapService      | 3     | Airport & taxi (maps/core)      |
  * | INavigationService      | 2-4   | Navigation                      |
  * | IFlightPlanService      | 5     | Flight plan & VNAV              |
@@ -17,3 +19,5 @@
 export type * from './simulator-provider';
 export type * from './aircraft-state-service';
 export type * from './clock';
+export type * from './scheduler';
+export type * from './security';
