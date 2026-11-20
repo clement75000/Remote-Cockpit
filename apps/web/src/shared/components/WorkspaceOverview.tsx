@@ -25,6 +25,8 @@ export interface WorkspaceOverviewProps {
 
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalL },
+  // Fluent Text components are inline even when rendered as h1/p; stack them.
+  heading: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
   grid: {
     display: 'grid',
     gap: tokens.spacingHorizontalM,
@@ -38,7 +40,7 @@ export function WorkspaceOverview({ title, purpose, modules, before }: Workspace
   const styles = useStyles();
   return (
     <section className={styles.root} aria-labelledby="workspace-title">
-      <div>
+      <div className={styles.heading}>
         <Title2 as="h1" id="workspace-title">
           {title}
         </Title2>

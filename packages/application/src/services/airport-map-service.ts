@@ -92,7 +92,9 @@ export class AirportMapService {
   }
 
   private async load(icao: Icao): Promise<Result<AirportResult, AirportDataError>> {
-    const cached = await this.readCache(icao);
+    // Entries written by another provider (e.g. the mock airport) never stand in for this one.
+    const entry = await this.readCache(icao);
+    const cached = entry?.data.source.provider === this.options.source.name ? entry : null;
     if (cached && this.isFresh(cached.storedAt)) {
       const airport = buildAirport(cached.data);
       this.remember(icao, airport, cached.storedAt);
