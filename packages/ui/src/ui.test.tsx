@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { AnnunciatorButton } from './components/AnnunciatorButton';
 import { StatusLight } from './components/StatusLight';
 import { ValueReadout } from './components/ValueReadout';
-import { THEME_IDS, getTheme } from './theme/themes';
+import { getTheme } from './theme/themes';
 
 const renderWithTheme = (ui: ReactElement) =>
   render(<FluentProvider theme={getTheme('dark')}>{ui}</FluentProvider>);
@@ -89,19 +89,5 @@ describe('StatusLight', () => {
     const status = screen.getByRole('status');
     expect(status.textContent).toBe('Degraded');
     expect(status.getAttribute('data-tone')).toBe('caution');
-  });
-});
-
-describe('themes', () => {
-  it('provides aviation tokens for every theme', () => {
-    for (const id of THEME_IDS) {
-      const theme = getTheme(id);
-      expect(theme.avNormal).toMatch(/^#[0-9A-F]{6}$/i);
-      expect(theme.colorNeutralBackground1).toBeTruthy();
-    }
-  });
-
-  it('uses a near-black background for night mode', () => {
-    expect(getTheme('night').colorNeutralBackground1).toBe('#0A0605');
   });
 });

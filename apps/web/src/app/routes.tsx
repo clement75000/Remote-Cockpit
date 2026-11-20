@@ -3,6 +3,7 @@ import { FlightDeckWorkspace } from '../features/flight-deck';
 import { NavigationWorkspace } from '../features/navigation';
 import { OperationsWorkspace } from '../features/efb';
 import { OnlineWorkspace } from '../features/vatsim';
+import { SettingsPage } from '../features/settings';
 import { useLayoutStore } from '../shared/state/layout-store';
 import { AppShell } from './shell/AppShell';
 
@@ -23,6 +24,7 @@ export const routes: RouteObject[] = [
       { path: 'navigation/*', element: <NavigationWorkspace /> },
       { path: 'operations/*', element: <OperationsWorkspace /> },
       { path: 'online/*', element: <OnlineWorkspace /> },
+      { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <LastWorkspaceRedirect /> },
     ],
   },

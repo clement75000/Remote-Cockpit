@@ -14,7 +14,7 @@ import { routes } from './routes';
 import { toConnectionViewModel } from './shell/connection-view-model';
 import { formatZulu } from './shell/use-utc-clock';
 import { normalizePairingCode, suggestDeviceName } from './pairing/device-name';
-import { usePreferencesStore } from '../shared/state/preferences-store';
+import { parseThemeSelection, usePreferencesStore } from '../shared/state/preferences-store';
 import { useLayoutStore } from '../shared/state/layout-store';
 import { usePairingStore } from '../shared/state/pairing-store';
 
@@ -78,7 +78,7 @@ beforeEach(() => {
     'GET /api/v1/aircraft/state': () => Response.json(state),
   };
   stubFetch();
-  usePreferencesStore.setState({ theme: 'dark' });
+  usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' } });
   useLayoutStore.setState({ lastWorkspace: 'flight-deck' });
   usePairingStore.setState({ token: 'device-token', deviceId: 'd1' });
 });
@@ -155,7 +155,7 @@ describe('AppShell', () => {
   it('switches theme in one tap and reflects it on the document', () => {
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: 'Night theme' }));
-    expect(usePreferencesStore.getState().theme).toBe('night');
+    expect(usePreferencesStore.getState().theme).toEqual({ kind: 'preset', id: 'night' });
     expect(document.documentElement.dataset.theme).toBe('night');
   });
 
@@ -194,6 +194,55 @@ describe('Aircraft status panel', () => {
     renderApp('/flight-deck');
     expect(await screen.findByText('Waiting for the simulator…')).toBeDefined();
     expect(screen.getByRole('group', { name: 'Altitude, not available' })).toBeDefined();
+  });
+});
+
+describe('Settings › Appearance', () => {
+  it('opens from the status strip and applies a preset everywhere', async () => {
+    const router = renderApp('/flight-deck');
+    fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeDefined();
+    expect(router.state.location.pathname).toBe('/settings');
+
+    fireEvent.click(screen.getByRole('radio', { name: /High contrast/ }));
+    expect(usePreferencesStore.getState().theme).toEqual({ kind: 'preset', id: 'high-contrast' });
+    expect(document.documentElement.dataset.theme).toBe('high-contrast');
+    expect(document.body.style.backgroundColor).toBe('rgb(0, 0, 0)');
+  });
+
+  it('applies a custom accent and reports its accessibility', async () => {
+    renderApp('/settings');
+    fireEvent.input(await screen.findByLabelText('Accent colour'), {
+      target: { value: '#ffff00' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Light base' }));
+    expect(usePreferencesStore.getState().theme).toEqual({
+      kind: 'custom',
+      accent: '#FFFF00',
+      mode: 'light',
+    });
+    expect(document.documentElement.dataset.theme).toBe('custom');
+    expect(document.documentElement.dataset.themeMode).toBe('light');
+    expect(await screen.findByText(/meet WCAG AA contrast/)).toBeDefined();
+  });
+});
+
+describe('parseThemeSelection', () => {
+  it('reads current and legacy persisted values and rejects garbage', () => {
+    expect(parseThemeSelection('night')).toEqual({ kind: 'preset', id: 'night' });
+    expect(parseThemeSelection({ kind: 'preset', id: 'glass' })).toEqual({
+      kind: 'preset',
+      id: 'glass',
+    });
+    expect(parseThemeSelection({ kind: 'custom', accent: '#00ff00', mode: 'dark' })).toEqual({
+      kind: 'custom',
+      accent: '#00ff00',
+      mode: 'dark',
+    });
+    expect(parseThemeSelection({ kind: 'custom', accent: 'red', mode: 'dark' })).toBeNull();
+    expect(parseThemeSelection({ kind: 'custom', accent: '#00ff00', mode: 'sepia' })).toBeNull();
+    expect(parseThemeSelection({ kind: 'preset', id: 'neon' })).toBeNull();
+    expect(parseThemeSelection(null)).toBeNull();
   });
 });
 

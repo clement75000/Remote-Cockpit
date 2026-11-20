@@ -1,6 +1,7 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { AircraftIndicator } from './AircraftIndicator';
 import { ConnectionIndicator } from './ConnectionIndicator';
+import { SettingsLink } from './SettingsLink';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { useUtcClock } from './use-utc-clock';
 
@@ -39,6 +40,7 @@ export function StatusStrip() {
         {utc}
       </time>
       <ThemeSwitcher />
+      <SettingsLink />
     </header>
   );
 }

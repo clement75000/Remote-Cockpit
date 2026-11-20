@@ -23,15 +23,16 @@
 
 ## Architecture Decision Records
 
-| ADR                                               | Title                                                      |
-| ------------------------------------------------- | ---------------------------------------------------------- |
-| [0001](adr/0001-monorepo-pnpm-turborepo.md)       | Monorepo with pnpm workspaces and Turborepo                |
-| [0002](adr/0002-clean-architecture-layering.md)   | Clean Architecture layering, enforced mechanically         |
-| [0003](adr/0003-simbridge-plus-simconnect.md)     | SimBridge + SimConnect composite simulator provider        |
-| [0004](adr/0004-manual-di-composition-root.md)    | Manual constructor DI in a single composition root         |
-| [0005](adr/0005-websocket-event-telemetry.md)     | WebSocket event channel for telemetry                      |
-| [0006](adr/0006-maplibre-provider-based-maps.md)  | MapLibre GL rendering with provider-based map data         |
-| [0007](adr/0007-intent-commands-with-readback.md) | Intent-based aircraft commands with read-back confirmation |
-| [0008](adr/0008-react-query-zustand-split.md)     | React Query for server state, Zustand for client state     |
+| ADR                                                   | Title                                                      |
+| ----------------------------------------------------- | ---------------------------------------------------------- |
+| [0001](adr/0001-monorepo-pnpm-turborepo.md)           | Monorepo with pnpm workspaces and Turborepo                |
+| [0002](adr/0002-clean-architecture-layering.md)       | Clean Architecture layering, enforced mechanically         |
+| [0003](adr/0003-simbridge-plus-simconnect.md)         | SimBridge + SimConnect composite simulator provider        |
+| [0004](adr/0004-manual-di-composition-root.md)        | Manual constructor DI in a single composition root         |
+| [0005](adr/0005-websocket-event-telemetry.md)         | WebSocket event channel for telemetry                      |
+| [0006](adr/0006-maplibre-provider-based-maps.md)      | MapLibre GL rendering with provider-based map data         |
+| [0007](adr/0007-intent-commands-with-readback.md)     | Intent-based aircraft commands with read-back confirmation |
+| [0008](adr/0008-react-query-zustand-split.md)         | React Query for server state, Zustand for client state     |
+| [0009](adr/0009-generated-accessible-theme-system.md) | Generated, contrast-enforced theme system                  |
 
 To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.

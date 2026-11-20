@@ -1,0 +1,119 @@
+import { AVIATION_PALETTES, type AviationTokens } from './aviation-tokens';
+
+export type ThemeMode = 'light' | 'dark';
+
+/** Neutral surface/foreground tokens a definition may override (e.g. Night's red-shifted greys). */
+export const NEUTRAL_OVERRIDE_KEYS = [
+  'colorNeutralBackground1',
+  'colorNeutralBackground2',
+  'colorNeutralBackground3',
+  'colorNeutralBackground4',
+  'colorNeutralForeground1',
+  'colorNeutralForeground2',
+  'colorNeutralForeground3',
+  'colorNeutralStroke1',
+] as const;
+export type NeutralOverrideKey = (typeof NEUTRAL_OVERRIDE_KEYS)[number];
+
+/**
+ * Everything a theme is made of. A handful of inputs; the builder derives the ~400 Fluent tokens
+ * and the aviation tokens from them, then enforces contrast (see `buildTheme`).
+ */
+export interface ThemeDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly mode: ThemeMode;
+  /** Any sRGB hex colour. A 16-step OKLCH ramp is generated from it. */
+  readonly accent: string;
+  readonly aviation: AviationTokens;
+  readonly neutrals?: Readonly<Partial<Record<NeutralOverrideKey, string>>>;
+}
+
+export type PresetId = 'day' | 'dark' | 'night' | 'glass' | 'high-contrast';
+
+export const PRESETS: Readonly<Record<PresetId, ThemeDefinition>> = {
+  day: {
+    id: 'day',
+    name: 'Day',
+    description: 'Light surfaces for bright rooms and daylight.',
+    mode: 'light',
+    accent: '#1A5EAF',
+    aviation: AVIATION_PALETTES.light,
+  },
+  dark: {
+    id: 'dark',
+    name: 'Dark',
+    description: 'Default flight-deck look for dim rooms.',
+    mode: 'dark',
+    accent: '#1A5EAF',
+    aviation: AVIATION_PALETTES.dark,
+  },
+  night: {
+    id: 'night',
+    name: 'Night',
+    description: 'Red-shifted, very dark: preserves night vision on a dark flight deck.',
+    mode: 'dark',
+    accent: '#BF5A17',
+    aviation: AVIATION_PALETTES.night,
+    neutrals: {
+      colorNeutralBackground1: '#0A0605',
+      colorNeutralBackground2: '#120B08',
+      colorNeutralBackground3: '#1A100B',
+      colorNeutralBackground4: '#22150E',
+      colorNeutralForeground1: '#E8B48A',
+      colorNeutralForeground2: '#C99A74',
+      colorNeutralForeground3: '#A8805F',
+      colorNeutralStroke1: '#4A2E1C',
+    },
+  },
+  glass: {
+    id: 'glass',
+    name: 'Glass cockpit',
+    description: 'Deep blue-black with a cyan accent, like modern displays.',
+    mode: 'dark',
+    accent: '#00A6C8',
+    aviation: AVIATION_PALETTES.dark,
+    neutrals: {
+      colorNeutralBackground1: '#05090F',
+      colorNeutralBackground2: '#0A111B',
+      colorNeutralBackground3: '#111A26',
+      colorNeutralBackground4: '#182332',
+    },
+  },
+  'high-contrast': {
+    id: 'high-contrast',
+    name: 'High contrast',
+    description: 'Pure black and white surfaces with maximum legibility.',
+    mode: 'dark',
+    accent: '#4FC3F7',
+    aviation: AVIATION_PALETTES.dark,
+    neutrals: {
+      colorNeutralBackground1: '#000000',
+      colorNeutralBackground2: '#000000',
+      colorNeutralBackground3: '#0D0D0D',
+      colorNeutralBackground4: '#1A1A1A',
+      colorNeutralForeground1: '#FFFFFF',
+      colorNeutralForeground2: '#FFFFFF',
+      colorNeutralForeground3: '#E0E0E0',
+      colorNeutralStroke1: '#FFFFFF',
+    },
+  },
+};
+
+export const PRESET_IDS = Object.keys(PRESETS) as readonly PresetId[];
+
+export const isPresetId = (value: unknown): value is PresetId =>
+  typeof value === 'string' && Object.hasOwn(PRESETS, value);
+
+/** A user-made theme: just an accent and a light/dark base. */
+export function customDefinition(accent: string, mode: ThemeMode): ThemeDefinition {
+  return {
+    id: `custom-${mode}-${accent.toUpperCase()}`,
+    name: 'Custom',
+    description: 'Your accent colour, adjusted for readability.',
+    mode,
+    accent,
+    aviation: mode === 'light' ? AVIATION_PALETTES.light : AVIATION_PALETTES.dark,
+  };
+}
