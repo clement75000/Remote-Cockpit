@@ -85,8 +85,9 @@ export const airportRoutes: FastifyPluginAsync<AirportRoutesOptions> = (server, 
     if (!options.airports) return sendDataError(reply, { kind: 'notFound', icao: icao.value });
     const result = await options.airports.getAirport(icao.value);
     if (!result.ok) return sendDataError(reply, result.error);
-    // Airports change rarely; let the tablet keep the layout for an hour without asking again.
-    void reply.header('cache-control', 'private, max-age=3600');
+    // The server caches airports and the tablet keeps them in React Query: no HTTP caching, so a
+    // change of data source (mock → real) is visible at the next request.
+    void reply.header('cache-control', 'no-cache');
     const body: Omit<AirportResponse, 'airport'> & { airport: typeof result.value.airport } = {
       airport: result.value.airport,
       stale: result.value.stale,

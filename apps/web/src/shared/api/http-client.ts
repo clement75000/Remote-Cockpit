@@ -23,7 +23,9 @@ async function request<S extends z.ZodType>(
   const headers: Record<string, string> = { accept: 'application/json' };
   const token = usePairingStore.getState().token;
   if (token) headers.authorization = `Bearer ${token}`;
-  const init: RequestInit = { method, headers };
+  // React Query is the client cache; the browser's HTTP cache must never answer for the API
+  // (it once kept serving a mock airport after the server switched to real data).
+  const init: RequestInit = { method, headers, cache: 'no-store' };
   if (options.body !== undefined) {
     headers['content-type'] = 'application/json';
     init.body = JSON.stringify(options.body);

@@ -199,7 +199,7 @@ describe('airport routes', () => {
     const { get } = await startWithAirports();
     const response = await get('/api/v1/airports/lfxx');
     expect(response.statusCode).toBe(200);
-    expect(response.headers['cache-control']).toBe('private, max-age=3600');
+    expect(response.headers['cache-control']).toBe('no-cache');
     const body = airportResponseSchema.parse(response.json());
     expect(body.stale).toBe(false);
     expect(body.airport.runways[0]?.ends.map((e) => e.designator)).toEqual(['09', '27']);
