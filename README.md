@@ -5,11 +5,14 @@ control, an airline-style EFB, airport navigation with a taxi assistant, VNAV mo
 VATSIM companion. It runs on a tablet, a second monitor, a desktop or a home-cockpit touchscreen.
 The first supported aircraft is the FlyByWire A32NX.
 
-> **Status: Phase 4 (Taxi assistant), MVP complete.** Device pairing, SimBridge + SimConnect and
-> Mock providers, live aircraft status, the themed moving map with OpenStreetMap airport diagrams,
-> the taxi assistant (typed ATC clearance → route, hold-short and runway alerts) and the
-> accessible theme system are in place.
-> See the [roadmap](docs/architecture/15-mvp-and-roadmap.md).
+> **Status: Phase 5 (Flight plan).** The MVP (Phases 0–4) plus the flight plan:
+>
+> - device pairing, SimBridge + SimConnect and Mock providers, and live aircraft status;
+> - the themed moving map with OpenStreetMap airport diagrams;
+> - the taxi assistant (typed ATC clearance → route, hold-short and runway alerts);
+> - flight plans from SimBrief or MSFS `.pln` files, with server-side leg sequencing shown on every device;
+> - the accessible theme system.
+>   See the [roadmap](docs/architecture/15-mvp-and-roadmap.md).
 
 ## Quick start
 

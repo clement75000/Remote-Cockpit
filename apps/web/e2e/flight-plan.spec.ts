@@ -1,0 +1,43 @@
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
+import { pairDevice } from './fixtures';
+
+const PLAN_FILE = fileURLToPath(new URL('./fixtures/lfpg-lfpo.pln', import.meta.url));
+
+/**
+ * Flight plan end to end (Phase 5): load an MSFS .pln file, read it like the F-PLN page, and see
+ * the server's sequencing (the mock aircraft is on the ground at LFPG: first leg active) on the
+ * table and the map. Clearing the plan removes it everywhere.
+ */
+test('loads an MSFS flight plan and shows its active leg', async ({ page }, testInfo) => {
+  // The active plan is server-wide state: running this in both layouts at once would let one
+  // run clear the plan under the other. The panel layout is covered by component tests.
+  test.skip(testInfo.project.name !== 'tablet-landscape', 'server-wide plan: one layout only');
+  await pairDevice(page);
+  await page.getByTitle('Navigation').click();
+  const panel = page.locator('[aria-labelledby="flight-plan-title"]');
+  const clear = panel.getByRole('button', { name: 'Clear plan' });
+  // Start clean: the plan is shared by every device, an earlier test may have loaded one.
+  if (await clear.isVisible()) await clear.click();
+
+  await panel.getByLabel('MSFS flight plan file').setInputFiles(PLAN_FILE);
+  await expect(panel.getByText('LFPG/27L → LFPO')).toBeVisible();
+  await expect(panel.getByText('SID MOCK1A')).toBeVisible();
+
+  const table = panel.getByRole('table', { name: 'Flight plan legs' });
+  await expect(table.getByRole('row')).toHaveCount(4); // header + PG276, RBT, LFPO
+  // The server sequences on every aircraft sample and pushes the active leg at 1 Hz.
+  await expect(table.locator('tr[aria-current="step"]')).toContainText('PG276', {
+    timeout: 10_000,
+  });
+
+  const map = page.getByRole('region', { name: 'Moving map' });
+  await expect(map.getByRole('group', { name: 'Next waypoint, PG276' })).toBeVisible();
+  await expect(
+    map.getByRole('group', { name: /^Distance to next waypoint, \d+\.\d nautical miles$/ }),
+  ).toBeVisible();
+
+  await clear.click();
+  await expect(panel.getByText(/No flight plan/)).toBeVisible();
+  await expect(map.getByRole('group', { name: /Next waypoint/ })).toBeHidden();
+});

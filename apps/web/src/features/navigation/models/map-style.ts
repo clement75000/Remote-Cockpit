@@ -1,9 +1,11 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { GeoPoint } from '@remote-cockpit/domain';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
+import type { FlightPlan } from '@remote-cockpit/domain';
 import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { AIRPORT_SOURCE, airportFeatures, airportLayers } from './airport-layers';
+import { FLIGHT_PLAN_SOURCE, flightPlanFeatures, flightPlanLayers } from './flight-plan-layers';
 import { TAXI_ROUTE_SOURCE, taxiRouteFeatures, taxiRouteLayers } from './taxi-route-layers';
 
 export const BASEMAP_SOURCE = 'basemap';
@@ -69,6 +71,7 @@ export function buildMapStyle(
   built: BuiltTheme,
   airport: Airport | null = null,
   route: TaxiRoute | null = null,
+  flightPlan: { readonly plan: FlightPlan; readonly activeLegIndex: number | null } | null = null,
 ): StyleSpecification {
   const { theme, map, definition } = built;
   const basemap = sources[0];
@@ -99,6 +102,8 @@ export function buildMapStyle(
   const routeStack = taxiRouteLayers(built);
   const isRouteMarker = (layer: LayerSpecification) => layer.id.startsWith('taxi-limit');
   layers.push(
+    // The flight plan is drawn under the airport: on the ground the taxi picture matters most.
+    ...flightPlanLayers(built),
     ...airportStack.filter((l) => l.type !== 'symbol'),
     ...routeStack.filter((l) => !isRouteMarker(l)),
     ...airportStack.filter((l) => l.type === 'symbol'),
@@ -151,6 +156,10 @@ export function buildMapStyle(
         ...(airport ? { attribution: airport.source.attribution } : {}),
       },
       [TAXI_ROUTE_SOURCE]: { type: 'geojson', data: taxiRouteFeatures(route) },
+      [FLIGHT_PLAN_SOURCE]: {
+        type: 'geojson',
+        data: flightPlanFeatures(flightPlan?.plan ?? null, flightPlan?.activeLegIndex ?? null),
+      },
       [OWNSHIP_SOURCE]: { type: 'geojson', data: ownshipFeatures(null, 0, null) },
     },
     layers,

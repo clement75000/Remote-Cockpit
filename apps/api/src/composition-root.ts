@@ -5,12 +5,15 @@ import websocket from '@fastify/websocket';
 import {
   AircraftStateService,
   AirportMapService,
+  FlightPlanService,
   EventBus,
   PairingService,
   SimulatorSupervisor,
   createGetSystemHealth,
   createResolveTaxiRoute,
   type AirportCache,
+  type FlightPlanRepository,
+  type SimBriefSource,
   type AirportDataSource,
   type Clock,
   type CryptoPort,
@@ -21,6 +24,7 @@ import {
 } from '@remote-cockpit/application';
 import {
   JsonFileAirportCache,
+  JsonFileFlightPlanRepository,
   JsonFileDeviceRepository,
   MOCK_GROUND_SCENARIO,
   MOCK_SCENARIO,
@@ -28,6 +32,8 @@ import {
   MockSimulatorProvider,
   NodeCrypto,
   noAirportCache,
+  parseMsfsPlanFile,
+  SimBriefClient,
   systemClock,
   systemScheduler,
 } from '@remote-cockpit/infrastructure';
@@ -37,6 +43,7 @@ import { NodeSimConnectConnector, SimConnectTransport } from '@remote-cockpit/si
 import type { AirportDataSetting, AppConfig, SimProviderSetting } from './config';
 import { aircraftRoutes } from './http/aircraft.routes';
 import { airportRoutes } from './http/airport.routes';
+import { flightPlanRoutes } from './http/flight-plan.routes';
 import { taxiRoutes } from './http/taxi.routes';
 import { postForm } from './http/outbound';
 import { healthRoutes } from './http/health.routes';
@@ -58,6 +65,8 @@ export interface CompositionOverrides {
   readonly onPairingCode?: (code: PairingCode) => void;
   readonly airportSource?: AirportDataSource | null;
   readonly airportCache?: AirportCache;
+  readonly simBrief?: SimBriefSource;
+  readonly flightPlanRepository?: FlightPlanRepository;
 }
 
 export interface ComposedApp {
@@ -187,6 +196,21 @@ export async function composeApp(
       })
     : null;
 
+  const flightPlans = new FlightPlanService({
+    eventBus,
+    clock,
+    simBrief:
+      overrides.simBrief ??
+      new SimBriefClient({ baseUrl: config.simBriefUrl, now: () => clock.now() }),
+    parsePlanFile: parseMsfsPlanFile,
+    repository:
+      overrides.flightPlanRepository ??
+      new JsonFileFlightPlanRepository(join(config.dataDir, 'flight-plan.json')),
+    onPersistError: (error) => {
+      server.log.warn({ err: error }, 'flight plan persistence error');
+    },
+  });
+
   const getSystemHealth = createGetSystemHealth({
     clock,
     startedAt: clock.now(),
@@ -205,12 +229,14 @@ export async function composeApp(
     pairing,
   });
   await server.register(airportRoutes, { prefix: '/api/v1', airports, pairing });
+  await server.register(flightPlanRoutes, { prefix: '/api/v1', flightPlans, pairing });
   await server.register(taxiRoutes, {
     prefix: '/api/v1',
     resolveTaxiRoute: airports ? createResolveTaxiRoute({ airports }) : null,
     pairing,
   });
   await server.register(websocketGateway, {
+    flightPlans,
     getSystemHealth,
     aircraftState,
     pairing,
@@ -222,6 +248,7 @@ export async function composeApp(
 
   server.addHook('onClose', async () => {
     aircraftState.dispose();
+    flightPlans.dispose();
     await supervisor?.stop();
   });
 

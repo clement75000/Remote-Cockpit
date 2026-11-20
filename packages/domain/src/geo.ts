@@ -64,3 +64,25 @@ export function destinationPoint(from: GeoPoint, bearing: number, distance: Mete
   const lon = ((toDegrees(lambda2) + 540) % 360) - 180;
   return { lat: toDegrees(phi2), lon };
 }
+
+export interface TrackPosition {
+  /** Distance from the great circle `from → to`; positive right of the direction of travel. */
+  readonly crossTrack: Meters;
+  /** Distance from `from` to the point abeam, along the great circle (negative if behind). */
+  readonly alongTrack: Meters;
+}
+
+/** Cross-track and along-track distance of `point` relative to the great circle `from → to`. */
+export function trackPosition(from: GeoPoint, to: GeoPoint, point: GeoPoint): TrackPosition {
+  const d13 = distanceBetween(from, point) / EARTH_RADIUS_METERS;
+  const theta13 = toRadians(initialBearing(from, point));
+  const theta12 = toRadians(initialBearing(from, to));
+  const xt = Math.asin(Math.max(-1, Math.min(1, Math.sin(d13) * Math.sin(theta13 - theta12))));
+  const cosRatio = Math.cos(d13) / Math.max(1e-12, Math.cos(xt));
+  const at = Math.acos(Math.max(-1, Math.min(1, cosRatio)));
+  const sign = Math.cos(theta13 - theta12) < 0 ? -1 : 1;
+  return {
+    crossTrack: meters(xt * EARTH_RADIUS_METERS),
+    alongTrack: meters(sign * at * EARTH_RADIUS_METERS),
+  };
+}

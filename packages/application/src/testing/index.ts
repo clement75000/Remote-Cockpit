@@ -3,3 +3,4 @@ export * from './provider-contract';
 export * from './fakes';
 export * from './builders';
 export * from './airport-fakes';
+export * from './flight-plan-fakes';

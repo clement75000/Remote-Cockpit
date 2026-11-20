@@ -12,6 +12,7 @@ import { describeTaxiAlert } from '../models/taxi-alerts';
 import { useTaxiRouteStore } from '../state/taxi-route-store';
 import { followReducer } from '../models/map-camera';
 import { useAirportMap } from './use-airport-map';
+import { useFlightPlan, useFlightPlanProgress } from './use-flight-plan';
 
 /** Everything the moving map needs; MovingMap stays purely presentational. */
 export function useMovingMap() {
@@ -66,10 +67,25 @@ export function useMovingMap() {
     [progress],
   );
 
+  // Flight plan, with the server's sequencing (only when it refers to this plan).
+  const plan = useFlightPlan().data ?? null;
+  const planProgress = useFlightPlanProgress();
+  const progressForPlan = plan && planProgress?.planId === plan.id ? planProgress : null;
+  const activeLegIndex = progressForPlan?.activeLegIndex ?? null;
+  const flightPlan = useMemo(
+    () => (plan ? { plan, activeLegIndex } : null),
+    [plan, activeLegIndex],
+  );
+  const nextWaypoint =
+    plan && activeLegIndex !== null ? (plan.legs[activeLegIndex]?.to.ident ?? null) : null;
+
   return {
     sample,
     airport,
     location,
+    flightPlan,
+    planProgress: progressForPlan,
+    nextWaypoint,
     route,
     progress,
     alerts,

@@ -6,7 +6,9 @@ import type { FastifyInstance } from 'fastify';
 import {
   FakeAirportDataSource,
   FakeCrypto,
+  FakeSimBriefSource,
   InMemoryAirportCache,
+  InMemoryFlightPlanRepository,
   InMemoryDeviceRepository,
   ManualClock,
   ManualScheduler,
@@ -22,6 +24,8 @@ import {
   healthResponseSchema,
   nearestAirportResponseSchema,
   taxiRouteDtoSchema,
+  flightPlanProgressDtoSchema,
+  flightPlanResponseSchema,
   taxiRouteResponseSchema,
   serverMessageSchema,
   type ServerMessage,
@@ -67,6 +71,8 @@ async function start(
     // No outbound requests or files from tests unless a test opts in.
     airportSource: null,
     airportCache: new InMemoryAirportCache(),
+    simBrief: new FakeSimBriefSource(),
+    flightPlanRepository: new InMemoryFlightPlanRepository(),
     ...overrides,
   });
   server = composed.server;
@@ -342,6 +348,116 @@ describe('POST /api/v1/airports/:icao/taxi-route', () => {
     const response = await post('LFXX', { instruction: 'taxi via A hold short 09', from });
     const body = response.json<{ route: unknown }>();
     expect(taxiRouteDtoSchema.safeParse(body.route).success).toBe(true);
+  });
+});
+
+describe('flight plan routes', () => {
+  async function startPaired() {
+    const simBrief = new FakeSimBriefSource();
+    const harness = await start({ simBrief });
+    const token = await pair(harness.app);
+    const headers = { authorization: `Bearer ${token}` };
+    return { ...harness, simBrief, token, headers };
+  }
+
+  it('require pairing', async () => {
+    const { app } = await start();
+    expect((await app.inject('/api/v1/flight-plan')).statusCode).toBe(401);
+  });
+
+  it('import from SimBrief, serve the active plan and clear it', async () => {
+    const { app, headers, simBrief } = await startPaired();
+    expect((await app.inject({ url: '/api/v1/flight-plan', headers })).json()).toEqual({
+      plan: null,
+    });
+
+    const imported = await app.inject({
+      method: 'POST',
+      url: '/api/v1/flight-plan/simbrief',
+      headers,
+      payload: { username: 'pilot_1' },
+    });
+    expect(imported.statusCode).toBe(200);
+    const { plan } = flightPlanResponseSchema.parse(imported.json());
+    expect(plan).toMatchObject({ id: 'plan-1', sid: 'SID1' });
+    expect(simBrief.requests).toEqual([{ username: 'pilot_1' }]);
+    const current = flightPlanResponseSchema.parse(
+      (await app.inject({ url: '/api/v1/flight-plan', headers })).json(),
+    );
+    expect(current.plan?.id).toBe('plan-1');
+
+    const cleared = await app.inject({ method: 'DELETE', url: '/api/v1/flight-plan', headers });
+    expect(cleared.statusCode).toBe(204);
+    expect((await app.inject({ url: '/api/v1/flight-plan', headers })).json()).toEqual({
+      plan: null,
+    });
+  });
+
+  it('answer problems for bad requests, unknown pilots, outages and bad files', async () => {
+    const { app, headers, simBrief } = await startPaired();
+    const post = (url: string, payload: Record<string, unknown>) =>
+      app.inject({ method: 'POST', url, headers, payload });
+    expect((await post('/api/v1/flight-plan/simbrief', { username: 'bad name!' })).statusCode).toBe(
+      400,
+    );
+    simBrief.next = { ok: false, error: { kind: 'unknownPilot' } };
+    expect((await post('/api/v1/flight-plan/simbrief', { userId: '42' })).json()).toMatchObject({
+      status: 404,
+      code: 'SIMBRIEF_PILOT_NOT_FOUND',
+    });
+    simBrief.next = { ok: false, error: { kind: 'unavailable', reason: 'SimBrief HTTP 503' } };
+    expect((await post('/api/v1/flight-plan/simbrief', { userId: '42' })).json()).toMatchObject({
+      status: 503,
+      detail: 'SimBrief HTTP 503',
+    });
+    simBrief.next = { ok: false, error: { kind: 'invalidData', reason: 'x' } };
+    expect((await post('/api/v1/flight-plan/simbrief', { userId: '42' })).statusCode).toBe(502);
+    expect(
+      (await post('/api/v1/flight-plan/plan-file', { content: '<html></html>' })).json(),
+    ).toMatchObject({
+      status: 422,
+      code: 'PLAN_FILE_INVALID',
+      detail: 'not an MSFS flight plan (.pln) file',
+    });
+    expect((await post('/api/v1/flight-plan/plan-file', {})).statusCode).toBe(400);
+  });
+
+  it('push plan changes and 1 Hz sequencing progress over the WebSocket', async () => {
+    const { app, token, headers, provider, scheduler } = await startPaired();
+    const inbox = new Inbox(await app.injectWS('/ws'));
+    inbox.send({ v: 1, kind: 'auth', token });
+    inbox.send({ v: 1, kind: 'subscribe', channels: ['flightPlan', 'flightPlan.progress'] });
+    expect(
+      await inbox.next((m) => m.kind === 'snapshot' && m.channel === 'flightPlan'),
+    ).toMatchObject({
+      payload: null,
+    });
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/flight-plan/simbrief',
+      headers,
+      payload: { username: 'p' },
+    });
+    await settle();
+    expect(inbox.events('flightPlan').at(-1)).toMatchObject({ payload: { id: 'plan-1' } });
+
+    await provider.connect();
+    for (let i = 0; i < 5; i++)
+      provider.emit({
+        type: 'aircraft.stateSampled',
+        state: sampleAircraftState({ sampledAt: 3_000 + i, position: { onGround: true } }),
+      });
+    scheduler.advance(1_000);
+    await settle();
+    const progress = inbox
+      .events('flightPlan.progress')
+      .map((e) => (e.kind === 'event' ? e.payload : null));
+    const latest = flightPlanProgressDtoSchema.parse(progress.at(-1));
+    expect(latest).toMatchObject({ planId: 'plan-1', activeLegIndex: 0, complete: false });
+    // Throttled to 1 Hz: the plan change reset (null), then at most two samples in that second.
+    expect(progress.length).toBeLessThanOrEqual(3);
+    inbox.ws.terminate();
   });
 });
 

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SimBase.Document Type="AceXML" version="1,0">
+    <Descr>AceXML Document</Descr>
+    <FlightPlan.FlightPlan>
+        <Title>LFPG to LFPO</Title>
+        <FPType>IFR</FPType>
+        <RouteType>LowAlt</RouteType>
+        <CruisingAlt>9000.000</CruisingAlt>
+        <DepartureID>LFPG</DepartureID>
+        <DepartureLLA>N49° 0' 35.00",E2° 32' 52.00",+000392.00</DepartureLLA>
+        <DestinationID>LFPO</DestinationID>
+        <DestinationLLA>N48° 43' 24.00",E2° 22' 46.00",+000291.00</DestinationLLA>
+        <DepartureName>Paris Charles de Gaulle</DepartureName>
+        <DestinationName>Paris Orly</DestinationName>
+        <DeparturePosition>RUNWAY 27L</DeparturePosition>
+        <ATCWaypoint id="LFPG">
+            <ATCWaypointType>Airport</ATCWaypointType>
+            <WorldPosition>N49° 0' 35.00",E2° 32' 52.00",+000392.00</WorldPosition>
+            <ICAO><ICAOIdent>LFPG</ICAOIdent></ICAO>
+        </ATCWaypoint>
+        <ATCWaypoint id="PG276">
+            <ATCWaypointType>Intersection</ATCWaypointType>
+            <WorldPosition>N49° 1' 0.00",E2° 15' 0.00",+000000.00</WorldPosition>
+            <DepartureFP>MOCK1A</DepartureFP>
+            <RunwayNumberFP>27</RunwayNumberFP>
+            <RunwayDesignatorFP>LEFT</RunwayDesignatorFP>
+            <ICAO><ICAOIdent>PG276</ICAOIdent></ICAO>
+        </ATCWaypoint>
+        <ATCWaypoint id="RBT">
+            <ATCWaypointType>VOR</ATCWaypointType>
+            <WorldPosition>N48° 39' 13.00",E1° 59' 33.00",+000000.00</WorldPosition>
+            <ATCAirway>A6</ATCAirway>
+            <ICAO><ICAOIdent>RBT</ICAOIdent></ICAO>
+        </ATCWaypoint>
+        <ATCWaypoint id="LFPO">
+            <ATCWaypointType>Airport</ATCWaypointType>
+            <WorldPosition>N48° 43' 24.00",E2° 22' 46.00",+000291.00</WorldPosition>
+            <ICAO><ICAOIdent>LFPO</ICAOIdent></ICAO>
+        </ATCWaypoint>
+    </FlightPlan.FlightPlan>
+</SimBase.Document>

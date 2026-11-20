@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { isValidTileTemplate } from '@remote-cockpit/maps';
+import { DEFAULT_SIMBRIEF_URL } from '@remote-cockpit/infrastructure';
 import { DEFAULT_OVERPASS_ENDPOINT } from '@remote-cockpit/maps/providers';
 
 /**
@@ -44,6 +45,7 @@ const configSchema = z
           .filter(Boolean),
       )
       .pipe(z.array(z.url()).min(1)),
+    RC_SIMBRIEF_URL: z.url().default(DEFAULT_SIMBRIEF_URL),
     RC_LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -91,6 +93,8 @@ export interface AppConfig {
   /** Airport layout provider (Phase 3). `mock` serves the Mock scenario's synthetic airport. */
   readonly airportData: AirportDataSetting;
   readonly overpassUrls: readonly string[];
+  /** SimBrief OFP fetcher (Phase 5); configurable for tests or a proxy. */
+  readonly simBriefUrl: string;
   readonly logLevel: z.infer<typeof configSchema>['RC_LOG_LEVEL'];
 }
 
@@ -135,6 +139,7 @@ export function loadConfig(
             : { kind: 'openstreetmap' },
       airportData: c.RC_AIRPORT_DATA,
       overpassUrls: c.RC_OVERPASS_URL,
+      simBriefUrl: c.RC_SIMBRIEF_URL,
       logLevel: c.RC_LOG_LEVEL,
     },
   };

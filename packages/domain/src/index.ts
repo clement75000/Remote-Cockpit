@@ -3,3 +3,4 @@ export * from './geo';
 export * from './aircraft';
 export * from './simulator';
 export * from './events';
+export * from './flight-plan';

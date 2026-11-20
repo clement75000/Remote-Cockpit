@@ -1,0 +1,191 @@
+import { distanceBetween, initialBearing, trackPosition, type GeoPoint } from '../geo';
+
+/**
+ * Flight plan (docs/architecture/04-domain-model.md §6.6, FR-NAV-09). Part of the shared kernel:
+ * navigation, VNAV (Phase 6) and briefings (Phase 12) all read it.
+ *
+ * The plan crosses the wire unchanged (server → tablet), so quantities are plain numbers with a
+ * unit suffix (`distanceNm`, `altitudeFt`), as for the airport model.
+ */
+export type FlightPlanSource = 'simbrief' | 'planFile';
+
+/** Phase of flight a leg belongs to, as an FMS F-PLN page groups them. */
+export type LegSegment = 'sid' | 'enroute' | 'star' | 'approach' | 'destination';
+
+export type WaypointKind = 'airport' | 'fix' | 'navaid' | 'latLon';
+
+/** Altitude and speed restrictions at a waypoint (as charted, or from the FMS). */
+export type Constraint =
+  | { readonly kind: 'altAt'; readonly altitudeFt: number }
+  | { readonly kind: 'altAtOrAbove'; readonly altitudeFt: number }
+  | { readonly kind: 'altAtOrBelow'; readonly altitudeFt: number }
+  | { readonly kind: 'altWindow'; readonly lowerFt: number; readonly upperFt: number }
+  | { readonly kind: 'speedAtOrBelow'; readonly speedKt: number };
+
+export interface FlightPlanWaypoint {
+  readonly ident: string;
+  readonly name: string | null;
+  readonly kind: WaypointKind;
+  readonly position: GeoPoint;
+}
+
+export interface FlightPlanLeg {
+  /** The waypoint this leg flies to; the leg starts at the previous one (or the origin). */
+  readonly to: FlightPlanWaypoint;
+  /** Airway or procedure the leg is flown on (`UN859`, `LGL5A`); `null` for direct (`DCT`). */
+  readonly via: string | null;
+  readonly segment: LegSegment;
+  readonly courseTrue: number;
+  readonly distanceNm: number;
+  /** Altitude planned at the waypoint (e.g. from the OFP), not a constraint. */
+  readonly plannedAltitudeFt: number | null;
+  readonly constraints: readonly Constraint[];
+}
+
+export interface FlightPlanAirport {
+  readonly icao: string;
+  readonly name: string | null;
+  readonly position: GeoPoint;
+  /** Planned runway (`27L`), when known. */
+  readonly runway: string | null;
+  readonly elevationFt: number | null;
+}
+
+/** Points of the planned vertical profile (used by VNAV in Phase 6). */
+export interface ProfileMarker {
+  readonly kind: 'toc' | 'tod';
+  readonly position: GeoPoint;
+  readonly distanceFromOriginNm: number;
+}
+
+export interface FlightPlan {
+  readonly id: string;
+  readonly source: FlightPlanSource;
+  /** When it was imported (ms since epoch). */
+  readonly importedAt: number;
+  readonly callsign: string | null;
+  readonly origin: FlightPlanAirport;
+  readonly destination: FlightPlanAirport;
+  readonly alternate: FlightPlanAirport | null;
+  readonly cruiseAltitudeFt: number | null;
+  /** Route string as filed (`LGL5A LGL UN859 ... DCT`). */
+  readonly route: string;
+  readonly sid: string | null;
+  readonly star: string | null;
+  readonly approach: string | null;
+  readonly legs: readonly FlightPlanLeg[];
+  readonly totalDistanceNm: number;
+  readonly markers: readonly ProfileMarker[];
+}
+
+export interface FlightPlanWaypointInput extends FlightPlanWaypoint {
+  readonly via: string | null;
+  readonly segment: LegSegment;
+  readonly plannedAltitudeFt: number | null;
+  readonly constraints?: readonly Constraint[];
+}
+
+export interface FlightPlanInput {
+  readonly id: string;
+  readonly source: FlightPlanSource;
+  readonly importedAt: number;
+  readonly callsign: string | null;
+  readonly origin: FlightPlanAirport;
+  readonly destination: FlightPlanAirport;
+  readonly alternate: FlightPlanAirport | null;
+  readonly cruiseAltitudeFt: number | null;
+  readonly route: string;
+  readonly approach: string | null;
+  /** En-route waypoints, in order, without the origin; ending at the destination airport. */
+  readonly waypoints: readonly FlightPlanWaypointInput[];
+  readonly markers?: readonly { readonly kind: 'toc' | 'tod'; readonly position: GeoPoint }[];
+}
+
+const METERS_PER_NM = 1852;
+const round1 = (value: number): number => Math.round(value * 10) / 10;
+
+/** The procedure name of the first leg in `segment`, e.g. the SID `LGL5A`. */
+function procedureOf(legs: readonly FlightPlanLeg[], segment: LegSegment): string | null {
+  return legs.find((leg) => leg.segment === segment && leg.via !== null)?.via ?? null;
+}
+
+/**
+ * Builds the plan from a source's waypoints: computes each leg's course and length (great
+ * circle from the previous waypoint, the first from the origin), names the SID and STAR, and
+ * places the profile markers by distance from the origin. Pure and deterministic.
+ */
+export function buildFlightPlan(input: FlightPlanInput): FlightPlan {
+  const legs: FlightPlanLeg[] = [];
+  let from = input.origin.position;
+  for (const waypoint of input.waypoints) {
+    const distanceNm = distanceBetween(from, waypoint.position) / METERS_PER_NM;
+    legs.push({
+      to: {
+        ident: waypoint.ident,
+        name: waypoint.name,
+        kind: waypoint.kind,
+        position: waypoint.position,
+      },
+      via: waypoint.via,
+      segment: waypoint.segment,
+      courseTrue: distanceNm > 0 ? Math.round(initialBearing(from, waypoint.position)) % 360 : 0,
+      distanceNm: round1(distanceNm),
+      plannedAltitudeFt: waypoint.plannedAltitudeFt,
+      constraints: waypoint.constraints ?? [],
+    });
+    from = waypoint.position;
+  }
+  const totalDistanceNm = round1(legs.reduce((total, leg) => total + leg.distanceNm, 0));
+
+  const markers: ProfileMarker[] = (input.markers ?? []).map((marker) => ({
+    ...marker,
+    distanceFromOriginNm: round1(distanceAlongPlan(input.origin.position, legs, marker.position)),
+  }));
+
+  return {
+    id: input.id,
+    source: input.source,
+    importedAt: input.importedAt,
+    callsign: input.callsign,
+    origin: input.origin,
+    destination: input.destination,
+    alternate: input.alternate,
+    cruiseAltitudeFt: input.cruiseAltitudeFt,
+    route: input.route,
+    sid: procedureOf(legs, 'sid'),
+    star: procedureOf(legs, 'star'),
+    approach: input.approach,
+    legs,
+    totalDistanceNm,
+    markers,
+  };
+}
+
+/** Distance from the origin along the plan to `point`, projected onto the leg it is closest to. */
+function distanceAlongPlan(
+  origin: GeoPoint,
+  legs: readonly FlightPlanLeg[],
+  point: GeoPoint,
+): number {
+  let best = { offTrack: Infinity, along: 0 };
+  let before = 0;
+  let from = origin;
+  for (const leg of legs) {
+    const { crossTrack, alongTrack } = trackPosition(from, leg.to.position, point);
+    const alongNm = Math.max(0, Math.min(leg.distanceNm, alongTrack / METERS_PER_NM));
+    const offTrack = Math.abs(crossTrack) / METERS_PER_NM;
+    const outside = alongTrack < 0 || alongTrack / METERS_PER_NM > leg.distanceNm;
+    const score = offTrack + (outside ? 1_000 : 0);
+    if (score < best.offTrack) best = { offTrack: score, along: before + alongNm };
+    before += leg.distanceNm;
+    from = leg.to.position;
+  }
+  return best.along;
+}
+
+/** Start of leg `index`: the previous waypoint, or the origin for the first leg. */
+export function legStart(plan: Pick<FlightPlan, 'origin' | 'legs'>, index: number): GeoPoint {
+  return index <= 0
+    ? plan.origin.position
+    : (plan.legs[index - 1]?.to.position ?? plan.origin.position);
+}

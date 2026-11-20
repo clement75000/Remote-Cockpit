@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 import { problemSchema } from '@remote-cockpit/shared';
 import { usePairingStore } from '../state/pairing-store';
 
@@ -15,7 +15,7 @@ export class ApiError extends Error {
 }
 
 async function request<S extends z.ZodType>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'DELETE',
   path: string,
   schema: S,
   options: { readonly body?: unknown; readonly signal?: AbortSignal | undefined } = {},
@@ -60,3 +60,8 @@ export const getJson = <S extends z.ZodType>(path: string, schema: S, signal?: A
 
 export const postJson = <S extends z.ZodType>(path: string, body: unknown, schema: S) =>
   request('POST', path, schema, { body });
+
+/** DELETE answered with 204 No Content. */
+export const deleteResource = async (path: string): Promise<void> => {
+  await request('DELETE', path, z.null());
+};

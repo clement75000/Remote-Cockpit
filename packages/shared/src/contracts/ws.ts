@@ -14,6 +14,8 @@ export const channelSchema = z.enum([
   'aircraft.autoflight',
   'commands',
   'taxi.progress',
+  'flightPlan',
+  'flightPlan.progress',
   'checklist',
   'network',
 ]);

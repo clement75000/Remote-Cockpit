@@ -22,3 +22,4 @@ export type * from './clock';
 export type * from './scheduler';
 export type * from './security';
 export type * from './airport-data';
+export type * from './flight-plan';
