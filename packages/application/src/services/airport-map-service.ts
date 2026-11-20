@@ -1,6 +1,7 @@
 import { distanceBetween, type GeoPoint } from '@remote-cockpit/domain';
 import {
   buildAirport,
+  parseIcao,
   type Airport,
   type AirportDataError,
   type AirportSourceData,
@@ -83,6 +84,13 @@ function footprintOf(data: AirportSourceData): Footprint {
   };
 }
 
+/** `09L`, `9L` and ` 9l ` name the same runway end. */
+const normaliseDesignator = (designator: string): string =>
+  designator
+    .trim()
+    .toUpperCase()
+    .replace(/^0+(?=\d)/, '');
+
 const contains = (f: Footprint, p: GeoPoint): boolean =>
   p.lat >= f.south && p.lat <= f.north && p.lon >= f.west && p.lon <= f.east;
 
@@ -118,6 +126,22 @@ export class AirportMapService {
     });
     this.inFlight.set(icao, load);
     return load;
+  }
+
+  /**
+   * Threshold of runway `designator` (`27L`, `9`) at `icao`, or `null` when the airport or the
+   * runway is unknown. Never fails: callers use it to refine a position they already have.
+   */
+  async runwayThreshold(icao: string, designator: string): Promise<GeoPoint | null> {
+    const code = parseIcao(icao);
+    if (!code.ok) return null;
+    const result = await this.getAirport(code.value);
+    if (!result.ok) return null;
+    const wanted = normaliseDesignator(designator);
+    for (const runway of result.value.airport.runways)
+      for (const end of runway.ends)
+        if (normaliseDesignator(end.designator) === wanted) return end.threshold;
+    return null;
   }
 
   /**

@@ -5,7 +5,7 @@ import type {
   SimBriefSource,
 } from '@remote-cockpit/application';
 import type {
-  FlightPlanAirport,
+  FlightPlanAirportInput,
   FlightPlanInput,
   FlightPlanWaypointInput,
   LegSegment,
@@ -101,7 +101,7 @@ const clean = (value: string | undefined): string | null => {
   return trimmed === undefined || trimmed === '' ? null : trimmed;
 };
 
-function airport(raw: z.infer<typeof airportSchema>): FlightPlanAirport {
+function airport(raw: z.infer<typeof airportSchema>): FlightPlanAirportInput {
   return {
     icao: raw.icao_code.toUpperCase(),
     name: clean(raw.name),

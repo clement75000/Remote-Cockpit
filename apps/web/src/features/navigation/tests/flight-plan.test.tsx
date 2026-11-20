@@ -162,6 +162,15 @@ describe('flight plan formatting', () => {
 });
 
 describe('flight plan map layers', () => {
+  it('draws the route from the departure runway threshold when known', () => {
+    const firstLeg = (plan: typeof PLAN) =>
+      flightPlanFeatures(plan, null).features.find((f) => f.properties.layer === 'leg')?.geometry;
+    expect(firstLeg(PLAN)?.coordinates[0]).toEqual([ORIGIN.lon, ORIGIN.lat]);
+    const threshold = at(ORIGIN, 90, 1);
+    const fromRunway = { ...PLAN, origin: { ...PLAN.origin, runwayThreshold: threshold } };
+    expect(firstLeg(fromRunway)?.coordinates[0]).toEqual([threshold.lon, threshold.lat]);
+  });
+
   it('marks legs flown, active or ahead, and labels the waypoints still to come', () => {
     const features = flightPlanFeatures(PLAN, 1).features;
     expect(

@@ -23,6 +23,7 @@ The tablet and the desktop must also agree on which leg is active.
   - it never steps back;
   - it **resynchronises forward** when the aircraft is more than 10 NM off the active leg but within 3 NM of a later one (direct-to);
   - a plan loaded in flight starts on the leg the aircraft is on, or flies to the nearest waypoint.
+- **The route starts at the departure runway threshold** when it is known, not at the airport reference point, so the first leg and every distance match what the aircraft flies. The live FMS plan provides the threshold. SimBrief and `.pln` files only name the runway, so `FlightPlanService` looks the threshold up in the airport data (`AirportMapService.runwayThreshold`) in the background. When it is found, the plan is rebuilt and pushed again. An import never waits for the airport data. If the runway can't be found, the route starts at the airport.
 - **Display:** the route is drawn in the active-route colour (managed magenta): flown legs dimmed, active leg emphasised, waypoint idents labelled. The table follows the MCDU F-PLN page (FL above 10,000 ft, `+`/`-` constraints), with WPT/DIST readouts on the map.
 - **Honest limits:**
   - Neither SimBrief OFPs nor `.pln` files carry procedure altitude/speed constraints. The model supports constraints and shows them when a source provides them; otherwise the table shows planned altitudes and says so.

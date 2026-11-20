@@ -5,6 +5,7 @@ import {
   meters,
   type DomainEvent,
   type FlightPlanInput,
+  type GeoPoint,
 } from '@remote-cockpit/domain';
 import type { FmsFlightPlanReader, FmsReadResult } from '../ports/fms';
 import { err } from '@remote-cockpit/shared';
@@ -19,7 +20,10 @@ import {
 } from '../testing/flight-plan-fakes';
 import { FlightPlanService } from './flight-plan-service';
 
-function setup(stored = new InMemoryFlightPlanRepository()) {
+function setup(
+  stored = new InMemoryFlightPlanRepository(),
+  locateRunway?: (icao: string, runway: string) => Promise<GeoPoint | null>,
+) {
   const eventBus = new EventBus();
   const events: DomainEvent[] = [];
   eventBus.subscribeAll((event) => events.push(event));
@@ -32,6 +36,7 @@ function setup(stored = new InMemoryFlightPlanRepository()) {
     parsePlanFile: fakePlanFileParser,
     clock: new ManualClock(5_000),
     onPersistError: (error) => persistErrors.push(error),
+    ...(locateRunway ? { locateRunway } : {}),
   });
   const sample = (lat: number, lon: number, onGround = false, groundSpeed = 300) => {
     eventBus.publish({
@@ -114,6 +119,53 @@ describe('FlightPlanService', () => {
       events.slice(0, count).filter((e) => e.type === 'flightPlan.progressed').length,
     );
     expect(events.at(-2)).toMatchObject({ type: 'flightPlan.changed', plan: null });
+  });
+
+  it('starts an imported plan at its departure runway threshold once located', async () => {
+    const threshold = { lat: 49.0245, lon: 2.5248 };
+    const asked: string[] = [];
+    const { service, repository, events } = setup(undefined, (icao, runway) => {
+      asked.push(`${icao} ${runway}`);
+      return Promise.resolve(threshold);
+    });
+    const result = await service.importSimBrief({ username: 'pilot' });
+    expect(result.ok && result.value.origin.runwayThreshold).toBeNull(); // the import does not wait
+    await service.settled();
+    expect(asked).toEqual(['LFPG 27L']);
+    const plan = service.current();
+    expect(plan?.origin.runwayThreshold).toEqual(threshold);
+    expect(repository.stored?.origin.runwayThreshold).toEqual(threshold);
+    const changed = events.filter((e) => e.type === 'flightPlan.changed');
+    expect(changed).toHaveLength(2);
+    // The first leg is now measured from the threshold.
+    const before = result.ok ? (result.value.legs[0]?.distanceNm ?? 0) : 0;
+    expect(plan?.legs[0]?.distanceNm).not.toBe(before);
+  });
+
+  it('keeps the airport start when the runway is unknown, fails, or a newer plan arrived', async () => {
+    let release: (point: GeoPoint | null) => void = () => undefined;
+    const { service } = setup(
+      undefined,
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    );
+    await service.importSimBrief({ username: 'pilot' });
+    await service.clear(); // the pilot moves on before the airport data answers
+    release({ lat: 1, lon: 1 });
+    await service.settled();
+    expect(service.current()).toBeNull();
+
+    const failing = setup(undefined, () => Promise.reject(new Error('offline')));
+    await failing.service.importSimBrief({ username: 'pilot' });
+    await failing.service.settled();
+    expect(failing.service.current()?.origin.runwayThreshold).toBeNull();
+
+    const unknown = setup(undefined, () => Promise.resolve(null));
+    await unknown.service.importSimBrief({ username: 'pilot' });
+    await unknown.service.settled();
+    expect(unknown.service.current()?.origin.runwayThreshold).toBeNull();
   });
 
   it('keeps the plan active when it cannot be saved', async () => {

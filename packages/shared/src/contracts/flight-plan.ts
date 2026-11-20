@@ -22,6 +22,7 @@ const airportSchema = z.object({
   name: z.string().nullable(),
   position: point,
   runway: z.string().nullable(),
+  runwayThreshold: point.nullable().default(null),
   elevationFt: z.number().nullable(),
 });
 
