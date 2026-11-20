@@ -14,6 +14,7 @@
   "dependencies": {
     "@remote-cockpit/application": "workspace:*",
     "@remote-cockpit/domain": "workspace:*",
+    "@remote-cockpit/maps": "workspace:*",
     "@remote-cockpit/shared": "workspace:*",
     "zod": "4.6.7"
   },

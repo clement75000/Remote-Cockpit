@@ -19,6 +19,7 @@
 | `avManaged`    | FMS-managed target / active route | `#AD1457` | `#FF6EC7` | `#C25B9B` |
 | `avAdvisory`   | Computed / advisory info          | `#5E35B1` | `#B39DDB` | `#9C8AC4` |
 | `avNeutral`    | Labels, inactive                  | `#455A64` | `#B0BEC5` | `#8C7B70` |
+| `avTaxiway`    | Taxiway centrelines and signs     | `#8A6A00` | `#FFD54F` | `#C9A227` |
 
 **Night mode:**
 

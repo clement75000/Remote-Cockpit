@@ -46,6 +46,7 @@ export function MovingMap() {
   const map = useMovingMap();
   const handle = useRef<MapViewHandle>(null);
   const [baseMapError, setBaseMapError] = useState(false);
+  const centrelineOffset = map.location?.offsetM ?? null;
   const notice = !map.sample
     ? 'Waiting for aircraft position…'
     : map.stale
@@ -62,6 +63,7 @@ export function MovingMap() {
             ref={handle}
             sources={map.sources}
             built={map.built}
+            airport={map.airport}
             sample={map.sample}
             orientation={map.orientation}
             follow={map.follow}
@@ -96,6 +98,26 @@ export function MovingMap() {
           accessibleUnit="degrees true"
           stale={map.stale}
         />
+        {map.airport ? (
+          <>
+            <ValueReadout
+              label="POS"
+              accessibleLabel="Position on airport"
+              value={map.location?.short ?? 'OFF AIRPORT'}
+              stale={map.stale}
+            />
+            {centrelineOffset !== null ? (
+              <ValueReadout
+                label="CL"
+                accessibleLabel="Distance from centreline"
+                value={centrelineOffset.toFixed(1)}
+                unit="m"
+                accessibleUnit="metres"
+                stale={map.stale}
+              />
+            ) : null}
+          </>
+        ) : null}
       </div>
       <MapControls
         orientation={map.orientation}

@@ -200,6 +200,13 @@ classDiagram
   TaxiRoute --> TaxiProgress : tracked with PositionState
 ```
 
+**Implementation notes (Phase 3):**
+
+- `buildAirport(source)` turns provider data into the `Airport`. It names runway ends by matching the magnetic designators to the true centreline direction, links each holding point to the runway it protects (≤ 200 m), applies ICAO default widths, and reports data quality (taxi-graph components, unnamed taxiways) instead of hiding it.
+- `buildTaxiGraph` derives topology from shared vertices (coordinates matched to 1e-7°), which is how OSM and AMDB model intersections. It is therefore provider-independent.
+- `locateOnAirport(airport, position, heading)` answers runway / stand / taxiway / apron, with the centreline offset. Local geometry uses a gnomonic projection centred on the aircraft, so great-circle centrelines are straight and the computation adds no measurable error.
+- The `Airport` crosses the wire unchanged, so lengths are unit-suffixed plain numbers (`widthM`, `elevationFt`). A contract test keeps it in sync with `airportDtoSchema`.
+
 **Domain services:**
 
 - `TaxiInstructionParser`: phraseology → `TaxiInstruction` | `ParseError`.

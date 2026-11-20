@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import { parseIcao, type Icao } from '@remote-cockpit/maps';
+import {
+  FakeAirportDataSource,
+  InMemoryAirportCache,
+  sampleAirportSourceData,
+} from '../testing/airport-fakes';
+import { ManualClock } from '../testing/fakes';
+import { AirportMapService } from './airport-map-service';
+
+const DAY = 86_400_000;
+const icao = (value: string): Icao => {
+  const parsed = parseIcao(value);
+  if (!parsed.ok) throw new Error(value);
+  return parsed.value;
+};
+
+function setup(options: { memoryEntries?: number } = {}) {
+  const clock = new ManualClock(10 * DAY);
+  const source = new FakeAirportDataSource();
+  const cache = new InMemoryAirportCache();
+  const cacheErrors: unknown[] = [];
+  source.airports.set('LFXX', sampleAirportSourceData('LFXX'));
+  source.airports.set('LFYY', sampleAirportSourceData('LFYY'));
+  const service = new AirportMapService({
+    source,
+    cache,
+    clock,
+    maxAgeMs: 7 * DAY,
+    onCacheError: (error) => cacheErrors.push(error),
+    ...options,
+  });
+  return { clock, source, cache, service, cacheErrors };
+}
+
+describe('AirportMapService.getAirport', () => {
+  it('fetches once, builds the airport, stores it and then serves it from memory', async () => {
+    const { source, cache, service } = setup();
+    const first = await service.getAirport(icao('LFXX'));
+    expect(first.ok && first.value.airport.runways[0]?.name).toBe('09/27');
+    expect(first.ok && first.value.stale).toBe(false);
+    expect(cache.entries.get('LFXX')?.storedAt).toBe(10 * DAY);
+    await service.getAirport(icao('LFXX'));
+    expect(source.fetchCount).toBe(1);
+  });
+
+  it('uses a fresh persistent cache entry without asking the provider (offline start)', async () => {
+    const { source, cache, service } = setup();
+    cache.entries.set('LFXX', { data: sampleAirportSourceData('LFXX'), storedAt: 9 * DAY });
+    expect((await service.getAirport(icao('LFXX'))).ok).toBe(true);
+    expect(source.fetchCount).toBe(0);
+  });
+
+  it('refreshes expired entries', async () => {
+    const { clock, source, cache, service } = setup();
+    await service.getAirport(icao('LFXX'));
+    clock.advance(8 * DAY);
+    await service.getAirport(icao('LFXX'));
+    expect(source.fetchCount).toBe(2);
+    expect(cache.entries.get('LFXX')?.storedAt).toBe(18 * DAY);
+  });
+
+  it('serves an expired entry, marked stale, while the provider is unavailable', async () => {
+    const { source, cache, service } = setup();
+    cache.entries.set('LFXX', { data: sampleAirportSourceData('LFXX'), storedAt: 1 * DAY });
+    source.failure = { kind: 'unavailable', reason: 'busy' };
+    const result = await service.getAirport(icao('LFXX'));
+    expect(result.ok && result.value.stale).toBe(true);
+  });
+
+  it('reports provider errors when there is nothing to fall back on', async () => {
+    const { source, service } = setup();
+    expect(await service.getAirport(icao('ZZZZ'))).toEqual({
+      ok: false,
+      error: { kind: 'notFound', icao: 'ZZZZ' },
+    });
+    source.failure = { kind: 'unavailable', reason: 'busy' };
+    const result = await service.getAirport(icao('LFXX'));
+    expect(result.ok ? null : result.error.kind).toBe('unavailable');
+  });
+
+  it('shares one provider request between concurrent callers', async () => {
+    const { source, service } = setup();
+    source.hold();
+    const pending = [service.getAirport(icao('LFXX')), service.getAirport(icao('LFXX'))];
+    await Promise.resolve();
+    source.resume();
+    const results = await Promise.all(pending);
+    expect(results.every((r) => r.ok)).toBe(true);
+    expect(source.fetchCount).toBe(1);
+  });
+
+  it('keeps working when the persistent cache fails', async () => {
+    const { cache, service, cacheErrors } = setup();
+    cache.failing = true;
+    expect((await service.getAirport(icao('LFXX'))).ok).toBe(true);
+    expect(cacheErrors).toHaveLength(2); // read and write
+  });
+
+  it('evicts the least recently used airport from memory', async () => {
+    const { source, service } = setup({ memoryEntries: 1 });
+    await service.getAirport(icao('LFXX'));
+    await service.getAirport(icao('LFYY'));
+    await service.getAirport(icao('LFXX')); // memory miss: served from the persistent cache
+    expect(source.fetchCount).toBe(2);
+  });
+});
+
+describe('AirportMapService.findNearest', () => {
+  it('returns the closest candidate, reusing the search within a grid cell', async () => {
+    const { source, service } = setup();
+    source.nearby.push(
+      { icao: 'LFFAR', name: 'Far', reference: { lat: 49.05, lon: 2.55 } },
+      { icao: 'LFXX', name: 'Near', reference: { lat: 49.011, lon: 2.55 } },
+    );
+    const nearest = await service.findNearest({ lat: 49.01, lon: 2.55 });
+    expect(nearest.ok && nearest.value?.icao).toBe('LFXX');
+    expect(nearest.ok && nearest.value?.distanceM).toBeCloseTo(111, 0);
+    await service.findNearest({ lat: 49.011, lon: 2.551 });
+    expect(source.searchCount).toBe(1);
+    await service.findNearest({ lat: 50, lon: 2.55 });
+    expect(source.searchCount).toBe(2);
+  });
+
+  it('answers null when no airport is in range and passes provider errors on', async () => {
+    const { source, service } = setup();
+    expect(await service.findNearest({ lat: 0, lon: 0 })).toEqual({ ok: true, value: null });
+    source.failure = { kind: 'unavailable', reason: 'busy' };
+    const result = await service.findNearest({ lat: 10, lon: 10 });
+    expect(result.ok).toBe(false);
+  });
+});
