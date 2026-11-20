@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { motionSample, predictPosition, trackVectorEnd } from '@remote-cockpit/maps';
 import type { GeoPoint } from '@remote-cockpit/domain';
-import type { Airport } from '@remote-cockpit/maps';
+import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { parseLabelImageId } from '../models/airport-layers';
@@ -39,6 +39,8 @@ export interface MapViewProps {
   readonly built: BuiltTheme;
   /** Airport diagram drawn under the own-ship (Phase 3); `null` = none. */
   readonly airport: Airport | null;
+  /** Cleared taxi route (Phase 4); `null` = none. */
+  readonly route: TaxiRoute | null;
   readonly sample: MapSample | null;
   readonly orientation: MapOrientation;
   readonly follow: boolean;
@@ -119,7 +121,12 @@ export function MapView({ ref, ...props }: MapViewProps) {
     try {
       map = new MapLibreMap({
         container,
-        style: buildMapStyle(latest.current.sources, latest.current.built, latest.current.airport),
+        style: buildMapStyle(
+          latest.current.sources,
+          latest.current.built,
+          latest.current.airport,
+          latest.current.route,
+        ),
         center: [0, 20],
         zoom: 2,
         attributionControl: { compact: true },
@@ -182,6 +189,12 @@ export function MapView({ ref, ...props }: MapViewProps) {
     let frame = 0;
     let lastFrame = 0;
     let zoomedToAircraft = false;
+    // What the last frame drew. Identical frames are skipped, so a parked aircraft costs no GPU
+    // time (tablet battery). A restyle empties the own-ship source, so it forces a redraw.
+    let drawn = '';
+    map.on('styledata', () => {
+      drawn = '';
+    });
     const render = (now: number) => {
       frame = requestAnimationFrame(render);
       if (now - lastFrame < FRAME_INTERVAL_MS) return;
@@ -190,17 +203,28 @@ export function MapView({ ref, ...props }: MapViewProps) {
       const source = map.getSource(OWNSHIP_SOURCE);
       if (!(source instanceof GeoJSONSource)) return;
       if (!sample) {
-        void source.setData(ownshipFeatures(null, 0, null));
+        if (drawn !== 'none') void source.setData(ownshipFeatures(null, 0, null));
+        drawn = 'none';
         return;
       }
       const motion = motionSample(sample.position, sample.track, sample.groundSpeed);
       const position = predictPosition(motion, Date.now() - sample.receivedAt);
+      const bearing = mapBearing(orientation, sample.track);
+      const key = [
+        position.lat.toFixed(7),
+        position.lon.toFixed(7),
+        sample.heading,
+        bearing,
+        follow,
+      ].join();
+      if (key === drawn && zoomedToAircraft) return;
+      drawn = key;
       const vectorEnd = trackVectorEnd({ ...motion, position }, TRACK_VECTOR_MINUTES);
       void source.setData(ownshipFeatures(position, sample.heading, vectorEnd));
       if (follow) {
         map.jumpTo({
           center: [position.lon, position.lat],
-          bearing: mapBearing(orientation, sample.track),
+          bearing,
           ...(zoomedToAircraft ? {} : { zoom: followZoom(sample.onGround) }),
         });
         zoomedToAircraft = true;
@@ -220,15 +244,20 @@ export function MapView({ ref, ...props }: MapViewProps) {
 
   // Theme, tile source or airport changed: restyle in place (MapLibre diffs the style). The map
   // was created with the initial style, so only later changes are applied.
-  const { sources, built, airport } = props;
-  const appliedStyle = useRef({ sources, built, airport });
+  const { sources, built, airport, route } = props;
+  const appliedStyle = useRef({ sources, built, airport, route });
   useEffect(() => {
     const applied = appliedStyle.current;
-    if (applied.sources === sources && applied.built === built && applied.airport === airport)
+    if (
+      applied.sources === sources &&
+      applied.built === built &&
+      applied.airport === airport &&
+      applied.route === route
+    )
       return;
-    appliedStyle.current = { sources, built, airport };
-    mapRef.current?.setStyle(buildMapStyle(sources, built, airport));
-  }, [sources, built, airport]);
+    appliedStyle.current = { sources, built, airport, route };
+    mapRef.current?.setStyle(buildMapStyle(sources, built, airport, route));
+  }, [sources, built, airport, route]);
 
   // Leaving track-up while not following: return to north-up immediately.
   const { orientation } = props;

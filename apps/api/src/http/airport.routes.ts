@@ -14,7 +14,7 @@ export interface AirportRoutesOptions {
 
 const nearestQuery = z.object({ lat: z.coerce.number(), lon: z.coerce.number() });
 
-function sendDataError(reply: FastifyReply, error: AirportDataError): FastifyReply {
+export function sendDataError(reply: FastifyReply, error: AirportDataError): FastifyReply {
   switch (error.kind) {
     case 'notFound':
       return sendProblem(

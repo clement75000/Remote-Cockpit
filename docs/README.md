@@ -34,5 +34,6 @@
 | [0007](adr/0007-intent-commands-with-readback.md)     | Intent-based aircraft commands with read-back confirmation |
 | [0008](adr/0008-react-query-zustand-split.md)         | React Query for server state, Zustand for client state     |
 | [0009](adr/0009-generated-accessible-theme-system.md) | Generated, contrast-enforced theme system                  |
+| [0010](adr/0010-taxi-assistant.md)                    | Taxi assistant: clearance parsing, ordered routing         |
 
 To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.

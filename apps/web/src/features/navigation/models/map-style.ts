@@ -1,9 +1,10 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { GeoPoint } from '@remote-cockpit/domain';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
-import type { Airport } from '@remote-cockpit/maps';
+import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { AIRPORT_SOURCE, airportFeatures, airportLayers } from './airport-layers';
+import { TAXI_ROUTE_SOURCE, taxiRouteFeatures, taxiRouteLayers } from './taxi-route-layers';
 
 export const BASEMAP_SOURCE = 'basemap';
 export const OWNSHIP_SOURCE = 'ownship';
@@ -67,6 +68,7 @@ export function buildMapStyle(
   sources: readonly MapTileSourceDto[],
   built: BuiltTheme,
   airport: Airport | null = null,
+  route: TaxiRoute | null = null,
 ): StyleSpecification {
   const { theme, map, definition } = built;
   const basemap = sources[0];
@@ -91,7 +93,17 @@ export function buildMapStyle(
     });
   }
   // The airport sits between the base map and the own-ship, which always stays on top.
-  layers.push(...airportLayers(built, airport?.reference.lat ?? 0));
+  // Order: airport surfaces, the taxi route, airport labels (readable over the route), then the
+  // route's limit marker.
+  const airportStack = airportLayers(built, airport?.reference.lat ?? 0);
+  const routeStack = taxiRouteLayers(built);
+  const isRouteMarker = (layer: LayerSpecification) => layer.id.startsWith('taxi-limit');
+  layers.push(
+    ...airportStack.filter((l) => l.type !== 'symbol'),
+    ...routeStack.filter((l) => !isRouteMarker(l)),
+    ...airportStack.filter((l) => l.type === 'symbol'),
+    ...routeStack.filter(isRouteMarker),
+  );
   layers.push(
     {
       id: 'track-vector',
@@ -138,6 +150,7 @@ export function buildMapStyle(
         data: airportFeatures(airport),
         ...(airport ? { attribution: airport.source.attribution } : {}),
       },
+      [TAXI_ROUTE_SOURCE]: { type: 'geojson', data: taxiRouteFeatures(route) },
       [OWNSHIP_SOURCE]: { type: 'geojson', data: ownshipFeatures(null, 0, null) },
     },
     layers,

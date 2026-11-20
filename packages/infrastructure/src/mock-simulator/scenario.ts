@@ -85,6 +85,24 @@ export const MOCK_SCENARIO: readonly ScenarioSegment[] = [
   },
 ];
 
+/**
+ * Ground-only loop for end-to-end tests of the taxi assistant: the same stand, taxiways and
+ * line-up as the flight (so the mock airport matches), then the aircraft stops just past the
+ * holding point on the runway, and the loop restarts from the stand after 108 s. No standstill
+ * lasts more than 10 s, so the position always changes within any 20 s window.
+ */
+export const MOCK_GROUND_SCENARIO: readonly ScenarioSegment[] = [
+  ...MOCK_SCENARIO.slice(0, 4),
+  {
+    name: 'stopped on runway',
+    durationS: 8,
+    targetGroundSpeedKt: 0,
+    verticalSpeedFpm: 0,
+    turnRateDegPerS: 0,
+    onGround: true,
+  },
+];
+
 export const scenarioDurationS = (scenario: readonly ScenarioSegment[]): number =>
   scenario.reduce((total, segment) => total + segment.durationS, 0);
 

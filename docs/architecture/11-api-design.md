@@ -49,6 +49,8 @@ Airport endpoints answer `400 INVALID_ICAO` / `INVALID_POSITION`, `404 AIRPORT_N
 `503 AIRPORT_DATA_UNAVAILABLE` (provider down and nothing cached) and `502 AIRPORT_DATA_INVALID`.
 A layout served from an expired cache while the provider is down carries `stale: true`.
 
+`POST /api/v1/airports/:icao/taxi-route` takes `{ instruction, from: { lat, lon } }` and returns `{ route }`, with the read-back, path, legs, limit and runway crossings. It answers `422 TAXI_INSTRUCTION_INVALID` (clearance not understood) or `422 TAXI_ROUTE_NOT_FOUND` (unknown taxiway, aircraft off the network, limit not found, no route in that order). The `detail` field is a sentence for the pilot. See [ADR-0010](../adr/0010-taxi-assistant.md).
+
 ## 15.2 WebSocket protocol (`/ws`)
 
 Every message is an **envelope**:

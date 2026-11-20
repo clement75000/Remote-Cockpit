@@ -12,6 +12,7 @@ import { buildAirport, locateOnAirport, parseIcao, type Icao } from '@remote-coc
 import { JsonFileAirportCache } from './json-file-airport-cache';
 import { MOCK_AIRPORT_ICAO, MockAirportDataSource } from './mock-airport/mock-airport-source';
 import { MockSimulatorProvider } from './mock-simulator/mock-simulator-provider';
+import { MOCK_GROUND_SCENARIO } from './mock-simulator/scenario';
 
 const icao = (value: string): Icao => {
   const parsed = parseIcao(value);
@@ -94,5 +95,35 @@ describe('MockAirportDataSource', () => {
     // The mock traces its own path, so the aircraft rides the centreline.
     const onRunway = whereAt(120);
     expect(onRunway.kind === 'runway' ? onRunway.offsetM : NaN).toBeLessThan(0.5);
+  });
+});
+
+describe('MOCK_GROUND_SCENARIO', () => {
+  it('taxis from the stand onto the runway, then loops back to the stand', async () => {
+    const result = await new MockAirportDataSource(() => 0).fetchAirport(icao(MOCK_AIRPORT_ICAO));
+    if (!result.ok) throw new Error('mock airport missing');
+    const airport = buildAirport(result.value);
+    const clock = new ManualClock();
+    const scheduler = new ManualScheduler(clock);
+    const provider = new MockSimulatorProvider({
+      scheduler,
+      clock,
+      sampleRateHz: 10,
+      scenario: MOCK_GROUND_SCENARIO,
+    });
+    const latest: { state: AircraftState | null } = { state: null };
+    provider.onEvent((event) => {
+      if (event.type === 'aircraft.stateSampled') latest.state = event.state;
+    });
+    await provider.connect();
+    const kindAt = (seconds: number) => {
+      scheduler.advance(seconds * 1_000 - clock.now());
+      const { state } = latest;
+      if (!state) throw new Error('no sample');
+      expect(state.position.onGround).toBe(true);
+      return locateOnAirport(airport, state.position.position, state.position.heading).kind;
+    };
+    expect(kindAt(105)).toBe('runway');
+    expect(kindAt(112)).toBe('stand');
   });
 });

@@ -2,6 +2,7 @@ import { WorkspaceOverview } from '../../../shared/components/WorkspaceOverview'
 import { MODULES } from '../models/modules';
 import { AirportPanel } from './AirportPanel';
 import { MovingMap } from './MovingMap';
+import { TaxiPanel } from './TaxiPanel';
 
 export function NavigationWorkspace() {
   return (
@@ -12,6 +13,7 @@ export function NavigationWorkspace() {
       before={
         <>
           <MovingMap />
+          <TaxiPanel />
           <AirportPanel />
         </>
       }
