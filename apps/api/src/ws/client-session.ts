@@ -4,6 +4,7 @@ import { WS_PROTOCOL_VERSION, type Channel, type ServerMessage } from '@remote-c
 /** Minimum interval between messages per channel; channels not listed are sent immediately. */
 export const CHANNEL_MIN_INTERVAL_MS: Readonly<Partial<Record<Channel, number>>> = {
   'aircraft.position': 200, // 5 Hz (NFR-02)
+  'flightPlan.progress': 1_000, // distances change slowly; 1 Hz is plenty
 };
 
 export interface ClientSessionDeps {

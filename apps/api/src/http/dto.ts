@@ -1,5 +1,9 @@
-import type { AircraftState, DetectedAircraft } from '@remote-cockpit/domain';
-import type { AircraftIdentityDto, AircraftStateDto } from '@remote-cockpit/shared';
+import type { AircraftState, DetectedAircraft, FlightPlanProgress } from '@remote-cockpit/domain';
+import type {
+  AircraftIdentityDto,
+  AircraftStateDto,
+  FlightPlanProgressDto,
+} from '@remote-cockpit/shared';
 
 /** Domain → wire mappers. Branded units become plain numbers only here, at the edge. */
 export function toAircraftIdentityDto(aircraft: DetectedAircraft | null): AircraftIdentityDto {
@@ -28,4 +32,11 @@ export function toAircraftStateDto(state: AircraftState | null): AircraftStateDt
       onGround: p.onGround,
     },
   };
+}
+
+export function toFlightPlanProgressDto(
+  planId: string | null,
+  progress: FlightPlanProgress | null,
+): FlightPlanProgressDto {
+  return planId && progress ? { planId, ...progress } : null;
 }

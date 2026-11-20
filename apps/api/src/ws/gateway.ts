@@ -3,6 +3,7 @@ import type { WebSocket } from 'ws';
 import type {
   Clock,
   EventBus,
+  FlightPlanService,
   IAircraftStateService,
   PairingService,
   Scheduler,
@@ -18,12 +19,13 @@ import {
   type ClientMessage,
   type ServerMessage,
 } from '@remote-cockpit/shared';
-import { toAircraftIdentityDto, toAircraftStateDto } from '../http/dto';
+import { toAircraftIdentityDto, toAircraftStateDto, toFlightPlanProgressDto } from '../http/dto';
 import { ClientSession } from './client-session';
 
 export interface WebsocketGatewayOptions {
   readonly getSystemHealth: () => SystemHealth;
   readonly aircraftState: IAircraftStateService;
+  readonly flightPlans: Pick<FlightPlanService, 'current' | 'progress'>;
   readonly pairing: PairingService;
   readonly eventBus: EventBus;
   readonly clock: Clock;
@@ -48,6 +50,13 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
         return toAircraftIdentityDto(options.aircraftState.detectedAircraft());
       case 'aircraft.position':
         return toAircraftStateDto(options.aircraftState.current());
+      case 'flightPlan':
+        return options.flightPlans.current();
+      case 'flightPlan.progress':
+        return toFlightPlanProgressDto(
+          options.flightPlans.current()?.id ?? null,
+          options.flightPlans.progress(),
+        );
       case 'aircraft.systems':
       case 'aircraft.autoflight':
       case 'commands':
@@ -72,6 +81,18 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
         break;
       case 'aircraft.stateSampled':
         deliveries.push(['aircraft.position', toAircraftStateDto(event.state)]);
+        break;
+      case 'flightPlan.changed':
+        deliveries.push(
+          ['flightPlan', event.plan],
+          ['flightPlan.progress', null], // a new plan starts sequencing afresh
+        );
+        break;
+      case 'flightPlan.progressed':
+        deliveries.push([
+          'flightPlan.progress',
+          toFlightPlanProgressDto(event.planId, event.progress),
+        ]);
         break;
       default:
         assertNever(event);

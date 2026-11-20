@@ -4,7 +4,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { motionSample, predictPosition, trackVectorEnd } from '@remote-cockpit/maps';
-import type { GeoPoint } from '@remote-cockpit/domain';
+import type { FlightPlan, GeoPoint } from '@remote-cockpit/domain';
 import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
 import type { BuiltTheme } from '@remote-cockpit/ui';
@@ -41,6 +41,8 @@ export interface MapViewProps {
   readonly airport: Airport | null;
   /** Cleared taxi route (Phase 4); `null` = none. */
   readonly route: TaxiRoute | null;
+  /** Active flight plan and its sequencing (Phase 5); `null` = none. */
+  readonly flightPlan: { readonly plan: FlightPlan; readonly activeLegIndex: number | null } | null;
   readonly sample: MapSample | null;
   readonly orientation: MapOrientation;
   readonly follow: boolean;
@@ -109,8 +111,10 @@ export function MapView({ ref, ...props }: MapViewProps) {
   const [unsupported, setUnsupported] = useState(() => !canUseWebGL());
 
   useImperativeHandle(ref, () => ({
-    zoomIn: () => mapRef.current?.zoomIn(),
-    zoomOut: () => mapRef.current?.zoomOut(),
+    // Instant steps: an animated zoom would be cancelled by the follow loop's per-frame jumpTo,
+    // so while following a moving aircraft the buttons would hardly change the zoom.
+    zoomIn: () => mapRef.current?.setZoom(mapRef.current.getZoom() + 1),
+    zoomOut: () => mapRef.current?.setZoom(mapRef.current.getZoom() - 1),
   }));
 
   // Create the map once; the animation loop reads the latest props through `latest`.
@@ -126,6 +130,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
           latest.current.built,
           latest.current.airport,
           latest.current.route,
+          latest.current.flightPlan,
         ),
         center: [0, 20],
         zoom: 2,
@@ -244,20 +249,21 @@ export function MapView({ ref, ...props }: MapViewProps) {
 
   // Theme, tile source or airport changed: restyle in place (MapLibre diffs the style). The map
   // was created with the initial style, so only later changes are applied.
-  const { sources, built, airport, route } = props;
-  const appliedStyle = useRef({ sources, built, airport, route });
+  const { sources, built, airport, route, flightPlan } = props;
+  const appliedStyle = useRef({ sources, built, airport, route, flightPlan });
   useEffect(() => {
     const applied = appliedStyle.current;
     if (
       applied.sources === sources &&
       applied.built === built &&
       applied.airport === airport &&
-      applied.route === route
+      applied.route === route &&
+      applied.flightPlan === flightPlan
     )
       return;
-    appliedStyle.current = { sources, built, airport, route };
-    mapRef.current?.setStyle(buildMapStyle(sources, built, airport, route));
-  }, [sources, built, airport, route]);
+    appliedStyle.current = { sources, built, airport, route, flightPlan };
+    mapRef.current?.setStyle(buildMapStyle(sources, built, airport, route, flightPlan));
+  }, [sources, built, airport, route, flightPlan]);
 
   // Leaving track-up while not following: return to north-up immediately.
   const { orientation } = props;

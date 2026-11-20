@@ -1,0 +1,205 @@
+import { z } from 'zod';
+import type {
+  FlightPlanImportError,
+  SimBriefPilot,
+  SimBriefSource,
+} from '@remote-cockpit/application';
+import type {
+  FlightPlanAirport,
+  FlightPlanInput,
+  FlightPlanWaypointInput,
+  LegSegment,
+  WaypointKind,
+} from '@remote-cockpit/domain';
+import { err, ok, type Result } from '@remote-cockpit/shared';
+
+/**
+ * SimBrief OFP adapter (anti-corruption layer): the latest flight plan a pilot generated on
+ * SimBrief → flight plan input. Uses the public fetcher API with `json=v2`
+ * (https://forum.navigraph.com/docs?topic=simbrief). Only the fields used are validated; values
+ * arrive as strings, and single-element lists may arrive as an object, so both are accepted.
+ */
+export const DEFAULT_SIMBRIEF_URL = 'https://www.simbrief.com/api/xml.fetcher.php';
+
+const text = z.union([z.string(), z.number()]).transform(String);
+const optionalText = text.optional();
+const number = z.union([z.string(), z.number()]).transform(Number).pipe(z.number());
+const listOf = <T extends z.ZodType>(item: T) =>
+  z.union([z.array(item), item.transform((one) => [one])]);
+
+const airportSchema = z.object({
+  icao_code: text,
+  name: optionalText,
+  pos_lat: number,
+  pos_long: number,
+  plan_rwy: optionalText,
+  elevation: number.optional(),
+});
+
+const fixSchema = z.object({
+  ident: text,
+  name: optionalText,
+  type: optionalText,
+  pos_lat: number,
+  pos_long: number,
+  via_airway: optionalText,
+  is_sid_star: optionalText,
+  altitude_feet: number.optional(),
+});
+
+const ofpSchema = z.object({
+  fetch: z.object({ status: z.string() }),
+  params: z.object({ request_id: optionalText, time_generated: optionalText }).partial().optional(),
+  general: z
+    .object({
+      icao_airline: optionalText,
+      flight_number: optionalText,
+      route: optionalText,
+      initial_altitude: number.optional(),
+    })
+    .partial()
+    .optional(),
+  origin: airportSchema,
+  destination: airportSchema,
+  alternate: listOf(airportSchema).optional(),
+  navlog: z.object({ fix: listOf(fixSchema) }).optional(),
+});
+type Ofp = z.infer<typeof ofpSchema>;
+type Fix = z.infer<typeof fixSchema>;
+
+const clean = (value: string | undefined): string | null => {
+  const trimmed = value?.trim();
+  return trimmed === undefined || trimmed === '' ? null : trimmed;
+};
+
+function airport(raw: z.infer<typeof airportSchema>): FlightPlanAirport {
+  return {
+    icao: raw.icao_code.toUpperCase(),
+    name: clean(raw.name),
+    position: { lat: raw.pos_lat, lon: raw.pos_long },
+    runway: clean(raw.plan_rwy),
+    elevationFt: raw.elevation ?? null,
+  };
+}
+
+function kindOf(type: string | undefined): WaypointKind {
+  switch (type?.toLowerCase() ?? '') {
+    case 'apt':
+      return 'airport';
+    case 'vor':
+    case 'ndb':
+    case 'vor-dme':
+    case 'dme':
+      return 'navaid';
+    case 'ltlg':
+      return 'latLon';
+    default:
+      return 'fix';
+  }
+}
+
+const isMarker = (fix: Fix): boolean => fix.ident === 'TOC' || fix.ident === 'TOD';
+
+/** OFP → plan input. SID/STAR fixes are flagged `is_sid_star`; which one depends on position. */
+export function mapOfp(ofp: Ofp, now: number): FlightPlanInput {
+  const origin = airport(ofp.origin);
+  const destination = airport(ofp.destination);
+  const fixes = ofp.navlog?.fix ?? [];
+  const waypoints: FlightPlanWaypointInput[] = [];
+  let enrouteSeen = false;
+  for (const fix of fixes) {
+    if (isMarker(fix)) continue;
+    const isDestination =
+      fix.ident.toUpperCase() === destination.icao && kindOf(fix.type) === 'airport';
+    const procedure = fix.is_sid_star === '1';
+    let segment: LegSegment;
+    if (isDestination) segment = 'destination';
+    else if (procedure) segment = enrouteSeen ? 'star' : 'sid';
+    else {
+      segment = 'enroute';
+      enrouteSeen = true;
+    }
+    const via = clean(fix.via_airway);
+    waypoints.push({
+      ident: fix.ident,
+      name: clean(fix.name),
+      kind: kindOf(fix.type),
+      position: { lat: fix.pos_lat, lon: fix.pos_long },
+      via: via === null || via.toUpperCase() === 'DCT' ? null : via,
+      segment,
+      plannedAltitudeFt: fix.altitude_feet ?? null,
+    });
+  }
+  if (waypoints.at(-1)?.segment !== 'destination')
+    waypoints.push({
+      ident: destination.icao,
+      name: destination.name,
+      kind: 'airport',
+      position: destination.position,
+      via: null,
+      segment: 'destination',
+      plannedAltitudeFt: destination.elevationFt,
+    });
+
+  const airline = clean(ofp.general?.icao_airline);
+  const flightNumber = clean(ofp.general?.flight_number);
+  const [alternate] = ofp.alternate ?? [];
+  return {
+    id: `simbrief-${clean(ofp.params?.request_id) ?? String(now)}`,
+    source: 'simbrief',
+    importedAt: now,
+    callsign: flightNumber ? `${airline ?? ''}${flightNumber}` : null,
+    origin,
+    destination,
+    alternate: alternate ? airport(alternate) : null,
+    cruiseAltitudeFt: ofp.general?.initial_altitude ?? null,
+    route: clean(ofp.general?.route) ?? '',
+    approach: null, // the OFP does not name the approach
+    waypoints,
+    markers: fixes.filter(isMarker).map((fix) => ({
+      kind: fix.ident === 'TOC' ? ('toc' as const) : ('tod' as const),
+      position: { lat: fix.pos_lat, lon: fix.pos_long },
+    })),
+  };
+}
+
+export interface SimBriefClientOptions {
+  readonly baseUrl?: string;
+  readonly now: () => number;
+  /** Injectable for tests; Node's fetch by default. */
+  readonly fetch?: typeof fetch;
+  readonly timeoutMs?: number;
+}
+
+export class SimBriefClient implements SimBriefSource {
+  constructor(private readonly options: SimBriefClientOptions) {}
+
+  async fetchLatest(pilot: SimBriefPilot): Promise<Result<FlightPlanInput, FlightPlanImportError>> {
+    const url = new URL(this.options.baseUrl ?? DEFAULT_SIMBRIEF_URL);
+    if ('username' in pilot) url.searchParams.set('username', pilot.username);
+    else url.searchParams.set('userid', pilot.userId);
+    url.searchParams.set('json', 'v2');
+
+    let response: Response;
+    try {
+      response = await (this.options.fetch ?? fetch)(url, {
+        headers: { accept: 'application/json', 'user-agent': 'remote-cockpit' },
+        signal: AbortSignal.timeout(this.options.timeoutMs ?? 30_000),
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'request failed';
+      return err({ kind: 'unavailable', reason: `SimBrief unreachable: ${reason}` });
+    }
+    const body: unknown = await response.json().catch(() => null);
+    const status = z.object({ fetch: z.object({ status: z.string() }) }).safeParse(body);
+    if (status.success && /unknown user/i.test(status.data.fetch.status))
+      return err({ kind: 'unknownPilot' });
+    if (response.status >= 500 || response.status === 429)
+      return err({ kind: 'unavailable', reason: `SimBrief HTTP ${String(response.status)}` });
+    if (status.success && status.data.fetch.status !== 'Success')
+      return err({ kind: 'invalidData', reason: `SimBrief: ${status.data.fetch.status}` });
+    const ofp = ofpSchema.safeParse(body);
+    if (!ofp.success) return err({ kind: 'invalidData', reason: 'unexpected SimBrief OFP format' });
+    return ok(mapOfp(ofp.data, this.options.now()));
+  }
+}

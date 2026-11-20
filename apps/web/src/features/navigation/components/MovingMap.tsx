@@ -77,6 +77,7 @@ export function MovingMap() {
             built={map.built}
             airport={map.airport}
             route={map.route}
+            flightPlan={map.flightPlan}
             sample={map.sample}
             orientation={map.orientation}
             follow={map.follow}
@@ -132,6 +133,24 @@ export function MovingMap() {
                 stale={map.stale}
               />
             ) : null}
+          </>
+        ) : null}
+        {!map.progress && map.planProgress && map.nextWaypoint ? (
+          <>
+            <ValueReadout
+              label="WPT"
+              accessibleLabel="Next waypoint"
+              value={map.nextWaypoint}
+              stale={map.stale}
+            />
+            <ValueReadout
+              label="DIST"
+              accessibleLabel="Distance to next waypoint"
+              value={map.planProgress.distanceToNextNm.toFixed(1)}
+              unit="NM"
+              accessibleUnit="nautical miles"
+              stale={map.stale}
+            />
           </>
         ) : null}
         {map.progress ? (

@@ -2,6 +2,8 @@ import type { QueryClient } from '@tanstack/react-query';
 import {
   aircraftIdentityDtoSchema,
   aircraftStateDtoSchema,
+  flightPlanDtoSchema,
+  flightPlanProgressDtoSchema,
   simulatorConnectionDtoSchema,
   type Channel,
   type ServerMessage,
@@ -9,11 +11,13 @@ import {
 import type { z } from 'zod';
 import { queryKeys } from '../api/query-keys';
 
-/** Channels this client consumes in Phase 1. */
+/** Channels this client consumes. */
 export const TELEMETRY_CHANNELS: readonly Channel[] = [
   'simulator.connection',
   'aircraft.identity',
   'aircraft.position',
+  'flightPlan',
+  'flightPlan.progress',
 ];
 
 interface Route {
@@ -28,6 +32,12 @@ const ROUTES: Readonly<Partial<Record<Channel, Route>>> = {
   },
   'aircraft.identity': { key: queryKeys.aircraftIdentity(), schema: aircraftIdentityDtoSchema },
   'aircraft.position': { key: queryKeys.aircraftState(), schema: aircraftStateDtoSchema },
+  // The active plan and its sequencing are shared by every device: the server pushes both.
+  flightPlan: { key: queryKeys.flightPlan(), schema: flightPlanDtoSchema.nullable() },
+  'flightPlan.progress': {
+    key: queryKeys.flightPlanProgress(),
+    schema: flightPlanProgressDtoSchema,
+  },
 };
 
 /**

@@ -9,8 +9,11 @@ export type MapOrientationPreference = 'northUp' | 'trackUp';
 interface PreferencesState {
   readonly theme: ThemeSelection;
   readonly mapOrientation: MapOrientationPreference;
+  /** SimBrief username or pilot ID, remembered for "load latest OFP" (Phase 5). */
+  readonly simBriefPilot: string;
   setTheme: (theme: ThemeSelection) => void;
   setMapOrientation: (orientation: MapOrientationPreference) => void;
+  setSimBriefPilot: (pilot: string) => void;
 }
 
 export const DEFAULT_THEME: ThemeSelection = { kind: 'preset', id: 'dark' };
@@ -39,28 +42,39 @@ export const usePreferencesStore = create<PreferencesState>()(
     (set) => ({
       theme: DEFAULT_THEME,
       mapOrientation: 'northUp',
+      simBriefPilot: '',
       setTheme: (theme) => {
         set({ theme });
       },
       setMapOrientation: (mapOrientation) => {
         set({ mapOrientation });
       },
+      setSimBriefPilot: (simBriefPilot) => {
+        set({ simBriefPilot });
+      },
     }),
     {
       name: 'rc.preferences',
       version: 2,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ theme: state.theme, mapOrientation: state.mapOrientation }),
+      partialize: (state) => ({
+        theme: state.theme,
+        mapOrientation: state.mapOrientation,
+        simBriefPilot: state.simBriefPilot,
+      }),
       // v1 stored `theme: 'day' | 'dark' | 'night'`; parseThemeSelection reads both shapes.
       migrate: (persisted) => persisted,
       merge: (persisted, current) => {
-        const stored = persisted as { theme?: unknown; mapOrientation?: unknown } | undefined;
+        const stored = persisted as
+          { theme?: unknown; mapOrientation?: unknown; simBriefPilot?: unknown } | undefined;
         const theme = parseThemeSelection(stored?.theme) ?? current.theme;
         const mapOrientation =
           stored?.mapOrientation === 'trackUp' || stored?.mapOrientation === 'northUp'
             ? stored.mapOrientation
             : current.mapOrientation;
-        return { ...current, theme, mapOrientation };
+        const simBriefPilot =
+          typeof stored?.simBriefPilot === 'string' ? stored.simBriefPilot : current.simBriefPilot;
+        return { ...current, theme, mapOrientation, simBriefPilot };
       },
     },
   ),

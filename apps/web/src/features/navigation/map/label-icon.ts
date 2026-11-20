@@ -43,6 +43,14 @@ function colorsFor(style: LabelStyle, theme: AviationTheme): LabelColors {
         border: null,
         halo: theme.colorNeutralBackground1,
       };
+    case 'waypoint':
+      // Flight plan idents, in the active route colour.
+      return {
+        text: theme.avManaged,
+        box: null,
+        border: null,
+        halo: theme.colorNeutralBackground1,
+      };
     case 'stand':
       return {
         text: theme.colorNeutralForeground2,

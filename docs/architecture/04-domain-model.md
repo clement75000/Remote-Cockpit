@@ -183,6 +183,12 @@ type Constraint =
   | { kind: 'speedAtOrBelow'; speed: Knots };
 ```
 
+**Implementation (Phase 5, [ADR-0011](../adr/0011-flight-plan-sources-and-sequencing.md)):**
+
+- `buildFlightPlan` (in `packages/domain/src/flight-plan`) computes leg courses and distances and names the SID/STAR from source waypoints.
+- `sequenceFlightPlan` gives the active leg, with fly-by turn anticipation and forward resynchronisation, plus the distance and time to the next waypoint, cross-track and the distance to go.
+- Quantities are unit-suffixed plain numbers (`distanceNm`, `altitudeFt`), because the plan crosses the wire unchanged.
+
 The domain services `VerticalProfileCalculator` and `DescentAdvisor` are pure functions of (plan, state, aircraft parameters). Results are tagged `source: 'computed'` and shown as **advisory**.
 
 ## 6.7 Airport & Taxi (`packages/maps/core`)

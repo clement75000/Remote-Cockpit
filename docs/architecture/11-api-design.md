@@ -24,6 +24,9 @@
 | GET     | `/api/v1/airports/nearest?lat=&lon=`       | Nearest airport with an ICAO code (≤ 10 km), or `null`      | 3   |
 | POST    | `/api/v1/airports/:icao/taxi-route`        | Resolve `{instruction}` → `TaxiRoute`                       | 4   |
 | GET     | `/api/v1/flight-plan`                      | Active flight plan                                          | 5   |
+| POST    | `/api/v1/flight-plan/simbrief`             | Load the pilot's latest SimBrief OFP (`username`/`userId`)  | 5   |
+| POST    | `/api/v1/flight-plan/plan-file`            | Load an MSFS `.pln` file (`content`)                        | 5   |
+| DELETE  | `/api/v1/flight-plan`                      | Clear the active plan                                       | 5   |
 | GET     | `/api/v1/flight-plan/vertical-profile`     | Computed/aircraft vertical profile                          | 6   |
 | GET/PUT | `/api/v1/checklists/session`               | Checklist progress for the current flight                   | 8   |
 | GET     | `/api/v1/network/controllers?near=lat,lon` | Online ATC                                                  | 9   |
@@ -50,6 +53,8 @@ Airport endpoints answer `400 INVALID_ICAO` / `INVALID_POSITION`, `404 AIRPORT_N
 A layout served from an expired cache while the provider is down carries `stale: true`.
 
 `POST /api/v1/airports/:icao/taxi-route` takes `{ instruction, from: { lat, lon } }` and returns `{ route }`, with the read-back, path, legs, limit and runway crossings. It answers `422 TAXI_INSTRUCTION_INVALID` (clearance not understood) or `422 TAXI_ROUTE_NOT_FOUND` (unknown taxiway, aircraft off the network, limit not found, no route in that order). The `detail` field is a sentence for the pilot. See [ADR-0010](../adr/0010-taxi-assistant.md).
+
+Flight plan imports answer `404 SIMBRIEF_PILOT_NOT_FOUND`, `503 FLIGHT_PLAN_SOURCE_UNAVAILABLE`, `502 FLIGHT_PLAN_SOURCE_INVALID` or `422 PLAN_FILE_INVALID`. The plan and its sequencing are pushed on the WS channels `flightPlan` and `flightPlan.progress` (1 Hz). See [ADR-0011](../adr/0011-flight-plan-sources-and-sequencing.md).
 
 ## 15.2 WebSocket protocol (`/ws`)
 
