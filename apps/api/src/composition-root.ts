@@ -27,6 +27,7 @@ import {
   MockAirportDataSource,
   MockSimulatorProvider,
   NodeCrypto,
+  noAirportCache,
   systemClock,
   systemScheduler,
 } from '@remote-cockpit/infrastructure';
@@ -99,11 +100,15 @@ const airportSourceFactories: Readonly<
 > = {
   none: () => null,
   mock: ({ clock }) => new MockAirportDataSource(() => clock.now()),
-  overpass: ({ config, clock }) =>
+  overpass: ({ config, clock, scheduler }) =>
     new OverpassAirportSource({
       http: postForm,
-      endpoint: config.overpassUrl,
+      endpoints: config.overpassUrls,
       now: () => clock.now(),
+      sleep: (ms) =>
+        new Promise<void>((resolve) => {
+          scheduler.setTimeout(resolve, ms);
+        }),
     }),
 };
 
@@ -170,7 +175,11 @@ export async function composeApp(
   const airports = airportSource
     ? new AirportMapService({
         source: airportSource,
-        cache: overrides.airportCache ?? new JsonFileAirportCache(join(config.dataDir, 'airports')),
+        cache:
+          overrides.airportCache ??
+          (config.airportData === 'mock'
+            ? noAirportCache
+            : new JsonFileAirportCache(join(config.dataDir, 'airports'))),
         clock,
         onCacheError: (error) => {
           server.log.warn({ err: error }, 'airport cache error');

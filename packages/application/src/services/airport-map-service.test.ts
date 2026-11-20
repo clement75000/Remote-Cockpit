@@ -52,6 +52,19 @@ describe('AirportMapService.getAirport', () => {
     expect(source.fetchCount).toBe(0);
   });
 
+  it('ignores cache entries written by another provider', async () => {
+    const { source, cache, service } = setup();
+    const mock = sampleAirportSourceData('LFXX', {
+      name: 'Mock',
+      source: { provider: 'mock', attribution: 'mock', fetchedAt: 0 },
+    });
+    cache.entries.set('LFXX', { data: mock, storedAt: 9 * DAY });
+    const result = await service.getAirport(icao('LFXX'));
+    expect(result.ok && result.value.airport.name).toBe('LFXX Test');
+    expect(source.fetchCount).toBe(1);
+    expect(cache.entries.get('LFXX')?.data.source.provider).toBe('fake');
+  });
+
   it('refreshes expired entries', async () => {
     const { clock, source, cache, service } = setup();
     await service.getAirport(icao('LFXX'));

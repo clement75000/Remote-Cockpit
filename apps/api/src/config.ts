@@ -33,7 +33,17 @@ const configSchema = z
     RC_MAP_ATTRIBUTION: z.string().default('Map data © contributors'),
     RC_MAP_MAX_ZOOM: z.coerce.number().int().min(1).max(22).default(19),
     RC_AIRPORT_DATA: z.enum(['overpass', 'mock', 'none']).default('overpass'),
-    RC_OVERPASS_URL: z.url().default(DEFAULT_OVERPASS_ENDPOINT),
+    // One or more interpreter URLs, comma-separated, tried in turn (own instance first).
+    RC_OVERPASS_URL: z
+      .string()
+      .default(DEFAULT_OVERPASS_ENDPOINT)
+      .transform((value) =>
+        value
+          .split(',')
+          .map((url) => url.trim())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.url()).min(1)),
     RC_LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -80,7 +90,7 @@ export interface AppConfig {
   readonly mapTiles: MapTilesSetting;
   /** Airport layout provider (Phase 3). `mock` serves the Mock scenario's synthetic airport. */
   readonly airportData: AirportDataSetting;
-  readonly overpassUrl: string;
+  readonly overpassUrls: readonly string[];
   readonly logLevel: z.infer<typeof configSchema>['RC_LOG_LEVEL'];
 }
 
@@ -124,7 +134,7 @@ export function loadConfig(
             ? { kind: 'none' }
             : { kind: 'openstreetmap' },
       airportData: c.RC_AIRPORT_DATA,
-      overpassUrl: c.RC_OVERPASS_URL,
+      overpassUrls: c.RC_OVERPASS_URL,
       logLevel: c.RC_LOG_LEVEL,
     },
   };

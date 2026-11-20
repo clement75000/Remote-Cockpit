@@ -102,10 +102,19 @@ describe('MockSimulatorProvider', () => {
       if (!latest) throw new Error('no sample');
       return classifyFlightRegime(latest.position);
     };
+    // Segment start times follow from the (path-length based) scenario durations.
+    const startOf = (name: string) => {
+      let t = 0;
+      for (const segment of MOCK_SCENARIO) {
+        if (segment.name === name) return t;
+        t += segment.durationS;
+      }
+      throw new Error(name);
+    };
     expect(regimeAt(5)).toBe('parked');
-    expect(regimeAt(30)).toBe('taxi');
-    expect(regimeAt(125)).toBe('groundRoll');
-    expect(regimeAt(170)).toBe('climb');
+    expect(regimeAt(startOf('taxi') + 30)).toBe('taxi');
+    expect(regimeAt(startOf('takeoff roll') + 25)).toBe('groundRoll');
+    expect(regimeAt(startOf('climb') + 40)).toBe('climb');
     const climbing = samples.at(-1);
     expect(climbing?.position.altitudeMsl).toBeGreaterThan(1_000);
     expect(climbing?.position.onGround).toBe(false);

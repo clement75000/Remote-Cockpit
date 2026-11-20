@@ -24,6 +24,8 @@ const useStyles = makeStyles({
     boxSizing: 'border-box',
     backgroundColor: tokens.colorNeutralBackground1,
   },
+  // Fluent Text components are inline even when rendered as h1/p; stack them.
+  heading: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
   card: { width: '100%', maxWidth: '420px', padding: tokens.spacingHorizontalXL },
   form: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalL },
   code: {
@@ -55,7 +57,7 @@ export function PairingScreen() {
     <main className={styles.page}>
       <Card className={styles.card}>
         <form className={styles.form} onSubmit={onSubmit} aria-labelledby="pairing-title">
-          <div>
+          <div className={styles.heading}>
             <Title2 as="h1" id="pairing-title">
               Pair this device
             </Title2>

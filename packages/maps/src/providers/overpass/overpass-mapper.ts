@@ -45,9 +45,14 @@ export function pickAerodrome(elements: readonly OverpassElement[]): Aerodrome |
   );
 }
 
+/** Aerodrome position: the node itself, the outline's centre, or the middle of its bounds. */
 export function aerodromeReference(aerodrome: Aerodrome): GeoPoint | null {
   if (aerodrome.type === 'node') return { lat: aerodrome.lat, lon: aerodrome.lon };
-  return aerodrome.center ?? null;
+  if (aerodrome.center) return aerodrome.center;
+  const { bounds } = aerodrome;
+  return bounds
+    ? { lat: (bounds.minlat + bounds.maxlat) / 2, lon: (bounds.minlon + bounds.maxlon) / 2 }
+    : null;
 }
 
 /** Radius used around aerodromes mapped only as a point (no outline). */
@@ -163,7 +168,8 @@ export function mapFeatures(elements: readonly OverpassElement[]): MappedFeature
     const kind = aeroway ?? '';
     switch (kind) {
       case 'runway':
-        if (!isAreaFeature(element, line))
+        // Helicopter FATOs are tagged as runways with `H` designators: not for aeroplanes.
+        if (!isAreaFeature(element, line) && !/^H/i.test(ref ?? ''))
           result.runways.push({
             id,
             ref,

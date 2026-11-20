@@ -23,8 +23,10 @@ test('shows an airport chosen by ICAO and where the aircraft is on it', async ({
 
   await icao.fill('lfpg');
   await panel.getByRole('button', { name: 'Show' }).click();
-  await expect(panel.getByText('Mock airport (scenario layout)')).toBeVisible();
-  await expect(panel.getByRole('list', { name: 'Runways' })).toContainText('RWY 36/18');
+  await expect(
+    panel.getByText('Paris-Charles-de-Gaulle (mock: departure route only)'),
+  ).toBeVisible();
+  await expect(panel.getByRole('list', { name: 'Runways' })).toContainText('RWY 09R/27L');
 
   // The moving map now reports the aircraft's position relative to the airport.
   const map = page.getByRole('region', { name: 'Moving map' });

@@ -103,7 +103,7 @@ export function AirportPanel() {
         {map.status === 'loading' ? (
           <Spinner
             size="tiny"
-            label={`Loading ${map.icao ?? 'nearest airport'}…`}
+            label={`Loading ${map.icao ?? 'nearest airport'}… The first load of an airport can take up to a minute while the public map-data server is busy.`}
             labelPosition="after"
           />
         ) : null}

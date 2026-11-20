@@ -29,9 +29,12 @@ if (-not (Test-Path node_modules)) { Invoke-Pnpm install --frozen-lockfile }
 switch ($Mode) {
   'dev' { Invoke-Pnpm dev }
   'mock' {
-    # Load the committed mock profile, then let turbo pass it through to the API.
+    # Load the committed mock profile, then let turbo pass it through to the API. Variables
+    # already set win, e.g. $env:RC_AIRPORT_DATA='overpass' for real airports with the mock sim.
     Get-Content apps/api/.env.mock | Where-Object { $_ -match '^\s*([A-Z_]+)=(.*)$' } |
-      ForEach-Object { Set-Item "env:$($Matches[1])" $Matches[2].Trim() }
+      ForEach-Object {
+        if (-not (Test-Path "env:$($Matches[1])")) { Set-Item "env:$($Matches[1])" $Matches[2].Trim() }
+      }
     Invoke-Pnpm dev --env-mode=loose
   }
   'prod' {

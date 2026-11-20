@@ -62,6 +62,8 @@ export type TaxiRouteError =
 
 /** The aircraft must be this close to the taxi network for a route to start from it. */
 export const START_RADIUS_M = 150;
+/** Beyond this distance from the network, the route starts with a link from the aircraft. */
+const START_LINK_M = 10;
 /** A holding point belongs to the route when it lies this close to the last cleared taxiway. */
 const HOLDING_POINT_SNAP_M = 40;
 const STAND_SNAP_M = 80;
@@ -73,6 +75,8 @@ const STAND_SNAP_M = 80;
 export const ESTIMATED_RUNWAY_HOLD_M = 90;
 export const ESTIMATED_TAXIWAY_HOLD_M = 30;
 const UNNAMED_PENALTY = 2;
+/** Routing cost of an uncleared runway crossing, in metres of taxiing. */
+const UNCLEARED_CROSSING_COST_M = 20_000;
 const APPROACH_PENALTY = 1.5;
 
 const sameRunway = (runway: Runway, designator: string): boolean =>
@@ -231,6 +235,8 @@ interface Start {
   /** Distance from the snapped point to the edge's `from` and `to` nodes. */
   readonly toFrom: number;
   readonly toTo: number;
+  /** Distance from the aircraft to the snapped point. */
+  readonly distance: number;
 }
 
 function snapStart(graph: TaxiGraph, from: GeoPoint): Start | null {
@@ -375,10 +381,29 @@ export function resolveTaxiRoute(
     const next: [number, number][] = [];
     if (phase >= 0 && phase < n && name === via[phase]) next.push([phase, 1]);
     if (phase + 1 < n && name !== null && name === via[phase + 1]) next.push([phase + 1, 1]);
-    if (name === null && phase < n) next.push([phase, phase === -1 ? 1 : UNNAMED_PENALTY]);
-    if (phase === -1 && (edge.kind === 'taxilane' || name === startName)) next.push([-1, 1]);
+    if (phase === -1) {
+      // Before the first cleared taxiway the aircraft is still on the apron: apron taxilanes and
+      // links are not part of an ATC clearance, so any taxiway may lead to it, preferring the
+      // aircraft's own taxiway, taxilanes and unnamed links.
+      const onApron = edge.kind === 'taxilane' || name === null || name === startName;
+      next.push([-1, onApron ? 1 : APPROACH_PENALTY]);
+    } else if (name === null && phase < n) next.push([phase, UNNAMED_PENALTY]);
     if (limit.value.approach && phase >= n - 1) next.push([n, APPROACH_PENALTY]);
     return next;
+  };
+
+  // Entering a runway without a crossing clearance costs as much as a long detour, so the route
+  // crosses an uncleared runway only when there is no other way (and then says so).
+  const unclearedCost = new Map<number, number>();
+  const unclearedCrossingCost = (node: number): number => {
+    const known = unclearedCost.get(node);
+    if (known !== undefined) return known;
+    let cost = 0;
+    for (const runway of index.runways[node] ?? [])
+      if (!runwayCleared(runway, airport.runways, instruction.crossings))
+        cost = UNCLEARED_CROSSING_COST_M;
+    unclearedCost.set(node, cost);
+    return cost;
   };
 
   let goalState = -1;
@@ -397,9 +422,10 @@ export function resolveTaxiRoute(
       const edge = graph.edges[edgeIndex];
       if (!edge) continue;
       const other = edge.from === node ? edge.to : edge.from;
+      const crossing = unclearedCrossingCost(other);
       for (const [nextPhase, penalty] of transitions(phase, edge)) {
         const nextState = stateOf(other, nextPhase);
-        const nextCost = cost + edge.lengthM * penalty;
+        const nextCost = cost + edge.lengthM * penalty + crossing;
         if (nextCost < (dist[nextState] ?? Infinity)) {
           dist[nextState] = nextCost;
           prev[nextState] = state;
@@ -419,8 +445,11 @@ export function resolveTaxiRoute(
     const e = prevEdge[s] ?? -1;
     if (e >= 0) edges.unshift(e);
   }
-  const path: GeoPoint[] = [start.point];
-  const names: (string | null)[] = [];
+  // From a stand, the network can be some way off: the route then starts at the aircraft, with
+  // a link to the network, so the aircraft is on its route from the first moment.
+  const linked = start.distance > START_LINK_M;
+  const path: GeoPoint[] = linked ? [from, start.point] : [start.point];
+  const names: (string | null)[] = linked ? [null] : [];
   const crossingsAt: { runway: string; position: GeoPoint; pathIndex: number }[] = [];
   nodes.forEach((node, i) => {
     const position = graph.nodes[node]?.position;

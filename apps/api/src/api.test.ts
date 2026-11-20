@@ -199,7 +199,7 @@ describe('airport routes', () => {
     const { get } = await startWithAirports();
     const response = await get('/api/v1/airports/lfxx');
     expect(response.statusCode).toBe(200);
-    expect(response.headers['cache-control']).toBe('private, max-age=3600');
+    expect(response.headers['cache-control']).toBe('no-cache');
     const body = airportResponseSchema.parse(response.json());
     expect(body.stale).toBe(false);
     expect(body.airport.runways[0]?.ends.map((e) => e.designator)).toEqual(['09', '27']);
@@ -253,6 +253,14 @@ describe('airport routes', () => {
     expect(config().airportData).toBe('overpass');
     expect(config({ RC_AIRPORT_DATA: 'mock' }).airportData).toBe('mock');
     expect(loadConfig({ RC_AIRPORT_DATA: 'navigraph' }).ok).toBe(false);
+    expect(config().overpassUrls).toEqual(['https://overpass-api.de/api/interpreter']);
+    expect(
+      config({
+        RC_OVERPASS_URL:
+          'http://192.168.1.5/api/interpreter, https://overpass-api.de/api/interpreter',
+      }).overpassUrls,
+    ).toEqual(['http://192.168.1.5/api/interpreter', 'https://overpass-api.de/api/interpreter']);
+    expect(loadConfig({ RC_OVERPASS_URL: 'not a url' }).ok).toBe(false);
     expect(config().mockScenario).toBe('flight');
     expect(config({ RC_MOCK_SCENARIO: 'ground' }).mockScenario).toBe('ground');
   });

@@ -58,6 +58,20 @@ The app needs a moving map and geo-referenced airport diagrams from interchangea
   - The location maths itself is exact to the centimetre.
 - **Hotspots.** OpenStreetMap has no established hotspot tagging. The model supports hotspots, and the UI says when a source provides none, so pilots refer to the official chart. A charted source (Navigraph) is the planned remedy (R11).
 
+## Addendum (real-data validation)
+
+Checked against live OpenStreetMap data for LFPG, EGLL and LSZH. Runway lengths now match the published figures within 1–2 %.
+
+- **The public Overpass instance is often at capacity.** It answers HTTP 502 "at capacity" and asks clients to retry with exponential backoff. The adapter now retries up to 5 times (waiting 2, 4, 8, then 16 s) on 429/5xx, network failures, timeouts and truncated results (`remark`). A first load takes about 60–90 s under load; later loads come from the 28-day cache.
+  - `RC_OVERPASS_URL` takes a comma-separated list, tried in turn, so a self-hosted instance can come first.
+  - The outbound timeout is 120 s.
+  - The public endpoint rejects generic clients (HTTP 406 for curl's default User-Agent). The app's `remote-cockpit/<version>` is accepted.
+- **Aerodrome position.** `out tags bb` returns bounds but no centre (Overpass allows one geometry mode per `out`), so the reference point is the middle of the bounds.
+- **Runways mapped in pieces.**
+  - Displaced thresholds are separate ways (`runway=displaced_threshold`). `buildAirport` joins aligned pieces that touch end to end and do not carry conflicting designators.
+  - Helicopter FATOs tagged as runways (`H01/H19`) are ignored.
+  - Unnamed fragments under 400 m are dropped.
+
 ## Rationale
 
 | Lens            | Rationale                                                                      |

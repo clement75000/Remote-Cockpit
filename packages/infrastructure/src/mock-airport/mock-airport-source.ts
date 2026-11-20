@@ -1,83 +1,71 @@
-import type { AirportDataSource } from '@remote-cockpit/application';
-import { destinationPoint, distanceBetween, meters, type GeoPoint } from '@remote-cockpit/domain';
+import type { AirportCache, AirportDataSource } from '@remote-cockpit/application';
+import { distanceBetween, type GeoPoint } from '@remote-cockpit/domain';
 import type { AirportSourceData, AirportSummary, Icao } from '@remote-cockpit/maps';
 import { err, ok } from '@remote-cockpit/shared';
-import { initialKinematicState, step } from '../mock-simulator/kinematics';
-import { LFPG_START, MOCK_SCENARIO, type ScenarioSegment } from '../mock-simulator/scenario';
+import { LFPG_MOCK_DEPARTURE as DEPARTURE, type MockLeg } from '../mock-simulator/lfpg-departure';
+import { MOCK_FIELD_ELEVATION_FT } from '../mock-simulator/scenario';
 
 /**
- * Airport data for the Mock provider (dev, demos, e2e). The layout is traced from the mock
- * flight itself, so the mock aircraft really leaves its stand, follows taxiway A then B, stops
- * at holding point B1 and lines up on runway 36: every airport feature can be exercised without
- * network access. The geometry is synthetic, and the name says so.
+ * Airport data for the Mock provider (dev, demos, e2e) without network access: the part of real
+ * Paris-CDG (OpenStreetMap) the mock flight uses. Stand R01, the taxiways N, B, Q and Q5 (plus
+ * the unnamed link) along the route, the holding point of 27L and runway 09R/27L. The mock
+ * aircraft therefore really follows these centrelines, and taxi clearances use real names.
  */
 export const MOCK_AIRPORT_ICAO = 'LFPG';
-const SAMPLE_DT_S = 0.1; // the Mock provider's default 10 Hz
-const RUNWAY_LENGTH_M = 3000;
 
-function trace(segments: readonly ScenarioSegment[]): GeoPoint[][] {
-  let state = initialKinematicState();
-  return segments.map((segment) => {
-    const points: GeoPoint[] = [{ lat: state.lat, lon: state.lon }];
-    const steps = Math.round(segment.durationS / SAMPLE_DT_S);
-    for (let i = 1; i <= steps; i += 1) {
-      state = step(state, segment, SAMPLE_DT_S);
-      if (i % 10 === 0 || i === steps) points.push({ lat: state.lat, lon: state.lon });
-    }
-    return points;
-  });
+function taxiways(legs: readonly MockLeg[], prefix: string) {
+  return legs.map((leg, index) => ({
+    id: `mock:${prefix}${String(index)}`,
+    kind: leg.name === null ? ('taxilane' as const) : ('taxiway' as const),
+    name: leg.name,
+    centerline: [...leg.points],
+    widthM: null,
+  }));
 }
 
-const square = (centre: GeoPoint, halfSideM: number): GeoPoint[] => {
-  const corners = [45, 135, 225, 315, 45].map((bearing) =>
-    destinationPoint(centre, bearing, meters(halfSideM * Math.SQRT2)),
-  );
-  return corners;
-};
-
 function buildMockAirport(fetchedAt: number): AirportSourceData {
-  const [, taxiA = [], turn = [], taxiB = [], roll = []] = trace(MOCK_SCENARIO.slice(0, 5));
-  const stand: GeoPoint = { lat: LFPG_START.lat, lon: LFPG_START.lon };
-  const lineUp = roll[0] ?? stand;
-  const rollEnd = roll.at(-1) ?? stand;
-  const runwayHeading = (LFPG_START.headingDeg + 90) % 360; // after the 90° taxi turn
-  const runwayEnd = destinationPoint(lineUp, runwayHeading, meters(RUNWAY_LENGTH_M));
-  // Holding point B1 a little before the runway, measured back along taxiway B.
-  const holdingPoint =
-    taxiB.find((p) => distanceBetween(p, lineUp) <= 90) ?? taxiB.at(-1) ?? lineUp;
-
+  const { runway, stand, holdingPoint } = DEPARTURE;
+  const [first] = runway.centerline;
+  const last = runway.centerline.at(-1);
+  const reference: GeoPoint = last
+    ? { lat: (first.lat + last.lat) / 2, lon: (first.lon + last.lon) / 2 }
+    : stand.position;
   return {
     icao: MOCK_AIRPORT_ICAO,
-    iata: null,
-    name: 'Mock airport (scenario layout)',
-    reference: rollEnd,
-    elevationM: LFPG_START.altitudeFt * 0.3048,
+    iata: 'CDG',
+    name: 'Paris-Charles-de-Gaulle (mock: departure route only)',
+    reference,
+    elevationM: MOCK_FIELD_ELEVATION_FT * 0.3048,
     runways: [
       {
-        id: 'mock:rwy36',
-        ref: '36/18',
-        centerline: [lineUp, runwayEnd],
-        widthM: 45,
+        id: 'mock:runway',
+        ref: runway.ref,
+        centerline: [...runway.centerline],
+        widthM: runway.widthM,
         surface: 'asphalt',
       },
     ],
-    taxiways: [
-      { id: 'mock:twyA', kind: 'taxiway', name: 'A', centerline: taxiA, widthM: 23 },
-      {
-        id: 'mock:twyB',
-        kind: 'taxiway',
-        name: 'B',
-        centerline: [...turn, ...taxiB.slice(1)],
-        widthM: 23,
-      },
-    ],
-    areas: [{ id: 'mock:apron', kind: 'apron', name: 'Apron 1', outline: square(stand, 120) }],
-    stands: [{ id: 'mock:stand', kind: 'stand', name: 'M1', position: stand }],
-    holdingPoints: [{ id: 'mock:B1', name: 'B1', position: holdingPoint }],
+    taxiways: [...taxiways(DEPARTURE.taxi, 'taxi'), ...taxiways(DEPARTURE.lineUp, 'lineup')],
+    areas: [],
+    stands: [{ id: 'mock:stand', kind: 'stand', name: stand.name, position: stand.position }],
+    holdingPoints: [{ id: 'mock:hold', name: holdingPoint.name, position: holdingPoint.position }],
     hotspots: [],
-    source: { provider: 'mock', attribution: 'Synthetic mock data', fetchedAt },
+    source: {
+      provider: 'mock',
+      attribution: '© OpenStreetMap contributors (ODbL), mock subset',
+      fetchedAt,
+    },
   };
 }
+
+/**
+ * The mock airport is built in memory from code, so caching it on disk only risks serving an
+ * outdated layout after the mock changes: use this cache with the mock source.
+ */
+export const noAirportCache: AirportCache = {
+  read: () => Promise.resolve(null),
+  write: () => Promise.resolve(),
+};
 
 export class MockAirportDataSource implements AirportDataSource {
   readonly name = 'mock';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { destinationPoint, distanceBetween, meters, type GeoPoint } from '@remote-cockpit/domain';
 import type { AirportSourceData } from './airport';
 import { parseIcao } from './airport';
-import { DEFAULT_WIDTH_M, buildAirport } from './build-airport';
+import { DEFAULT_WIDTH_M, buildAirport, mergeRunwaySegments } from './build-airport';
 import { locateOnAirport } from './locate';
 import { pointInPolygon, projectOnPolyline, projectOnSegment, projectionAt } from './planar';
 import { formatDesignator, parseDesignator, reciprocal, runwayEnds } from './runway';
@@ -302,5 +302,73 @@ describe('locateOnAirport', () => {
       kind: 'apron',
       apron: 'North',
     });
+  });
+});
+
+describe('mergeRunwaySegments', () => {
+  const threshold = at(ORIGIN, 270, 300); // displaced-threshold piece west of the runway
+
+  it('joins a displaced-threshold piece to its runway, whichever way it is drawn', () => {
+    for (const piece of [
+      [threshold, rwyWest],
+      [rwyWest, threshold],
+    ]) {
+      const built = buildAirport(
+        sourceData({
+          runways: [
+            {
+              id: 'main',
+              ref: '09/27',
+              centerline: [rwyWest, rwyEast],
+              widthM: 45,
+              surface: 'asphalt',
+            },
+            { id: 'dt', ref: null, centerline: piece, widthM: null, surface: null },
+          ],
+        }),
+      );
+      expect(built.runways).toHaveLength(1);
+      expect(built.runways[0]?.name).toBe('09/27');
+      expect(built.runways[0]?.lengthM).toBeGreaterThan(3295);
+    }
+  });
+
+  it('keeps crossing or differently named runways apart and drops short unnamed fragments', () => {
+    const merged = mergeRunwaySegments([
+      { id: 'a', ref: '09/27', centerline: [rwyWest, rwyEast], widthM: 45, surface: null },
+      // Touches the west threshold but runs north: a crossing runway, not a continuation.
+      {
+        id: 'b',
+        ref: '18/36',
+        centerline: [rwyWest, at(rwyWest, 0, 2000)],
+        widthM: 45,
+        surface: null,
+      },
+      // Aligned and touching, but a different designator.
+      {
+        id: 'c',
+        ref: '08/26',
+        centerline: [rwyEast, at(rwyEast, 90, 500)],
+        widthM: 45,
+        surface: null,
+      },
+    ]);
+    expect(merged.map((r) => r.id)).toEqual(['a', 'b', 'c']);
+
+    const built = buildAirport(
+      sourceData({
+        runways: [
+          { id: 'main', ref: '09/27', centerline: [rwyWest, rwyEast], widthM: 45, surface: null },
+          {
+            id: 'bit',
+            ref: null,
+            centerline: [at(ORIGIN, 180, 500), at(ORIGIN, 180, 535)],
+            widthM: null,
+            surface: null,
+          },
+        ],
+      }),
+    );
+    expect(built.runways.map((r) => r.id)).toEqual(['main']);
   });
 });
