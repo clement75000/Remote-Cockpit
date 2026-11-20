@@ -26,16 +26,33 @@ function Invoke-Pnpm {
 
 if (-not (Test-Path node_modules)) { Invoke-Pnpm install --frozen-lockfile }
 
+# Settings inherited from this shell override .env: say so, it is easy to forget one.
+if ($Mode -ne 'mock') {
+  foreach ($name in 'RC_SIM_PROVIDER', 'RC_AIRPORT_DATA', 'RC_DEV_PAIRING_CODE') {
+    $value = (Get-Item "env:$name" -ErrorAction SilentlyContinue).Value
+    if ($value) {
+      Write-Warning "$name=$value is set in this PowerShell window. Remove it with: Remove-Item Env:$name"
+    }
+  }
+}
+
 switch ($Mode) {
   'dev' { Invoke-Pnpm dev }
   'mock' {
     # Load the committed mock profile, then let turbo pass it through to the API. Variables
     # already set win, e.g. $env:RC_AIRPORT_DATA='overpass' for real airports with the mock sim.
+    # The ones added here are removed on exit, so a later `.\start.ps1` in the same window does
+    # not silently inherit the mock simulator.
+    $added = @()
     Get-Content apps/api/.env.mock | Where-Object { $_ -match '^\s*([A-Z_]+)=(.*)$' } |
       ForEach-Object {
-        if (-not (Test-Path "env:$($Matches[1])")) { Set-Item "env:$($Matches[1])" $Matches[2].Trim() }
+        if (-not (Test-Path "env:$($Matches[1])")) {
+          Set-Item "env:$($Matches[1])" $Matches[2].Trim()
+          $added += $Matches[1]
+        }
       }
-    Invoke-Pnpm dev --env-mode=loose
+    try { Invoke-Pnpm dev --env-mode=loose }
+    finally { foreach ($name in $added) { Remove-Item "env:$name" -ErrorAction SilentlyContinue } }
   }
   'prod' {
     if (-not $NoBuild) { Invoke-Pnpm build }
