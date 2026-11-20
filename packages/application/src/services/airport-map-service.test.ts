@@ -136,6 +136,47 @@ describe('AirportMapService.findNearest', () => {
     expect(source.searchCount).toBe(2);
   });
 
+  it('answers from the persistent cache when the aircraft stands on a cached airport', async () => {
+    const { source, cache, clock } = setup();
+    await cache.write(icao('LFXX'), { data: sampleAirportSourceData('LFXX'), storedAt: 0 });
+    // Written by another provider: never used.
+    await cache.write(icao('LFZZ'), {
+      data: sampleAirportSourceData('LFZZ', {
+        source: { provider: 'other', attribution: '', fetchedAt: 0 },
+      }),
+      storedAt: 0,
+    });
+    // A fresh process (e.g. after an API restart): nothing in memory.
+    const service = new AirportMapService({ source, cache, clock });
+
+    const onRunway = await service.findNearest({ lat: 49.01, lon: 2.58 });
+    expect(onRunway.ok && onRunway.value?.icao).toBe('LFXX');
+    expect(source.searchCount).toBe(0);
+
+    // Outside the footprint (≈ 5.5 km north): the provider is searched as before.
+    await service.findNearest({ lat: 49.06, lon: 2.55 });
+    expect(source.searchCount).toBe(1);
+  });
+
+  it('learns the footprint of airports fetched after start-up', async () => {
+    const { source, service } = setup();
+    expect((await service.findNearest({ lat: 0, lon: 0 })).ok).toBe(true); // loads the index
+    await service.getAirport(icao('LFYY'));
+    const searches = source.searchCount;
+    const nearest = await service.findNearest({ lat: 49.0101, lon: 2.53 });
+    expect(nearest.ok && nearest.value?.icao).toBe('LFYY');
+    expect(source.searchCount).toBe(searches);
+  });
+
+  it('falls back to the provider when the cache cannot be listed', async () => {
+    const { source, cache, service, cacheErrors } = setup();
+    cache.failing = true;
+    source.nearby.push({ icao: 'LFXX', name: 'Near', reference: { lat: 49.011, lon: 2.55 } });
+    const nearest = await service.findNearest({ lat: 49.01, lon: 2.55 });
+    expect(nearest.ok && nearest.value?.icao).toBe('LFXX');
+    expect(cacheErrors).toHaveLength(1);
+  });
+
   it('answers null when no airport is in range and passes provider errors on', async () => {
     const { source, service } = setup();
     expect(await service.findNearest({ lat: 0, lon: 0 })).toEqual({ ok: true, value: null });

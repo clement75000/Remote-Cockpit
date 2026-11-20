@@ -103,4 +103,9 @@ export class InMemoryAirportCache implements AirportCache {
     this.entries.set(icao, entry);
     return Promise.resolve();
   }
+
+  list(): Promise<readonly CachedAirport[]> {
+    if (this.failing) return Promise.reject(new Error('cache list failed'));
+    return Promise.resolve([...this.entries.values()]);
+  }
 }

@@ -3,6 +3,7 @@ import {
   buildAirport,
   type Airport,
   type AirportDataError,
+  type AirportSourceData,
   type AirportSummary,
   type Icao,
 } from '@remote-cockpit/maps';
@@ -37,6 +38,53 @@ export const NEAREST_AIRPORT_RADIUS_M = 10_000;
 /** Nearest-airport answers are reused within a ~5 km grid cell (0.05°). */
 const NEAREST_GRID_DEG = 0.05;
 const NEAREST_ENTRIES = 64;
+/** Margin around a cached airport's surfaces within which the aircraft counts as "at" it. */
+const FOOTPRINT_MARGIN_M = 500;
+const METRES_PER_DEG_LAT = 111_320;
+
+/** Where a cached airport lies: its surfaces' bounding box, widened by the margin. */
+interface Footprint {
+  readonly summary: AirportSummary;
+  readonly provider: string;
+  readonly south: number;
+  readonly north: number;
+  readonly west: number;
+  readonly east: number;
+}
+
+function footprintOf(data: AirportSourceData): Footprint {
+  const lines: (readonly GeoPoint[])[] = [
+    [data.reference],
+    ...data.runways.map((r) => r.centerline),
+    ...data.taxiways.map((t) => t.centerline),
+    ...data.areas.map((a) => a.outline),
+    data.stands.map((s) => s.position),
+  ];
+  // A loop, not Math.min(...points): a large airport has more points than arguments allowed.
+  let { lat: south, lon: west } = data.reference;
+  let north = south;
+  let east = west;
+  for (const line of lines)
+    for (const { lat, lon } of line) {
+      south = Math.min(south, lat);
+      north = Math.max(north, lat);
+      west = Math.min(west, lon);
+      east = Math.max(east, lon);
+    }
+  const dLat = FOOTPRINT_MARGIN_M / METRES_PER_DEG_LAT;
+  const dLon = dLat / Math.max(Math.cos((data.reference.lat * Math.PI) / 180), 0.01);
+  return {
+    summary: { icao: data.icao, name: data.name, reference: data.reference },
+    provider: data.source.provider,
+    south: south - dLat,
+    north: north + dLat,
+    west: west - dLon,
+    east: east + dLon,
+  };
+}
+
+const contains = (f: Footprint, p: GeoPoint): boolean =>
+  p.lat >= f.south && p.lat <= f.north && p.lon >= f.west && p.lon <= f.east;
 
 /**
  * Airport map use cases (IAirportMapService, Phase 3). Shields the provider: every airport is
@@ -47,6 +95,8 @@ export class AirportMapService {
   private readonly memory = new Map<string, { airport: Airport; storedAt: number }>();
   private readonly inFlight = new Map<string, Promise<Result<AirportResult, AirportDataError>>>();
   private readonly nearby = new Map<string, readonly AirportSummary[]>();
+  /** Footprints of the airports in the persistent cache, loaded on first use. */
+  private footprints: Promise<Map<string, Footprint>> | null = null;
   private readonly maxAgeMs: number;
   private readonly memoryEntries: number;
 
@@ -70,10 +120,16 @@ export class AirportMapService {
     return load;
   }
 
+  /**
+   * The airport the aircraft is at or near. Standing on an airport already cached answers without
+   * the provider (offline, and instant after a restart); otherwise the provider is searched.
+   */
   async findNearest(point: GeoPoint): Promise<Result<NearestAirport | null, AirportDataError>> {
     const key = `${String(Math.round(point.lat / NEAREST_GRID_DEG))}:${String(Math.round(point.lon / NEAREST_GRID_DEG))}`;
     let candidates = this.nearby.get(key);
     if (!candidates) {
+      const local = await this.cachedAirportAt(point);
+      if (local) return ok({ ...local, distanceM: distanceBetween(point, local.reference) });
       const found = await this.options.source.findAirportsNear(point, NEAREST_AIRPORT_RADIUS_M);
       if (!found.ok) return found;
       candidates = found.value;
@@ -107,11 +163,35 @@ export class AirportMapService {
       const airport = buildAirport(fetched.value);
       this.remember(icao, airport, storedAt);
       await this.writeCache(icao, { data: fetched.value, storedAt });
+      if (this.footprints) (await this.footprints).set(icao, footprintOf(fetched.value));
       return ok({ airport, stale: false });
     }
     if (fetched.error.kind === 'unavailable' && cached)
       return ok({ airport: buildAirport(cached.data), stale: true });
     return err(fetched.error);
+  }
+
+  /** The cached airport (of this provider) whose footprint contains the point; the closest wins. */
+  private async cachedAirportAt(point: GeoPoint): Promise<AirportSummary | null> {
+    this.footprints ??= this.loadFootprints();
+    let best: { summary: AirportSummary; distanceM: number } | null = null;
+    for (const footprint of (await this.footprints).values()) {
+      if (footprint.provider !== this.options.source.name || !contains(footprint, point)) continue;
+      const distanceM = distanceBetween(point, footprint.summary.reference);
+      if (!best || distanceM < best.distanceM) best = { summary: footprint.summary, distanceM };
+    }
+    return best?.summary ?? null;
+  }
+
+  private async loadFootprints(): Promise<Map<string, Footprint>> {
+    const footprints = new Map<string, Footprint>();
+    try {
+      for (const entry of await this.options.cache.list())
+        footprints.set(entry.data.icao, footprintOf(entry.data));
+    } catch (error) {
+      this.options.onCacheError?.(error); // no shortcut then: the provider is searched
+    }
+    return footprints;
   }
 
   private isFresh(storedAt: number): boolean {
