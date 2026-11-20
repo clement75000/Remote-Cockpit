@@ -81,6 +81,7 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
             route={map.route}
             flightPlan={map.flightPlan}
             visibility={map.layers}
+            traffic={map.traffic}
             sample={map.sample}
             orientation={map.orientation}
             follow={map.follow}

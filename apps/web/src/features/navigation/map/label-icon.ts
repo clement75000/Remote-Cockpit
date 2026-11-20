@@ -43,6 +43,14 @@ function colorsFor(style: LabelStyle, theme: AviationTheme): LabelColors {
         border: null,
         halo: theme.colorNeutralBackground1,
       };
+    case 'traffic':
+      // Other aircraft, in the "selected" cyan used by TCAS-style traffic symbols.
+      return {
+        text: theme.avSelected,
+        box: null,
+        border: null,
+        halo: theme.colorNeutralBackground1,
+      };
     case 'waypoint':
       // Flight plan idents, in the active route colour.
       return {

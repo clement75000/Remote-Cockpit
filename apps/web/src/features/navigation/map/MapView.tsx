@@ -4,7 +4,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { motionSample, predictPosition, trackVectorEnd } from '@remote-cockpit/maps';
-import type { FlightPlan, GeoPoint } from '@remote-cockpit/domain';
+import type { FlightPlan, GeoPoint, TrafficTarget } from '@remote-cockpit/domain';
 import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
 import type { BuiltTheme } from '@remote-cockpit/ui';
@@ -44,6 +44,11 @@ export interface MapViewProps {
   readonly route: TaxiRoute | null;
   /** Active flight plan and its sequencing (Phase 5); `null` = none. */
   readonly flightPlan: { readonly plan: FlightPlan; readonly activeLegIndex: number | null } | null;
+  /** Other aircraft around (Phase 5+); `null` = none. */
+  readonly traffic: {
+    readonly targets: readonly TrafficTarget[];
+    readonly ownAltitudeFt: number | null;
+  } | null;
   /** Layer filter chosen by the pilot. */
   readonly visibility: MapLayerVisibility;
   readonly sample: MapSample | null;
@@ -133,6 +138,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
           route: latest.current.route,
           flightPlan: latest.current.flightPlan,
           visibility: latest.current.visibility,
+          traffic: latest.current.traffic,
         }),
         center: [0, 20],
         zoom: 2,
@@ -153,6 +159,14 @@ export function MapView({ ref, ...props }: MapViewProps) {
     map.setMissingStyleImageResolver((id) => {
       if (map.hasImage(id)) return;
       const { theme } = latest.current.built;
+      if (id.startsWith('traffic-icon-')) {
+        const icon = drawOwnshipIcon({
+          fill: theme.avSelected,
+          outline: theme.colorNeutralBackground1,
+        });
+        if (icon) map.addImage(id, icon, { pixelRatio: OWNSHIP_PIXEL_RATIO });
+        return;
+      }
       if (id.startsWith('ownship-')) {
         const icon = drawOwnshipIcon({
           fill: theme.colorNeutralForeground1,
@@ -251,8 +265,8 @@ export function MapView({ ref, ...props }: MapViewProps) {
 
   // Theme, tile source or airport changed: restyle in place (MapLibre diffs the style). The map
   // was created with the initial style, so only later changes are applied.
-  const { sources, built, airport, route, flightPlan, visibility } = props;
-  const appliedStyle = useRef({ sources, built, airport, route, flightPlan, visibility });
+  const { sources, built, airport, route, flightPlan, visibility, traffic } = props;
+  const appliedStyle = useRef({ sources, built, airport, route, flightPlan, visibility, traffic });
   useEffect(() => {
     const applied = appliedStyle.current;
     if (
@@ -261,14 +275,15 @@ export function MapView({ ref, ...props }: MapViewProps) {
       applied.airport === airport &&
       applied.route === route &&
       applied.flightPlan === flightPlan &&
-      applied.visibility === visibility
+      applied.visibility === visibility &&
+      applied.traffic === traffic
     )
       return;
-    appliedStyle.current = { sources, built, airport, route, flightPlan, visibility };
+    appliedStyle.current = { sources, built, airport, route, flightPlan, visibility, traffic };
     mapRef.current?.setStyle(
-      buildMapStyle(sources, built, { airport, route, flightPlan, visibility }),
+      buildMapStyle(sources, built, { airport, route, flightPlan, visibility, traffic }),
     );
-  }, [sources, built, airport, route, flightPlan, visibility]);
+  }, [sources, built, airport, route, flightPlan, visibility, traffic]);
 
   // Leaving track-up while not following: return to north-up immediately.
   const { orientation } = props;

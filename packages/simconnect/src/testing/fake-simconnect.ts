@@ -5,6 +5,7 @@ import type {
   SimConnectSession,
   SimVarDefinition,
   SimVarValue,
+  NearbyObject,
 } from '../session';
 
 interface Subscription {
@@ -31,6 +32,18 @@ export class FakeSimConnectSession implements SimConnectSession {
     return () => {
       this.subscriptions.delete(subscription);
     };
+  }
+
+  /** What the next nearby-aircraft requests answer; the requests made are recorded. */
+  nearby: readonly NearbyObject[] = [];
+  readonly nearbyRequests: number[] = [];
+
+  requestNearbyAircraft(
+    _variables: readonly SimVarDefinition[],
+    radiusMeters: number,
+  ): Promise<readonly NearbyObject[]> {
+    this.nearbyRequests.push(radiusMeters);
+    return Promise.resolve(this.nearby);
   }
 
   onClose(listener: () => void): Unsubscribe {

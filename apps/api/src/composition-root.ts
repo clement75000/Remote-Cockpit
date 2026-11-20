@@ -6,6 +6,7 @@ import {
   AircraftStateService,
   AirportMapService,
   FlightPlanService,
+  TrafficService,
   EventBus,
   PairingService,
   SimulatorSupervisor,
@@ -102,7 +103,11 @@ const providerFactories: Readonly<
     }),
   simbridge: ({ config, clock, scheduler }) =>
     new SimBridgeProvider({
-      stateTransport: new SimConnectTransport({ connector: new NodeSimConnectConnector(), clock }),
+      stateTransport: new SimConnectTransport({
+        connector: new NodeSimConnectConnector(),
+        clock,
+        traffic: { scheduler }, // AI and multiplayer traffic within 40 NM, every 2 s
+      }),
       simBridge: new SimBridgeClient({ baseUrl: config.simBridgeUrl }),
       scheduler,
     }),
@@ -160,6 +165,7 @@ export async function composeApp(
 
   // Services subscribe before the provider can emit, so they never miss the first events.
   const aircraftState = new AircraftStateService(eventBus);
+  const traffic = new TrafficService(eventBus);
   if (provider) {
     provider.onEvent((event) => {
       eventBus.publish(event);
@@ -254,6 +260,7 @@ export async function composeApp(
   });
   await server.register(websocketGateway, {
     flightPlans,
+    traffic,
     getSystemHealth,
     aircraftState,
     pairing,
@@ -266,6 +273,7 @@ export async function composeApp(
   server.addHook('onClose', async () => {
     aircraftState.dispose();
     flightPlans.dispose();
+    traffic.dispose();
     await supervisor?.stop();
   });
 

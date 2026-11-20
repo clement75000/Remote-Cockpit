@@ -8,6 +8,7 @@ export const queryKeys = {
   flightPlan: () => ['flightPlan', 'active'] as const,
   flightPlanProgress: () => ['flightPlan', 'progress'] as const,
   fmsLink: () => ['flightPlan', 'fmsLink'] as const,
+  traffic: () => ['traffic'] as const,
   airport: (icao: string | null) => ['airports', 'layout', icao] as const,
   /** Keyed by a ~5 km grid cell, so taxiing does not trigger a request per position update. */
   nearestAirport: (cell: string | null) => ['airports', 'nearest', cell] as const,

@@ -29,7 +29,13 @@ export type ProviderError =
 /** Events a provider may emit. Kept as a subset of domain events so the bus can relay them as-is. */
 export type ProviderEvent = Extract<
   DomainEvent,
-  { readonly type: 'simulator.connectionChanged' | 'aircraft.detected' | 'aircraft.stateSampled' }
+  {
+    readonly type:
+      | 'simulator.connectionChanged'
+      | 'aircraft.detected'
+      | 'aircraft.stateSampled'
+      | 'traffic.updated';
+  }
 >;
 
 export type Unsubscribe = () => void;

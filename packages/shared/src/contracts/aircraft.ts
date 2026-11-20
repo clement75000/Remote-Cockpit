@@ -62,3 +62,19 @@ export const aircraftStateDtoSchema = z
   })
   .nullable();
 export type AircraftStateDto = z.infer<typeof aircraftStateDtoSchema>;
+
+/** `traffic` WS channel: aircraft around the user (simulator AI/multiplayer, later network). */
+export const trafficTargetDtoSchema = z.object({
+  id: z.string(),
+  callsign: z.string().nullable(),
+  aircraftType: z.string().nullable(),
+  position: z.object({ lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) }),
+  altitudeFt: z.number(),
+  headingTrue: z.number(),
+  groundSpeedKt: z.number(),
+  verticalSpeedFpm: z.number(),
+  onGround: z.boolean(),
+  source: z.enum(['simulator', 'network']),
+});
+export const trafficDtoSchema = z.array(trafficTargetDtoSchema);
+export type TrafficTargetDto = z.infer<typeof trafficTargetDtoSchema>;

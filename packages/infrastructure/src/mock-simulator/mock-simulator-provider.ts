@@ -19,6 +19,7 @@ import {
   type ConnectionStatus,
 } from '@remote-cockpit/domain';
 import { initialKinematicState, step, type KinematicState } from './kinematics';
+import { mockTraffic } from './mock-traffic';
 import { MOCK_SCENARIO, segmentAt, type ScenarioSegment } from './scenario';
 
 export interface MockSimulatorOptions {
@@ -59,6 +60,7 @@ export class MockSimulatorProvider implements ISimulatorProvider {
   /** Segment of the previous tick: a new segment starts its path from the beginning. */
   private currentSegment: ScenarioSegment | null = null;
   private elapsedS = 0;
+  private ticks = 0;
   private readonly periodMs: number;
   private readonly scenario: readonly ScenarioSegment[];
 
@@ -125,6 +127,10 @@ export class MockSimulatorProvider implements ISimulatorProvider {
       this.kinematics = step(this.kinematics, segment, dtS);
     }
     this.emit({ type: 'aircraft.stateSampled', state: this.toState() });
+    // Traffic every 2 s, like the SimConnect transport.
+    this.ticks += 1;
+    if (this.ticks % Math.max(1, Math.round(2_000 / this.periodMs)) === 0)
+      this.emit({ type: 'traffic.updated', targets: mockTraffic(this.elapsedS) });
   }
 
   private scenarioLength(): number {

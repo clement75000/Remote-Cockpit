@@ -1,13 +1,14 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { GeoPoint } from '@remote-cockpit/domain';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
-import type { FlightPlan } from '@remote-cockpit/domain';
+import type { FlightPlan, TrafficTarget } from '@remote-cockpit/domain';
 import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { AIRPORT_SOURCE, airportFeatures, airportLayers } from './airport-layers';
 import { ALL_LAYERS_VISIBLE, applyLayerVisibility, type MapLayerVisibility } from './map-layers';
 import { FLIGHT_PLAN_SOURCE, flightPlanFeatures, flightPlanLayers } from './flight-plan-layers';
 import { TAXI_ROUTE_SOURCE, taxiRouteFeatures, taxiRouteLayers } from './taxi-route-layers';
+import { TRAFFIC_SOURCE, trafficFeatures, trafficLayers } from './traffic-layers';
 
 export const BASEMAP_SOURCE = 'basemap';
 export const OWNSHIP_SOURCE = 'ownship';
@@ -75,6 +76,11 @@ export interface MapContent {
     readonly plan: FlightPlan;
     readonly activeLegIndex: number | null;
   } | null;
+  /** Other aircraft, labelled relative to the own altitude. */
+  readonly traffic?: {
+    readonly targets: readonly TrafficTarget[];
+    readonly ownAltitudeFt: number | null;
+  } | null;
   /** Layer filter; everything visible by default. */
   readonly visibility?: MapLayerVisibility;
 }
@@ -123,6 +129,8 @@ export function buildMapStyle(
     ...airportStack.filter((l) => l.type === 'symbol'),
     ...routeStack.filter(isRouteMarker),
   );
+  // Traffic above the airport and routes, below the own-ship.
+  layers.push(...trafficLayers(built));
   layers.push(
     {
       id: 'track-vector',
@@ -173,6 +181,13 @@ export function buildMapStyle(
       [FLIGHT_PLAN_SOURCE]: {
         type: 'geojson',
         data: flightPlanFeatures(flightPlan?.plan ?? null, flightPlan?.activeLegIndex ?? null),
+      },
+      [TRAFFIC_SOURCE]: {
+        type: 'geojson',
+        data: trafficFeatures(
+          content.traffic?.targets ?? [],
+          content.traffic?.ownAltitudeFt ?? null,
+        ),
       },
       [OWNSHIP_SOURCE]: { type: 'geojson', data: ownshipFeatures(null, 0, null) },
     },
