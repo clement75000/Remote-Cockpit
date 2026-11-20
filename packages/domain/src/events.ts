@@ -1,4 +1,4 @@
-import type { AircraftCapabilities, AircraftState } from './aircraft';
+import type { AircraftState, DetectedAircraft } from './aircraft';
 import type { ConnectionStatus } from './simulator';
 
 /**
@@ -7,7 +7,7 @@ import type { ConnectionStatus } from './simulator';
  */
 export type DomainEvent =
   | { readonly type: 'simulator.connectionChanged'; readonly status: ConnectionStatus }
-  | { readonly type: 'aircraft.detected'; readonly capabilities: AircraftCapabilities }
+  | { readonly type: 'aircraft.detected'; readonly aircraft: DetectedAircraft }
   | { readonly type: 'aircraft.stateSampled'; readonly state: AircraftState };
 
 export type DomainEventType = DomainEvent['type'];

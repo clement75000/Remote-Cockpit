@@ -2,7 +2,7 @@
   "name": "@remote-cockpit/simbridge",
   "version": "0.0.0",
   "private": true,
-  "description": "Adapter: FlyByWire SimBridge client (MCDU, SimBrief proxy, health). Implemented from Phase 1.",
+  "description": "Adapter: FlyByWire SimBridge client and the composite SimBridge + SimConnect provider.",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -14,9 +14,11 @@
   "dependencies": {
     "@remote-cockpit/application": "workspace:*",
     "@remote-cockpit/domain": "workspace:*",
-    "@remote-cockpit/shared": "workspace:*"
+    "@remote-cockpit/shared": "workspace:*",
+    "@remote-cockpit/simconnect": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "24.19.2"
+    "@types/node": "24.19.2",
+    "vitest": "5.1.1"
   }
 }

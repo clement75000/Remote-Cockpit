@@ -46,7 +46,11 @@ const FORBIDDEN = {
     ...DELIVERY,
   ],
   'packages/application': [...ADAPTERS, ...DELIVERY],
-  'packages/simbridge': [...ADAPTERS.filter((a) => a !== pkg('simbridge')), ...DELIVERY],
+  // The composite provider in simbridge composes the SimConnect transport (ADR-0003).
+  'packages/simbridge': [
+    ...ADAPTERS.filter((a) => a !== pkg('simbridge') && a !== pkg('simconnect')),
+    ...DELIVERY,
+  ],
   'packages/simconnect': [...ADAPTERS.filter((a) => a !== pkg('simconnect')), ...DELIVERY],
   'packages/vatsim': [...ADAPTERS.filter((a) => a !== pkg('vatsim')), ...DELIVERY],
   'packages/infrastructure': [...ADAPTERS.filter((a) => a !== pkg('infrastructure')), ...DELIVERY],

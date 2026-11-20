@@ -70,7 +70,12 @@ describe('getSystemHealth', () => {
       status: 'ok',
       version: '1.2.3',
       uptimeSeconds: 65,
-      simulator: { provider: 'none', connection: 'disconnected' },
+      simulator: {
+        provider: 'none',
+        connection: 'disconnected',
+        transports: {},
+        simulatorVersion: null,
+      },
     });
   });
 

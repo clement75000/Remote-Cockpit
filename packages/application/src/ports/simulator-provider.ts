@@ -1,5 +1,10 @@
 import type { Result } from '@remote-cockpit/shared';
-import type { ConnectionStatus, DomainEvent, SimulatorTransport } from '@remote-cockpit/domain';
+import type {
+  ConnectionStatus,
+  DomainEvent,
+  SimulatorTransport,
+  SimulatorVersion,
+} from '@remote-cockpit/domain';
 
 export type ProviderId = 'mock' | 'test' | 'simbridge';
 
@@ -8,6 +13,8 @@ export interface ProviderStatus {
   readonly connection: ConnectionStatus;
   /** Per-transport health; only populated by providers that have transports (ADR-0003). */
   readonly transports: Readonly<Partial<Record<SimulatorTransport, ConnectionStatus>>>;
+  /** Detected simulator product, or `null` while not connected. */
+  readonly simulatorVersion: SimulatorVersion | null;
 }
 
 export type ProviderError =

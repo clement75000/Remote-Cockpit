@@ -1,6 +1,11 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
-/** Smoke e2e against the web app alone; API-backed workflows are added from Phase 1 (Mock provider). */
+/**
+ * End-to-end tests against the real API running the Mock provider (simulated A32NX) with the
+ * fixed development pairing code from `apps/api/.env.mock`.
+ */
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -18,10 +23,19 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 820, height: 1180 } },
     },
   ],
-  webServer: {
-    command: 'pnpm dev',
-    url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: 'pnpm --filter @remote-cockpit/api start:mock',
+      url: 'http://127.0.0.1:4380/api/v1/health',
+      env: { RC_DATA_DIR: join(tmpdir(), 'remote-cockpit-e2e'), RC_LOG_LEVEL: 'warn' },
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+    {
+      command: 'pnpm dev',
+      url: 'http://localhost:5173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+    },
+  ],
 });

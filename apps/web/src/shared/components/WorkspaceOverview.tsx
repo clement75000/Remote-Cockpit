@@ -7,6 +7,7 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
+import type { ReactNode } from 'react';
 
 export interface PlannedModule {
   readonly name: string;
@@ -18,6 +19,8 @@ export interface WorkspaceOverviewProps {
   readonly title: string;
   readonly purpose: string;
   readonly modules: readonly PlannedModule[];
+  /** Live content shown between the heading and the planned-module list. */
+  readonly before?: ReactNode;
 }
 
 const useStyles = makeStyles({
@@ -30,8 +33,8 @@ const useStyles = makeStyles({
   phase: { color: tokens.colorNeutralForeground3 },
 });
 
-/** Phase 0 placeholder: lists a workspace's modules and the phase that delivers each. */
-export function WorkspaceOverview({ title, purpose, modules }: WorkspaceOverviewProps) {
+/** Workspace landing page: live content first, then the modules and the phase that delivers each. */
+export function WorkspaceOverview({ title, purpose, modules, before }: WorkspaceOverviewProps) {
   const styles = useStyles();
   return (
     <section className={styles.root} aria-labelledby="workspace-title">
@@ -41,6 +44,7 @@ export function WorkspaceOverview({ title, purpose, modules }: WorkspaceOverview
         </Title2>
         <Body1 as="p">{purpose}</Body1>
       </div>
+      {before}
       <ul
         className={styles.grid}
         aria-label={`${title} modules`}

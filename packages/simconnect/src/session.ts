@@ -1,0 +1,42 @@
+import type { Unsubscribe } from '@remote-cockpit/application';
+
+/**
+ * Minimal SimConnect surface the platform needs. `NodeSimConnectConnector` implements it on top
+ * of `node-simconnect`; tests use a fake. Keeping our own interface means the transport logic is
+ * fully unit-testable and the third-party library stays at the very edge.
+ */
+export type SimVarType = 'float64' | 'int32' | 'string256';
+
+export interface SimVarDefinition {
+  readonly name: string;
+  /** SimConnect unit name, or `null` for strings. */
+  readonly unit: string | null;
+  readonly type: SimVarType;
+}
+
+export type SimVarValue = number | string;
+
+export type SampleRate =
+  /** Every N simulation frames (≈ 30-60 frames per second). */
+  | { readonly kind: 'frames'; readonly every: number }
+  /** Checked once per second, delivered only when a value changed. */
+  | { readonly kind: 'secondOnChange' };
+
+export interface SimConnectSession {
+  /** Reported by the simulator on open, used for MSFS 2020 / 2024 detection. */
+  readonly applicationName: string;
+  /** Values arrive in the order of `variables`. */
+  subscribe(
+    variables: readonly SimVarDefinition[],
+    rate: SampleRate,
+    onData: (values: readonly SimVarValue[]) => void,
+  ): Unsubscribe;
+  /** Fires once when the simulator quits or the connection drops. */
+  onClose(listener: () => void): Unsubscribe;
+  close(): void;
+}
+
+export interface SimConnectConnector {
+  /** Rejects when no simulator is reachable. */
+  open(appName: string): Promise<SimConnectSession>;
+}

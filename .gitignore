@@ -10,3 +10,7 @@ test-results/
 !.env.example
 *.tsbuildinfo
 .DS_Store
+
+# Committed, non-secret development profile
+!apps/api/.env.mock
+.data/

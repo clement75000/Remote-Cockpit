@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { RouterProvider, createBrowserRouter } from 'react-router';
+import { createBrowserRouter } from 'react-router';
+import { App } from './app/App';
 import { AppProviders } from './app/AppProviders';
 import { routes } from './app/routes';
 
@@ -12,7 +13,7 @@ const router = createBrowserRouter(routes);
 createRoot(container).render(
   <StrictMode>
     <AppProviders>
-      <RouterProvider router={router} />
+      <App router={router} />
     </AppProviders>
   </StrictMode>,
 );

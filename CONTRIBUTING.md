@@ -51,15 +51,15 @@ For every feature:
 
 Layering is enforced by `eslint.config.js` (see [ADR-0002](docs/adr/0002-clean-architecture-layering.md)):
 
-| Package                                                                            | May depend on                             |
-| ---------------------------------------------------------------------------------- | ----------------------------------------- |
-| `domain`                                                                           | `shared`                                  |
-| `checklist`, `performance`                                                         | `domain`, `shared`                        |
-| `maps` (core)                                                                      | `domain`, `shared`                        |
-| `application`                                                                      | the above                                 |
-| adapters (`simbridge`, `simconnect`, `vatsim`, `infrastructure`, `maps` providers) | `application` and below                   |
-| `apps/api`                                                                         | everything except `ui`                    |
-| `apps/web`                                                                         | `ui`, `shared` and the pure packages only |
+| Package                                                                            | May depend on                                                             |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `domain`                                                                           | `shared`                                                                  |
+| `checklist`, `performance`                                                         | `domain`, `shared`                                                        |
+| `maps` (core)                                                                      | `domain`, `shared`                                                        |
+| `application`                                                                      | the above                                                                 |
+| adapters (`simbridge`, `simconnect`, `vatsim`, `infrastructure`, `maps` providers) | `application` and below; `simbridge` may also use `simconnect` (ADR-0003) |
+| `apps/api`                                                                         | everything except `ui`                                                    |
+| `apps/web`                                                                         | `ui`, `shared` and the pure packages only                                 |
 
 **Adding a package?** Add it to the boundary table in `eslint.config.js` and here.
 

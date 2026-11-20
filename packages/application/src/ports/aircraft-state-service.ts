@@ -1,4 +1,4 @@
-import type { AircraftCapabilities, AircraftState } from '@remote-cockpit/domain';
+import type { AircraftState, DetectedAircraft } from '@remote-cockpit/domain';
 
 /**
  * Latest known aircraft state and capabilities, independent of the provider that produced them.
@@ -7,6 +7,6 @@ import type { AircraftCapabilities, AircraftState } from '@remote-cockpit/domain
 export interface IAircraftStateService {
   /** Latest sample, or `null` before the first sample or after disconnect. */
   current(): AircraftState | null;
-  /** Capabilities of the detected aircraft, or `null` when no supported aircraft is loaded. */
-  capabilities(): AircraftCapabilities | null;
+  /** Identity and capabilities of the detected aircraft, or `null` when none is detected. */
+  detectedAircraft(): DetectedAircraft | null;
 }

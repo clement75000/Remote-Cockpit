@@ -1,0 +1,32 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, type ReactNode } from 'react';
+import { usePairingStore } from '../state/pairing-store';
+import { TELEMETRY_CHANNELS, applyServerMessage } from './bridge';
+import { TelemetryClient } from './telemetry-client';
+
+const telemetryUrl = (): string =>
+  `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/ws`;
+
+/** Keeps one telemetry WebSocket open while the device is paired. Renders its children as-is. */
+export function TelemetryProvider({ children }: { readonly children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const token = usePairingStore((state) => state.token);
+  const clearPairing = usePairingStore((state) => state.clearPairing);
+
+  useEffect(() => {
+    if (!token) return;
+    const client = new TelemetryClient({
+      url: telemetryUrl(),
+      token,
+      channels: TELEMETRY_CHANNELS,
+      onMessage: (message) => applyServerMessage(queryClient, message),
+      onUnauthorized: clearPairing,
+    });
+    client.start();
+    return () => {
+      client.stop();
+    };
+  }, [token, queryClient, clearPairing]);
+
+  return <>{children}</>;
+}

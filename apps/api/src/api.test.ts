@@ -1,7 +1,17 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { TestSimulatorProvider } from '@remote-cockpit/application/testing';
-import { timestamp } from '@remote-cockpit/domain';
+import {
+  FakeCrypto,
+  InMemoryDeviceRepository,
+  ManualClock,
+  ManualScheduler,
+  TestSimulatorProvider,
+  sampleAircraftState,
+  sampleDetectedA32nx,
+} from '@remote-cockpit/application/testing';
 import {
   healthResponseSchema,
   serverMessageSchema,
@@ -10,23 +20,57 @@ import {
 import { loadConfig, type AppConfig } from './config';
 import { composeApp, type CompositionOverrides } from './composition-root';
 
-const baseConfig = (): AppConfig => {
-  const result = loadConfig({ RC_LOG_LEVEL: 'silent' });
-  if (!result.ok) throw new Error('default config must be valid');
+const CODE = '111111';
+
+const config = (env: Record<string, string> = {}): AppConfig => {
+  const result = loadConfig({
+    RC_LOG_LEVEL: 'silent',
+    RC_WEB_DIST: join(tmpdir(), 'rc-no-web'),
+    ...env,
+  });
+  if (!result.ok) throw new Error(result.error.issues.join('\n'));
   return result.value;
 };
 
+interface Harness {
+  readonly app: FastifyInstance;
+  readonly clock: ManualClock;
+  readonly scheduler: ManualScheduler;
+  readonly provider: TestSimulatorProvider;
+}
+
 let server: FastifyInstance | undefined;
 
-const start = async (overrides: CompositionOverrides = {}): Promise<FastifyInstance> => {
-  const composed = await composeApp(baseConfig(), {
-    clock: { now: () => timestamp(0) },
+async function start(
+  overrides: CompositionOverrides = {},
+  env: Record<string, string> = {},
+): Promise<Harness> {
+  const clock = new ManualClock(1_000);
+  const scheduler = new ManualScheduler(clock);
+  const provider = new TestSimulatorProvider();
+  const composed = await composeApp(config(env), {
+    clock,
+    scheduler,
+    provider,
+    crypto: new FakeCrypto([CODE]),
+    devices: new InMemoryDeviceRepository(),
+    onPairingCode: () => undefined,
     ...overrides,
   });
   server = composed.server;
   await server.ready();
-  return server;
-};
+  return { app: server, clock, scheduler, provider };
+}
+
+async function pair(app: FastifyInstance): Promise<string> {
+  const response = await app.inject({
+    method: 'POST',
+    url: '/api/v1/pairing',
+    payload: { code: CODE, deviceName: 'Test tablet' },
+  });
+  expect(response.statusCode).toBe(200);
+  return response.json<{ token: string }>().token;
+}
 
 afterEach(async () => {
   await server?.close();
@@ -34,8 +78,14 @@ afterEach(async () => {
 });
 
 describe('config', () => {
-  it('defaults to localhost-only binding', () => {
-    expect(baseConfig()).toMatchObject({ host: '127.0.0.1', port: 4380, simProvider: 'none' });
+  it('defaults to the SimBridge provider on localhost', () => {
+    expect(config()).toMatchObject({
+      host: '127.0.0.1',
+      port: 4380,
+      simProvider: 'simbridge',
+      simBridgeUrl: 'http://127.0.0.1:8380',
+      devPairingCode: null,
+    });
   });
 
   it('parses a comma-separated origin list', () => {
@@ -47,38 +97,40 @@ describe('config', () => {
   });
 
   it('reports every invalid variable', () => {
-    const result = loadConfig({ RC_PORT: '99999', RC_SIM_PROVIDER: 'fsuipc' });
+    const result = loadConfig({
+      RC_PORT: '99999',
+      RC_SIM_PROVIDER: 'fsuipc',
+      RC_DEV_PAIRING_CODE: 'abc',
+    });
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.issues).toHaveLength(2);
+    if (!result.ok) expect(result.error.issues).toHaveLength(3);
   });
 });
 
 describe('GET /api/v1/health', () => {
-  it('reports no provider in the Phase 0 default setup', async () => {
-    const app = await start();
-    const response = await app.inject({ method: 'GET', url: '/api/v1/health' });
-    expect(response.statusCode).toBe(200);
-    const body = healthResponseSchema.parse(response.json());
-    expect(body).toMatchObject({
+  it('is public and reflects the provider state', async () => {
+    const { app, provider } = await start();
+    const before = healthResponseSchema.parse((await app.inject('/api/v1/health')).json());
+    expect(before).toMatchObject({
+      status: 'degraded',
+      simulator: { provider: 'test', connection: 'disconnected' },
+    });
+    await provider.connect();
+    const after = healthResponseSchema.parse((await app.inject('/api/v1/health')).json());
+    expect(after.simulator.connection).toBe('connected');
+  });
+
+  it('reports no provider when none is configured', async () => {
+    const { app } = await start({ provider: null });
+    expect((await app.inject('/api/v1/health')).json()).toMatchObject({
       status: 'ok',
-      simulator: { provider: 'none', connection: 'disconnected' },
+      simulator: { provider: 'none', transports: {}, simulatorVersion: null },
     });
   });
 
-  it('reflects an injected provider and its connection state', async () => {
-    const provider = new TestSimulatorProvider();
-    const app = await start({ provider });
-    const before = await app.inject({ method: 'GET', url: '/api/v1/health' });
-    expect(before.json()).toMatchObject({ status: 'degraded', simulator: { provider: 'test' } });
-    await provider.connect();
-    const after = await app.inject({ method: 'GET', url: '/api/v1/health' });
-    expect(after.json()).toMatchObject({ status: 'ok', simulator: { connection: 'connected' } });
-  });
-
   it('allows the configured web origin via CORS', async () => {
-    const app = await start();
+    const { app } = await start();
     const response = await app.inject({
-      method: 'GET',
       url: '/api/v1/health',
       headers: { origin: 'http://localhost:5173' },
     });
@@ -86,51 +138,266 @@ describe('GET /api/v1/health', () => {
   });
 });
 
-describe('WS /ws', () => {
-  const exchange = async (app: FastifyInstance, outgoing: string): Promise<ServerMessage> => {
-    const ws = await app.injectWS('/ws');
-    const reply = new Promise<ServerMessage>((resolve) => {
-      ws.once('message', (data: Buffer) => {
-        resolve(serverMessageSchema.parse(JSON.parse(data.toString())));
-      });
+describe('pairing and authentication', () => {
+  it('rejects malformed requests and wrong codes with problem details', async () => {
+    const { app } = await start();
+    const malformed = await app.inject({
+      method: 'POST',
+      url: '/api/v1/pairing',
+      payload: { code: '12' },
     });
-    ws.send(outgoing);
-    const message = await reply;
-    ws.terminate();
-    return message;
-  };
+    expect(malformed.statusCode).toBe(400);
+    expect(malformed.headers['content-type']).toContain('application/problem+json');
 
-  it('answers ping with pong', async () => {
-    const app = await start();
-    expect(await exchange(app, JSON.stringify({ v: 1, kind: 'ping', id: 'abc' }))).toEqual({
-      v: 1,
-      kind: 'pong',
-      id: 'abc',
+    const wrong = await app.inject({
+      method: 'POST',
+      url: '/api/v1/pairing',
+      payload: { code: '999999', deviceName: 'iPad' },
     });
+    expect(wrong.statusCode).toBe(401);
+    expect(wrong.json()).toMatchObject({ code: 'INVALID_PAIRING_CODE', status: 401 });
   });
 
-  it('sends a connection snapshot on subscribe', async () => {
-    const app = await start();
-    const message = await exchange(
-      app,
-      JSON.stringify({ v: 1, kind: 'subscribe', channels: ['simulator.connection'] }),
-    );
-    expect(message).toEqual({
+  it('reports expired codes', async () => {
+    const { app, clock } = await start();
+    clock.advance(11 * 60_000);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/pairing',
+      payload: { code: CODE, deviceName: 'iPad' },
+    });
+    expect(response.json()).toMatchObject({ code: 'EXPIRED_PAIRING_CODE' });
+  });
+
+  it('protects aircraft routes and accepts the issued token', async () => {
+    const { app } = await start();
+    expect((await app.inject('/api/v1/aircraft')).statusCode).toBe(401);
+    const bogus = await app.inject({
+      url: '/api/v1/aircraft',
+      headers: { authorization: 'Bearer nope' },
+    });
+    expect(bogus.json()).toMatchObject({ code: 'UNPAIRED_DEVICE' });
+
+    const token = await pair(app);
+    const response = await app.inject({
+      url: '/api/v1/aircraft',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toBeNull();
+  });
+
+  it('accepts a fixed development pairing code', async () => {
+    const { app } = await start({}, { RC_DEV_PAIRING_CODE: '424242' });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/pairing',
+      payload: { code: '424242', deviceName: 'e2e' },
+    });
+    expect(response.statusCode).toBe(200);
+  });
+});
+
+describe('aircraft routes', () => {
+  it('return the detected aircraft and latest sample as DTOs', async () => {
+    const { app, provider } = await start();
+    const token = await pair(app);
+    const headers = { authorization: `Bearer ${token}` };
+    await provider.connect();
+    provider.emit({ type: 'aircraft.detected', aircraft: sampleDetectedA32nx() });
+    provider.emit({
+      type: 'aircraft.stateSampled',
+      state: sampleAircraftState({ sampledAt: 1_500 }),
+    });
+
+    expect((await app.inject({ url: '/api/v1/aircraft', headers })).json()).toEqual({
+      typeId: 'FBW_A32NX',
+      title: 'FlyByWire A320neo (LEAP)',
+      capabilities: ['autopilot', 'fcu', 'lighting', 'mcdu'],
+    });
+    expect((await app.inject({ url: '/api/v1/aircraft/state', headers })).json()).toMatchObject({
+      sampledAt: 1_500,
+      position: { lat: 49.0097, onGround: true, heading: 270 },
+    });
+  });
+});
+
+type InjectedSocket = Awaited<ReturnType<FastifyInstance['injectWS']>>;
+
+/** Collects every message of a WebSocket so tests can await specific ones. */
+class Inbox {
+  private readonly messages: ServerMessage[] = [];
+  private readonly received: ServerMessage[] = [];
+  private waiters: (() => void)[] = [];
+  closeCode: number | null = null;
+
+  constructor(readonly ws: InjectedSocket) {
+    ws.on('message', (data: Buffer) => {
+      const message = serverMessageSchema.parse(JSON.parse(data.toString()));
+      this.messages.push(message);
+      this.received.push(message);
+      this.wake();
+    });
+    ws.on('close', (code: number) => {
+      this.closeCode = code;
+      this.wake();
+    });
+  }
+
+  send(message: unknown): void {
+    this.ws.send(typeof message === 'string' ? message : JSON.stringify(message));
+  }
+
+  /** Waits for (and consumes) the next message matching the predicate. */
+  async next(predicate: (m: ServerMessage) => boolean = () => true): Promise<ServerMessage> {
+    for (;;) {
+      const index = this.messages.findIndex(predicate);
+      const found = index >= 0 ? this.messages.splice(index, 1)[0] : undefined;
+      if (found) return found;
+      if (this.closeCode !== null) throw new Error(`socket closed (${String(this.closeCode)})`);
+      await new Promise<void>((resolve) => this.waiters.push(resolve));
+    }
+  }
+
+  async closed(): Promise<number> {
+    while (this.closeCode === null) {
+      await new Promise<void>((resolve) => this.waiters.push(resolve));
+    }
+    return this.closeCode;
+  }
+
+  /** All events received so far for a channel (consumed or not). */
+  events(channel: string): ServerMessage[] {
+    return this.received.filter((m) => m.kind === 'event' && m.channel === channel);
+  }
+
+  private wake(): void {
+    const waiters = this.waiters;
+    this.waiters = [];
+    for (const resolve of waiters) resolve();
+  }
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+describe('WS /ws', () => {
+  it('closes connections whose first message is not auth', async () => {
+    const { app } = await start();
+    const inbox = new Inbox(await app.injectWS('/ws'));
+    inbox.send({ v: 1, kind: 'ping', id: 'x' });
+    expect(await inbox.next()).toMatchObject({ kind: 'error', code: 'UNAUTHORIZED' });
+    expect(await inbox.closed()).toBe(4401);
+  });
+
+  it('closes connections with unknown tokens or that never authenticate', async () => {
+    const { app, scheduler } = await start();
+    const unknown = new Inbox(await app.injectWS('/ws'));
+    unknown.send({ v: 1, kind: 'auth', token: 'nope' });
+    expect(await unknown.closed()).toBe(4401);
+
+    const silent = new Inbox(await app.injectWS('/ws'));
+    scheduler.advance(5_000);
+    expect(await silent.closed()).toBe(4401);
+  });
+
+  it('rejects malformed JSON and invalid envelopes without closing', async () => {
+    const { app } = await start();
+    const inbox = new Inbox(await app.injectWS('/ws'));
+    inbox.send('{not json');
+    expect(await inbox.next()).toMatchObject({ kind: 'error', code: 'INVALID_JSON' });
+    inbox.send({ v: 1, kind: 'subscribe', channels: ['lvars'] });
+    expect(await inbox.next()).toMatchObject({ kind: 'error', code: 'INVALID_MESSAGE' });
+    inbox.ws.terminate();
+  });
+
+  it('authenticates, sends snapshots, then streams throttled events', async () => {
+    const { app, provider, scheduler } = await start();
+    const token = await pair(app);
+    const inbox = new Inbox(await app.injectWS('/ws'));
+    inbox.send({ v: 1, kind: 'auth', token });
+    inbox.send({
       v: 1,
+      kind: 'subscribe',
+      channels: ['simulator.connection', 'aircraft.identity', 'aircraft.position'],
+    });
+
+    expect(await inbox.next()).toMatchObject({ kind: 'ready' });
+    expect(await inbox.next()).toMatchObject({
       kind: 'snapshot',
       channel: 'simulator.connection',
-      payload: { provider: 'none', connection: 'disconnected' },
+      payload: { provider: 'test', connection: 'disconnected' },
     });
+    expect(await inbox.next()).toMatchObject({
+      kind: 'snapshot',
+      channel: 'aircraft.identity',
+      payload: null,
+    });
+    expect(await inbox.next()).toMatchObject({
+      kind: 'snapshot',
+      channel: 'aircraft.position',
+      payload: null,
+    });
+
+    await provider.connect();
+    provider.emit({ type: 'aircraft.detected', aircraft: sampleDetectedA32nx() });
+    for (let i = 0; i < 3; i++) {
+      provider.emit({
+        type: 'aircraft.stateSampled',
+        state: sampleAircraftState({ sampledAt: 2_000 + i }),
+      });
+    }
+    await settle();
+    expect(inbox.events('aircraft.identity')).toHaveLength(1);
+    expect(inbox.events('aircraft.position')).toHaveLength(1); // throttled to 5 Hz
+
+    scheduler.advance(200); // trailing edge delivers the latest sample
+    await settle();
+    const positions = inbox.events('aircraft.position');
+    expect(positions).toHaveLength(2);
+    expect(positions[1]).toMatchObject({ seq: 1, payload: { sampledAt: 2_002 } });
+
+    inbox.send({ v: 1, kind: 'ping', id: 'p1' });
+    expect(await inbox.next((m) => m.kind === 'pong')).toEqual({ v: 1, kind: 'pong', id: 'p1' });
+    inbox.ws.terminate();
   });
 
-  it('rejects malformed JSON and invalid envelopes', async () => {
-    const app = await start();
-    expect(await exchange(app, '{not json')).toMatchObject({ kind: 'error', code: 'INVALID_JSON' });
-    expect(
-      await exchange(app, JSON.stringify({ v: 1, kind: 'subscribe', channels: ['lvars'] })),
-    ).toMatchObject({
-      kind: 'error',
-      code: 'INVALID_MESSAGE',
-    });
+  it('clears aircraft channels when the simulator disconnects', async () => {
+    const { app, provider } = await start();
+    const token = await pair(app);
+    const inbox = new Inbox(await app.injectWS('/ws'));
+    inbox.send({ v: 1, kind: 'auth', token });
+    inbox.send({ v: 1, kind: 'subscribe', channels: ['aircraft.identity'] });
+    await inbox.next((m) => m.kind === 'snapshot');
+    await provider.connect();
+    provider.emit({ type: 'aircraft.detected', aircraft: sampleDetectedA32nx() });
+    await provider.disconnect();
+    await settle();
+    const identities = inbox.events('aircraft.identity');
+    expect(identities.at(-1)).toMatchObject({ payload: null });
+    inbox.ws.terminate();
+  });
+});
+
+describe('web app hosting', () => {
+  let dist: string | undefined;
+  afterEach(async () => {
+    if (dist) await rm(dist, { recursive: true, force: true });
+  });
+
+  it('serves the built SPA with client-side route fallback, but not for API paths', async () => {
+    dist = await mkdtemp(join(tmpdir(), 'rc-web-'));
+    await writeFile(join(dist, 'index.html'), '<!doctype html><title>RC</title>', 'utf8');
+    const { app } = await start({}, { RC_WEB_DIST: dist });
+
+    expect((await app.inject('/')).body).toContain('<title>RC</title>');
+    expect((await app.inject('/navigation/map')).body).toContain('<title>RC</title>');
+    const api = await app.inject('/api/v1/unknown');
+    expect(api.statusCode).toBe(404);
+    expect(api.json()).toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('answers 404 problems when no build is present', async () => {
+    const { app } = await start();
+    expect((await app.inject('/')).json()).toMatchObject({ status: 404 });
   });
 });

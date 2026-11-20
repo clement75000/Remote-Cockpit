@@ -9,13 +9,14 @@ if (!config.ok) {
   process.exit(1);
 }
 
-const { server } = await composeApp(config.value);
+const { server, supervisor, servesWebApp } = await composeApp(config.value);
+const { host, port, simProvider, devPairingCode } = config.value;
 
-if (config.value.host !== '127.0.0.1' && config.value.host !== 'localhost') {
-  server.log.warn(
-    { host: config.value.host },
-    'API is exposed beyond localhost. Device pairing arrives in Phase 1; do not expose on untrusted networks.',
-  );
+if (host !== '127.0.0.1' && host !== 'localhost') {
+  server.log.warn({ host }, 'API is reachable from the network. Only paired devices can use it.');
+}
+if (devPairingCode !== null) {
+  server.log.warn('RC_DEV_PAIRING_CODE is set: the pairing code never rotates. Development only.');
 }
 
 const shutdown = async (signal: string): Promise<void> => {
@@ -26,4 +27,9 @@ const shutdown = async (signal: string): Promise<void> => {
 process.once('SIGINT', () => void shutdown('SIGINT'));
 process.once('SIGTERM', () => void shutdown('SIGTERM'));
 
-await server.listen({ host: config.value.host, port: config.value.port });
+await server.listen({ host, port });
+server.log.info(
+  { simProvider, webApp: servesWebApp ? `http://${host}:${String(port)}` : 'not built' },
+  'Remote Cockpit API ready',
+);
+supervisor?.start();
