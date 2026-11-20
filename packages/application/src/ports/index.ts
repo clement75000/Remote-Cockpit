@@ -1,0 +1,19 @@
+/**
+ * Application ports. Each port is introduced in the phase that first implements it, so that its
+ * surface is designed against a real use case rather than guessed (avoid premature abstraction):
+ *
+ * | Port                    | Phase | Bounded context                 |
+ * |-------------------------|-------|---------------------------------|
+ * | ISimulatorProvider      | 0     | Simulator integration           |
+ * | IAircraftStateService   | 0     | Aircraft state (shared kernel)  |
+ * | IAirportMapService      | 3     | Airport & taxi (maps/core)      |
+ * | INavigationService      | 2-4   | Navigation                      |
+ * | IFlightPlanService      | 5     | Flight plan & VNAV              |
+ * | IChecklistService       | 8     | Checklist                       |
+ * | IOnlineNetworkService   | 9     | Online network                  |
+ * | IWeightBalanceService   | 10    | Performance & W&B               |
+ * | IPerformanceService     | 11    | Performance & W&B               |
+ */
+export type * from './simulator-provider';
+export type * from './aircraft-state-service';
+export type * from './clock';

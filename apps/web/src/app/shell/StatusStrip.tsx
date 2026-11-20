@@ -1,0 +1,37 @@
+import { makeStyles, tokens } from '@fluentui/react-components';
+import { ConnectionIndicator } from './ConnectionIndicator';
+import { ThemeSwitcher } from './ThemeSwitcher';
+import { useUtcClock } from './use-utc-clock';
+
+const useStyles = makeStyles({
+  root: {
+    gridArea: 'status',
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalL,
+    minHeight: '48px',
+    paddingInline: tokens.spacingHorizontalM,
+    borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
+    backgroundColor: tokens.colorNeutralBackground2,
+  },
+  brand: { fontWeight: tokens.fontWeightBold, letterSpacing: '0.08em' },
+  clock: { fontFamily: tokens.fontFamilyMonospace, fontVariantNumeric: 'tabular-nums' },
+  spacer: { flexGrow: 1 },
+});
+
+/** Persistent status strip (docs/architecture/06-information-architecture.md §8). */
+export function StatusStrip() {
+  const styles = useStyles();
+  const utc = useUtcClock();
+  return (
+    <header className={styles.root}>
+      <span className={styles.brand}>REMOTE COCKPIT</span>
+      <ConnectionIndicator />
+      <span className={styles.spacer} />
+      <time className={styles.clock} aria-label="UTC time">
+        {utc}
+      </time>
+      <ThemeSwitcher />
+    </header>
+  );
+}

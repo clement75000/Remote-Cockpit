@@ -1,0 +1,17 @@
+{
+  "name": "@remote-cockpit/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Cross-process contracts (zod DTO schemas), Result type and generic utilities.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

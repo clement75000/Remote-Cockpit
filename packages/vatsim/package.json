@@ -1,0 +1,22 @@
+{
+  "name": "@remote-cockpit/vatsim",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Adapter: VATSIM data feed, VATSIM Connect OAuth, sector boundaries. Implemented in Phase 9.",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@remote-cockpit/application": "workspace:*",
+    "@remote-cockpit/domain": "workspace:*",
+    "@remote-cockpit/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2"
+  }
+}
