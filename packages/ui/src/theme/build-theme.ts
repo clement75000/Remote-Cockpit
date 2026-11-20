@@ -12,8 +12,10 @@ import {
   type ThemeTokenKey,
 } from './contrast-requirements';
 import {
+  DEFAULT_MAP_TUNING,
   PRESETS,
   customDefinition,
+  type MapRasterTuning,
   type PresetId,
   type ThemeDefinition,
   type ThemeMode,
@@ -43,6 +45,8 @@ export interface BuiltTheme {
   readonly definition: ThemeDefinition;
   readonly theme: AviationTheme;
   readonly report: ThemeReport;
+  /** Base-map toning for this theme. */
+  readonly map: MapRasterTuning;
 }
 
 /** What the user picked: a preset, or their own accent + base. */
@@ -110,6 +114,7 @@ export function buildTheme(definition: ThemeDefinition): BuiltTheme {
     // Every key of the Fluent base plus the aviation tokens is present: see the spread above.
     theme: theme as unknown as AviationTheme,
     report: { adjustments, checks, passes: checks.every((check) => check.passes) },
+    map: definition.map ?? DEFAULT_MAP_TUNING[definition.mode],
   };
 }
 

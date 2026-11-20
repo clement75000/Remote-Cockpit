@@ -75,6 +75,17 @@ describe('presets', () => {
     expect(relativeLuminance(getTheme('day').colorNeutralBackground1)).toBeGreaterThan(0.8);
   });
 
+  it('tones the base map for each theme', () => {
+    expect(resolveTheme({ kind: 'preset', id: 'day' }).map.brightnessMax).toBe(1);
+    expect(resolveTheme({ kind: 'preset', id: 'dark' }).map.brightnessMax).toBeLessThan(1);
+    const night = resolveTheme({ kind: 'preset', id: 'night' }).map;
+    expect(night.brightnessMax).toBeLessThan(0.5);
+    expect(night.saturation).toBeLessThan(-0.5);
+    expect(resolveTheme({ kind: 'custom', accent: '#00FF00', mode: 'dark' }).map).toEqual(
+      resolveTheme({ kind: 'preset', id: 'dark' }).map,
+    );
+  });
+
   it('recognises preset ids', () => {
     expect(isPresetId('glass')).toBe(true);
     expect(isPresetId('toString')).toBe(false);

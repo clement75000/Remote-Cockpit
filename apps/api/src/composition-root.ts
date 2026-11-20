@@ -27,6 +27,7 @@ import { NodeSimConnectConnector, SimConnectTransport } from '@remote-cockpit/si
 import type { AppConfig, SimProviderSetting } from './config';
 import { aircraftRoutes } from './http/aircraft.routes';
 import { healthRoutes } from './http/health.routes';
+import { mapRoutes, resolveMapSources } from './http/map.routes';
 import { pairingRoutes } from './http/pairing.routes';
 import { registerWebApp } from './http/web-app';
 import { websocketGateway } from './ws/gateway';
@@ -140,6 +141,11 @@ export async function composeApp(
   await server.register(healthRoutes, { prefix: '/api/v1', getSystemHealth });
   await server.register(pairingRoutes, { prefix: '/api/v1', pairing });
   await server.register(aircraftRoutes, { prefix: '/api/v1', aircraftState, pairing });
+  await server.register(mapRoutes, {
+    prefix: '/api/v1',
+    sources: resolveMapSources(config.mapTiles),
+    pairing,
+  });
   await server.register(websocketGateway, {
     getSystemHealth,
     aircraftState,

@@ -1,5 +1,6 @@
 import { WorkspaceOverview } from '../../../shared/components/WorkspaceOverview';
 import { MODULES } from '../models/modules';
+import { MovingMap } from './MovingMap';
 
 export function NavigationWorkspace() {
   return (
@@ -7,6 +8,7 @@ export function NavigationWorkspace() {
       title="Navigation"
       purpose="Situational awareness on the ground and in the air."
       modules={MODULES}
+      before={<MovingMap />}
     />
   );
 }

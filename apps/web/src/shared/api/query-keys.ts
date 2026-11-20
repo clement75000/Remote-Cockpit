@@ -4,4 +4,5 @@ export const queryKeys = {
   simulatorConnection: () => ['simulator', 'connection'] as const,
   aircraftIdentity: () => ['aircraft', 'identity'] as const,
   aircraftState: () => ['aircraft', 'state'] as const,
+  mapSources: () => ['map', 'sources'] as const,
 } as const;
