@@ -15,6 +15,7 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
   test.skip(testInfo.project.name !== 'tablet-landscape', 'server-wide plan: one layout only');
   await pairDevice(page);
   await page.getByTitle('Navigation').click();
+  await page.getByRole('link', { name: 'F-PLN' }).click();
   const panel = page.locator('[aria-labelledby="flight-plan-title"]');
   const clear = panel.getByRole('button', { name: 'Clear plan' });
   // Start clean: the plan is shared by every device, an earlier test may have loaded one.
@@ -31,13 +32,17 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
     timeout: 10_000,
   });
 
+  // The map page shows the plan's next waypoint.
+  await page.getByRole('link', { name: 'MAP' }).click();
   const map = page.getByRole('region', { name: 'Moving map' });
   await expect(map.getByRole('group', { name: 'Next waypoint, PG276' })).toBeVisible();
   await expect(
     map.getByRole('group', { name: /^Distance to next waypoint, \d+\.\d nautical miles$/ }),
   ).toBeVisible();
 
+  await page.getByRole('link', { name: 'F-PLN' }).click();
   await clear.click();
   await expect(panel.getByText(/No flight plan/)).toBeVisible();
+  await page.getByRole('link', { name: 'MAP' }).click();
   await expect(map.getByRole('group', { name: /Next waypoint/ })).toBeHidden();
 });

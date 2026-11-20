@@ -7,10 +7,18 @@ import { distanceBetween, initialBearing, trackPosition, type GeoPoint } from '.
  * The plan crosses the wire unchanged (server → tablet), so quantities are plain numbers with a
  * unit suffix (`distanceNm`, `altitudeFt`), as for the airport model.
  */
-export type FlightPlanSource = 'simbrief' | 'planFile';
+/** `fms`: read live from the aircraft's FMS (ADR-0012); the others are imported. */
+export type FlightPlanSource = 'simbrief' | 'planFile' | 'fms';
 
 /** Phase of flight a leg belongs to, as an FMS F-PLN page groups them. */
-export type LegSegment = 'sid' | 'enroute' | 'star' | 'approach' | 'destination';
+export type LegSegment =
+  | 'sid'
+  | 'enroute'
+  | 'star'
+  | 'approach'
+  | 'destination'
+  /** Flown only on a go-around: not part of the distance to destination. */
+  | 'missedApproach';
 
 export type WaypointKind = 'airport' | 'fix' | 'navaid' | 'latLon';
 
@@ -20,7 +28,9 @@ export type Constraint =
   | { readonly kind: 'altAtOrAbove'; readonly altitudeFt: number }
   | { readonly kind: 'altAtOrBelow'; readonly altitudeFt: number }
   | { readonly kind: 'altWindow'; readonly lowerFt: number; readonly upperFt: number }
-  | { readonly kind: 'speedAtOrBelow'; readonly speedKt: number };
+  | { readonly kind: 'speedAtOrBelow'; readonly speedKt: number }
+  | { readonly kind: 'speedAt'; readonly speedKt: number }
+  | { readonly kind: 'speedAtOrAbove'; readonly speedKt: number };
 
 export interface FlightPlanWaypoint {
   readonly ident: string;
@@ -40,6 +50,12 @@ export interface FlightPlanLeg {
   /** Altitude planned at the waypoint (e.g. from the OFP), not a constraint. */
   readonly plannedAltitudeFt: number | null;
   readonly constraints: readonly Constraint[];
+  /** ARINC 424 leg type (`TF`, `CA`, `FM`…) when the source knows it. */
+  readonly legType: string | null;
+  /** A flight plan discontinuity follows this leg: the route is not continuous after it. */
+  readonly discontinuityAfter: boolean;
+  /** The constraints were entered by the pilot rather than published. */
+  readonly pilotEntered: boolean;
 }
 
 export interface FlightPlanAirport {
@@ -74,8 +90,11 @@ export interface FlightPlan {
   readonly star: string | null;
   readonly approach: string | null;
   readonly legs: readonly FlightPlanLeg[];
+  /** Origin to destination, without the missed approach. */
   readonly totalDistanceNm: number;
   readonly markers: readonly ProfileMarker[];
+  /** FMS only: a temporary revision is waiting to be inserted (not shown until it is). */
+  readonly pendingRevision: boolean;
 }
 
 export interface FlightPlanWaypointInput extends FlightPlanWaypoint {
@@ -83,6 +102,9 @@ export interface FlightPlanWaypointInput extends FlightPlanWaypoint {
   readonly segment: LegSegment;
   readonly plannedAltitudeFt: number | null;
   readonly constraints?: readonly Constraint[];
+  readonly legType?: string | null;
+  readonly discontinuityAfter?: boolean;
+  readonly pilotEntered?: boolean;
 }
 
 export interface FlightPlanInput {
@@ -96,9 +118,13 @@ export interface FlightPlanInput {
   readonly cruiseAltitudeFt: number | null;
   readonly route: string;
   readonly approach: string | null;
+  /** Procedure names when the source states them (otherwise taken from the first leg's `via`). */
+  readonly sid?: string | null;
+  readonly star?: string | null;
   /** En-route waypoints, in order, without the origin; ending at the destination airport. */
   readonly waypoints: readonly FlightPlanWaypointInput[];
   readonly markers?: readonly { readonly kind: 'toc' | 'tod'; readonly position: GeoPoint }[];
+  readonly pendingRevision?: boolean;
 }
 
 const METERS_PER_NM = 1852;
@@ -132,10 +158,17 @@ export function buildFlightPlan(input: FlightPlanInput): FlightPlan {
       distanceNm: round1(distanceNm),
       plannedAltitudeFt: waypoint.plannedAltitudeFt,
       constraints: waypoint.constraints ?? [],
+      legType: waypoint.legType ?? null,
+      discontinuityAfter: waypoint.discontinuityAfter ?? false,
+      pilotEntered: waypoint.pilotEntered ?? false,
     });
     from = waypoint.position;
   }
-  const totalDistanceNm = round1(legs.reduce((total, leg) => total + leg.distanceNm, 0));
+  const totalDistanceNm = round1(
+    legs
+      .filter((leg) => leg.segment !== 'missedApproach')
+      .reduce((total, leg) => total + leg.distanceNm, 0),
+  );
 
   const markers: ProfileMarker[] = (input.markers ?? []).map((marker) => ({
     ...marker,
@@ -152,12 +185,13 @@ export function buildFlightPlan(input: FlightPlanInput): FlightPlan {
     alternate: input.alternate,
     cruiseAltitudeFt: input.cruiseAltitudeFt,
     route: input.route,
-    sid: procedureOf(legs, 'sid'),
-    star: procedureOf(legs, 'star'),
+    sid: input.sid !== undefined ? input.sid : procedureOf(legs, 'sid'),
+    star: input.star !== undefined ? input.star : procedureOf(legs, 'star'),
     approach: input.approach,
     legs,
     totalDistanceNm,
     markers,
+    pendingRevision: input.pendingRevision ?? false,
   };
 }
 

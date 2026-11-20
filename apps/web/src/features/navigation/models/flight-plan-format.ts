@@ -26,6 +26,10 @@ export function formatConstraint(constraint: Constraint): string {
     case 'altWindow':
       return `+${altitudeShort(constraint.lowerFt)}/-${altitudeShort(constraint.upperFt)}`;
     case 'speedAtOrBelow':
+      return `≤${String(constraint.speedKt)} kt`;
+    case 'speedAtOrAbove':
+      return `≥${String(constraint.speedKt)} kt`;
+    case 'speedAt':
       return `${String(constraint.speedKt)} kt`;
   }
 }
@@ -36,7 +40,17 @@ export const SEGMENT_LABEL: Readonly<Record<LegSegment, string>> = {
   star: 'STAR',
   approach: 'APP',
   destination: 'DEST',
+  missedApproach: 'MISSED',
 };
+
+/** Leg types that end at an altitude or a course rather than a fix: the MCDU shows `(1900)`. */
+const PSEUDO_FIX_LEGS = new Set(['CA', 'VA', 'FA', 'CI', 'VI', 'CD', 'VD', 'CR', 'VR']);
+/** Vector legs (manual termination): no end point, nothing to draw. */
+export const VECTOR_LEGS = new Set(['FM', 'VM']);
+
+export function legIdent(ident: string, legType: string | null): string {
+  return legType && PSEUDO_FIX_LEGS.has(legType) ? `(${ident})` : ident;
+}
 
 /** `754` s → `12:34` (min:s), the way an ETE is read. */
 export function formatDuration(seconds: number | null): string | null {

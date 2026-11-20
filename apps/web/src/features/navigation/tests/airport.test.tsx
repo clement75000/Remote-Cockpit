@@ -92,7 +92,7 @@ describe('airport map layers', () => {
 
   it('carry the airport and its attribution inside the map style', () => {
     const built = resolveTheme({ kind: 'preset', id: 'night' });
-    const style = buildMapStyle([], built, AIRPORT);
+    const style = buildMapStyle([], built, { airport: AIRPORT });
     expect(style.sources[AIRPORT_SOURCE]).toMatchObject({
       attribution: '© OpenStreetMap contributors (ODbL)',
     });

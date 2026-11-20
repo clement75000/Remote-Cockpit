@@ -59,7 +59,10 @@ export const flightPlanRoutes: FastifyPluginAsync<FlightPlanRoutesOptions> = asy
   await options.flightPlans.ready();
 
   // The domain plan is the wire format (contract-tested against flightPlanResponseSchema).
-  server.get('/flight-plan', () => ({ plan: options.flightPlans.current() }));
+  server.get('/flight-plan', () => ({
+    plan: options.flightPlans.current(),
+    fms: options.flightPlans.fmsLink(),
+  }));
 
   server.post('/flight-plan/simbrief', async (request, reply) => {
     const body = simBriefImportRequestSchema.safeParse(request.body);

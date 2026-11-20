@@ -9,7 +9,7 @@ if (!config.ok) {
   process.exit(1);
 }
 
-const { server, supervisor, servesWebApp } = await composeApp(config.value);
+const { server, supervisor, flightPlans, servesWebApp } = await composeApp(config.value);
 const { host, port, simProvider, devPairingCode } = config.value;
 
 if (host !== '127.0.0.1' && host !== 'localhost') {
@@ -33,3 +33,4 @@ server.log.info(
   'Remote Cockpit API ready',
 );
 supervisor?.start();
+flightPlans.start();

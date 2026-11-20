@@ -13,6 +13,7 @@ import {
   createResolveTaxiRoute,
   type AirportCache,
   type FlightPlanRepository,
+  type FmsFlightPlanReader,
   type SimBriefSource,
   type AirportDataSource,
   type Clock,
@@ -23,6 +24,7 @@ import {
   type Scheduler,
 } from '@remote-cockpit/application';
 import {
+  A32nxFmsReader,
   JsonFileAirportCache,
   JsonFileFlightPlanRepository,
   JsonFileDeviceRepository,
@@ -67,6 +69,7 @@ export interface CompositionOverrides {
   readonly airportCache?: AirportCache;
   readonly simBrief?: SimBriefSource;
   readonly flightPlanRepository?: FlightPlanRepository;
+  readonly fmsReader?: FmsFlightPlanReader | null;
 }
 
 export interface ComposedApp {
@@ -75,6 +78,8 @@ export interface ComposedApp {
   readonly pairing: PairingService;
   /** `null` when `RC_SIM_PROVIDER=none`. Started by `main.ts`, not here, so tests stay in control. */
   readonly supervisor: SimulatorSupervisor | null;
+  /** Started by `main.ts` (FMS link polling), like the supervisor. */
+  readonly flightPlans: FlightPlanService;
   readonly servesWebApp: boolean;
 }
 
@@ -203,6 +208,18 @@ export async function composeApp(
       overrides.simBrief ??
       new SimBriefClient({ baseUrl: config.simBriefUrl, now: () => clock.now() }),
     parsePlanFile: parseMsfsPlanFile,
+    fms: (() => {
+      const reader =
+        overrides.fmsReader === undefined
+          ? config.fmsLink
+            ? new A32nxFmsReader({
+                debuggerUrl: config.avionicsDebuggerUrl,
+                now: () => clock.now(),
+              })
+            : null
+          : overrides.fmsReader;
+      return reader ? { reader, scheduler } : null;
+    })(),
     repository:
       overrides.flightPlanRepository ??
       new JsonFileFlightPlanRepository(join(config.dataDir, 'flight-plan.json')),
@@ -252,5 +269,5 @@ export async function composeApp(
     await supervisor?.stop();
   });
 
-  return { server, eventBus, pairing, supervisor, servesWebApp };
+  return { server, eventBus, pairing, supervisor, flightPlans, servesWebApp };
 }

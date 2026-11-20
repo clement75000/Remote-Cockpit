@@ -2,6 +2,7 @@ import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
 import type { FlightPlan, GeoPoint } from '@remote-cockpit/domain';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { labelImage } from './airport-layers';
+import { VECTOR_LEGS } from './flight-plan-format';
 
 /**
  * Flight plan on the moving map (FR-NAV-09), as on a navigation display: the route in the active
@@ -11,14 +12,14 @@ import { labelImage } from './airport-layers';
 export const FLIGHT_PLAN_SOURCE = 'flight-plan';
 
 type Position = [number, number];
-export type LegState = 'flown' | 'active' | 'ahead';
+export type LegState = 'flown' | 'active' | 'ahead' | 'missed';
 
 interface LegProperties {
   layer: 'leg';
   state: LegState;
 }
 interface WaypointProperties {
-  layer: 'waypoint';
+  layer: 'waypoint' | 'marker';
   name: string;
   state: LegState;
   airport: boolean;
@@ -42,8 +43,12 @@ export interface FlightPlanFeatureCollection {
 
 const lngLat = (p: GeoPoint): Position => [p.lon, p.lat];
 
-const stateOf = (index: number, active: number | null): LegState =>
-  active === null ? 'ahead' : index < active ? 'flown' : index === active ? 'active' : 'ahead';
+const stateOf = (plan: FlightPlan, index: number, active: number | null): LegState => {
+  if (plan.legs[index]?.segment === 'missedApproach') return 'missed';
+  if (active === null) return 'ahead';
+  return index < active ? 'flown' : index === active ? 'active' : 'ahead';
+};
+const isVector = (legType: string | null): boolean => legType !== null && VECTOR_LEGS.has(legType);
 
 export function flightPlanFeatures(
   plan: FlightPlan | null,
@@ -53,31 +58,51 @@ export function flightPlanFeatures(
   if (!plan) return collection;
   let from = plan.origin.position;
   plan.legs.forEach((leg, index) => {
-    const state = stateOf(index, activeLegIndex);
-    collection.features.push({
-      type: 'Feature',
-      properties: { layer: 'leg', state },
-      geometry: { type: 'LineString', coordinates: [lngLat(from), lngLat(leg.to.position)] },
-    });
+    // No line across a discontinuity, nor for a vector leg (it has no defined end).
+    const broken = plan.legs[index - 1]?.discontinuityAfter === true;
+    if (!broken && !isVector(leg.legType))
+      collection.features.push({
+        type: 'Feature',
+        properties: { layer: 'leg', state: stateOf(plan, index, activeLegIndex) },
+        geometry: { type: 'LineString', coordinates: [lngLat(from), lngLat(leg.to.position)] },
+      });
     from = leg.to.position;
   });
   // Waypoints after the legs, so labels draw above every line.
   plan.legs.forEach((leg, index) => {
+    if (isVector(leg.legType)) return;
     collection.features.push({
       type: 'Feature',
       properties: {
         layer: 'waypoint',
         name: leg.to.ident,
-        state: stateOf(index, activeLegIndex),
+        state: stateOf(plan, index, activeLegIndex),
         airport: leg.to.kind === 'airport',
       },
       geometry: { type: 'Point', coordinates: lngLat(leg.to.position) },
     });
   });
+  // FMS vertical profile points (T/C, T/D), as on the navigation display.
+  for (const marker of plan.markers)
+    collection.features.push({
+      type: 'Feature',
+      properties: {
+        layer: 'marker',
+        name: marker.kind === 'toc' ? 'T/C' : 'T/D',
+        state: 'ahead',
+        airport: false,
+      },
+      geometry: { type: 'Point', coordinates: lngLat(marker.position) },
+    });
   return collection;
 }
 
-const is = (layer: 'leg' | 'waypoint'): ExpressionSpecification => ['==', ['get', 'layer'], layer];
+const is = (layer: 'leg' | 'waypoint' | 'marker'): ExpressionSpecification => [
+  '==',
+  ['get', 'layer'],
+  layer,
+];
+const notMissed: ExpressionSpecification = ['!=', ['get', 'state'], 'missed'];
 const byState = <T extends number | string>(
   flown: T,
   active: T,
@@ -89,10 +114,18 @@ export function flightPlanLayers(built: BuiltTheme): LayerSpecification[] {
   const source = FLIGHT_PLAN_SOURCE;
   return [
     {
+      id: 'flight-plan-missed',
+      type: 'line',
+      source,
+      filter: ['all', is('leg'), ['==', ['get', 'state'], 'missed']],
+      layout: { 'line-cap': 'round' },
+      paint: { 'line-color': theme.avNeutral, 'line-width': 1.5, 'line-dasharray': [3, 3] },
+    },
+    {
       id: 'flight-plan-leg',
       type: 'line',
       source,
-      filter: is('leg'),
+      filter: ['all', is('leg'), notMissed],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': ['match', ['get', 'state'], 'flown', theme.avNeutral, theme.avManaged],
@@ -116,11 +149,34 @@ export function flightPlanLayers(built: BuiltTheme): LayerSpecification[] {
       id: 'flight-plan-label',
       type: 'symbol',
       source,
-      filter: ['all', is('waypoint'), ['!=', ['get', 'state'], 'flown']],
+      filter: ['all', is('waypoint'), ['!=', ['get', 'state'], 'flown'], notMissed],
       layout: {
         'icon-image': labelImage('waypoint', definition.id),
         'icon-offset': [0, -14],
         'icon-allow-overlap': false,
+      },
+    },
+    {
+      id: 'flight-plan-marker',
+      type: 'circle',
+      source,
+      filter: is('marker'),
+      paint: {
+        'circle-color': theme.colorNeutralBackground1,
+        'circle-radius': 5,
+        'circle-stroke-color': theme.avManaged,
+        'circle-stroke-width': 2,
+      },
+    },
+    {
+      id: 'flight-plan-marker-label',
+      type: 'symbol',
+      source,
+      filter: is('marker'),
+      layout: {
+        'icon-image': labelImage('waypoint', definition.id),
+        'icon-offset': [0, 14],
+        'icon-allow-overlap': true,
       },
     },
   ];

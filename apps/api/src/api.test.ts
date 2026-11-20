@@ -72,6 +72,7 @@ async function start(
     airportSource: null,
     airportCache: new InMemoryAirportCache(),
     simBrief: new FakeSimBriefSource(),
+    fmsReader: null,
     flightPlanRepository: new InMemoryFlightPlanRepository(),
     ...overrides,
   });
@@ -369,6 +370,7 @@ describe('flight plan routes', () => {
     const { app, headers, simBrief } = await startPaired();
     expect((await app.inject({ url: '/api/v1/flight-plan', headers })).json()).toEqual({
       plan: null,
+      fms: { status: 'disabled', detail: 'The live FMS link is turned off.' },
     });
 
     const imported = await app.inject({
@@ -388,7 +390,7 @@ describe('flight plan routes', () => {
 
     const cleared = await app.inject({ method: 'DELETE', url: '/api/v1/flight-plan', headers });
     expect(cleared.statusCode).toBe(204);
-    expect((await app.inject({ url: '/api/v1/flight-plan', headers })).json()).toEqual({
+    expect((await app.inject({ url: '/api/v1/flight-plan', headers })).json()).toMatchObject({
       plan: null,
     });
   });

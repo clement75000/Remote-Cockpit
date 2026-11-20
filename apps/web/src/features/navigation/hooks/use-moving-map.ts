@@ -21,6 +21,8 @@ export function useMovingMap() {
   const built = useResolvedTheme();
   const orientation = usePreferencesStore((s) => s.mapOrientation);
   const setOrientation = usePreferencesStore((s) => s.setMapOrientation);
+  const layers = usePreferencesStore((s) => s.mapLayers);
+  const setLayerVisible = usePreferencesStore((s) => s.setMapLayerVisible);
   const [follow, dispatch] = useReducer(followReducer, true);
   const now = useNow(1_000);
 
@@ -80,6 +82,8 @@ export function useMovingMap() {
     plan && activeLegIndex !== null ? (plan.legs[activeLegIndex]?.to.ident ?? null) : null;
 
   return {
+    layers,
+    setLayerVisible,
     sample,
     airport,
     location,

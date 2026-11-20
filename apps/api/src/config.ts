@@ -46,6 +46,9 @@ const configSchema = z
       )
       .pipe(z.array(z.url()).min(1)),
     RC_SIMBRIEF_URL: z.url().default(DEFAULT_SIMBRIEF_URL),
+    // Live flight plan from the aircraft FMS through the MSFS avionics debugger (ADR-0012).
+    RC_FMS_LINK: z.enum(['auto', 'on', 'off']).default('auto'),
+    RC_AVIONICS_DEBUGGER_URL: z.url().default('http://127.0.0.1:19999'),
     RC_LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -95,6 +98,9 @@ export interface AppConfig {
   readonly overpassUrls: readonly string[];
   /** SimBrief OFP fetcher (Phase 5); configurable for tests or a proxy. */
   readonly simBriefUrl: string;
+  /** Read the live flight plan from the aircraft FMS (`auto`: with the real simulator only). */
+  readonly fmsLink: boolean;
+  readonly avionicsDebuggerUrl: string;
   readonly logLevel: z.infer<typeof configSchema>['RC_LOG_LEVEL'];
 }
 
@@ -140,6 +146,9 @@ export function loadConfig(
       airportData: c.RC_AIRPORT_DATA,
       overpassUrls: c.RC_OVERPASS_URL,
       simBriefUrl: c.RC_SIMBRIEF_URL,
+      fmsLink:
+        c.RC_FMS_LINK === 'on' || (c.RC_FMS_LINK === 'auto' && c.RC_SIM_PROVIDER === 'simbridge'),
+      avionicsDebuggerUrl: c.RC_AVIONICS_DEBUGGER_URL,
       logLevel: c.RC_LOG_LEVEL,
     },
   };

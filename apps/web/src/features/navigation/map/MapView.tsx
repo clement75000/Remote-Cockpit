@@ -9,6 +9,7 @@ import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { parseLabelImageId } from '../models/airport-layers';
+import type { MapLayerVisibility } from '../models/map-layers';
 import { followZoom, mapBearing, type MapOrientation } from '../models/map-camera';
 import {
   BASEMAP_SOURCE,
@@ -43,6 +44,8 @@ export interface MapViewProps {
   readonly route: TaxiRoute | null;
   /** Active flight plan and its sequencing (Phase 5); `null` = none. */
   readonly flightPlan: { readonly plan: FlightPlan; readonly activeLegIndex: number | null } | null;
+  /** Layer filter chosen by the pilot. */
+  readonly visibility: MapLayerVisibility;
   readonly sample: MapSample | null;
   readonly orientation: MapOrientation;
   readonly follow: boolean;
@@ -125,13 +128,12 @@ export function MapView({ ref, ...props }: MapViewProps) {
     try {
       map = new MapLibreMap({
         container,
-        style: buildMapStyle(
-          latest.current.sources,
-          latest.current.built,
-          latest.current.airport,
-          latest.current.route,
-          latest.current.flightPlan,
-        ),
+        style: buildMapStyle(latest.current.sources, latest.current.built, {
+          airport: latest.current.airport,
+          route: latest.current.route,
+          flightPlan: latest.current.flightPlan,
+          visibility: latest.current.visibility,
+        }),
         center: [0, 20],
         zoom: 2,
         attributionControl: { compact: true },
@@ -249,8 +251,8 @@ export function MapView({ ref, ...props }: MapViewProps) {
 
   // Theme, tile source or airport changed: restyle in place (MapLibre diffs the style). The map
   // was created with the initial style, so only later changes are applied.
-  const { sources, built, airport, route, flightPlan } = props;
-  const appliedStyle = useRef({ sources, built, airport, route, flightPlan });
+  const { sources, built, airport, route, flightPlan, visibility } = props;
+  const appliedStyle = useRef({ sources, built, airport, route, flightPlan, visibility });
   useEffect(() => {
     const applied = appliedStyle.current;
     if (
@@ -258,12 +260,15 @@ export function MapView({ ref, ...props }: MapViewProps) {
       applied.built === built &&
       applied.airport === airport &&
       applied.route === route &&
-      applied.flightPlan === flightPlan
+      applied.flightPlan === flightPlan &&
+      applied.visibility === visibility
     )
       return;
-    appliedStyle.current = { sources, built, airport, route, flightPlan };
-    mapRef.current?.setStyle(buildMapStyle(sources, built, airport, route, flightPlan));
-  }, [sources, built, airport, route, flightPlan]);
+    appliedStyle.current = { sources, built, airport, route, flightPlan, visibility };
+    mapRef.current?.setStyle(
+      buildMapStyle(sources, built, { airport, route, flightPlan, visibility }),
+    );
+  }, [sources, built, airport, route, flightPlan, visibility]);
 
   // Leaving track-up while not following: return to north-up immediately.
   const { orientation } = props;

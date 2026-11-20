@@ -10,7 +10,7 @@ import {
   mergeClasses,
   tokens,
 } from '@fluentui/react-components';
-import { useRef, useState, type ChangeEvent, type SyntheticEvent } from 'react';
+import { Fragment, useRef, useState, type ChangeEvent, type SyntheticEvent } from 'react';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import {
@@ -18,11 +18,14 @@ import {
   formatAltitude,
   formatConstraint,
   formatDuration,
+  legIdent,
+  VECTOR_LEGS,
 } from '../models/flight-plan-format';
 import {
   useFlightPlan,
   useFlightPlanImports,
   useFlightPlanProgress,
+  useFmsLink,
 } from '../hooks/use-flight-plan';
 
 const useStyles = makeStyles({
@@ -40,12 +43,22 @@ const useStyles = makeStyles({
   muted: { color: tokens.colorNeutralForeground3 },
   caution: { color: aviationVars.avCaution },
   managed: { color: aviationVars.avManaged },
+  normal: { color: aviationVars.avNormal },
+  separator: {
+    textAlign: 'center',
+    color: tokens.colorNeutralForeground3,
+    letterSpacing: '0.08em',
+  },
+  missed: { color: tokens.colorNeutralForeground3, fontStyle: 'italic' },
   summary: {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fill, minmax(10em, 1fr))',
     gap: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalL}`,
   },
   tableWrap: { maxHeight: '22em', overflowY: 'auto' },
+  /** Dedicated F-PLN page: the panel takes the page and the legs table the remaining height. */
+  fillRoot: { height: '100%', boxSizing: 'border-box', minHeight: 0 },
+  fillTable: { maxHeight: 'none', flexGrow: 1, minHeight: '12em' },
   table: { width: '100%', borderCollapse: 'collapse', fontFamily: tokens.fontFamilyMonospace },
   th: {
     position: 'sticky',
@@ -69,9 +82,10 @@ const useStyles = makeStyles({
  * like the FMS F-PLN page. The active leg comes from the server's sequencing, so every device
  * shows the same one.
  */
-export function FlightPlanPanel() {
+export function FlightPlanPanel({ fill = false }: { readonly fill?: boolean } = {}) {
   const styles = useStyles();
   const plan = useFlightPlan().data ?? null;
+  const fms = useFmsLink().data ?? null;
   const progress = useFlightPlanProgress();
   const { simBrief, planFile, clear } = useFlightPlanImports();
   const pilot = usePreferencesStore((s) => s.simBriefPilot);
@@ -99,7 +113,10 @@ export function FlightPlanPanel() {
   const hasConstraints = plan?.legs.some((leg) => leg.constraints.length > 0) ?? false;
 
   return (
-    <Card className={styles.root} aria-labelledby="flight-plan-title">
+    <Card
+      className={mergeClasses(styles.root, fill && styles.fillRoot)}
+      aria-labelledby="flight-plan-title"
+    >
       <Subtitle2 as="h2" id="flight-plan-title">
         Flight plan
       </Subtitle2>
@@ -157,6 +174,22 @@ export function FlightPlanPanel() {
           {error.message}
         </Body1>
       ) : null}
+      {fms && fms.status !== 'disabled' ? (
+        <Caption1
+          block
+          role="status"
+          className={fms.status === 'connected' ? styles.normal : styles.muted}
+        >
+          {fms.status === 'connected'
+            ? 'FMS link: live flight plan from the aircraft MCDU. Imported plans are kept as a fallback.'
+            : `FMS link: ${fms.detail}`}
+        </Caption1>
+      ) : null}
+      {plan?.pendingRevision ? (
+        <Caption1 block className={styles.caution}>
+          A temporary revision is waiting in the MCDU: it appears here once inserted.
+        </Caption1>
+      ) : null}
 
       {plan ? (
         <>
@@ -194,7 +227,7 @@ export function FlightPlanPanel() {
               {plan.route}
             </Caption1>
           ) : null}
-          <div className={styles.tableWrap}>
+          <div className={mergeClasses(styles.tableWrap, fill && styles.fillTable)}>
             <table className={styles.table} aria-label="Flight plan legs">
               <thead>
                 <tr>
@@ -222,34 +255,61 @@ export function FlightPlanPanel() {
                 {plan.legs.map((leg, index) => {
                   const isActive = active?.activeLegIndex === index;
                   const flown = active !== null && index < active.activeLegIndex;
+                  const missed = leg.segment === 'missedApproach';
+                  const firstMissed = missed && plan.legs[index - 1]?.segment !== 'missedApproach';
+                  const vector = leg.legType !== null && VECTOR_LEGS.has(leg.legType);
                   return (
-                    <tr
-                      key={`${String(index)}-${leg.to.ident}`}
-                      className={mergeClasses(flown && styles.flown, isActive && styles.active)}
-                      aria-current={isActive ? 'step' : undefined}
-                    >
-                      <th
-                        className={mergeClasses(styles.td, isActive && styles.managed)}
-                        scope="row"
-                      >
-                        {leg.to.ident}
-                      </th>
-                      <td className={styles.td}>{leg.via ?? 'DCT'}</td>
-                      <td className={styles.td}>{SEGMENT_LABEL[leg.segment]}</td>
-                      <td className={styles.td}>{String(leg.courseTrue).padStart(3, '0')}°T</td>
-                      <td className={styles.td}>
-                        {isActive ? active.distanceToNextNm.toFixed(1) : leg.distanceNm.toFixed(0)}
-                      </td>
-                      <td className={styles.td}>
-                        {leg.constraints.length > 0 ? (
-                          <span className={styles.managed}>
-                            {leg.constraints.map(formatConstraint).join(' ')}
-                          </span>
-                        ) : (
-                          formatAltitude(leg.plannedAltitudeFt)
+                    <Fragment key={`${String(index)}-${leg.to.ident}`}>
+                      {firstMissed ? (
+                        <tr>
+                          <td className={mergeClasses(styles.td, styles.separator)} colSpan={6}>
+                            MISSED APPROACH
+                          </td>
+                        </tr>
+                      ) : null}
+                      <tr
+                        className={mergeClasses(
+                          flown && styles.flown,
+                          missed && styles.missed,
+                          isActive && styles.active,
                         )}
-                      </td>
-                    </tr>
+                        aria-current={isActive ? 'step' : undefined}
+                      >
+                        <th
+                          className={mergeClasses(styles.td, isActive && styles.managed)}
+                          scope="row"
+                        >
+                          {legIdent(leg.to.ident, leg.legType)}
+                        </th>
+                        <td className={styles.td}>{leg.via ?? 'DCT'}</td>
+                        <td className={styles.td}>{SEGMENT_LABEL[leg.segment]}</td>
+                        <td className={styles.td}>
+                          {vector ? '—' : `${String(leg.courseTrue).padStart(3, '0')}°T`}
+                        </td>
+                        <td className={styles.td}>
+                          {isActive
+                            ? active.distanceToNextNm.toFixed(1)
+                            : leg.distanceNm.toFixed(0)}
+                        </td>
+                        <td className={styles.td}>
+                          {leg.constraints.length > 0 ? (
+                            <span className={styles.managed}>
+                              {leg.constraints.map(formatConstraint).join(' ')}
+                              {leg.pilotEntered ? ' (pilot)' : ''}
+                            </span>
+                          ) : (
+                            formatAltitude(leg.plannedAltitudeFt)
+                          )}
+                        </td>
+                      </tr>
+                      {leg.discontinuityAfter ? (
+                        <tr>
+                          <td className={mergeClasses(styles.td, styles.separator)} colSpan={6}>
+                            — F-PLN DISCONTINUITY —
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -264,8 +324,9 @@ export function FlightPlanPanel() {
             {hasConstraints
               ? 'Constraints in magenta, planned altitudes otherwise.'
               : 'Altitudes are planned values: this source does not include procedure constraints.'}{' '}
-            Source: {plan.source === 'simbrief' ? 'SimBrief OFP' : 'MSFS flight plan file'}, loaded{' '}
-            {new Date(plan.importedAt).toLocaleString()}. Not synchronised with the aircraft FMS.
+            {plan.source === 'fms'
+              ? 'Source: the aircraft FMS (MCDU), followed live.'
+              : `Source: ${plan.source === 'simbrief' ? 'SimBrief OFP' : 'MSFS flight plan file'}, loaded ${new Date(plan.importedAt).toLocaleString()}. Not synchronised with the aircraft FMS.`}
           </Caption1>
         </>
       ) : (
