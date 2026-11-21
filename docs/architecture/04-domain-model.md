@@ -191,6 +191,12 @@ type Constraint =
 
 The domain services `VerticalProfileCalculator` and `DescentAdvisor` are pure functions of (plan, state, aircraft parameters). Results are tagged `source: 'computed'` and shown as **advisory**.
 
+**Implementation (Phase 6, [ADR-0013](../adr/0013-vnav-computed-advisory-profile.md)), `packages/domain/src/vnav`:**
+
+- `computeVerticalProfile(plan, performance)` returns a `VerticalProfile`: break points of altitude against the distance from the origin, TOC, TOD and BOD markers (distance, altitude, position), a predicted altitude and `met` flag per altitude constraint, and a `reference` comparing the TOD with the plan source's T/D (FMS link or SimBrief) within `TOD_TOLERANCE_NM` (2 NM).
+- `vnavStatus(profile, sample)` returns a `VnavStatus`: phase, vertical deviation, distances to TOC/TOD/BOD, path V/S, the next descent constraint with the required V/S and FPA, and the `DescentAdvice`.
+- `VnavPerformance` holds the aircraft parameters (`A320_VNAV_PERFORMANCE` for the A32NX). Quantities are branded units (`Feet`, `NauticalMiles`, `FeetPerMinute`).
+
 ## 6.7 Airport & Taxi (`packages/maps/core`)
 
 ```mermaid
