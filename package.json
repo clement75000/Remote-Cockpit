@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "record": "node scripts/flight-recorder/record.mjs",
+    "record:analyze": "node scripts/flight-recorder/analyze.mjs",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "eslint . --max-warnings 0",
