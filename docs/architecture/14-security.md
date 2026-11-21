@@ -38,7 +38,7 @@ The backend can **command an aircraft and the simulator PC's local services**, a
 
 - QR code and a `/settings` page;
 - revoking devices from the UI (for now, delete the entry from `devices.json`);
-- read-only `view` scope versus `command` scope. This lands with commands in Phase 7, when the distinction first matters.
+- read-only `view` scope versus `command` scope. Deferred past Phase 7: every paired device may send commands. Guarded actions are enforced by the server ([ADR-0014](../adr/0014-flight-deck-commands.md)), whatever the client.
 
 ### Input handling
 

@@ -121,23 +121,35 @@ interface AircraftCapabilities {
 
 ## 6.5 Flight Deck Control: commands
 
-Commands are **intents**, a discriminated union validated by the domain before they reach any adapter:
+Commands are **intents**, a discriminated union validated by the domain before they reach any adapter. Each one states the desired state, never a toggle (`packages/domain/src/cockpit/commands.ts`). The read model is `CockpitState` (FCU windows and annunciators, lights, engines, APU, fire, radios, ground); the read-back of a command is the domain predicate `expectedReadback(command, baseline)` over it, the same for every aircraft ([ADR-0014](../adr/0014-flight-deck-commands.md)). Phase 7 union:
 
 ```ts
 type AircraftCommand =
-  | { type: 'fcu.setSpeed'; value: Knots | Mach }
-  | { type: 'fcu.setHeading'; value: DegreesMagnetic }
-  | { type: 'fcu.setAltitude'; value: Feet; increment: 100 | 1000 }
-  | { type: 'fcu.setVerticalSpeed'; value: FeetPerMinute }
-  | { type: 'fcu.push'; knob: FcuKnob }   // managed
-  | { type: 'fcu.pull'; knob: FcuKnob }   // selected
-  | { type: 'autoflight.toggle'; button: 'AP1' | 'AP2' | 'ATHR' | 'LOC' | 'APPR' | 'EXPED' }
-  | { type: 'lighting.set'; light: ExteriorLight; position: LightSwitchPosition }
+  | { type: 'fcu.setSpeed'; speed: Knots }
+  | { type: 'fcu.setMach'; mach: Mach }
+  | { type: 'fcu.setSpeedUnit'; unit: 'kt' | 'mach' }
+  | { type: 'fcu.setHeading'; heading: DegreesMagnetic }
+  | { type: 'fcu.setAltitude'; altitude: Feet }
+  | { type: 'fcu.setVerticalSpeed'; verticalSpeed: FeetPerMinute }
+  | { type: 'fcu.push'; knob: FcuKnob } // managed (V/S: level off)
+  | { type: 'fcu.pull'; knob: FcuKnob } // selected
+  | {
+      type: 'autoflight.set';
+      button: 'ap1' | 'ap2' | 'athr' | 'loc' | 'appr' | 'exped' | 'fd';
+      on: boolean;
+    }
+  | { type: 'lighting.set'; light: LightId; position: LightPosition }
   | { type: 'engine.master'; engine: 1 | 2; on: boolean } // guarded
-  | { type: 'apu.master'; on: boolean } | { type: 'apu.start' }
-  | { type: 'radio.setStandby'; radio: RadioId; frequency: Frequency }
+  | { type: 'engine.mode'; mode: 'crank' | 'norm' | 'ignStart' }
+  | { type: 'apu.master'; on: boolean }
+  | { type: 'apu.start' }
+  | { type: 'apu.bleed'; on: boolean }
+  | { type: 'fire.pushButton'; zone: 'eng1' | 'eng2' | 'apu'; released: boolean } // guarded
+  | { type: 'radio.setStandby'; radio: RadioId; frequency: Kilohertz }
   | { type: 'radio.swap'; radio: RadioId }
-  | { type: 'door.toggle'; door: DoorId } | ...;
+  | { type: 'transponder.setCode'; code: string }
+  | { type: 'ground.parkingBrake'; on: boolean }
+  | { type: 'door.set'; door: 'main' | 'catering' | 'cargo'; open: boolean };
 ```
 
 **Lifecycle (aggregate `CommandExecution`):**
@@ -158,8 +170,11 @@ stateDiagram-v2
 
 - FCU ALT is in 100 ft steps, between 100 and 49,000 ft.
 - FCU SPD is 100–399 kt, or Mach 0.10–0.99.
-- An ENG MASTER OFF command in flight requires `guardConfirmed: true`.
-- A door command is rejected when not on the ground with GS < 1 kt.
+- Guarded commands require `guardConfirmed: true` (`commandGuard`): ENG MASTER, fire pushbuttons, APU MASTER OFF, doors, parking brake above 5 kt, emergency squawks. ENG MASTER OFF in flight is a warning.
+- A door command is rejected unless stopped on the ground (GS < 1 kt), and while the door moves.
+- APU START is rejected with the APU MASTER off. A knots speed is rejected while the window shows Mach, and the reverse.
+- COM frequencies are 8.33 kHz channel names from 118.000 to 136.990 MHz. NAV frequencies are 108.00 to 117.95 MHz in 50 kHz steps. Squawks are four octal digits.
+- A pending command fails (`SUPERSEDED`) when a newer command acts on the same control.
 
 ## 6.6 Flight Plan & VNAV
 
