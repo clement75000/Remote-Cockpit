@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import {
   aircraftIdentityDtoSchema,
+  aircraftLoadDtoSchema,
   aircraftStateDtoSchema,
   autoflightDtoSchema,
   checklistSessionDtoSchema,
@@ -31,6 +32,7 @@ export const TELEMETRY_CHANNELS: readonly Channel[] = [
   'traffic',
   'aircraft.autoflight',
   'aircraft.systems',
+  'aircraft.load',
   'commands',
   'checklist',
   'network',
@@ -61,6 +63,8 @@ const ROUTES: Readonly<Partial<Record<Channel, Route>>> = {
   // Flight Deck read-back and the command lifecycle (Phase 7).
   'aircraft.autoflight': { key: queryKeys.autoflight(), schema: autoflightDtoSchema },
   'aircraft.systems': { key: queryKeys.systems(), schema: systemsDtoSchema },
+  // What the aircraft carries: passengers, holds, fuel, weights and its CG (Phase 10).
+  'aircraft.load': { key: queryKeys.aircraftLoad(), schema: aircraftLoadDtoSchema },
   commands: { key: queryKeys.commandLog(), schema: commandLogDtoSchema },
   // Checklist progress is the server's, shared by every device (Phase 8).
   checklist: { key: queryKeys.checklistSession(), schema: checklistSessionDtoSchema },

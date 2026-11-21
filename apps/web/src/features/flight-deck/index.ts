@@ -3,3 +3,5 @@ export { FlightDeckWorkspace } from './components/FlightDeckWorkspace';
 export { useAutoflight, useSystems } from './hooks/use-cockpit';
 export { useFlightDeckCommands } from './hooks/use-flight-deck-commands';
 export { CommandStatus } from './components/CommandStatus';
+// Reused by Weight & Balance (send the loadsheet, a guarded action).
+export { GuardDialog } from './components/GuardDialog';

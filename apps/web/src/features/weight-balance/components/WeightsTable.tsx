@@ -1,0 +1,105 @@
+import {
+  MessageBar,
+  MessageBarBody,
+  makeStyles,
+  mergeClasses,
+  tokens,
+} from '@fluentui/react-components';
+import { useId } from 'react';
+import { formatCg, formatKg, type LoadsheetView } from '../models/loadsheet-view';
+import { useWeightBalanceStyles } from './styles';
+
+const useStyles = makeStyles({
+  table: { borderCollapse: 'collapse', width: '100%', fontSize: tokens.fontSizeBase400 },
+  cell: {
+    textAlign: 'right',
+    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
+    borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+  },
+  head: {
+    textAlign: 'right',
+    color: tokens.colorNeutralForeground3,
+    fontWeight: tokens.fontWeightRegular,
+  },
+  first: { textAlign: 'left' },
+  summary: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalL },
+});
+
+export interface WeightsTableProps {
+  readonly view: LoadsheetView;
+}
+
+/** ZFW, TOW and LW against their limits, with CGs (FR-OPS-01/02). Presentational. */
+export function WeightsTable({ view }: WeightsTableProps) {
+  const styles = useStyles();
+  const wb = useWeightBalanceStyles();
+  const id = useId();
+  const { sheet } = view;
+  return (
+    <section className={wb.panel} aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className={wb.panelTitle}>
+        LOADSHEET
+      </h2>
+      <table className={mergeClasses(styles.table, wb.mono)}>
+        <thead>
+          <tr>
+            <th scope="col" className={mergeClasses(styles.head, styles.first)}>
+              <span className={wb.muted}>kg</span>
+            </th>
+            <th scope="col" className={styles.head}>
+              Actual
+            </th>
+            <th scope="col" className={styles.head}>
+              Max
+            </th>
+            <th scope="col" className={styles.head}>
+              CG % MAC
+            </th>
+            <th scope="col" className={styles.head}>
+              Status
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {view.rows.map((row) => {
+            const problems = [
+              row.overweight ? row.limitLabel : null,
+              row.cgOutOfLimits ? 'CG' : null,
+            ].filter((p) => p !== null);
+            return (
+              <tr key={row.condition}>
+                <th scope="row" className={mergeClasses(styles.cell, styles.first)}>
+                  {row.label}
+                </th>
+                <td className={styles.cell}>{formatKg(row.weight)}</td>
+                <td className={mergeClasses(styles.cell, wb.muted)}>{formatKg(row.limit)}</td>
+                <td
+                  className={mergeClasses(styles.cell, row.cgOutOfLimits ? wb.exceeded : undefined)}
+                >
+                  {formatCg(row.cg)}
+                </td>
+                <td className={mergeClasses(styles.cell, problems.length ? wb.exceeded : wb.ok)}>
+                  {problems.length ? `✕ ${problems.join(' ')}` : '✓ OK'}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <div className={mergeClasses(styles.summary, wb.mono)}>
+        <span>PAX {sheet.passengers}</span>
+        <span>PAYLOAD {formatKg(sheet.payload)}</span>
+        <span>TOF {formatKg(sheet.takeoffFuel)}</span>
+        <span className={sheet.underload < 0 ? wb.exceeded : undefined}>
+          UNDERLOAD {formatKg(sheet.underload)} (
+          {view.rows.find((r) => r.condition === sheet.limitedBy)?.limitLabel})
+        </span>
+      </div>
+      {view.messages.map((message) => (
+        <MessageBar key={message} intent="error">
+          <MessageBarBody>{message}</MessageBarBody>
+        </MessageBar>
+      ))}
+    </section>
+  );
+}
