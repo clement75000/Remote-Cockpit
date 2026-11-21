@@ -21,11 +21,17 @@ interface PreferencesState {
   readonly mapLayers: MapLayerVisibility;
   /** Thrust levers moved together from the app: one lever dragged moves both (default on). */
   readonly thrustLeverSync: boolean;
+  /** The pilot's VATSIM CID, to follow their own connection (Phase 9); empty when not set. */
+  readonly vatsimCid: string;
+  /** METAR stations the pilot added, beside the flight plan airports (Phase 9). */
+  readonly weatherStations: readonly string[];
   setTheme: (theme: ThemeSelection) => void;
   setMapOrientation: (orientation: MapOrientationPreference) => void;
   setSimBriefPilot: (pilot: string) => void;
   setMapLayerVisible: (group: MapLayerGroup, visible: boolean) => void;
   setThrustLeverSync: (sync: boolean) => void;
+  setVatsimCid: (cid: string) => void;
+  setWeatherStations: (stations: readonly string[]) => void;
 }
 
 export const DEFAULT_THEME: ThemeSelection = { kind: 'preset', id: 'dark' };
@@ -66,6 +72,8 @@ export const usePreferencesStore = create<PreferencesState>()(
       simBriefPilot: '',
       mapLayers: ALL_LAYERS_VISIBLE,
       thrustLeverSync: true,
+      vatsimCid: '',
+      weatherStations: [],
       setTheme: (theme) => {
         set({ theme });
       },
@@ -81,6 +89,12 @@ export const usePreferencesStore = create<PreferencesState>()(
       setThrustLeverSync: (thrustLeverSync) => {
         set({ thrustLeverSync });
       },
+      setVatsimCid: (vatsimCid) => {
+        set({ vatsimCid });
+      },
+      setWeatherStations: (weatherStations) => {
+        set({ weatherStations });
+      },
     }),
     {
       name: 'rc.preferences',
@@ -92,6 +106,8 @@ export const usePreferencesStore = create<PreferencesState>()(
         simBriefPilot: state.simBriefPilot,
         mapLayers: state.mapLayers,
         thrustLeverSync: state.thrustLeverSync,
+        vatsimCid: state.vatsimCid,
+        weatherStations: state.weatherStations,
       }),
       // v1 stored `theme: 'day' | 'dark' | 'night'`; parseThemeSelection reads both shapes.
       migrate: (persisted) => persisted,
@@ -103,6 +119,8 @@ export const usePreferencesStore = create<PreferencesState>()(
               simBriefPilot?: unknown;
               mapLayers?: unknown;
               thrustLeverSync?: unknown;
+              vatsimCid?: unknown;
+              weatherStations?: unknown;
             }
           | undefined;
         const theme = parseThemeSelection(stored?.theme) ?? current.theme;
@@ -122,6 +140,13 @@ export const usePreferencesStore = create<PreferencesState>()(
             typeof stored?.thrustLeverSync === 'boolean'
               ? stored.thrustLeverSync
               : current.thrustLeverSync,
+          vatsimCid:
+            typeof stored?.vatsimCid === 'string' && /^\d{0,8}$/.test(stored.vatsimCid)
+              ? stored.vatsimCid
+              : current.vatsimCid,
+          weatherStations: Array.isArray(stored?.weatherStations)
+            ? stored.weatherStations.filter((s): s is string => typeof s === 'string').slice(0, 8)
+            : current.weatherStations,
         };
       },
     },

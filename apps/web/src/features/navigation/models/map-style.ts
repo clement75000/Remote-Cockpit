@@ -1,6 +1,6 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { GeoPoint } from '@remote-cockpit/domain';
-import type { MapTileSourceDto } from '@remote-cockpit/shared';
+import type { MapTileSourceDto, NetworkCoverageDto } from '@remote-cockpit/shared';
 import type { FlightPlan, TrafficTarget } from '@remote-cockpit/domain';
 import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { BuiltTheme } from '@remote-cockpit/ui';
@@ -14,6 +14,7 @@ import {
 } from './flight-plan-layers';
 import { TAXI_ROUTE_SOURCE, taxiRouteFeatures, taxiRouteLayers } from './taxi-route-layers';
 import { TRAFFIC_SOURCE, trafficFeatures, trafficLayers } from './traffic-layers';
+import { COVERAGE_SOURCE, coverageFeatures, coverageLayers } from './coverage-layers';
 
 export const BASEMAP_SOURCE = 'basemap';
 export const OWNSHIP_SOURCE = 'ownship';
@@ -88,6 +89,8 @@ export interface MapContent {
     readonly targets: readonly TrafficTarget[];
     readonly ownAltitudeFt: number | null;
   } | null;
+  /** Online ATC coverage (Phase 9); none when `null`. */
+  readonly coverage?: NetworkCoverageDto | null;
   /** Layer filter; everything visible by default. */
   readonly visibility?: MapLayerVisibility;
   /**
@@ -128,6 +131,8 @@ export function buildMapStyle(
       },
     });
   }
+  // ATC coverage right above the base map: a faint background to everything else.
+  layers.push(...coverageLayers(built));
   // The airport sits between the base map and the own-ship, which always stays on top.
   // Order: airport surfaces, the taxi route, airport labels (readable over the route), then the
   // route's limit marker.
@@ -199,6 +204,7 @@ export function buildMapStyle(
           flightPlan?.profileMarkers ?? [],
         ),
       },
+      [COVERAGE_SOURCE]: { type: 'geojson', data: coverageFeatures(content.coverage ?? null) },
       [TRAFFIC_SOURCE]: {
         type: 'geojson',
         data: trafficFeatures(

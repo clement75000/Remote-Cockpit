@@ -89,7 +89,8 @@ export function airportFeatures(airport: Airport | null): AirportFeatureCollecti
   return collection;
 }
 
-export type LabelStyle = 'taxiway' | 'runway' | 'hold' | 'stand' | 'waypoint' | 'traffic';
+export type LabelStyle =
+  'taxiway' | 'runway' | 'hold' | 'stand' | 'waypoint' | 'traffic' | 'coverage';
 const LABEL_STYLES: readonly LabelStyle[] = [
   'taxiway',
   'runway',
@@ -97,6 +98,7 @@ const LABEL_STYLES: readonly LabelStyle[] = [
   'stand',
   'waypoint',
   'traffic',
+  'coverage',
 ];
 const LABEL_PREFIX = 'label|';
 

@@ -8,6 +8,10 @@ export const MODULES: readonly PlannedModule[] = [
     phase: 10,
   },
   { name: 'Performance', description: 'FLEX, V1/VR/V2, takeoff and landing distances', phase: 11 },
-  { name: 'Weather', description: 'METAR, TAF, winds aloft', phase: 12 },
+  {
+    name: 'TAF & Winds',
+    description: 'TAF and winds aloft (live METARs: WEATHER page)',
+    phase: 12,
+  },
   { name: 'Flight Briefing', description: 'OFP, departure and arrival briefings', phase: 12 },
 ];

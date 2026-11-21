@@ -18,6 +18,12 @@ import { followReducer } from '../models/map-camera';
 import { useAirportMap } from './use-airport-map';
 import { useFlightPlan, useFlightPlanProgress } from './use-flight-plan';
 import { useVnavMapMarkers } from '../../vnav';
+import {
+  useNetworkCoverage,
+  useNetworkTraffic,
+  useOwnNetworkSession,
+} from '../../../shared/api/use-network-queries';
+import { mergeTraffic } from '../models/traffic-merge';
 
 const NO_SOURCES: readonly MapTileSourceDto[] = [];
 
@@ -96,14 +102,24 @@ export function useMovingMap() {
     queryFn: (): readonly TrafficTarget[] => [],
     staleTime: Infinity,
   }).data;
+  // VATSIM traffic (Phase 9) beside the simulator's, without the aircraft the simulator already
+  // shows (pilot clients inject network traffic as multiplayer aircraft) or the pilot's own.
+  const network = useNetworkTraffic(fix, 80, layers.networkTraffic).data?.targets;
+  const ownCallsign = useOwnNetworkSession().data?.pilot?.callsign ?? null;
+  const coverage = useNetworkCoverage(layers.atcCoverage).data ?? null;
   const ownAltitudeFt = p ? p.altitudeMsl : null;
-  const traffic = useMemo(
-    () => (targets && targets.length > 0 ? { targets, ownAltitudeFt } : null),
-    [targets, ownAltitudeFt],
-  );
+  const traffic = useMemo(() => {
+    const all = mergeTraffic(
+      targets ?? [],
+      layers.networkTraffic ? (network ?? []) : [],
+      ownCallsign,
+    );
+    return all.length > 0 ? { targets: all, ownAltitudeFt } : null;
+  }, [targets, network, ownCallsign, layers.networkTraffic, ownAltitudeFt]);
 
   return {
     traffic,
+    coverage: layers.atcCoverage ? coverage : null,
     layers,
     setLayerVisible,
     sample,
