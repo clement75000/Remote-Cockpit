@@ -4,6 +4,7 @@ import type { TrafficTarget } from './traffic';
 import type { VerticalProfile, VnavStatus } from './vnav';
 import type { ConnectionStatus } from './simulator';
 import type { CockpitState, CommandExecution } from './cockpit';
+import type { Timestamp } from './units';
 
 /**
  * Domain events published on the application EventBus. The union grows phase by phase
@@ -43,7 +44,12 @@ export type DomainEvent =
    * Checklist progress of the current flight changed: an item, a reset, or a new session. The
    * session itself is read from the checklist service (its types live in `packages/checklist`).
    */
-  | { readonly type: 'checklist.sessionChanged'; readonly flightId: string };
+  | { readonly type: 'checklist.sessionChanged'; readonly flightId: string }
+  /**
+   * The online network picture or its availability changed (Phase 9). The data is read from the
+   * network service; `updatedAt` is the time of the latest picture, `null` when there is none.
+   */
+  | { readonly type: 'network.snapshotUpdated'; readonly updatedAt: Timestamp | null };
 
 export type DomainEventType = DomainEvent['type'];
 

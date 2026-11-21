@@ -11,6 +11,8 @@ export const MAP_LAYER_GROUPS = [
   { id: 'flightPlan', label: 'Flight plan' },
   { id: 'taxiRoute', label: 'Taxi route' },
   { id: 'traffic', label: 'Traffic' },
+  { id: 'networkTraffic', label: 'VATSIM traffic' },
+  { id: 'atcCoverage', label: 'ATC coverage' },
   { id: 'trackVector', label: 'Track vector' },
 ] as const;
 
@@ -24,13 +26,18 @@ export const ALL_LAYERS_VISIBLE: MapLayerVisibility = {
   flightPlan: true,
   taxiRoute: true,
   traffic: true,
+  networkTraffic: true,
+  atcCoverage: true,
   trackVector: true,
 };
 
 export const isMapLayerGroup = (value: string): value is MapLayerGroup =>
   MAP_LAYER_GROUPS.some((group) => group.id === value);
 
-/** The group a style layer belongs to, by its id; `null` for layers that are always shown. */
+/**
+ * The group a style layer belongs to, by its id; `null` for layers that are always shown. VATSIM
+ * traffic shares the traffic layers: it is filtered out of the data instead (see `useMovingMap`).
+ */
 export function layerGroupOf(layerId: string): MapLayerGroup | null {
   if (layerId === 'basemap') return 'basemap';
   if (layerId === 'track-vector') return 'trackVector';
@@ -39,6 +46,7 @@ export function layerGroupOf(layerId: string): MapLayerGroup | null {
   if (layerId.startsWith('taxi-')) return 'taxiRoute';
   if (layerId.startsWith('flight-plan-')) return 'flightPlan';
   if (layerId.startsWith('traffic-')) return 'traffic';
+  if (layerId.startsWith('coverage-')) return 'atcCoverage';
   return null;
 }
 

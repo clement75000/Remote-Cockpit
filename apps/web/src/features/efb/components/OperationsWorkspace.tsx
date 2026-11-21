@@ -3,6 +3,8 @@ import { Navigate, Route, Routes } from 'react-router';
 import { PageTabs } from '../../../shared/components/PageTabs';
 import { WorkspaceOverview } from '../../../shared/components/WorkspaceOverview';
 import { ChecklistsPage } from '../../checklist';
+import { useFlightAirports } from '../../vatsim';
+import { WeatherPage } from '../../weather';
 import { MODULES } from '../models/modules';
 
 /** Absolute on purpose: the workspace is mounted under the splat route `operations/*`. */
@@ -21,9 +23,14 @@ const useStyles = makeStyles({
   },
 });
 
+/** Weather of the flight's airports (the active plan, completed by the plan filed on VATSIM). */
+function WeatherRoute() {
+  return <WeatherPage flight={useFlightAirports()} />;
+}
+
 /**
- * Operations workspace (airline-style EFB), one task per page: CHECKLISTS (landing page), then the
- * modules still to come.
+ * Operations workspace (airline-style EFB), one task per page: CHECKLISTS (landing page), live
+ * WEATHER, then the modules still to come.
  */
 export function OperationsWorkspace() {
   const styles = useStyles();
@@ -41,6 +48,7 @@ export function OperationsWorkspace() {
             title: 'Normal checklists',
             alsoActiveAt: BASE,
           },
+          { to: `${BASE}/weather`, label: 'WEATHER', title: 'Live METARs' },
           { to: `${BASE}/modules`, label: 'MORE', title: 'Modules to come' },
         ]}
       />
@@ -50,6 +58,7 @@ export function OperationsWorkspace() {
           <Route index element={<ChecklistsPage />} />
           <Route path="checklists" element={<ChecklistsPage />} />
           <Route path="checklists/:checklistId" element={<ChecklistsPage />} />
+          <Route path="weather" element={<WeatherRoute />} />
           <Route
             path="modules"
             element={

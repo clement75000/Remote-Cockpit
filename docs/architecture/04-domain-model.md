@@ -279,7 +279,16 @@ Only the **due** checklist senses: the first incomplete one, in reading order, o
 
 ## 6.10 Online Network (`packages/vatsim`)
 
-`Controller { callsign, facility: 'DEL'|'GND'|'TWR'|'APP'|'DEP'|'CTR'|'FSS', frequency, atis?, coverage? }`, `NetworkPilot { callsign, position, altitude, groundSpeed }`. These are normalised from the VATSIM v3 feed by the ACL.
+Network types live in `packages/domain/src/network` (pure); the VATSIM ACLs are in `packages/vatsim` (ADR-0016).
+
+- `NetworkSnapshot { updatedAt, pilots, controllers, atis, prefiles }`, normalised from the VATSIM v3 feed by the ACL.
+- `NetworkController { callsign, facility: 'DEL'|'GND'|'TWR'|'APP'|'DEP'|'CTR'|'FSS', frequency, rating, info }`, `NetworkAtis { callsign, frequency, code, lines }`, `NetworkPilot { cid, callsign, position, altitudeFt, groundSpeedKt, transponder, flightPlan }`, `NetworkFlightPlan { departure, arrival, alternate, cruiseAltitude, route, assignedSquawk, … }`.
+- `AirspaceReference { airports, sectors, uirs, boundaries }` (VATSpy) → `AirspaceIndex`; `groupStations()` → `StationPicture { airports: AirportStations[], enroute: EnrouteStation[] }`.
+- `pilotSession(snapshot, cid)` → `PilotSession { status: 'flying'|'controlling'|'prefiled'|'offline', … }`.
+
+## 6.10b Weather (`packages/domain/src/weather`)
+
+`parseMetar(raw, now)` → `Metar { station, observedAt, wind, visibility, cavok, weather, clouds, temperatureC, dewpointC, qnhHpa, altimeterInHg, ceilingFt, flightCategory, trend }`. Unknown groups are skipped; the raw report is kept.
 
 ## 6.11 Domain events
 
@@ -293,7 +302,7 @@ type DomainEvent =
   | { type: 'taxi.deviationDetected'; deviation: Deviation }
   | { type: 'taxi.holdShortApproaching'; distance: Meters }
   | { type: 'checklist.sessionChanged'; flightId: string } // session read from the service
-  | { type: 'network.snapshotUpdated'; updatedAt: Timestamp };
+  | { type: 'network.snapshotUpdated'; updatedAt: Timestamp | null }; // data read from the network service
 ```
 
 ### Rationale

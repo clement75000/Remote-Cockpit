@@ -1,0 +1,1206 @@
+{
+  "general": {
+    "version": 3,
+    "reload": 1,
+    "update": "20261121183829",
+    "update_timestamp": "2026-11-21T18:38:29.0778897Z",
+    "connected_clients": 2266,
+    "unique_users": 2078
+  },
+  "pilots": [
+    {
+      "cid": 1000001,
+      "callsign": "AZG032",
+      "server": "GERMANY",
+      "pilot_rating": 1,
+      "military_rating": 0,
+      "latitude": 50.85917,
+      "longitude": -50.58158,
+      "altitude": 37081,
+      "groundspeed": 527,
+      "transponder": "3112",
+      "heading": 62,
+      "qnh_i_hg": 30,
+      "qnh_mb": 1016,
+      "flight_plan": {
+        "flight_rules": "I",
+        "aircraft": "B77L/H-SDE1E2E3FGHIJ2J3J4J5M1RWXY/LB1D1",
+        "aircraft_faa": "H/B77L/L",
+        "aircraft_short": "B77L",
+        "departure": "KORD",
+        "arrival": "LLBG",
+        "alternate": "LLER",
+        "cruise_tas": "485",
+        "altitude": "37000",
+        "deptime": "1530",
+        "enroute_time": "1017",
+        "fuel_time": "1205",
+        "remarks": "PBN/A1B1C1D1 /V/",
+        "route": "RAYNR DCT BRTMN DCT TAAYZ DCT TVC DCT YVO DCT TABRU DCT ALLRY/M085F370 DCT 51N050W 52N040W 53N030W 54N020W DCT DOGAL DCT BEXET/N0486F370 DCT MORAG DCT NUCHU L607 BIG L15 MOTOX DCT RUCAC DCT LESDO DCT ETINO DCT LASAT DCT DEVDI DCT RIPUS DCT RESIA DCT TNT DCT VAKSU DCT KOFER DCT PINDO DCT NEVRA DCT AKINA DCT VANZA DCT PIKOG L609 ZUKKO",
+        "revision_id": 5,
+        "assigned_transponder": "3112"
+      },
+      "logon_time": "2026-11-20T14:07:42.8688291Z",
+      "last_updated": "2026-11-21T18:38:24.3594784Z"
+    },
+    {
+      "cid": 1000002,
+      "callsign": "OMD3144",
+      "server": "USA-EAST",
+      "pilot_rating": 1,
+      "military_rating": 0,
+      "latitude": 32.13526,
+      "longitude": -81.20607,
+      "altitude": 48,
+      "groundspeed": 0,
+      "transponder": "0365",
+      "heading": 327,
+      "qnh_i_hg": 29.94,
+      "qnh_mb": 1014,
+      "flight_plan": {
+        "flight_rules": "I",
+        "aircraft": "A320/M-SDE3FGHIRWY/LB1",
+        "aircraft_faa": "A320/L",
+        "aircraft_short": "A320",
+        "departure": "MYNN",
+        "arrival": "KSAV",
+        "alternate": "KCAE",
+        "cruise_tas": "434",
+        "altitude": "35000",
+        "deptime": "2330",
+        "enroute_time": "0121",
+        "fuel_time": "0236",
+        "remarks": "PBN/A1B1C1D1 /V/",
+        "route": "ZQA033033 VENDS/N0435F360 Y185 MANLE Q89 PRMUS VIYAP KSAV",
+        "revision_id": 5,
+        "assigned_transponder": "0365"
+      },
+      "logon_time": "2026-11-20T22:55:43.7996006Z",
+      "last_updated": "2026-11-21T18:38:26.0840785Z"
+    },
+    {
+      "cid": 1000003,
+      "callsign": "ETD1",
+      "server": "GERMANY",
+      "pilot_rating": 0,
+      "military_rating": 0,
+      "latitude": 44.16959,
+      "longitude": -70.08075,
+      "altitude": 40345,
+      "groundspeed": 467,
+      "transponder": "1762",
+      "heading": 213,
+      "qnh_i_hg": 30.31,
+      "qnh_mb": 1026,
+      "flight_plan": {
+        "flight_rules": "I",
+        "aircraft": "A35K/H-SDE2E3GHIJ3J4J5LM1ORWXY/LB1D1",
+        "aircraft_faa": "H/A35K/L",
+        "aircraft_short": "A35K",
+        "departure": "OMAA",
+        "arrival": "KJFK",
+        "alternate": "KPHL",
+        "cruise_tas": "515",
+        "altitude": "28000",
+        "deptime": "0050",
+        "enroute_time": "1402",
+        "fuel_time": "1647",
+        "remarks": "PBN/A1B1C1D1 /V/",
+        "route": "ATUDO1U/31L ATUDO DCT MUSEN M318 GOLGU DCT RIBOT M550 MIGMA/N0500F340 DCT RAPMA DCT NAGUB M321 KSA V169 LABIS T503 OVANO L768 SOKAN DCT FIRAS DCT NISAP UM861 BELSU UL605 YUCEL UA17 BAG UW75 DEREL UL602 MAKOL DCT MOPUG DCT ARSIN DCT PEROL/N0489F360 DCT RENKA DCT INBED DCT BOMBI DCT ADKUV DCT DENUT L610 KOPUL Q60 OKSAW DCT TEWXI DCT VATRY DCT DIGAN DCT DOGAL/M085F380 DCT 55N020W 56N030W 56N040W 54N050W DCT NEEKO/N0484F380 N622E TAFFY/N0478F400 DCT PQI DCT FRIAR DCT ENE PARCH4",
+        "revision_id": 3,
+        "assigned_transponder": "1762"
+      },
+      "logon_time": "2026-11-21T00:21:36.33237Z",
+      "last_updated": "2026-11-21T18:38:27.2762884Z"
+    },
+    {
+      "cid": 1000004,
+      "callsign": "BFL6074",
+      "server": "USA-WEST",
+      "pilot_rating": 0,
+      "military_rating": 0,
+      "latitude": 61.7588,
+      "longitude": -121.23119,
+      "altitude": 564,
+      "groundspeed": 0,
+      "transponder": "2000",
+      "heading": 9,
+      "qnh_i_hg": 30.2,
+      "qnh_mb": 1023,
+      "flight_plan": {
+        "flight_rules": "I",
+        "aircraft": "DC3/M-SDFGR/S",
+        "aircraft_faa": "DC3/G",
+        "aircraft_short": "DC3",
+        "departure": "CYZF",
+        "arrival": "CYFS",
+        "alternate": "CYHY",
+        "cruise_tas": "138",
+        "altitude": "10000",
+        "deptime": "1330",
+        "enroute_time": "0125",
+        "fuel_time": "0327",
+        "remarks": "PBN/A1B1C1D1 /V/",
+        "route": "YZF V339 YFS",
+        "revision_id": 0,
+        "assigned_transponder": "0000"
+      },
+      "logon_time": "2026-11-21T01:57:51.8304132Z",
+      "last_updated": "2026-11-21T18:38:27.3690618Z"
+    },
+    {
+      "cid": 1000005,
+      "callsign": "N4914F",
+      "server": "USA-EAST",
+      "pilot_rating": 0,
+      "military_rating": 0,
+      "latitude": 41.33253,
+      "longitude": -72.04426,
+      "altitude": 14,
+      "groundspeed": 0,
+      "transponder": "1200",
+      "heading": 116,
+      "qnh_i_hg": 30.31,
+      "qnh_mb": 1026,
+      "flight_plan": null,
+      "logon_time": "2026-11-21T03:12:53.8205606Z",
+      "last_updated": "2026-11-21T18:38:28.0093048Z"
+    }
+  ],
+  "controllers": [
+    {
+      "cid": 1000006,
+      "callsign": "JMOBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 1,
+      "server": "USA-SE",
+      "visual_range": 40,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:27.9446813Z",
+      "logon_time": "2026-11-21T13:45:16.6831895Z"
+    },
+    {
+      "cid": 1000007,
+      "callsign": "JC0OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 1,
+      "server": "GERMANY3",
+      "visual_range": 100,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:28.6119311Z",
+      "logon_time": "2026-11-21T14:14:48.2432849Z"
+    },
+    {
+      "cid": 1000008,
+      "callsign": "LPPR_TWR",
+      "frequency": "118.005",
+      "facility": 4,
+      "rating": 5,
+      "server": "GERMANY",
+      "visual_range": 50,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:24.5415632Z",
+      "logon_time": "2026-11-21T14:39:44.4949928Z"
+    },
+    {
+      "cid": 1000009,
+      "callsign": "LSGG_A_GND",
+      "frequency": "121.855",
+      "facility": 3,
+      "rating": 2,
+      "server": "GERMANY",
+      "visual_range": 10,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:28.8735668Z",
+      "logon_time": "2026-11-21T15:21:00.3033483Z"
+    },
+    {
+      "cid": 1000010,
+      "callsign": "EDDM_SH_APP",
+      "frequency": "120.780",
+      "facility": 5,
+      "rating": 5,
+      "server": "GERMANY3",
+      "visual_range": 150,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:25.9174578Z",
+      "logon_time": "2026-11-21T15:51:35.9677469Z"
+    },
+    {
+      "cid": 1000011,
+      "callsign": "LSGG_TWR",
+      "frequency": "118.705",
+      "facility": 4,
+      "rating": 3,
+      "server": "CANADA",
+      "visual_range": 50,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:25.2289763Z",
+      "logon_time": "2026-11-21T16:07:23.8338547Z"
+    },
+    {
+      "cid": 1000012,
+      "callsign": "FLL_N_GND",
+      "frequency": "121.400",
+      "facility": 3,
+      "rating": 2,
+      "server": "VIRTUALNAS",
+      "visual_range": 20,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:14.9787115Z",
+      "logon_time": "2026-11-21T16:11:35.3798705Z"
+    },
+    {
+      "cid": 1000013,
+      "callsign": "EDDM_N__TWR",
+      "frequency": "118.705",
+      "facility": 4,
+      "rating": 3,
+      "server": "UK",
+      "visual_range": 50,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:17.4598093Z",
+      "logon_time": "2026-11-21T16:30:33.0023313Z"
+    },
+    {
+      "cid": 1000014,
+      "callsign": "EGLL_N_APP",
+      "frequency": "119.730",
+      "facility": 5,
+      "rating": 5,
+      "server": "UK",
+      "visual_range": 100,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:16.2752273Z",
+      "logon_time": "2026-11-21T16:31:10.7637613Z"
+    },
+    {
+      "cid": 1000015,
+      "callsign": "EGLL_1_GND",
+      "frequency": "121.905",
+      "facility": 3,
+      "rating": 2,
+      "server": "UK",
+      "visual_range": 20,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:13.990968Z",
+      "logon_time": "2026-11-21T16:46:20.6237639Z"
+    },
+    {
+      "cid": 1000016,
+      "callsign": "LPPR__APP",
+      "frequency": "120.910",
+      "facility": 5,
+      "rating": 4,
+      "server": "AMSTERDAM",
+      "visual_range": 150,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:15.6733594Z",
+      "logon_time": "2026-11-21T16:48:30.4061981Z"
+    },
+    {
+      "cid": 1000017,
+      "callsign": "EDDM_NL_APP",
+      "frequency": "123.905",
+      "facility": 5,
+      "rating": 5,
+      "server": "GERMANY",
+      "visual_range": 150,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:25.754426Z",
+      "logon_time": "2026-11-21T16:52:41.3212743Z"
+    },
+    {
+      "cid": 1000018,
+      "callsign": "EDDM_S_TWR",
+      "frequency": "120.505",
+      "facility": 4,
+      "rating": 3,
+      "server": "AMSTERDAM",
+      "visual_range": 50,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:25.534003Z",
+      "logon_time": "2026-11-21T16:54:06.6050289Z"
+    },
+    {
+      "cid": 1000019,
+      "callsign": "EDMM_WLD_CTR",
+      "frequency": "136.230",
+      "facility": 6,
+      "rating": 5,
+      "server": "GERMANY3",
+      "visual_range": 300,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:18.223247Z",
+      "logon_time": "2026-11-21T16:54:57.56738Z"
+    },
+    {
+      "cid": 1000020,
+      "callsign": "EDDM_NH_APP",
+      "frequency": "128.030",
+      "facility": 5,
+      "rating": 4,
+      "server": "GERMANY",
+      "visual_range": 150,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:17.6191993Z",
+      "logon_time": "2026-11-21T16:56:28.562711Z"
+    },
+    {
+      "cid": 1000021,
+      "callsign": "EDDM_ND_APP",
+      "frequency": "118.830",
+      "facility": 5,
+      "rating": 3,
+      "server": "GERMANY2",
+      "visual_range": 150,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:18.2401018Z",
+      "logon_time": "2026-11-21T16:57:15.3894657Z"
+    },
+    {
+      "cid": 1000022,
+      "callsign": "IST_W_APP",
+      "frequency": "120.500",
+      "facility": 5,
+      "rating": 3,
+      "server": "GERMANY3",
+      "visual_range": 150,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:14.8521116Z",
+      "logon_time": "2026-11-21T16:58:14.7171461Z"
+    },
+    {
+      "cid": 1000023,
+      "callsign": "IST_X_APP",
+      "frequency": "120.500",
+      "facility": 5,
+      "rating": 7,
+      "server": "GERMANY",
+      "visual_range": 150,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:14.4140194Z",
+      "logon_time": "2026-11-21T16:58:30.5978633Z"
+    },
+    {
+      "cid": 1000024,
+      "callsign": "UWWW_CTR",
+      "frequency": "132.900",
+      "facility": 6,
+      "rating": 4,
+      "server": "AMSTERDAM",
+      "visual_range": 600,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:13.4428706Z",
+      "logon_time": "2026-11-21T17:00:06.4558026Z"
+    },
+    {
+      "cid": 1000025,
+      "callsign": "UWWW_I2_CTR",
+      "frequency": "132.900",
+      "facility": 6,
+      "rating": 8,
+      "server": "GERMANY2",
+      "visual_range": 600,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:22.1072076Z",
+      "logon_time": "2026-11-21T17:00:36.8837168Z"
+    },
+    {
+      "cid": 1000026,
+      "callsign": "EDDM_3__GND",
+      "frequency": "121.930",
+      "facility": 3,
+      "rating": 2,
+      "server": "GERMANY2",
+      "visual_range": 20,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:20.4589506Z",
+      "logon_time": "2026-11-21T17:08:43.5416904Z"
+    },
+    {
+      "cid": 1000027,
+      "callsign": "EDDM_2__GND",
+      "frequency": "121.710",
+      "facility": 3,
+      "rating": 2,
+      "server": "GERMANY",
+      "visual_range": 20,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:26.8239829Z",
+      "logon_time": "2026-11-21T17:28:01.9211394Z"
+    },
+    {
+      "cid": 1000028,
+      "callsign": "LPPR_GND",
+      "frequency": "121.040",
+      "facility": 3,
+      "rating": 2,
+      "server": "UK",
+      "visual_range": 20,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:23.9173829Z",
+      "logon_time": "2026-11-21T17:31:53.3752018Z"
+    },
+    {
+      "cid": 1000029,
+      "callsign": "IO_OBS",
+      "frequency": "119.000",
+      "facility": 0,
+      "rating": 1,
+      "server": "GERMANY2",
+      "visual_range": 300,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:07.8756078Z",
+      "logon_time": "2026-11-21T17:32:00.6827546Z"
+    },
+    {
+      "cid": 1000030,
+      "callsign": "UWWW_TWR",
+      "frequency": "118.200",
+      "facility": 4,
+      "rating": 3,
+      "server": "GERMANY2",
+      "visual_range": 50,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:21.181254Z",
+      "logon_time": "2026-11-21T17:32:22.008027Z"
+    },
+    {
+      "cid": 1000031,
+      "callsign": "EHAM_DEL",
+      "frequency": "121.980",
+      "facility": 2,
+      "rating": 2,
+      "server": "AMSTERDAM",
+      "visual_range": 10,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:06.6758031Z",
+      "logon_time": "2026-11-21T17:37:30.9232207Z"
+    },
+    {
+      "cid": 1000032,
+      "callsign": "GR_OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 5,
+      "server": "GERMANY3",
+      "visual_range": 100,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:28.9306879Z",
+      "logon_time": "2026-11-21T17:37:39.4965961Z"
+    },
+    {
+      "cid": 1000033,
+      "callsign": "EGKK_TWR",
+      "frequency": "124.230",
+      "facility": 4,
+      "rating": 2,
+      "server": "UK",
+      "visual_range": 50,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:10.6968838Z",
+      "logon_time": "2026-11-21T17:40:36.3016256Z"
+    },
+    {
+      "cid": 1000034,
+      "callsign": "UWWW_I_CTR",
+      "frequency": "199.998",
+      "facility": 6,
+      "rating": 8,
+      "server": "GERMANY",
+      "visual_range": 600,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:17.54746Z",
+      "logon_time": "2026-11-21T17:45:23.0925676Z"
+    },
+    {
+      "cid": 1000035,
+      "callsign": "EDMM_STB_CTR",
+      "frequency": "132.455",
+      "facility": 6,
+      "rating": 5,
+      "server": "GERMANY3",
+      "visual_range": 300,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:22.3649914Z",
+      "logon_time": "2026-11-21T17:45:32.8770312Z"
+    },
+    {
+      "cid": 1000036,
+      "callsign": "EDDM__DEL",
+      "frequency": "121.730",
+      "facility": 2,
+      "rating": 3,
+      "server": "GERMANY3",
+      "visual_range": 20,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:20.6815257Z",
+      "logon_time": "2026-11-21T17:47:21.3774787Z"
+    },
+    {
+      "cid": 1000037,
+      "callsign": "NZ_OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 5,
+      "server": "GERMANY2",
+      "visual_range": 300,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:25.1191234Z",
+      "logon_time": "2026-11-21T17:48:00.2505907Z"
+    },
+    {
+      "cid": 1000038,
+      "callsign": "EDDM_SL_APP",
+      "frequency": "127.955",
+      "facility": 5,
+      "rating": 5,
+      "server": "GERMANY",
+      "visual_range": 150,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:12.9688837Z",
+      "logon_time": "2026-11-21T17:49:17.4424737Z"
+    },
+    {
+      "cid": 1000039,
+      "callsign": "EDDM_N_GND",
+      "frequency": "121.980",
+      "facility": 3,
+      "rating": 3,
+      "server": "GERMANY",
+      "visual_range": 20,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:15.6780841Z",
+      "logon_time": "2026-11-21T17:57:15.4933677Z"
+    },
+    {
+      "cid": 1000040,
+      "callsign": "EGKK_N__GND",
+      "frequency": "121.540",
+      "facility": 3,
+      "rating": 2,
+      "server": "UK",
+      "visual_range": 20,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:19.6861501Z",
+      "logon_time": "2026-11-21T17:59:44.0299658Z"
+    },
+    {
+      "cid": 1000041,
+      "callsign": "PH_OBS",
+      "frequency": "121.710",
+      "facility": 0,
+      "rating": 1,
+      "server": "GERMANY",
+      "visual_range": 100,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:08.1217871Z",
+      "logon_time": "2026-11-21T18:04:37.8881882Z"
+    },
+    {
+      "cid": 1000042,
+      "callsign": "EYVI_OBS",
+      "frequency": "118.205",
+      "facility": 0,
+      "rating": 1,
+      "server": "GERMANY3",
+      "visual_range": 100,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:24.6375562Z",
+      "logon_time": "2026-11-21T18:08:00.5880247Z"
+    },
+    {
+      "cid": 1000043,
+      "callsign": "UWWW_TMU",
+      "frequency": "200.100",
+      "facility": 6,
+      "rating": 5,
+      "server": "GERMANY3",
+      "visual_range": 600,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:06.9607266Z",
+      "logon_time": "2026-11-21T18:08:42.7127216Z"
+    },
+    {
+      "cid": 1000044,
+      "callsign": "NAT_FSS",
+      "frequency": "131.900",
+      "facility": 1,
+      "rating": 5,
+      "server": "AMSTERDAM",
+      "visual_range": 1500,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:08.2782211Z",
+      "logon_time": "2026-11-21T18:10:18.0838619Z"
+    },
+    {
+      "cid": 1000045,
+      "callsign": "BZ_OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 5,
+      "server": "GERMANY3",
+      "visual_range": 300,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:22.8702254Z",
+      "logon_time": "2026-11-21T18:13:23.4795213Z"
+    },
+    {
+      "cid": 1000046,
+      "callsign": "SKOBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 1,
+      "server": "GERMANY3",
+      "visual_range": 50,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:15.4384001Z",
+      "logon_time": "2026-11-21T18:14:59.4708683Z"
+    },
+    {
+      "cid": 1000047,
+      "callsign": "LYBE_J_OBS",
+      "frequency": "118.100",
+      "facility": 0,
+      "rating": 1,
+      "server": "GERMANY",
+      "visual_range": 300,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:11.8072037Z",
+      "logon_time": "2026-11-21T18:17:28.5504403Z"
+    },
+    {
+      "cid": 1000048,
+      "callsign": "BJD_OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 1,
+      "server": "UK",
+      "visual_range": 100,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:04.1743088Z",
+      "logon_time": "2026-11-21T18:18:29.0930402Z"
+    },
+    {
+      "cid": 1000049,
+      "callsign": "AA_OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 1,
+      "server": "GERMANY",
+      "visual_range": 275,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:26.5421Z",
+      "logon_time": "2026-11-21T18:19:39.6243856Z"
+    },
+    {
+      "cid": 1000050,
+      "callsign": "MW_OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 1,
+      "server": "GERMANY2",
+      "visual_range": 250,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:23.078936Z",
+      "logon_time": "2026-11-21T18:24:59.2636796Z"
+    },
+    {
+      "cid": 1000051,
+      "callsign": "GP_OBS",
+      "frequency": "123.255",
+      "facility": 0,
+      "rating": 1,
+      "server": "GERMANY3",
+      "visual_range": 250,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:26.9801217Z",
+      "logon_time": "2026-11-21T18:28:08.2868139Z"
+    },
+    {
+      "cid": 1000052,
+      "callsign": "TM_OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 1,
+      "server": "GERMANY",
+      "visual_range": 100,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:28.0435425Z",
+      "logon_time": "2026-11-21T18:28:53.3663013Z"
+    },
+    {
+      "cid": 1000053,
+      "callsign": "EDDM_1__GND",
+      "frequency": "121.780",
+      "facility": 3,
+      "rating": 2,
+      "server": "GERMANY3",
+      "visual_range": 20,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:10.8803859Z",
+      "logon_time": "2026-11-21T18:31:30.3414477Z"
+    },
+    {
+      "cid": 1000054,
+      "callsign": "EDMM_ALB_CTR",
+      "frequency": "129.100",
+      "facility": 6,
+      "rating": 5,
+      "server": "GERMANY",
+      "visual_range": 300,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:24.411725Z",
+      "logon_time": "2026-11-21T18:31:49.6152933Z"
+    },
+    {
+      "cid": 1000055,
+      "callsign": "EDDM_N_TWR",
+      "frequency": "118.705",
+      "facility": 4,
+      "rating": 3,
+      "server": "GERMANY2",
+      "visual_range": 50,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:18.3883632Z",
+      "logon_time": "2026-11-21T18:31:54.1160892Z"
+    },
+    {
+      "cid": 1000056,
+      "callsign": "OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 1,
+      "server": "GERMANY2",
+      "visual_range": 50,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:13.0413855Z",
+      "logon_time": "2026-11-21T18:32:46.2720713Z"
+    },
+    {
+      "cid": 1000057,
+      "callsign": "AL_OBS",
+      "frequency": "132.900",
+      "facility": 0,
+      "rating": 2,
+      "server": "UK",
+      "visual_range": 300,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:28.2689233Z",
+      "logon_time": "2026-11-21T18:33:03.3637652Z"
+    },
+    {
+      "cid": 1000058,
+      "callsign": "1731972_OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 1,
+      "server": "VIRTUALNAS",
+      "visual_range": 300,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:27.8574099Z",
+      "logon_time": "2026-11-21T18:34:49.4277988Z"
+    },
+    {
+      "cid": 1000059,
+      "callsign": "LFO_OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 3,
+      "server": "AMSTERDAM",
+      "visual_range": 300,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:06.3038879Z",
+      "logon_time": "2026-11-21T18:36:51.9579284Z"
+    },
+    {
+      "cid": 1000060,
+      "callsign": "LK_OBS",
+      "frequency": "118.100",
+      "facility": 0,
+      "rating": 2,
+      "server": "GERMANY3",
+      "visual_range": 20,
+      "text_atis": ["Position information line"],
+      "last_updated": "2026-11-21T18:38:21.4538818Z",
+      "logon_time": "2026-11-21T18:36:52.8432979Z"
+    },
+    {
+      "cid": 1000061,
+      "callsign": "TB_OBS",
+      "frequency": "199.998",
+      "facility": 0,
+      "rating": 5,
+      "server": "GERMANY3",
+      "visual_range": 100,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:14.2104862Z",
+      "logon_time": "2026-11-21T18:37:49.7836406Z"
+    }
+  ],
+  "atis": [
+    {
+      "cid": 1000062,
+      "callsign": "LSGG_ATIS",
+      "frequency": "135.580",
+      "facility": 4,
+      "rating": 2,
+      "server": "GERMANY2",
+      "visual_range": 0,
+      "atis_code": "S",
+      "text_atis": [
+        "THIS IS GENEVA INFORMATION SIERRA AT 1820 .. ILS APPROACH RUNWAY",
+        "22 .. TRANSITION LEVEL 80 .. AUTOMATIC WEATHER REPORT .. WIND",
+        "VARIABLE 1 KNOT .. VISIBILITY 10 KILOMETERS OR MORE .. NO CLOUD",
+        "DETECTED .. TMP 7 DP 6 .. QNH 1017 .. NOSIG .. GENEVA",
+        "INFORMATION SIERRA."
+      ],
+      "last_updated": "2026-11-21T18:38:28.8660417Z",
+      "logon_time": "2026-11-21T15:21:53.9062818Z"
+    },
+    {
+      "cid": 1000063,
+      "callsign": "EGLL_A_ATIS",
+      "frequency": "128.080",
+      "facility": 4,
+      "rating": 5,
+      "server": "UK",
+      "visual_range": 50,
+      "atis_code": "E",
+      "text_atis": [
+        "EGLL ARR ATIS E",
+        "1750Z",
+        "LANDING RWY 09L",
+        "RUNWAY CONDITION CODES;6/6/6 DRY/DRY/DRY DEPTH;NR/NR/NR COVERAGE;NR/NR/NR",
+        "TRANSITION-LEVEL FL 70",
+        "09009KT 9999 NCD 08/05 Q1015 NOSIG",
+        "ACKNOWLEDGE RECEIPT OF INFORMATION E AND REPORT AIRCRAFT TYPE ON FIRST CONTACT WITH HEATHROW"
+      ],
+      "last_updated": "2026-11-21T18:38:28.8085212Z",
+      "logon_time": "2026-11-21T16:31:58.9533687Z"
+    },
+    {
+      "cid": 1000064,
+      "callsign": "EGLL_D_ATIS",
+      "frequency": "121.935",
+      "facility": 4,
+      "rating": 5,
+      "server": "UK",
+      "visual_range": 50,
+      "atis_code": "G",
+      "text_atis": [
+        "EGLL DEP ATIS G",
+        "1750Z",
+        "DEPARTURE RWY 09R",
+        "RUNWAY CONDITION CODES;6/6/6 DRY/DRY/DRY DEPTH;NR/NR/NR COVERAGE;NR/NR/NR",
+        "09009KT 9999 NCD 08/05 Q1015 NOSIG",
+        "ACKNOWLEDGE RECEIPT OF INFORMATION G AND REPORT AIRCRAFT TYPE AND CURRENT QNH ON FIRST CONTACT WITH HEATHROW"
+      ],
+      "last_updated": "2026-11-21T18:38:17.5853201Z",
+      "logon_time": "2026-11-21T16:32:02.7356886Z"
+    },
+    {
+      "cid": 1000065,
+      "callsign": "EDDM_ATIS",
+      "frequency": "123.130",
+      "facility": 4,
+      "rating": 3,
+      "server": "UK",
+      "visual_range": 50,
+      "atis_code": "S",
+      "text_atis": [
+        "ATIS EDDM S METAR 211750",
+        "EXPECT VECTORS FOR INDEPENDENT PARALLEL ILS APCH",
+        "RWY 26R 26L",
+        "AFTER VACATING, CONTACT MUENCHEN GROUND AS PUBLISHED",
+        "TRL 60",
+        "VRB01KT",
+        "9999",
+        "FEW020",
+        "T03 DP00",
+        "QNH1018",
+        "TREND NOSIG"
+      ],
+      "last_updated": "2026-11-21T18:38:21.9540271Z",
+      "logon_time": "2026-11-21T16:34:52.0522102Z"
+    },
+    {
+      "cid": 1000066,
+      "callsign": "EHAM_A_ATIS",
+      "frequency": "132.980",
+      "facility": 4,
+      "rating": 2,
+      "server": "AMSTERDAM",
+      "visual_range": 50,
+      "atis_code": "C",
+      "text_atis": [
+        "THIS IS SCHIPHOL ARRIVAL INFORMATION C .. MAIN LANDING RUNWAY 18",
+        "RIGHT .. TRANSITION LEVEL 40 .. WIND 240 DEGREES .. 03 KNOTS ..",
+        "WIND VARIABLE BETWEEN 170 AND 300 DEGREES .. VISIBILITY VIS 10KM",
+        ".. FEW032 TEMPERATURE 05 ../DEWPOINT 03 .. QNH 1017 HECTOPASCAL",
+        ".. NOSIG .. OPERATIONAL REPORT .. .. ACKNOWLEDGE INFORMATION C"
+      ],
+      "last_updated": "2026-11-21T18:38:15.4338846Z",
+      "logon_time": "2026-11-21T17:38:00.4663058Z"
+    },
+    {
+      "cid": 1000067,
+      "callsign": "EHAM_D_ATIS",
+      "frequency": "122.205",
+      "facility": 4,
+      "rating": 2,
+      "server": "AMSTERDAM",
+      "visual_range": 50,
+      "atis_code": "P",
+      "text_atis": [
+        "THIS IS SCHIPHOL DEPARTURE INFORMATION P .. MAIN DEPARTURE",
+        "RUNWAY 24 .. MAIN LANDING RUNWAY 18 RIGHT .. WIND 240 DEGREES ..",
+        "03 KNOTS .. WIND VARIABLE BETWEEN 170 AND 300 DEGREES ..",
+        "VISIBILITY VIS 10KM .. FEW032 TEMPERATURE 05 ../DEWPOINT 03 ..",
+        "QNH 1017 HECTOPASCAL .. NOSIG .. OPERATIONAL REPORT .. .. INFORM",
+        "SCHIPHOL DEL BY VOICE IF UNABLE TO COMPLY WITH NADP 2 ..",
+        "ACKNOWLEDGE INFORMATION P"
+      ],
+      "last_updated": "2026-11-21T18:38:19.9455351Z",
+      "logon_time": "2026-11-21T17:38:04.9782563Z"
+    },
+    {
+      "cid": 1000068,
+      "callsign": "URSS_ATIS",
+      "frequency": "129.375",
+      "facility": 4,
+      "rating": 2,
+      "server": "GERMANY2",
+      "visual_range": 50,
+      "atis_code": null,
+      "text_atis": null,
+      "last_updated": "2026-11-21T18:38:16.7552581Z",
+      "logon_time": "2026-11-21T18:38:16.754933Z"
+    }
+  ],
+  "servers": [],
+  "prefiles": [
+    {
+      "cid": 1000069,
+      "callsign": "AAL816",
+      "flight_plan": {
+        "flight_rules": "I",
+        "aircraft": "B752/M-SDE2E3FGHIJ3J4J7RWXY/LB1",
+        "aircraft_faa": "B752/L",
+        "aircraft_short": "B752",
+        "departure": "KBWI",
+        "arrival": "KATL",
+        "alternate": "KHSV",
+        "cruise_tas": "458",
+        "altitude": "34000",
+        "deptime": "1330",
+        "enroute_time": "0130",
+        "fuel_time": "0302",
+        "remarks": "PBN/A1B1C1D1 /V/",
+        "route": "TERPZ8 FLASK OZZZI2",
+        "revision_id": 1,
+        "assigned_transponder": "7052"
+      },
+      "last_updated": "2026-11-21T15:40:03.6209193Z"
+    },
+    {
+      "cid": 1000070,
+      "callsign": "ATA1993",
+      "flight_plan": {
+        "flight_rules": "I",
+        "aircraft": "B752/M-SDE2E3FGHIJ3J4J7RWXY/LB1",
+        "aircraft_faa": "B752/L",
+        "aircraft_short": "B752",
+        "departure": "KSEA",
+        "arrival": "PANC",
+        "alternate": "PAEN",
+        "cruise_tas": "441",
+        "altitude": "36000",
+        "deptime": "1605",
+        "enroute_time": "0305",
+        "fuel_time": "0422",
+        "remarks": "PBN/A1B1C1D1 /V/",
+        "route": "BANGR9 ARRIE FOCHE PRYCE BKA LAIRE JOH PTERS3",
+        "revision_id": 1,
+        "assigned_transponder": "3503"
+      },
+      "last_updated": "2026-11-21T15:41:26.8607602Z"
+    }
+  ],
+  "facilities": [
+    {
+      "id": 0,
+      "short": "OBS",
+      "long": "Observer"
+    },
+    {
+      "id": 1,
+      "short": "FSS",
+      "long": "Flight Service Station"
+    },
+    {
+      "id": 2,
+      "short": "DEL",
+      "long": "Clearance Delivery"
+    },
+    {
+      "id": 3,
+      "short": "GND",
+      "long": "Ground"
+    },
+    {
+      "id": 4,
+      "short": "TWR",
+      "long": "Tower"
+    },
+    {
+      "id": 5,
+      "short": "APP",
+      "long": "Approach/Departure"
+    },
+    {
+      "id": 6,
+      "short": "CTR",
+      "long": "Enroute"
+    }
+  ],
+  "ratings": [
+    {
+      "id": -1,
+      "short": "INAC",
+      "long": "Inactive"
+    },
+    {
+      "id": 0,
+      "short": "SUS",
+      "long": "Suspended"
+    },
+    {
+      "id": 1,
+      "short": "OBS",
+      "long": "Observer"
+    },
+    {
+      "id": 2,
+      "short": "S1",
+      "long": "Tower Trainee"
+    },
+    {
+      "id": 3,
+      "short": "S2",
+      "long": "Tower Controller"
+    },
+    {
+      "id": 4,
+      "short": "S3",
+      "long": "Senior Student"
+    },
+    {
+      "id": 5,
+      "short": "C1",
+      "long": "Enroute Controller"
+    },
+    {
+      "id": 6,
+      "short": "C2",
+      "long": "Controller 2 (not in use)"
+    },
+    {
+      "id": 7,
+      "short": "C3",
+      "long": "Senior Controller"
+    },
+    {
+      "id": 8,
+      "short": "I1",
+      "long": "Instructor"
+    },
+    {
+      "id": 9,
+      "short": "I2",
+      "long": "Instructor 2 (not in use)"
+    },
+    {
+      "id": 10,
+      "short": "I3",
+      "long": "Senior Instructor"
+    },
+    {
+      "id": 11,
+      "short": "SUP",
+      "long": "Supervisor"
+    },
+    {
+      "id": 12,
+      "short": "ADM",
+      "long": "Administrator"
+    }
+  ],
+  "pilot_ratings": [
+    {
+      "id": 0,
+      "short_name": "NEW",
+      "long_name": "Basic Member"
+    },
+    {
+      "id": 1,
+      "short_name": "PPL",
+      "long_name": "Private Pilot License"
+    },
+    {
+      "id": 3,
+      "short_name": "IR",
+      "long_name": "Instrument Rating"
+    },
+    {
+      "id": 7,
+      "short_name": "CMEL",
+      "long_name": "Commercial Multi-Engine License"
+    },
+    {
+      "id": 15,
+      "short_name": "ATPL",
+      "long_name": "Airline Transport Pilot License"
+    },
+    {
+      "id": 31,
+      "short_name": "FI",
+      "long_name": "Flight Instructor"
+    },
+    {
+      "id": 63,
+      "short_name": "FE",
+      "long_name": "Flight Examiner"
+    }
+  ],
+  "military_ratings": [
+    {
+      "id": 0,
+      "short_name": "M0",
+      "long_name": "No Military Rating"
+    },
+    {
+      "id": 1,
+      "short_name": "M1",
+      "long_name": "Military Pilot License"
+    },
+    {
+      "id": 3,
+      "short_name": "M2",
+      "long_name": "Military Instrument Rating"
+    },
+    {
+      "id": 7,
+      "short_name": "M3",
+      "long_name": "Military Multi-Engine Rating"
+    },
+    {
+      "id": 15,
+      "short_name": "M4",
+      "long_name": "Military Mission Ready Pilot"
+    }
+  ]
+}

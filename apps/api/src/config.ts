@@ -4,6 +4,12 @@ import { z } from 'zod';
 import { isValidTileTemplate } from '@remote-cockpit/maps';
 import { DEFAULT_SIMBRIEF_URL } from '@remote-cockpit/infrastructure';
 import { DEFAULT_OVERPASS_ENDPOINT } from '@remote-cockpit/maps/providers';
+import {
+  DEFAULT_VATSIM_API_URL,
+  DEFAULT_VATSIM_DATA_URL,
+  DEFAULT_VATSIM_MAP_DATA_URL,
+  DEFAULT_VATSIM_METAR_URL,
+} from '@remote-cockpit/vatsim';
 
 /**
  * Built web app. `src/` (dev, tsx) and `dist/` (bundle) are both one level below `apps/api`,
@@ -49,6 +55,13 @@ const configSchema = z
     // Live flight plan from the aircraft FMS through the MSFS avionics debugger (ADR-0012).
     RC_FMS_LINK: z.enum(['auto', 'on', 'off']).default('auto'),
     RC_AVIONICS_DEBUGGER_URL: z.url().default('http://127.0.0.1:19999'),
+    // Online network (Phase 9, ADR-0016): the VATSIM public data, or the Mock network.
+    RC_NETWORK: z.enum(['vatsim', 'mock', 'none']).default('vatsim'),
+    RC_WEATHER: z.enum(['vatsim', 'mock', 'none']).default('vatsim'),
+    RC_VATSIM_DATA_URL: z.url().default(DEFAULT_VATSIM_DATA_URL),
+    RC_VATSIM_MAP_DATA_URL: z.url().default(DEFAULT_VATSIM_MAP_DATA_URL),
+    RC_VATSIM_METAR_URL: z.url().default(DEFAULT_VATSIM_METAR_URL),
+    RC_VATSIM_API_URL: z.url().default(DEFAULT_VATSIM_API_URL),
     RC_LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -67,6 +80,15 @@ const configSchema = z
 export type SimProviderSetting = z.infer<typeof configSchema>['RC_SIM_PROVIDER'];
 
 export type AirportDataSetting = z.infer<typeof configSchema>['RC_AIRPORT_DATA'];
+
+export type NetworkSetting = z.infer<typeof configSchema>['RC_NETWORK'];
+
+export interface VatsimUrls {
+  readonly data: string;
+  readonly mapData: string;
+  readonly metar: string;
+  readonly api: string;
+}
 
 export type MapTilesSetting =
   | { readonly kind: 'openstreetmap' }
@@ -101,6 +123,11 @@ export interface AppConfig {
   /** Read the live flight plan from the aircraft FMS (`auto`: with the real simulator only). */
   readonly fmsLink: boolean;
   readonly avionicsDebuggerUrl: string;
+  /** Online network data (Phase 9): VATSIM, the Mock network, or none. */
+  readonly network: NetworkSetting;
+  /** METAR source (Phase 9). */
+  readonly weather: NetworkSetting;
+  readonly vatsimUrls: VatsimUrls;
   readonly logLevel: z.infer<typeof configSchema>['RC_LOG_LEVEL'];
 }
 
@@ -149,6 +176,14 @@ export function loadConfig(
       fmsLink:
         c.RC_FMS_LINK === 'on' || (c.RC_FMS_LINK === 'auto' && c.RC_SIM_PROVIDER === 'simbridge'),
       avionicsDebuggerUrl: c.RC_AVIONICS_DEBUGGER_URL,
+      network: c.RC_NETWORK,
+      weather: c.RC_WEATHER,
+      vatsimUrls: {
+        data: c.RC_VATSIM_DATA_URL,
+        mapData: c.RC_VATSIM_MAP_DATA_URL,
+        metar: c.RC_VATSIM_METAR_URL,
+        api: c.RC_VATSIM_API_URL,
+      },
       logLevel: c.RC_LOG_LEVEL,
     },
   };

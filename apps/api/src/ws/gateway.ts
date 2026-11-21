@@ -9,6 +9,7 @@ import type {
   CommandService,
   ChecklistService,
   IAircraftStateService,
+  OnlineNetworkService,
   PairingService,
   Scheduler,
   SystemHealth,
@@ -26,6 +27,7 @@ import {
 import { toAircraftIdentityDto, toAircraftStateDto, toFlightPlanProgressDto } from '../http/dto';
 import { toAutoflightDto, toCommandLogDto, toSystemsDto } from '../http/command-dto';
 import { toChecklistSessionDto } from '../http/checklist.routes';
+import { toNetworkStatusDto } from '../http/network.routes';
 import { ClientSession } from './client-session';
 
 export interface WebsocketGatewayOptions {
@@ -37,6 +39,8 @@ export interface WebsocketGatewayOptions {
   /** `null` without a simulator provider: the `commands` channel then stays empty. */
   readonly commands: Pick<CommandService, 'recent' | 'latency'> | null;
   readonly checklists: Pick<ChecklistService, 'snapshot'>;
+  /** `null` with `RC_NETWORK=none`: the `network` channel then reports `disabled`. */
+  readonly network: Pick<OnlineNetworkService, 'status'> | null;
   readonly pairing: PairingService;
   readonly eventBus: EventBus;
   readonly clock: Clock;
@@ -84,9 +88,10 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
           : toCommandLogDto([], { samples: 0, p50: null, p95: null, max: null });
       case 'checklist':
         return toChecklistSessionDto(options.checklists.snapshot());
-      case 'taxi.progress':
       case 'network':
-        return null; // delivered by later phases
+        return toNetworkStatusDto(options.network?.status() ?? null);
+      case 'taxi.progress':
+        return null; // computed on each client (ADR-0010)
     }
   };
 
@@ -149,6 +154,10 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
       case 'checklist.sessionChanged':
         // The whole session, not a delta: latest-value delivery then never loses an update.
         deliveries.push(['checklist', snapshot('checklist')]);
+        break;
+      case 'network.snapshotUpdated':
+        // Availability and time of the latest picture; clients refetch the data they show (REST).
+        deliveries.push(['network', snapshot('network')]);
         break;
       default:
         assertNever(event);

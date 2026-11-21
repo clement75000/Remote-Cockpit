@@ -36,11 +36,15 @@
 | PUT    | `/api/v1/checklists/session/:id/items/:id` | Set an item `{status: pending \| checked \| skipped}`       | 8   |
 | DELETE | `/api/v1/checklists/session/:checklistId`  | Reset one checklist                                         | 8   |
 | DELETE | `/api/v1/checklists/session`               | New flight: every checklist pending                         | 8   |
-| GET    | `/api/v1/network/controllers?near=lat,lon` | Online ATC                                                  | 9   |
-| GET    | `/api/v1/network/traffic?bbox=…`           | Nearby network pilots                                       | 9   |
+| GET    | `/api/v1/network`                          | Network feed status (`idle`/`ok`/`stale`/`unavailable`/…)   | 9   |
+| GET    | `/api/v1/network/controllers?near=lat,lon` | Online ATC by airport (nearest first) and en-route sectors  | 9   |
+| GET    | `/api/v1/network/coverage`                 | Coverage: sector outlines, approach circles (`[lon, lat]`)  | 9   |
+| GET    | `/api/v1/network/traffic?near=&radiusNm=`  | Network pilots around a position (≤ 300 NM)                 | 9   |
+| GET    | `/api/v1/network/members/:cid`             | What the network shows of the pilot's CID                   | 9   |
+| GET    | `/api/v1/weather/metar?ids=LFPG,EGLL`      | Live METARs, raw and decoded (1 to 12 stations)             | 9   |
 | POST   | `/api/v1/weight-balance/compute`           | Loadsheet computation                                       | 10  |
 | POST   | `/api/v1/performance/takeoff`              | Takeoff performance                                         | 11  |
-| GET    | `/api/v1/weather/:icao`                    | METAR/TAF                                                   | 12  |
+| GET    | `/api/v1/weather/taf?ids=…`                | TAF, winds aloft                                            | 12  |
 | GET    | `/api/v1/ofp`                              | SimBrief OFP                                                | 12  |
 
 **Error model** (RFC 9457 Problem Details):
@@ -64,6 +68,8 @@ A layout served from an expired cache while the provider is down carries `stale:
 Flight plan imports answer `404 SIMBRIEF_PILOT_NOT_FOUND`, `503 FLIGHT_PLAN_SOURCE_UNAVAILABLE`, `502 FLIGHT_PLAN_SOURCE_INVALID` or `422 PLAN_FILE_INVALID`. The plan and its sequencing are pushed on the WS channels `flightPlan` and `flightPlan.progress` (1 Hz). See [ADR-0011](../adr/0011-flight-plan-sources-and-sequencing.md).
 
 `GET /api/v1/flight-plan/vertical-profile` returns `{ profile, unavailable }`: the computed profile of the active plan, or `null` with `noPlan`, `noRoute` or `noCruiseAltitude`. The profile is pushed on the WS channel `vnav` when the plan changes; the deviation and descent advice on `vnav.status` (1 Hz). See [ADR-0013](../adr/0013-vnav-computed-advisory-profile.md).
+
+**Online network and weather (Phase 9, [ADR-0016](../adr/0016-vatsim-public-data-and-cid-tracking.md)).** Network routes answer `400 INVALID_POSITION` / `INVALID_CID`, `503 NETWORK_UNAVAILABLE` (no picture yet; `detail` says why) or `503 NETWORK_DISABLED` (`RC_NETWORK=none`). The METAR route answers `400 INVALID_STATION`, `503 WEATHER_UNAVAILABLE` or `503 WEATHER_DISABLED`. Member names and other members' CIDs are never sent.
 
 **Commands (Phase 7, [ADR-0007](../adr/0007-intent-commands-with-readback.md), [ADR-0014](../adr/0014-flight-deck-commands.md)).**
 
@@ -135,7 +141,7 @@ type Channel =
 | `vnav.status`          | 1 Hz               | deviation, distances to TOC/TOD/BOD, required V/S, advice        |
 | `traffic`              | 1 Hz               | aircraft around the user                                         |
 | `checklist`            | on change          | whole checklist session: progress, flight phase, due checklist   |
-| `network`              | ~15 s              | VATSIM snapshot timestamp (data via REST)                        |
+| `network`              | on change (≤ 15 s) | feed status + picture time; clients refetch network data (REST)  |
 
 **Mechanics:**
 

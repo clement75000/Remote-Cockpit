@@ -6,7 +6,7 @@ import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { motionSample, predictPosition, trackVectorEnd } from '@remote-cockpit/maps';
 import type { GeoPoint, TrafficTarget } from '@remote-cockpit/domain';
 import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
-import type { MapTileSourceDto } from '@remote-cockpit/shared';
+import type { MapTileSourceDto, NetworkCoverageDto } from '@remote-cockpit/shared';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { parseLabelImageId } from '../models/airport-layers';
 import type { MapLayerVisibility } from '../models/map-layers';
@@ -52,6 +52,8 @@ export interface MapViewProps {
     readonly targets: readonly TrafficTarget[];
     readonly ownAltitudeFt: number | null;
   } | null;
+  /** Online ATC coverage (Phase 9); `null` = none. */
+  readonly coverage: NetworkCoverageDto | null;
   /** Layer filter chosen by the pilot. */
   readonly visibility: MapLayerVisibility;
   readonly sample: MapSample | null;
@@ -142,6 +144,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
           airport: latest.current.airport,
           route: latest.current.route,
           flightPlan: latest.current.flightPlan,
+          coverage: latest.current.coverage,
           visibility: latest.current.visibility,
           traffic: latest.current.traffic,
         }),
@@ -284,8 +287,8 @@ export function MapView({ ref, ...props }: MapViewProps) {
   // live map). The map was created with the initial style, so only later changes are applied.
   // The own-ship and the traffic are drawn by the frame loop; the style carries what they show
   // now, so the diff leaves them untouched instead of blanking them.
-  const { sources, built, airport, route, flightPlan, visibility } = props;
-  const appliedStyle = useRef({ sources, built, airport, route, flightPlan, visibility });
+  const { sources, built, airport, route, flightPlan, coverage, visibility } = props;
+  const appliedStyle = useRef({ sources, built, airport, route, flightPlan, coverage, visibility });
   useEffect(() => {
     const applied = appliedStyle.current;
     if (
@@ -294,21 +297,23 @@ export function MapView({ ref, ...props }: MapViewProps) {
       applied.airport === airport &&
       applied.route === route &&
       applied.flightPlan === flightPlan &&
+      applied.coverage === coverage &&
       applied.visibility === visibility
     )
       return;
-    appliedStyle.current = { sources, built, airport, route, flightPlan, visibility };
+    appliedStyle.current = { sources, built, airport, route, flightPlan, coverage, visibility };
     mapRef.current?.setStyle(
       buildMapStyle(sources, built, {
         airport,
         route,
         flightPlan,
+        coverage,
         visibility,
         traffic: latest.current.traffic,
         ownship: ownshipData.current,
       }),
     );
-  }, [sources, built, airport, route, flightPlan, visibility]);
+  }, [sources, built, airport, route, flightPlan, coverage, visibility]);
 
   // Leaving track-up while not following: return to north-up immediately.
   const { orientation } = props;

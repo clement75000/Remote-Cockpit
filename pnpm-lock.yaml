@@ -253,6 +253,9 @@ importers:
       '@remote-cockpit/simconnect':
         specifier: workspace:*
         version: link:../../packages/simconnect
+      '@remote-cockpit/vatsim':
+        specifier: workspace:*
+        version: link:../../packages/vatsim
       fastify:
         specifier: 5.12.8
         version: 5.12.8
@@ -527,10 +530,16 @@ importers:
       '@remote-cockpit/shared':
         specifier: workspace:*
         version: link:../shared
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: 24.19.2
         version: 24.19.2
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@types/node@24.19.2)(@vitest/coverage-v8@5.1.1)(jsdom@31.0.1)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1))
 
 packages:
 

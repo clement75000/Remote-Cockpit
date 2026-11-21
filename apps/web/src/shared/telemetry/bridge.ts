@@ -8,6 +8,7 @@ import {
   systemsDtoSchema,
   flightPlanDtoSchema,
   flightPlanProgressDtoSchema,
+  networkStatusDtoSchema,
   simulatorConnectionDtoSchema,
   trafficDtoSchema,
   verticalProfileDtoSchema,
@@ -32,6 +33,7 @@ export const TELEMETRY_CHANNELS: readonly Channel[] = [
   'aircraft.systems',
   'commands',
   'checklist',
+  'network',
 ];
 
 interface Route {
@@ -62,6 +64,8 @@ const ROUTES: Readonly<Partial<Record<Channel, Route>>> = {
   commands: { key: queryKeys.commandLog(), schema: commandLogDtoSchema },
   // Checklist progress is the server's, shared by every device (Phase 8).
   checklist: { key: queryKeys.checklistSession(), schema: checklistSessionDtoSchema },
+  // Online network (Phase 9): the feed status; the data itself is refetched over REST.
+  network: { key: queryKeys.networkStatus(), schema: networkStatusDtoSchema },
 };
 
 /**
@@ -77,5 +81,8 @@ export function applyServerMessage(queryClient: QueryClient, message: ServerMess
   const parsed = route.schema.safeParse(message.payload);
   if (!parsed.success) return false;
   queryClient.setQueryData(route.key, parsed.data);
+  // A new network picture: the network data on screen is refetched (active queries only).
+  if (message.channel === 'network')
+    void queryClient.invalidateQueries({ queryKey: queryKeys.networkData() });
   return true;
 }
