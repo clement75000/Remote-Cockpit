@@ -8,3 +8,4 @@ export * from './services/airport-map-service';
 export * from './services/flight-plan-service';
 export * from './services/traffic-service';
 export * from './use-cases/resolve-taxi-route';
+export * from './services/vnav-service';

@@ -1,6 +1,7 @@
 import type { AircraftState, DetectedAircraft } from './aircraft';
 import type { FlightPlan, FlightPlanProgress } from './flight-plan';
 import type { TrafficTarget } from './traffic';
+import type { VerticalProfile, VnavStatus } from './vnav';
 import type { ConnectionStatus } from './simulator';
 
 /**
@@ -26,7 +27,11 @@ export type DomainEvent =
       readonly type: 'flightPlan.progressed';
       readonly planId: string;
       readonly progress: FlightPlanProgress | null;
-    };
+    }
+  /** The computed vertical profile of the active plan changed (`null`: none). */
+  | { readonly type: 'vnav.profileChanged'; readonly profile: VerticalProfile | null }
+  /** Deviation and descent advice for the latest sample (`null`: no profile or aircraft). */
+  | { readonly type: 'vnav.statusUpdated'; readonly status: VnavStatus | null };
 
 export type DomainEventType = DomainEvent['type'];
 

@@ -28,6 +28,8 @@ import {
   flightPlanProgressDtoSchema,
   flightPlanResponseSchema,
   taxiRouteResponseSchema,
+  verticalProfileResponseSchema,
+  vnavStatusDtoSchema,
   serverMessageSchema,
   type ServerMessage,
 } from '@remote-cockpit/shared';
@@ -460,6 +462,69 @@ describe('flight plan routes', () => {
     expect(latest).toMatchObject({ planId: 'plan-1', activeLegIndex: 0, complete: false });
     // Throttled to 1 Hz: the plan change reset (null), then at most two samples in that second.
     expect(progress.length).toBeLessThanOrEqual(3);
+    inbox.ws.terminate();
+  });
+});
+
+describe('VNAV (vertical profile)', () => {
+  async function startPaired() {
+    const harness = await start({ simBrief: new FakeSimBriefSource() });
+    const token = await pair(harness.app);
+    const headers = { authorization: `Bearer ${token}` };
+    return { ...harness, token, headers };
+  }
+
+  it('serves the computed profile of the active plan, or why there is none', async () => {
+    const { app, headers } = await startPaired();
+    expect((await app.inject('/api/v1/flight-plan/vertical-profile')).statusCode).toBe(401);
+    const url = '/api/v1/flight-plan/vertical-profile';
+    expect((await app.inject({ url, headers })).json()).toEqual({
+      profile: null,
+      unavailable: 'noPlan',
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/flight-plan/simbrief',
+      headers,
+      payload: { username: 'p' },
+    });
+    const body = verticalProfileResponseSchema.parse((await app.inject({ url, headers })).json());
+    expect(body.unavailable).toBeNull();
+    expect(body.profile).toMatchObject({ planId: 'plan-1', source: 'computed' });
+  });
+
+  it('pushes the profile and the status over the WebSocket', async () => {
+    const { app, token, headers, provider, scheduler } = await startPaired();
+    const inbox = new Inbox(await app.injectWS('/ws'));
+    inbox.send({ v: 1, kind: 'auth', token });
+    inbox.send({ v: 1, kind: 'subscribe', channels: ['vnav', 'vnav.status'] });
+    expect(await inbox.next((m) => m.kind === 'snapshot' && m.channel === 'vnav')).toMatchObject({
+      payload: null,
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/flight-plan/simbrief',
+      headers,
+      payload: { username: 'p' },
+    });
+    await settle();
+    expect(inbox.events('vnav').at(-1)).toMatchObject({ payload: { planId: 'plan-1' } });
+
+    await provider.connect();
+    provider.emit({
+      type: 'aircraft.stateSampled',
+      state: sampleAircraftState({ sampledAt: 3_000, position: { onGround: true } }),
+    });
+    scheduler.advance(1_000);
+    await settle();
+    const statuses = inbox
+      .events('vnav.status')
+      .map((e) => (e.kind === 'event' ? e.payload : null));
+    expect(vnavStatusDtoSchema.parse(statuses.at(-1))).toMatchObject({
+      planId: 'plan-1',
+      phase: 'preflight',
+      advice: 'none',
+    });
     inbox.ws.terminate();
   });
 });

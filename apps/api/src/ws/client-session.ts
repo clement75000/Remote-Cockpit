@@ -5,6 +5,7 @@ import { WS_PROTOCOL_VERSION, type Channel, type ServerMessage } from '@remote-c
 export const CHANNEL_MIN_INTERVAL_MS: Readonly<Partial<Record<Channel, number>>> = {
   'aircraft.position': 200, // 5 Hz (NFR-02)
   'flightPlan.progress': 1_000, // distances change slowly; 1 Hz is plenty
+  'vnav.status': 1_000, // follows the sequencing, 1 Hz
   traffic: 1_000, // the simulator is polled every 2 s anyway
 };
 
