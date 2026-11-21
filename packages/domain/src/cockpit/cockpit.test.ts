@@ -10,6 +10,7 @@ import {
   milliseconds,
   operationalRejection,
   percentile,
+  readbackHint,
   requiredCapability,
   validateCommand,
   type AircraftCommand,
@@ -124,7 +125,45 @@ describe('validateCommand', () => {
   });
 });
 
+describe('readbackHint', () => {
+  it('explains the usual reason an FCU knob push or altitude does not read back', () => {
+    expect(readbackHint({ type: 'fcu.push', knob: 'heading' })).toContain('flight plan');
+    expect(readbackHint({ type: 'fcu.push', knob: 'speed' })).toContain('V2');
+    expect(readbackHint({ type: 'fcu.setAltitude', altitude: feet(2100) })).toContain('1000');
+    expect(readbackHint({ type: 'fcu.push', knob: 'verticalSpeed' })).toBeNull();
+    expect(readbackHint({ type: 'apu.start' })).toBeNull();
+  });
+});
+
 describe('operationalRejection', () => {
+  it('refuses A/THR on the ground with no engine running', () => {
+    const athr: AircraftCommand = { type: 'autoflight.set', button: 'athr', on: true };
+    const engines = {
+      engine1: { master: false, state: 'off' },
+      engine2: { master: false, state: 'shuttingDown' },
+      mode: 'norm',
+    } as const;
+    const cold = onGround({ cockpit: cockpit({ engines }) });
+    expect(operationalRejection(athr, cold)?.code).toBe('NO_ENGINE_RUNNING');
+    expect(operationalRejection({ ...athr, on: false }, cold)).toBeNull();
+    expect(operationalRejection(athr, { ...cold, onGround: false })).toBeNull();
+  });
+
+  it('refuses engaging AP, LOC, APPR and EXPED on the ground, but not FD, A/THR or disengaging', () => {
+    for (const button of ['ap1', 'ap2', 'loc', 'appr', 'exped'] as const) {
+      const engage: AircraftCommand = { type: 'autoflight.set', button, on: true };
+      expect(operationalRejection(engage, onGround())?.code).toBe('NOT_AVAILABLE_ON_GROUND');
+      expect(operationalRejection(engage, onGround({ onGround: false }))).toBeNull();
+      expect(
+        operationalRejection({ type: 'autoflight.set', button, on: false }, onGround()),
+      ).toBeNull();
+    }
+    for (const button of ['fd', 'athr'] as const)
+      expect(
+        operationalRejection({ type: 'autoflight.set', button, on: true }, onGround()),
+      ).toBeNull();
+  });
+
   it('refuses doors in flight, while moving, or while the door travels', () => {
     const door: AircraftCommand = { type: 'door.set', door: 'main', open: true };
     expect(operationalRejection(door, onGround())).toBeNull();

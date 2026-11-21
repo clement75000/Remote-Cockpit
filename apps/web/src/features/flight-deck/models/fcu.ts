@@ -175,7 +175,13 @@ export function stepCommand(
     }
     case 'altitude': {
       const base = pendingTarget(log, 'fcu.altitude') ?? a.selectedAltitude;
-      const next = Math.round((base + delta) / 100) * 100;
+      // Like the knob in 1000 ft mode, ±1000 lands on the 1000 grid (100 → 1000, not 1100): the
+      // A32NX rounds to its ALT increment, so 1100 would settle on 1000 and never read back.
+      const grid = Math.abs(delta) >= 1000 ? 1000 : 100;
+      const next =
+        delta > 0
+          ? Math.floor(base / grid) * grid + Math.abs(delta)
+          : Math.ceil(base / grid) * grid - Math.abs(delta);
       return { type: 'fcu.setAltitude', altitude: feet(clamp(next, 100, 49_000)) };
     }
     case 'verticalSpeed': {

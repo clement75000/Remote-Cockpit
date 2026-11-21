@@ -5,6 +5,7 @@ import {
   hasCapability,
   milliseconds,
   operationalRejection,
+  readbackHint,
   percentile,
   requiredCapability,
   validateCommand,
@@ -152,7 +153,12 @@ export class CommandService {
       cancelTimeout: this.options.scheduler.setTimeout(() => {
         this.fail(execution.id, {
           code: 'NO_READBACK',
-          detail: `The aircraft did not show the change within ${String(this.timeoutMs)} ms.`,
+          detail: [
+            `The aircraft did not show the change within ${String(this.timeoutMs)} ms.`,
+            readbackHint(command),
+          ]
+            .filter((part) => part !== null)
+            .join(' '),
         });
       }, this.timeoutMs),
     });

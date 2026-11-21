@@ -30,6 +30,52 @@ function buttonOn(state: CockpitState, button: AutoflightButton): boolean {
 }
 
 /**
+ * Why an aircraft commonly ignores a command, added to a read-back timeout so the pilot knows what
+ * to check. `null` when there is no typical cause beyond the command not reaching the aircraft.
+ */
+export function readbackHint(command: AircraftCommand): string | null {
+  switch (command.type) {
+    case 'fcu.setAltitude':
+      return 'With the FCU ALT increment at 1000, the aircraft rounds to the nearest 1000 ft.';
+    case 'fcu.push':
+      switch (command.knob) {
+        case 'speed':
+          return 'Managed speed needs a flight plan and performance data (V2) in the MCDU.';
+        case 'heading':
+          return 'NAV needs an active flight plan in the MCDU.';
+        case 'altitude':
+          return 'Managed altitude needs an active flight plan in the MCDU.';
+        case 'verticalSpeed':
+          return null;
+        default:
+          return assertNever(command.knob);
+      }
+    case 'fcu.setSpeed':
+    case 'fcu.setMach':
+    case 'fcu.setSpeedUnit':
+    case 'fcu.setHeading':
+    case 'fcu.setVerticalSpeed':
+    case 'fcu.pull':
+    case 'autoflight.set':
+    case 'lighting.set':
+    case 'engine.master':
+    case 'engine.mode':
+    case 'apu.master':
+    case 'apu.start':
+    case 'apu.bleed':
+    case 'fire.pushButton':
+    case 'radio.setStandby':
+    case 'radio.swap':
+    case 'transponder.setCode':
+    case 'ground.parkingBrake':
+    case 'door.set':
+      return null;
+    default:
+      return assertNever(command);
+  }
+}
+
+/**
  * The expected read-back of a command (ADR-0007): what the aircraft must show for the command to
  * count as confirmed. It is aircraft-agnostic, because it reads the domain `CockpitState`; each
  * aircraft profile only maps its variables into that state. `baseline` is the state when the

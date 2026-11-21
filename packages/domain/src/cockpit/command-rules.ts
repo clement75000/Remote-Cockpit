@@ -2,7 +2,7 @@ import { assertNever } from '@remote-cockpit/shared';
 import type { Knots } from '../units';
 import type { CockpitState, Kilohertz, RadioId } from './cockpit-state';
 import { LIGHT_POSITIONS } from './cockpit-state';
-import type { AircraftCommand } from './commands';
+import type { AircraftCommand, AutoflightButton } from './commands';
 
 /** Why a command was refused before reaching the aircraft. */
 export type RejectionCode =
@@ -17,6 +17,8 @@ export type RejectionCode =
   | 'INVALID_SQUAWK'
   | 'APU_MASTER_OFF'
   | 'NOT_STOPPED_ON_GROUND'
+  | 'NOT_AVAILABLE_ON_GROUND'
+  | 'NO_ENGINE_RUNNING'
   | 'DOOR_MOVING'
   | 'GUARD_CONFIRMATION_REQUIRED'
   | 'NOT_CONNECTED'
@@ -127,6 +129,19 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
 /** Ground speed below which the aircraft counts as stopped for doors (docs §6.5). */
 export const STOPPED_BELOW_KT = 1;
 
+/**
+ * FCU pushbuttons the A32NX ignores on the ground: the autopilot engages only after take-off, and
+ * LOC/APPR/EXPED do not arm before it. Sending them would only time out as NOT CONFIRMED. A/THR is
+ * not listed: on the ground it only needs an engine running (checked separately).
+ */
+const INHIBITED_ON_GROUND: Readonly<Partial<Record<AutoflightButton, string>>> = {
+  ap1: 'AP1',
+  ap2: 'AP2',
+  loc: 'LOC',
+  appr: 'APPR',
+  exped: 'EXPED',
+};
+
 /** Rules that depend on what the aircraft is doing. These cannot be overridden by a guard. */
 export function operationalRejection(
   command: AircraftCommand,
@@ -155,13 +170,22 @@ export function operationalRejection(
       return cockpit.ground.doors[command.door] === 'moving'
         ? reject('DOOR_MOVING', 'The door is moving: wait until it is fully open or closed.')
         : null;
+    case 'autoflight.set': {
+      if (!command.on || !context.onGround) return null;
+      const name = INHIBITED_ON_GROUND[command.button];
+      if (name !== undefined)
+        return reject('NOT_AVAILABLE_ON_GROUND', `${name} cannot be engaged on the ground.`);
+      const { engine1, engine2 } = cockpit.engines;
+      return command.button === 'athr' && engine1.state !== 'running' && engine2.state !== 'running'
+        ? reject('NO_ENGINE_RUNNING', 'A/THR needs at least one engine running.')
+        : null;
+    }
     case 'fcu.setSpeedUnit':
     case 'fcu.setHeading':
     case 'fcu.setAltitude':
     case 'fcu.setVerticalSpeed':
     case 'fcu.push':
     case 'fcu.pull':
-    case 'autoflight.set':
     case 'lighting.set':
     case 'engine.master':
     case 'engine.mode':

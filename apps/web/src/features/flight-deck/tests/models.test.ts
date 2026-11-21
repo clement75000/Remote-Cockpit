@@ -123,6 +123,17 @@ describe('FCU model', () => {
       type: 'fcu.setAltitude',
       altitude: 49_000,
     });
+    // ±1000 lands on the 1000 ft grid, as the A32NX rounds to it (recording 2026-11-21: 100 → 1100
+    // settled on 1000 and never read back).
+    expect(
+      stepCommand('altitude', 1000, { ...AUTOFLIGHT, selectedAltitude: 100 }, p, undefined),
+    ).toEqual({ type: 'fcu.setAltitude', altitude: 1000 });
+    expect(
+      stepCommand('altitude', -1000, { ...AUTOFLIGHT, selectedAltitude: 2100 }, p, undefined),
+    ).toEqual({ type: 'fcu.setAltitude', altitude: 2000 });
+    expect(
+      stepCommand('altitude', 100, { ...AUTOFLIGHT, selectedAltitude: 2000 }, p, undefined),
+    ).toEqual({ type: 'fcu.setAltitude', altitude: 2100 });
     expect(stepCommand('speed', 10, AUTOFLIGHT, p, undefined)).toEqual({
       type: 'fcu.setSpeed',
       speed: 261,
