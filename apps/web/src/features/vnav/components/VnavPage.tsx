@@ -74,7 +74,10 @@ export function VnavPage({ hasPlan }: VnavPageProps) {
             <VerticalProfileChart profile={profile} status={status} />
           </div>
           {reference ? <Body1>{reference}</Body1> : null}
-          <ConstraintTable profile={profile} />
+          <ConstraintTable
+            profile={profile}
+            aircraftDistanceFromOriginNm={status && !stale ? status.distanceFromOriginNm : null}
+          />
         </>
       ) : (
         <Body1>{hasPlan ? NO_PROFILE_TEXT.noProfile : NO_PROFILE_TEXT.noPlan}</Body1>

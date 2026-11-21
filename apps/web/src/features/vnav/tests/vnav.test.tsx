@@ -32,6 +32,7 @@ import {
   formatAltitudeConstraint,
   formatDistanceTo,
   formatLevel,
+  pointDistanceView,
   referenceSummary,
 } from '../models/vnav-view';
 
@@ -120,6 +121,20 @@ function renderPage(profile: VerticalProfileDto | null, status: VnavStatusDto, h
   return queryClient;
 }
 
+/** One column of the profile table, by its header. */
+function tableColumn(header: string): (string | null)[] {
+  const table = screen.getByRole('table', { name: 'Vertical profile points and constraints' });
+  const headers = within(table)
+    .getAllByRole('columnheader')
+    .map((h) => h.textContent);
+  const index = headers.indexOf(header);
+  expect(index).toBeGreaterThanOrEqual(0);
+  return within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('cell')[index]?.textContent ?? null);
+}
+
 beforeEach(() => {
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
   vi.stubGlobal(
@@ -141,12 +156,36 @@ describe('VNAV view models', () => {
     expect(formatAltitudeConstraint({ kind: 'altWindow', lowerFt: 11_000, upperFt: 15_000 })).toBe(
       'FL110-FL150',
     );
-    expect(deviationView(350)).toEqual({ text: '+350 HIGH', tone: 'normal' });
-    expect(deviationView(-800)).toEqual({ text: '-800 LOW', tone: 'caution' });
-    expect(deviationView(2)).toEqual({ text: '0', tone: 'normal' });
+    expect(deviationView(350)).toEqual({
+      text: '+350',
+      unit: 'ft HIGH',
+      spokenUnit: 'feet high',
+      tone: 'normal',
+    });
+    expect(deviationView(-800)).toEqual({
+      text: '-800',
+      unit: 'ft LOW',
+      spokenUnit: 'feet low',
+      tone: 'caution',
+    });
+    expect(deviationView(2)).toEqual({ text: '0', unit: 'ft', spokenUnit: 'feet', tone: 'normal' });
     expect(formatDistanceTo(12.34)).toBe('12 NM');
     expect(formatDistanceTo(4.26)).toBe('4.3 NM');
     expect(formatDistanceTo(-1)).toBe('passed');
+  });
+
+  it('measures table distances from the aircraft, or from the departure without one', () => {
+    const live = pointDistanceView(20);
+    expect(live.header).toBe('TO GO');
+    expect(live.format(52.3)).toBe('32 NM');
+    expect(live.format(25)).toBe('5.0 NM');
+    expect(live.format(15.5)).toBe('passed');
+    const none = pointDistanceView(null);
+    expect(none.header).toBe('FROM DEP');
+    expect(none.format(15.5)).toBe('16 NM');
+  });
+
+  it('names advice states the pilot way', () => {
     expect(ADVICE_VIEW.descendNow).toEqual({ label: 'DESCEND NOW', tone: 'caution' });
   });
 
@@ -198,29 +237,30 @@ describe('VNAV view models', () => {
 
 describe('VNAV page', () => {
   it('shows the advisory profile, the advice and the constraints', () => {
-    renderPage(PROFILE, statusAt(PROFILE.tod.distanceFromOriginNm + 10, 1_500));
+    const aircraftNm = PROFILE.tod.distanceFromOriginNm + 10;
+    renderPage(PROFILE, statusAt(aircraftNm, 1_500));
     expect(screen.getByText('ADVISORY')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toContain('EXPEDITE: SPEEDBRAKES');
     expect(screen.getByRole('img', { name: /Computed vertical profile, advisory/ })).toBeTruthy();
     expect(
-      screen.getByRole('group', { name: /Vertical deviation, \+1\s500 HIGH feet/ }),
+      screen.getByRole('group', { name: /Vertical deviation, \+1\s500 feet high/ }),
     ).toBeTruthy();
     expect(screen.getByText(/NEXT CONSTRAINT: KERAX -FL110/)).toBeTruthy();
-    const table = screen.getByRole('table', { name: 'Vertical profile points and constraints' });
-    const rows = within(table)
-      .getAllByRole('row')
-      .map((r) => r.textContent);
-    expect(rows.slice(1).map((r) => r.split(' ')[0]?.replace(/\d.*/, ''))).toEqual([
-      'T/C',
-      'T/D',
-      'KERAX',
-      'BOD',
+    // The distance column is measured from the aircraft, like the TO T/D readout.
+    expect(tableColumn('WPT')).toEqual(['T/C', 'T/D', 'KERAX', 'BOD']);
+    expect(tableColumn('TO GO')).toEqual([
+      'passed',
+      'passed',
+      `${(260 - aircraftNm).toFixed(0)} NM`,
+      `${(PROFILE.bod.distanceFromOriginNm - aircraftNm).toFixed(0)} NM`,
     ]);
   });
 
   it('waits for the aircraft before advising', () => {
     renderPage(PROFILE, null);
     expect(screen.getByRole('status').textContent).toContain('Waiting for the aircraft position');
+    // Without a position the table falls back to distances from the departure.
+    expect(tableColumn('FROM DEP')[0]).toBe(`${PROFILE.toc.distanceFromOriginNm.toFixed(0)} NM`);
   });
 
   it('explains why there is no profile', () => {

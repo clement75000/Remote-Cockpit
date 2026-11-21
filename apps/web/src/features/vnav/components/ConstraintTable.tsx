@@ -1,10 +1,12 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
 import type { VerticalProfileDto } from '@remote-cockpit/shared';
-import { formatAltitudeConstraint, formatLevel } from '../models/vnav-view';
+import { formatAltitudeConstraint, formatLevel, pointDistanceView } from '../models/vnav-view';
 
 export interface ConstraintTableProps {
   readonly profile: VerticalProfileDto;
+  /** The aircraft along the plan, or `null` without a live position. */
+  readonly aircraftDistanceFromOriginNm: number | null;
 }
 
 const useStyles = makeStyles({
@@ -23,9 +25,9 @@ const useStyles = makeStyles({
 });
 
 /** TOC/TOD/BOD and every altitude constraint, with the predicted altitude (amber if missed). */
-export function ConstraintTable({ profile }: ConstraintTableProps) {
+export function ConstraintTable({ profile, aircraftDistanceFromOriginNm }: ConstraintTableProps) {
   const styles = useStyles();
-  const toGo = (nm: number) => (profile.totalDistanceNm - nm).toFixed(0);
+  const distance = pointDistanceView(aircraftDistanceFromOriginNm);
   const rows = [
     ...[profile.toc, profile.tod, profile.bod].map((m) => ({
       key: m.kind,
@@ -52,7 +54,7 @@ export function ConstraintTable({ profile }: ConstraintTableProps) {
             WPT
           </th>
           <th className={styles.th} scope="col">
-            TO GO
+            {distance.header}
           </th>
           <th className={styles.th} scope="col">
             CSTR
@@ -66,7 +68,7 @@ export function ConstraintTable({ profile }: ConstraintTableProps) {
         {rows.map((row) => (
           <tr key={row.key}>
             <td className={styles.td}>{row.ident}</td>
-            <td className={styles.td}>{toGo(row.at)} NM</td>
+            <td className={styles.td}>{distance.format(row.at)}</td>
             <td className={styles.td}>{row.constraint}</td>
             <td className={row.met ? styles.td : `${styles.td} ${styles.caution}`}>
               {row.predicted}

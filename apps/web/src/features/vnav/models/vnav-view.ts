@@ -56,13 +56,24 @@ export function formatAltitudeConstraint(constraint: AltitudeConstraint): string
 /** Deviations beyond this are shown in amber (W-4). */
 export const DEVIATION_CAUTION_FT = 500;
 
-export function deviationView(deviationFt: number): { readonly text: string; readonly tone: Tone } {
+export interface DeviationView {
+  /** Signed number only, e.g. `+1 060`: the large readout value. */
+  readonly text: string;
+  /** Unit with the sense, e.g. `ft HIGH`: small, so a long deviation never overflows. */
+  readonly unit: string;
+  readonly spokenUnit: string;
+  readonly tone: Tone;
+}
+
+export function deviationView(deviationFt: number): DeviationView {
   const rounded = Math.round(deviationFt / 10) * 10;
   const caution = Math.abs(rounded) > DEVIATION_CAUTION_FT;
-  if (rounded === 0) return { text: '0', tone: 'normal' };
-  const sign = rounded > 0 ? '+' : '-';
+  if (rounded === 0) return { text: '0', unit: 'ft', spokenUnit: 'feet', tone: 'normal' };
+  const high = rounded > 0;
   return {
-    text: `${sign}${formatAltitude(Math.abs(rounded))} ${rounded > 0 ? 'HIGH' : 'LOW'}`,
+    text: `${high ? '+' : '-'}${formatAltitude(Math.abs(rounded))}`,
+    unit: high ? 'ft HIGH' : 'ft LOW',
+    spokenUnit: high ? 'feet high' : 'feet low',
     tone: caution ? 'caution' : 'normal',
   };
 }
@@ -70,6 +81,23 @@ export function deviationView(deviationFt: number): { readonly text: string; rea
 /** `TOD 12 NM`, `TOD passed` */
 export const formatDistanceTo = (nm: number): string =>
   nm > 0 ? `${nm.toFixed(nm < 10 ? 1 : 0)} NM` : 'passed';
+
+/**
+ * Distance column of the profile table. With a live aircraft position it is the distance from
+ * the aircraft (`TO GO`, same rule as the TO T/D readout); without one, the distance from the
+ * departure (`FROM DEP`), so the column never reads like a contradiction of the readouts.
+ */
+export function pointDistanceView(aircraftDistanceFromOriginNm: number | null): {
+  readonly header: string;
+  readonly format: (pointDistanceFromOriginNm: number) => string;
+} {
+  if (aircraftDistanceFromOriginNm === null)
+    return { header: 'FROM DEP', format: (at) => `${at.toFixed(0)} NM` };
+  return {
+    header: 'TO GO',
+    format: (at) => formatDistanceTo(at - aircraftDistanceFromOriginNm),
+  };
+}
 
 /**
  * The plan source's own T/D against the computed one, e.g. `FMS T/D 1.4 NM before computed`.

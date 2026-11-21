@@ -32,7 +32,9 @@ const useStyles = makeStyles({
   },
   readouts: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(9em, 1fr))',
+    // Wide enough for the longest values (`-6 000 fpm`, `+9 990 ft HIGH`) at the hero size:
+    // a narrower column lets one readout run into the next.
+    gridTemplateColumns: 'repeat(auto-fill, minmax(12em, 1fr))',
     gap: tokens.spacingHorizontalL,
   },
   next: { fontFamily: tokens.fontFamilyMonospace, fontSize: tokens.fontSizeBase400 },
@@ -83,8 +85,8 @@ export function VnavReadouts({ profile, status, stale }: VnavReadoutsProps) {
           label="DEV"
           accessibleLabel="Vertical deviation"
           value={deviation?.text ?? null}
-          unit="ft"
-          accessibleUnit="feet"
+          unit={deviation?.unit ?? 'ft'}
+          accessibleUnit={deviation?.spokenUnit ?? 'feet'}
           stale={stale}
         />
         <ValueReadout
