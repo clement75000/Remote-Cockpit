@@ -36,12 +36,13 @@ The product is organised around **four operational workspaces**. Each answers on
 ```
 /                                   → redirect to last workspace (default /flight-deck)
 /flight-deck
-  /fcu                              Autopilot / FCU
-  /systems                          ELEC · FUEL · HYD · BLEED · PRESS
-  /engines                          ENG MASTER · IGN · APU
-  /lighting                         Exterior lights
-  /radios                           COM · NAV · Audio
-  /ground                           Doors · Pushback · Ground services
+  /fcu                              Autopilot / FCU (default)
+  /systems                          ELEC · FUEL · HYD · BLEED · PRESS (7+)
+  /engines                          ENG MODE · ENG MASTER · APU · FIRE
+  /lighting                         Exterior lights · signs
+  /radios                           COM · NAV · XPDR
+  /ground                           Parking brake · Doors (pushback, services: 7+)
+  /status                           Flight data · command round trip
 /navigation
   /map                              Moving map
   /airport/:icao                    Airport map (+ taxi assistant panel)

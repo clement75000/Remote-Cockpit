@@ -1,8 +1,14 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { IAircraftStateService, PairingService } from '@remote-cockpit/application';
-import type { AircraftIdentityDto, AircraftStateDto } from '@remote-cockpit/shared';
+import type {
+  AircraftIdentityDto,
+  AircraftStateDto,
+  AutoflightDto,
+  SystemsDto,
+} from '@remote-cockpit/shared';
 import { requireDevice } from './auth';
 import { toAircraftIdentityDto, toAircraftStateDto } from './dto';
+import { toAutoflightDto, toSystemsDto } from './command-dto';
 
 export interface AircraftRoutesOptions {
   readonly aircraftState: IAircraftStateService;
@@ -18,5 +24,10 @@ export const aircraftRoutes: FastifyPluginAsync<AircraftRoutesOptions> = (server
   server.get('/aircraft/state', (): AircraftStateDto =>
     toAircraftStateDto(options.aircraftState.current()),
   );
+  // Flight deck read-back (Phase 7): FCU, and lights/engines/APU/radios/ground.
+  server.get('/aircraft/autoflight', (): AutoflightDto =>
+    toAutoflightDto(options.aircraftState.cockpit()),
+  );
+  server.get('/aircraft/systems', (): SystemsDto => toSystemsDto(options.aircraftState.cockpit()));
   return Promise.resolve();
 };

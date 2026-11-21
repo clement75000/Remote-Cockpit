@@ -8,12 +8,12 @@ import type {
   Scheduler,
   Unsubscribe,
 } from '@remote-cockpit/application';
-import type { ConnectionStatus } from '@remote-cockpit/domain';
+import type { AircraftCommand, ConnectionStatus } from '@remote-cockpit/domain';
 import type { StateTransport } from '@remote-cockpit/simconnect';
 import type { SimBridgeClient } from './simbridge-client';
 
 export interface SimBridgeProviderOptions {
-  /** Live aircraft state and (from Phase 7) commands: SimConnect. */
+  /** Live aircraft state and commands: SimConnect. */
   readonly stateTransport: StateTransport;
   readonly simBridge: Pick<SimBridgeClient, 'isAvailable'>;
   readonly scheduler: Scheduler;
@@ -76,6 +76,11 @@ export class SimBridgeProvider implements ISimulatorProvider {
       },
       simulatorVersion: this.options.stateTransport.simulatorVersion(),
     };
+  }
+
+  /** Commands go through SimConnect (ADR-0003): SimBridge has no variable or event API. */
+  execute(command: AircraftCommand): Promise<Result<void, ProviderError>> {
+    return this.options.stateTransport.execute(command);
   }
 
   onEvent(listener: (event: ProviderEvent) => void): Unsubscribe {

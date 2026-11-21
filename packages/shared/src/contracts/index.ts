@@ -6,3 +6,5 @@ export * from './map';
 export * from './airport';
 export * from './taxi';
 export * from './flight-plan';
+export * from './cockpit';
+export * from './commands';

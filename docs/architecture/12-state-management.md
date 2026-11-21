@@ -54,6 +54,13 @@ ws.on('event', (msg) => {
 3. The `commands` channel confirms or fails the command, and the overlay is cleared.
 4. The displayed value is always the sim's read-back. The overlay only drives the ⟳ indicator. This prevents "UI says ALT 350, aircraft says 330" divergence.
 
+**Implementation (Phase 7):**
+
+- `useFlightDeckCommands()` (`features/flight-deck/hooks`) wraps `useMutation`. The pending overlay is the set of commands whose POST is still in flight. The server publishes `pending` before it answers.
+- The `commands` channel carries the recent log, newest change first. It gives each control its lifecycle, keyed by the command's target.
+- Read-back values come from the `aircraft.autoflight` and `aircraft.systems` channels.
+- A guarded command first opens a confirmation dialog (the domain `commandGuard` rule). A `GUARD_CONFIRMATION_REQUIRED` answer from the server opens it too.
+
 ## 16.4 Zustand stores (small, sliced)
 
 ```

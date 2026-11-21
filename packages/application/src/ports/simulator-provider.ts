@@ -1,5 +1,6 @@
 import type { Result } from '@remote-cockpit/shared';
 import type {
+  AircraftCommand,
   ConnectionStatus,
   DomainEvent,
   SimulatorTransport,
@@ -24,7 +25,9 @@ export type ProviderError =
       readonly transport: SimulatorTransport | 'simulator';
       readonly detail: string;
     }
-  | { readonly kind: 'protocol'; readonly detail: string };
+  | { readonly kind: 'protocol'; readonly detail: string }
+  /** The aircraft (profile) has no mapping for this command. */
+  | { readonly kind: 'unsupported'; readonly detail: string };
 
 /** Events a provider may emit. Kept as a subset of domain events so the bus can relay them as-is. */
 export type ProviderEvent = Extract<
@@ -35,6 +38,7 @@ export type ProviderEvent = Extract<
       | 'simulator.flightLoaded'
       | 'aircraft.detected'
       | 'aircraft.stateSampled'
+      | 'aircraft.cockpitSampled'
       | 'traffic.updated';
   }
 >;
@@ -46,8 +50,7 @@ export type Unsubscribe = () => void;
  * (docs/architecture/13-simulator-integration.md §17.2).
  *
  * Every implementation must pass `describeSimulatorProviderContract` from
- * `@remote-cockpit/application/testing`. Command execution (`execute`) is added in Phase 7
- * together with the command model, so the contract stays minimal until then.
+ * `@remote-cockpit/application/testing`.
  */
 export interface ISimulatorProvider {
   readonly id: ProviderId;
@@ -55,4 +58,10 @@ export interface ISimulatorProvider {
   disconnect(): Promise<void>;
   status(): ProviderStatus;
   onEvent(listener: (event: ProviderEvent) => void): Unsubscribe;
+  /**
+   * Sends a command to the aircraft (fire and forget, ADR-0007). `ok` means the simulator took
+   * it; whether the aircraft obeyed shows in the next `aircraft.cockpitSampled` events, which the
+   * command service checks against the command's expected read-back.
+   */
+  execute(command: AircraftCommand): Promise<Result<void, ProviderError>>;
 }

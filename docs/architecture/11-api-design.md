@@ -17,7 +17,10 @@
 | POST    | `/api/v1/pairing`                          | Exchange a pairing code for a device token                  | 1   |
 | GET     | `/api/v1/aircraft`                         | Identity + capabilities of the active aircraft              | 1   |
 | GET     | `/api/v1/aircraft/state`                   | Latest `AircraftState` snapshot (bootstrap before WS)       | 1   |
+| GET     | `/api/v1/aircraft/autoflight`              | FCU windows and annunciators read back (bootstrap)          | 7   |
+| GET     | `/api/v1/aircraft/systems`                 | Lights, engines, APU, fire, radios, ground (bootstrap)      | 7   |
 | POST    | `/api/v1/commands`                         | Submit an `AircraftCommand` → `202 {commandId, status}`     | 7   |
+| GET     | `/api/v1/commands`                         | Recent commands (newest change first) + round-trip p50/p95  | 7   |
 | GET     | `/api/v1/commands/:id`                     | Command status                                              | 7   |
 | GET     | `/api/v1/map/sources`                      | Base-map tile sources configured on the server (ADR-0006)   | 2   |
 | GET     | `/api/v1/airports/:icao`                   | Airport layout (runways, taxiways, stands, …)               | 3   |
@@ -55,6 +58,19 @@ A layout served from an expired cache while the provider is down carries `stale:
 `POST /api/v1/airports/:icao/taxi-route` takes `{ instruction, from: { lat, lon } }` and returns `{ route }`, with the read-back, path, legs, limit and runway crossings. It answers `422 TAXI_INSTRUCTION_INVALID` (clearance not understood) or `422 TAXI_ROUTE_NOT_FOUND` (unknown taxiway, aircraft off the network, limit not found, no route in that order). The `detail` field is a sentence for the pilot. See [ADR-0010](../adr/0010-taxi-assistant.md).
 
 Flight plan imports answer `404 SIMBRIEF_PILOT_NOT_FOUND`, `503 FLIGHT_PLAN_SOURCE_UNAVAILABLE`, `502 FLIGHT_PLAN_SOURCE_INVALID` or `422 PLAN_FILE_INVALID`. The plan and its sequencing are pushed on the WS channels `flightPlan` and `flightPlan.progress` (1 Hz). See [ADR-0011](../adr/0011-flight-plan-sources-and-sequencing.md).
+
+**Commands (Phase 7, [ADR-0007](../adr/0007-intent-commands-with-readback.md), [ADR-0014](../adr/0014-flight-deck-commands.md)).**
+
+- `POST /api/v1/commands` takes `{ command, guardConfirmed? }`, where `command` is the closed `AircraftCommand` union (`packages/shared/src/contracts/commands.ts`).
+- Answers:
+  - `202 { commandId, status: 'pending' }` once the command is sent. The outcome follows on the `commands` channel and on `GET /commands/:id`.
+  - `400 INVALID_COMMAND` when the body does not parse (unknown type, extra writes, NaN).
+  - `422` with the rule's code when the domain refuses the command: `FCU_ALT_OUT_OF_RANGE`, `INVALID_FREQUENCY`, `NOT_STOPPED_ON_GROUND`, `DOOR_MOVING`, `APU_MASTER_OFF`, `SPEED_MODE_MISMATCH`, `UNSUPPORTED_BY_AIRCRAFT` or `GUARD_CONFIRMATION_REQUIRED`. The `detail` field is a sentence for the pilot.
+  - `409` with `NOT_CONNECTED`, `NO_AIRCRAFT` or `NO_AIRCRAFT_STATE` while the simulator is not ready.
+  - `503 SIMULATOR_UNAVAILABLE` without a provider.
+- **Guarded commands** (ENG MASTER, fire pushbuttons, APU MASTER OFF, doors, parking brake above 5 kt, emergency squawks) are refused with `GUARD_CONFIRMATION_REQUIRED` until the client resends them with `guardConfirmed: true`, after the pilot's confirmation.
+- A failed command carries `NO_READBACK` (not read back within 1 s), `PROVIDER_ERROR`, `DISCONNECTED` or `SUPERSEDED` (a newer command on the same control).
+- The `commands` channel and `GET /commands` carry `{ recent, latency }`: the last 20 executions, newest change first, with the round trip (submit → read-back) of each confirmed one, and `latency` = `{ samples, p50Ms, p95Ms, maxMs }`. The whole log is sent on every change, so a throttled or missed event never loses a lifecycle step.
 
 ## 15.2 WebSocket protocol (`/ws`)
 
@@ -98,9 +114,9 @@ type Channel =
 | `simulator.connection` | on change          | provider, aggregate + per-transport status, MSFS version         |
 | `aircraft.identity`    | on change          | type, title, capabilities; `null` when none                      |
 | `aircraft.position`    | 5 Hz (trailing)    | lat, lon, alt, hdg, trk, GS, IAS, VS, onGround; `null` when none |
-| `aircraft.autoflight`  | on change, ≤ 10 Hz | FCU windows + annunciators                                       |
-| `aircraft.systems`     | on change, ≤ 4 Hz  | lights, engines, APU, doors, radios                              |
-| `commands`             | on change          | command lifecycle                                                |
+| `aircraft.autoflight`  | on change, ≤ 10 Hz | FCU windows + annunciators; `null` when none                     |
+| `aircraft.systems`     | on change, ≤ 4 Hz  | lights, engines, APU, fire, radios, parking brake, doors; `null` |
+| `commands`             | on change          | command lifecycle: recent log + round-trip latency               |
 | `taxi.progress`        | 2 Hz while active  | remaining, XTE, deviation                                        |
 | `network`              | ~15 s              | VATSIM snapshot timestamp (data via REST)                        |
 
@@ -109,7 +125,7 @@ type Channel =
 - **Authentication first:** the first message must be `auth` with a paired device token. A wrong token, a different first message, or no `auth` within 5 s closes the socket with code **4401**. Browsers cannot set headers on WebSocket requests, and a token in the URL would end up in logs, hence the message.
 - **Snapshot on subscribe:** a newly subscribed client immediately receives the current value.
 - **Throttling keeps the latest value:** a throttled channel sends the newest sample on the trailing edge, so clients always converge on the current state.
-- **Disconnect clears:** when the simulator disconnects, `aircraft.identity` and `aircraft.position` receive `null`, so no client keeps showing old data as live.
+- **Disconnect clears:** when the simulator disconnects, `aircraft.identity`, `aircraft.position`, `aircraft.autoflight` and `aircraft.systems` receive `null`, so no client keeps showing old data as live. Pending commands fail with `DISCONNECTED`.
 - **`seq`:** each channel has a monotonic sequence number, so clients can detect gaps and refetch over REST.
 - **Heartbeat:** a ping every 10 s; the client reconnects with exponential backoff (0.5 s → 8 s).
 

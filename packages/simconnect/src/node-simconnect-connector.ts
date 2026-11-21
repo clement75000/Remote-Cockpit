@@ -19,6 +19,8 @@ const {
   SimConnectPeriod,
   DataRequestFlag,
   SimObjectType,
+  EventFlag,
+  RawBuffer,
 } = nodeSimConnect;
 
 /** SimConnect's maximum radius for requests by object type. */
@@ -26,6 +28,10 @@ const MAX_TYPE_RADIUS_METERS = 200_000;
 const NEARBY_TIMEOUT_MS = 3_000;
 /** Client event ID of our `FlightLoaded` subscription (any ID unused by this connection). */
 const FLIGHT_LOADED_EVENT = 0x4000;
+/** Client event IDs for transmitted events start here (after `FLIGHT_LOADED_EVENT`). */
+const FIRST_TRANSMIT_EVENT = 0x4001;
+/** `SIMCONNECT_GROUP_PRIORITY_HIGHEST` (a const enum in node-simconnect, not usable here). */
+const GROUP_PRIORITY_HIGHEST = 1;
 
 type Connection = Awaited<ReturnType<typeof open>>['handle'];
 type RecvData = Parameters<Parameters<Connection['on']>[1]>[0];
@@ -84,13 +90,15 @@ class NodeSimConnectSession implements SimConnectSession {
       onData(variables.map((variable) => readValue(recv.data, variable.type)));
     };
     this.handle.on('simObjectData', listener);
-    if (rate.kind === 'frames') {
+    if (rate.kind === 'frames' || rate.kind === 'framesOnChange') {
       this.handle.requestDataOnSimObject(
         id,
         id,
         SimConnectConstants.OBJECT_ID_USER,
         SimConnectPeriod.SIM_FRAME,
-        DataRequestFlag.DATA_REQUEST_FLAG_DEFAULT,
+        rate.kind === 'frames'
+          ? DataRequestFlag.DATA_REQUEST_FLAG_DEFAULT
+          : DataRequestFlag.DATA_REQUEST_FLAG_CHANGED,
         0,
         Math.max(0, rate.every - 1),
       );
@@ -184,6 +192,52 @@ class NodeSimConnectSession implements SimConnectSession {
   }
 
   private flightLoadedListeners = 0;
+
+  /** Client event IDs mapped so far, by simulator event name. */
+  private readonly clientEvents = new Map<string, number>();
+  private nextClientEvent = FIRST_TRANSMIT_EVENT;
+
+  transmitEvent(name: string, value: number): void {
+    if (this.closed) return;
+    let clientEvent = this.clientEvents.get(name);
+    if (clientEvent === undefined) {
+      clientEvent = this.nextClientEvent++;
+      this.handle.mapClientEventToSimEvent(clientEvent, name);
+      this.clientEvents.set(name, clientEvent);
+    }
+    this.handle.transmitClientEvent(
+      SimConnectConstants.OBJECT_ID_USER,
+      clientEvent,
+      Math.trunc(value) >>> 0, // the protocol field is unsigned; the simulator reads it as int32
+      GROUP_PRIORITY_HIGHEST,
+      EventFlag.EVENT_FLAG_GROUPID_IS_PRIORITY,
+    );
+  }
+
+  /** One data definition per written variable name. */
+  private readonly writeDefinitions = new Map<string, number>();
+
+  setVariable(variable: SimVarDefinition, value: number): void {
+    if (this.closed) return;
+    let definition = this.writeDefinitions.get(variable.name);
+    if (definition === undefined) {
+      definition = this.nextId++;
+      this.handle.addToDataDefinition(
+        definition,
+        variable.name,
+        variable.unit,
+        SimConnectDataType.FLOAT64,
+      );
+      this.writeDefinitions.set(variable.name, definition);
+    }
+    const buffer = new RawBuffer(8);
+    buffer.writeFloat64(value);
+    this.handle.setDataOnSimObject(definition, SimConnectConstants.OBJECT_ID_USER, {
+      buffer,
+      arrayCount: 0,
+      tagged: false,
+    });
+  }
 
   onClose(listener: () => void): Unsubscribe {
     this.closeListeners.add(listener);

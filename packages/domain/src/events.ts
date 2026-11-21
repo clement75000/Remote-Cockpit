@@ -2,6 +2,7 @@ import type { AircraftState, DetectedAircraft } from './aircraft';
 import type { FlightPlan, FlightPlanProgress } from './flight-plan';
 import type { TrafficTarget } from './traffic';
 import type { ConnectionStatus } from './simulator';
+import type { CockpitState, CommandExecution } from './cockpit';
 
 /**
  * Domain events published on the application EventBus. The union grows phase by phase
@@ -26,7 +27,11 @@ export type DomainEvent =
       readonly type: 'flightPlan.progressed';
       readonly planId: string;
       readonly progress: FlightPlanProgress | null;
-    };
+    }
+  /** Flight deck controls as read back from the aircraft (on change). */
+  | { readonly type: 'aircraft.cockpitSampled'; readonly state: CockpitState }
+  /** A command entered or changed its lifecycle state (ADR-0007). */
+  | { readonly type: 'command.statusChanged'; readonly execution: CommandExecution };
 
 export type DomainEventType = DomainEvent['type'];
 
