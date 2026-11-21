@@ -34,6 +34,7 @@ export type RejectionCode =
   | 'TRIM_OUT_OF_RANGE'
   | 'REVERSE_IN_FLIGHT'
   | 'REVERSE_BOTH_LEVERS'
+  | 'LOAD_OUT_OF_RANGE'
   | 'GUARD_CONFIRMATION_REQUIRED'
   | 'NOT_CONNECTED'
   | 'NO_AIRCRAFT'
@@ -162,6 +163,13 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
         command.brightness <= 100
         ? null
         : reject('BRIGHTNESS_OUT_OF_RANGE', 'Brightness is a whole number from 0 to 100 %.');
+    case 'loading.loadsheet':
+      return validLoadsheet(command)
+        ? null
+        : reject(
+            'LOAD_OUT_OF_RANGE',
+            'A loadsheet needs whole passenger counts and non-negative masses within the aircraft range.',
+          );
     case 'fcu.setSpeedUnit':
     case 'fcu.push':
     case 'fcu.pull':
@@ -197,6 +205,31 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     default:
       return assertNever(command);
   }
+}
+
+/** Generous bounds: the aircraft's own capacities are checked by the loadsheet (ADR-0017). */
+const LOADSHEET_BOUNDS = {
+  stations: 12,
+  passengersPerZone: 1_000,
+  personMassKg: 300,
+  holdKg: 50_000,
+  fuelKg: 400_000,
+} as const;
+
+function validLoadsheet(command: Extract<AircraftCommand, { type: 'loading.loadsheet' }>): boolean {
+  const within = (value: number, max: number) =>
+    Number.isFinite(value) && value >= 0 && value <= max;
+  const b = LOADSHEET_BOUNDS;
+  return (
+    command.passengers.length > 0 &&
+    command.passengers.length <= b.stations &&
+    command.cargo.length <= b.stations &&
+    command.passengers.every((n) => Number.isInteger(n) && within(n, b.passengersPerZone)) &&
+    command.cargo.every((kg) => within(kg, b.holdKg)) &&
+    within(command.passengerMass, b.personMassKg) &&
+    within(command.baggageMass, b.personMassKg) &&
+    within(command.fuel, b.fuelKg)
+  );
 }
 
 /** Ground speed below which the aircraft counts as stopped for doors (docs §6.5). */
@@ -253,6 +286,13 @@ export function operationalRejection(
         ? reject('NO_ENGINE_RUNNING', 'A/THR needs at least one engine running.')
         : null;
     }
+    case 'loading.loadsheet':
+      return context.onGround && context.groundSpeed < STOPPED_BELOW_KT
+        ? null
+        : reject(
+            'NOT_STOPPED_ON_GROUND',
+            'Boarding and refuelling are only possible when stopped on the ground.',
+          );
     case 'efis.setBaro':
       return cockpit.efis[command.side].baroMode === 'std'
         ? reject('BARO_STD', 'The altimeter is on STD: push the baro knob (QNH) first.')
@@ -407,6 +447,15 @@ export function commandGuard(
             detail:
               'Attitude and heading only: no navigation. The heading must then be entered in the MCDU.',
           };
+    }
+    case 'loading.loadsheet': {
+      const passengers = command.passengers.reduce((total, n) => total + n, 0);
+      const cargo = command.cargo.reduce((total, kg) => total + kg, 0);
+      return {
+        severity: 'caution',
+        title: 'SEND LOADSHEET',
+        detail: `Boards ${String(passengers)} passengers and ${String(Math.round(cargo))} kg in the holds, and refuels to ${String(Math.round(command.fuel))} kg. What the aircraft was loading is replaced.`,
+      };
     }
     case 'elec.battery':
       return command.on || context.onGround

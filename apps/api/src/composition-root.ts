@@ -77,6 +77,7 @@ import { taxiRoutes } from './http/taxi.routes';
 import { networkRoutes } from './http/network.routes';
 import { weatherRoutes } from './http/weather.routes';
 import { vnavRoutes } from './http/vnav.routes';
+import { weightBalanceRoutes } from './http/weight-balance.routes';
 import { postForm } from './http/outbound';
 import { healthRoutes } from './http/health.routes';
 import { mapRoutes, resolveMapSources } from './http/map.routes';
@@ -408,6 +409,7 @@ export async function composeApp(
   await server.register(pairingRoutes, { prefix: '/api/v1', pairing });
   await server.register(aircraftRoutes, { prefix: '/api/v1', aircraftState, pairing });
   await server.register(commandRoutes, { prefix: '/api/v1', commands, pairing });
+  await server.register(weightBalanceRoutes, { prefix: '/api/v1', aircraftState, pairing });
   await server.register(mapRoutes, {
     prefix: '/api/v1',
     sources: resolveMapSources(config.mapTiles),

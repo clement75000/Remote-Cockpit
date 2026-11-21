@@ -12,3 +12,4 @@ export * from './commands';
 export * from './checklist';
 export * from './network';
 export * from './weather';
+export * from './weight-balance';

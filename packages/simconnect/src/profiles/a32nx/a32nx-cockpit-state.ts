@@ -28,6 +28,7 @@ import {
   type Timestamp,
 } from '@remote-cockpit/domain';
 import type { SimVarDefinition, SimVarValue } from '../../session';
+import { A32NX_LOADING_VARIABLES, toA32nxLoadingState } from './a32nx-loading';
 
 const lvar = (name: string): SimVarDefinition => ({
   name: `L:${name}`,
@@ -312,6 +313,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['thr2FlxHi', lvar('A32NX_THROTTLE_MAPPING_FLEXMCT_HIGH:2')],
   ['thr2TogaLo', lvar('A32NX_THROTTLE_MAPPING_TOGA_LOW:2')],
   ['thr2TogaHi', lvar('A32NX_THROTTLE_MAPPING_TOGA_HIGH:2')],
+  // Boarding and refuelling targets (Phase 10).
+  ...A32NX_LOADING_VARIABLES,
 ] as const;
 
 export type A32nxVariableKey = (typeof A32NX_COCKPIT_VARIABLES)[number][0];
@@ -492,6 +495,7 @@ export function toA32nxCockpitState(
       ),
       rudderTrim: trimAngle(v('rudderTrim') * RUDDER_TRIM_LIMIT),
     },
+    loading: toA32nxLoadingState(v),
   };
 }
 

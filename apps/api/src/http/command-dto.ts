@@ -4,6 +4,7 @@ import {
   feet,
   feetPerMinute,
   hectopascals,
+  kilograms,
   kilohertz,
   knots,
   leverAngle,
@@ -56,6 +57,15 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'trim.pitch':
     case 'trim.rudder':
       return { type: dto.type, angle: trimAngle(dto.angle) };
+    case 'loading.loadsheet':
+      return {
+        type: dto.type,
+        passengers: dto.passengers,
+        passengerMass: kilograms(dto.passengerMass),
+        baggageMass: kilograms(dto.baggageMass),
+        cargo: dto.cargo.map(kilograms),
+        fuel: kilograms(dto.fuel),
+      };
     case 'fcu.setSpeedUnit':
     case 'fcu.push':
     case 'fcu.pull':
@@ -133,8 +143,19 @@ export function toAutoflightDto(state: CockpitState | null): AutoflightDto {
 
 export function toSystemsDto(state: CockpitState | null): SystemsDto {
   if (!state) return null;
-  const { lighting, engines, apu, fire, radios, ground, overhead, efis, displays, flightControls } =
-    state;
+  const {
+    lighting,
+    engines,
+    apu,
+    fire,
+    radios,
+    ground,
+    overhead,
+    efis,
+    displays,
+    flightControls,
+    loading,
+  } = state;
   return {
     sampledAt: Math.round(state.sampledAt),
     lighting,
@@ -147,5 +168,10 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     efis,
     displays,
     flightControls,
+    loading: loading && {
+      ...loading,
+      targetPassengers: [...loading.targetPassengers],
+      targetCargo: [...loading.targetCargo],
+    },
   };
 }

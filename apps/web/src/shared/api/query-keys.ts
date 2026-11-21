@@ -13,6 +13,8 @@ export const queryKeys = {
   traffic: () => ['traffic'] as const,
   autoflight: () => ['aircraft', 'autoflight'] as const,
   systems: () => ['aircraft', 'systems'] as const,
+  /** What the aircraft carries (Phase 10), pushed at 1 Hz. */
+  aircraftLoad: () => ['aircraft', 'load'] as const,
   commandLog: () => ['commands', 'log'] as const,
   /** Mutation key of command submissions: their variables are the pending overlay (§16.3). */
   submitCommand: () => ['commands', 'submit'] as const,

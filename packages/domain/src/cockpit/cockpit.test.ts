@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { degreesMagnetic, feet, feetPerMinute, hectopascals, knots, timestamp } from '../units';
+import {
+  degreesMagnetic,
+  feet,
+  feetPerMinute,
+  hectopascals,
+  kilograms,
+  knots,
+  timestamp,
+} from '../units';
 import {
   commandGuard,
   commandTarget,
@@ -105,6 +113,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     pitchTrim: trimAngle(0),
     rudderTrim: trimAngle(0),
   },
+  loading: null,
   ...overrides,
 });
 
@@ -665,5 +674,74 @@ describe('flight controls', () => {
     expect(commandTarget(thrust(0))).toBe('thrust.levers');
     expect(commandTarget({ type: 'flaps.set', position: '1' })).toBe('flaps');
     expect(requiredCapability({ type: 'trim.rudder', angle: trimAngle(0) })).toBe('flightControls');
+  });
+});
+
+describe('loadsheet command', () => {
+  type LoadsheetCommand = Extract<AircraftCommand, { type: 'loading.loadsheet' }>;
+  const sheet = (patch: Partial<LoadsheetCommand> = {}): LoadsheetCommand => ({
+    type: 'loading.loadsheet',
+    passengers: [31, 36, 42, 41],
+    passengerMass: kilograms(84),
+    baggageMass: kilograms(20),
+    cargo: [1_660, 1_420, 1_235, 876].map(kilograms),
+    fuel: kilograms(9_800),
+    ...patch,
+  });
+  const loaded = (patch: Partial<NonNullable<CockpitState['loading']>> = {}) =>
+    cockpit({
+      loading: {
+        boardingActive: true,
+        refuelActive: true,
+        passengerMass: kilograms(84),
+        baggageMass: kilograms(20),
+        targetPassengers: [31, 36, 42, 41],
+        targetCargo: [1_660, 1_420, 1_235.4, 876].map(kilograms),
+        targetFuel: kilograms(9_791),
+        ...patch,
+      },
+    });
+
+  it('needs the boarding capability and has one target', () => {
+    expect(requiredCapability(sheet())).toBe('boarding');
+    expect(commandTarget(sheet())).toBe('loading.loadsheet');
+  });
+
+  it('validates counts and masses', () => {
+    expect(validateCommand(sheet())).toBeNull();
+    for (const bad of [
+      sheet({ passengers: [] }),
+      sheet({ passengers: [1.5, 0, 0, 0] }),
+      sheet({ passengers: [-1, 0, 0, 0] }),
+      sheet({ cargo: [kilograms(-5)] }),
+      sheet({ fuel: kilograms(500_000) }),
+      sheet({ passengerMass: kilograms(400) }),
+      sheet({ passengers: Array.from({ length: 13 }, () => 0) }),
+    ])
+      expect(validateCommand(bad)?.code).toBe('LOAD_OUT_OF_RANGE');
+  });
+
+  it('is refused unless stopped on the ground, and always guarded', () => {
+    expect(operationalRejection(sheet(), onGround())).toBeNull();
+    expect(operationalRejection(sheet(), onGround({ groundSpeed: knots(8) }))?.code).toBe(
+      'NOT_STOPPED_ON_GROUND',
+    );
+    expect(operationalRejection(sheet(), onGround({ onGround: false }))?.code).toBe(
+      'NOT_STOPPED_ON_GROUND',
+    );
+    const guard = commandGuard(sheet(), { onGround: true, groundSpeed: knots(0) });
+    expect(guard?.title).toBe('SEND LOADSHEET');
+    expect(guard?.detail).toContain('150 passengers and 5191 kg');
+    expect(readbackHint(sheet())).toContain('flyPad');
+  });
+
+  it('confirms when the aircraft shows the targets', () => {
+    const readback = expectedReadback(sheet(), cockpit());
+    expect(readback(loaded())).toBe(true);
+    expect(readback(cockpit())).toBe(false);
+    expect(readback(loaded({ targetPassengers: [31, 36, 42, 40] }))).toBe(false);
+    expect(readback(loaded({ targetCargo: [0, 0, 0, 0].map(kilograms) }))).toBe(false);
+    expect(readback(loaded({ targetFuel: kilograms(9_000) }))).toBe(false);
+    expect(readback(loaded({ passengerMass: kilograms(90) }))).toBe(false);
   });
 });

@@ -69,6 +69,7 @@ interface AircraftProfile {
   readonly matches: (title: string, atcModel: string) => boolean;
   readonly capabilities: AircraftCapabilities;
   readonly cockpit: CockpitMapping | null; // null = position only (generic profile)
+  readonly load: LoadMapping | null; // what the aircraft carries, 1 Hz on change (Phase 10)
 }
 interface CockpitMapping {
   readonly variables: readonly SimVarDefinition[]; // read every frame, on change
@@ -82,6 +83,8 @@ type SimAction =
   | { kind: 'sendEvent'; name: string; value: number } // K-event or A32NX custom event (A32NX.FCU_*)
   | { kind: 'setLVar'; name: string; value: number }; // SimConnect data definition on L:name
 ```
+
+`LoadMapping { variables, toAircraftLoad }` is read once per second, on change, apart from the per-frame cockpit read-back, because fuel and weights change every frame in flight. The A32NX profile v5 adds the boarding and refuelling targets to the cockpit variables and translates `loading.loadsheet` into the flyPad's own writes (`a32nx-loading.ts`, [ADR-0017](../adr/0017-weight-and-balance-loadsheet.md)).
 
 The expected read-back is not part of the profile. It is the domain predicate `expectedReadback(command, baseline)` over `CockpitState` ([ADR-0014](../adr/0014-flight-deck-commands.md)). The A32NX profile v2 needs no H-events or calculator code (MobiFlight WASM). They will be added as a further executor when a profile needs them.
 

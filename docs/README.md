@@ -41,5 +41,6 @@
 | [0014](adr/0014-flight-deck-commands.md)                | Flight Deck commands: read-back, guards, SimConnect        |
 | [0015](adr/0015-checklists-sensing-and-session.md)      | Checklists: due-checklist sensing, server-owned session    |
 | [0016](adr/0016-vatsim-public-data-and-cid-tracking.md) | VATSIM: public data, demand-driven poller, CID tracking    |
+| [0017](adr/0017-weight-and-balance-loadsheet.md)        | W&B: aircraft data, pure loadsheet, loading by read-back   |
 
 To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.

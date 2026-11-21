@@ -16,6 +16,7 @@
     "@fluentui/react-icons": "2.0.347",
     "@remote-cockpit/domain": "workspace:*",
     "@remote-cockpit/maps": "workspace:*",
+    "@remote-cockpit/performance": "workspace:*",
     "@remote-cockpit/shared": "workspace:*",
     "@remote-cockpit/ui": "workspace:*",
     "@tanstack/react-query": "5.105.3",

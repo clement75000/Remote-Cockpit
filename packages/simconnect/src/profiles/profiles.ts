@@ -1,13 +1,15 @@
 import type { AircraftProfile } from './aircraft-profile';
 import { translateA32nxCommand } from './a32nx/a32nx-commands';
 import { A32NX_COCKPIT_SIMVARS, toA32nxCockpitState } from './a32nx/a32nx-cockpit-state';
+import { A32NX_LOAD_VARIABLES, toA32nxLoad } from './a32nx/a32nx-loading';
 
 /** FlyByWire A32NX. Titles seen in the wild: "FlyByWire A320neo (LEAP)", "Airbus A320 Neo FlyByWire". */
 export const a32nxProfile: AircraftProfile = {
   typeId: 'FBW_A32NX',
   // v2 (Phase 7): flight deck read-back and commands. v3: overhead, EFIS, brakes, displays.
   // v4: NAV & LOGO system 1/2, thrust levers, speed brake, flaps, trims.
-  version: 4,
+  // v5 (Phase 10): boarding and refuelling targets, what is on board, the aircraft's CG.
+  version: 5,
   verifiedWith: 'FlyByWire A32NX stable 0.12 / development 2026-11',
   matches: (title) =>
     /a32nx/i.test(title) || (/flybywire|\bfbw\b/i.test(title) && /a320/i.test(title)),
@@ -29,6 +31,7 @@ export const a32nxProfile: AircraftProfile = {
       'overhead',
       'efis',
       'flightControls',
+      'boarding',
     ]),
   },
   cockpit: {
@@ -36,6 +39,7 @@ export const a32nxProfile: AircraftProfile = {
     toCockpitState: toA32nxCockpitState,
     translate: translateA32nxCommand,
   },
+  load: { variables: A32NX_LOAD_VARIABLES, toAircraftLoad: toA32nxLoad },
 };
 
 /** Any aircraft without a dedicated profile: position only, no aircraft-specific modules. */
@@ -46,6 +50,7 @@ export const genericProfile: AircraftProfile = {
   matches: () => true,
   capabilities: { aircraftType: 'GENERIC', capabilities: new Set() },
   cockpit: null,
+  load: null,
 };
 
 /** Ordered most specific first; the generic profile always matches last. */

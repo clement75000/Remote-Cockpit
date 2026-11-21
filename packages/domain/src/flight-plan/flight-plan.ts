@@ -85,6 +85,21 @@ export interface ProfileMarker {
   readonly distanceFromOriginNm: number;
 }
 
+/**
+ * The load the flight was planned with (SimBrief OFP), in kg: prefills the loadsheet (Phase 10).
+ * Passenger mass excludes the baggage, which is loaded in the holds.
+ */
+export interface PlannedLoad {
+  readonly passengers: number;
+  readonly passengerMassKg: number;
+  readonly baggageMassKg: number;
+  /** Cargo besides the passengers' baggage. */
+  readonly freightKg: number;
+  readonly blockFuelKg: number;
+  readonly taxiFuelKg: number;
+  readonly tripFuelKg: number;
+}
+
 export interface FlightPlan {
   readonly id: string;
   readonly source: FlightPlanSource;
@@ -106,6 +121,8 @@ export interface FlightPlan {
   readonly markers: readonly ProfileMarker[];
   /** FMS only: a temporary revision is waiting to be inserted (not shown until it is). */
   readonly pendingRevision: boolean;
+  /** `null` when the source has no load figures. */
+  readonly plannedLoad: PlannedLoad | null;
 }
 
 export interface FlightPlanWaypointInput extends FlightPlanWaypoint {
@@ -136,6 +153,7 @@ export interface FlightPlanInput {
   readonly waypoints: readonly FlightPlanWaypointInput[];
   readonly markers?: readonly { readonly kind: 'toc' | 'tod'; readonly position: GeoPoint }[];
   readonly pendingRevision?: boolean;
+  readonly plannedLoad?: PlannedLoad | null;
 }
 
 const METERS_PER_NM = 1852;
@@ -213,6 +231,7 @@ export function buildFlightPlan(input: FlightPlanInput): FlightPlan {
     totalDistanceNm,
     markers,
     pendingRevision: input.pendingRevision ?? false,
+    plannedLoad: input.plannedLoad ?? null,
   };
 }
 

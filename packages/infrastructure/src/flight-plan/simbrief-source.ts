@@ -9,6 +9,7 @@ import type {
   FlightPlanInput,
   FlightPlanWaypointInput,
   LegSegment,
+  PlannedLoad,
   WaypointKind,
 } from '@remote-cockpit/domain';
 import { err, ok, type Result } from '@remote-cockpit/shared';
@@ -64,7 +65,23 @@ const fixSchema = z.object({
 
 const ofpSchema = z.object({
   fetch: z.object({ status: z.string() }),
-  params: z.object({ request_id: optionalText, time_generated: optionalText }).partial().optional(),
+  params: z
+    .object({ request_id: optionalText, time_generated: optionalText, units: optionalText })
+    .partial()
+    .optional(),
+  weights: z
+    .object({
+      pax_count: optionalNumber,
+      pax_weight: optionalNumber,
+      bag_weight: optionalNumber,
+      cargo: optionalNumber,
+    })
+    .partial()
+    .optional(),
+  fuel: z
+    .object({ plan_ramp: optionalNumber, taxi: optionalNumber, enroute_burn: optionalNumber })
+    .partial()
+    .optional(),
   general: z
     .object({
       icao_airline: optionalText,
@@ -129,6 +146,31 @@ function kindOf(type: string | undefined): WaypointKind {
 
 const isMarker = (fix: Fix): boolean => fix.ident === 'TOC' || fix.ident === 'TOD';
 
+const KG_PER_LB = 0.45359237;
+
+/**
+ * The OFP's load figures in kg (`params.units` is `kgs` or `lbs`). SimBrief's passenger weight
+ * includes the baggage; the loadsheet loads the baggage in the holds, so it is split off.
+ */
+export function plannedLoadOf(ofp: Ofp): PlannedLoad | null {
+  const { weights, fuel } = ofp;
+  const pax = weights?.pax_count;
+  const block = fuel?.plan_ramp;
+  if (pax === undefined || block === undefined) return null;
+  const toKg = (value: number | undefined) =>
+    Math.round(Math.max(0, value ?? 0) * (/lb/i.test(ofp.params?.units ?? 'kgs') ? KG_PER_LB : 1));
+  const baggage = toKg(weights?.bag_weight);
+  return {
+    passengers: Math.max(0, Math.round(pax)),
+    passengerMassKg: toKg((weights?.pax_weight ?? 0) - (weights?.bag_weight ?? 0)),
+    baggageMassKg: baggage,
+    freightKg: toKg(weights?.cargo),
+    blockFuelKg: toKg(block),
+    taxiFuelKg: toKg(fuel?.taxi),
+    tripFuelKg: toKg(fuel?.enroute_burn),
+  };
+}
+
 /** OFP → plan input. SID/STAR fixes are flagged `is_sid_star`; which one depends on position. */
 export function mapOfp(ofp: Ofp, now: number): FlightPlanInput {
   const origin = airport(ofp.origin);
@@ -189,6 +231,7 @@ export function mapOfp(ofp: Ofp, now: number): FlightPlanInput {
       kind: fix.ident === 'TOC' ? ('toc' as const) : ('tod' as const),
       position: { lat: fix.pos_lat, lon: fix.pos_long },
     })),
+    plannedLoad: plannedLoadOf(ofp),
   };
 }
 

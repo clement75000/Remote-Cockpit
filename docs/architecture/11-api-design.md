@@ -42,7 +42,8 @@
 | GET    | `/api/v1/network/traffic?near=&radiusNm=`  | Network pilots around a position (≤ 300 NM)                 | 9   |
 | GET    | `/api/v1/network/members/:cid`             | What the network shows of the pilot's CID                   | 9   |
 | GET    | `/api/v1/weather/metar?ids=LFPG,EGLL`      | Live METARs, raw and decoded (1 to 12 stations)             | 9   |
-| POST   | `/api/v1/weight-balance/compute`           | Loadsheet computation                                       | 10  |
+| GET    | `/api/v1/aircraft/load`                    | What the aircraft carries: PAX, holds, fuel, weights, CG    | 10  |
+| POST   | `/api/v1/weight-balance/compute`           | Loadsheet of the pilot's entries, with its violations       | 10  |
 | POST   | `/api/v1/performance/takeoff`              | Takeoff performance                                         | 11  |
 | GET    | `/api/v1/weather/taf?ids=…`                | TAF, winds aloft                                            | 12  |
 | GET    | `/api/v1/ofp`                              | SimBrief OFP                                                | 12  |
@@ -70,6 +71,8 @@ Flight plan imports answer `404 SIMBRIEF_PILOT_NOT_FOUND`, `503 FLIGHT_PLAN_SOUR
 `GET /api/v1/flight-plan/vertical-profile` returns `{ profile, unavailable }`: the computed profile of the active plan, or `null` with `noPlan`, `noRoute` or `noCruiseAltitude`. The profile is pushed on the WS channel `vnav` when the plan changes; the deviation and descent advice on `vnav.status` (1 Hz). See [ADR-0013](../adr/0013-vnav-computed-advisory-profile.md).
 
 **Online network and weather (Phase 9, [ADR-0016](../adr/0016-vatsim-public-data-and-cid-tracking.md)).** Network routes answer `400 INVALID_POSITION` / `INVALID_CID`, `503 NETWORK_UNAVAILABLE` (no picture yet; `detail` says why) or `503 NETWORK_DISABLED` (`RC_NETWORK=none`). The METAR route answers `400 INVALID_STATION`, `503 WEATHER_UNAVAILABLE` or `503 WEATHER_DISABLED`. Member names and other members' CIDs are never sent.
+
+**Weight & balance (Phase 10, [ADR-0017](../adr/0017-weight-and-balance-loadsheet.md)).** `POST /api/v1/weight-balance/compute` takes `{ aircraftType?, passengers, passengerMass, baggageMass, freight: { forward, aft }, blockFuel, taxiFuel, tripFuel }` (kg) and returns the loadsheet: the plan per station, ZFW/ramp/TOW/LW with CGs, fuel figures, underload and `violations: { kind, message }[]`. It answers `400 INVALID_REQUEST`, `409 NO_AIRCRAFT` (no type given and none detected) or `404 NO_WEIGHT_BALANCE_DATA`. The web client computes the same loadsheet locally. The loadsheet targets are part of `aircraft.systems` (`loading`); the push is the command `loading.loadsheet` (guarded, `NOT_STOPPED_ON_GROUND`, `LOAD_OUT_OF_RANGE`). The flight plan carries `plannedLoad` (kg) from the SimBrief OFP.
 
 **Commands (Phase 7, [ADR-0007](../adr/0007-intent-commands-with-readback.md), [ADR-0014](../adr/0014-flight-deck-commands.md)).**
 
@@ -115,6 +118,7 @@ type Channel =
   | 'aircraft.position'
   | 'aircraft.systems'
   | 'aircraft.autoflight'
+  | 'aircraft.load'
   | 'commands'
   | 'taxi.progress'
   | 'flightPlan'
@@ -133,6 +137,7 @@ type Channel =
 | `aircraft.position`    | 5 Hz (trailing)    | lat, lon, alt, hdg, trk, GS, IAS, VS, onGround; `null` when none |
 | `aircraft.autoflight`  | on change, ≤ 10 Hz | FCU windows + annunciators; `null` when none                     |
 | `aircraft.systems`     | on change, ≤ 4 Hz  | lights, engines, APU, fire, radios, parking brake, doors; `null` |
+| `aircraft.load`        | 1 Hz, on change    | passengers, holds, fuel, ZFW/GW and the aircraft's CG; `null`    |
 | `commands`             | on change          | command lifecycle: recent log + round-trip latency               |
 | `taxi.progress`        | 2 Hz while active  | remaining, XTE, deviation                                        |
 | `flightPlan`           | on change          | active plan; `null` when none                                    |
@@ -148,7 +153,7 @@ type Channel =
 - **Authentication first:** the first message must be `auth` with a paired device token. A wrong token, a different first message, or no `auth` within 5 s closes the socket with code **4401**. Browsers cannot set headers on WebSocket requests, and a token in the URL would end up in logs, hence the message.
 - **Snapshot on subscribe:** a newly subscribed client immediately receives the current value.
 - **Throttling keeps the latest value:** a throttled channel sends the newest sample on the trailing edge, so clients always converge on the current state.
-- **Disconnect clears:** when the simulator disconnects, `aircraft.identity`, `aircraft.position`, `aircraft.autoflight` and `aircraft.systems` receive `null`, so no client keeps showing old data as live. Pending commands fail with `DISCONNECTED`.
+- **Disconnect clears:** when the simulator disconnects, `aircraft.identity`, `aircraft.position`, `aircraft.autoflight`, `aircraft.systems` and `aircraft.load` receive `null`, so no client keeps showing old data as live. Pending commands fail with `DISCONNECTED`.
 - **`seq`:** each channel has a monotonic sequence number, so clients can detect gaps and refetch over REST.
 - **Heartbeat:** a ping every 10 s; the client reconnects with exponential backoff (0.5 s → 8 s).
 

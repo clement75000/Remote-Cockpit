@@ -244,6 +244,9 @@ importers:
       '@remote-cockpit/maps':
         specifier: workspace:*
         version: link:../../packages/maps
+      '@remote-cockpit/performance':
+        specifier: workspace:*
+        version: link:../../packages/performance
       '@remote-cockpit/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -296,6 +299,9 @@ importers:
       '@remote-cockpit/maps':
         specifier: workspace:*
         version: link:../../packages/maps
+      '@remote-cockpit/performance':
+        specifier: workspace:*
+        version: link:../../packages/performance
       '@remote-cockpit/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -403,6 +409,9 @@ importers:
       '@remote-cockpit/maps':
         specifier: workspace:*
         version: link:../maps
+      '@remote-cockpit/performance':
+        specifier: workspace:*
+        version: link:../performance
       '@remote-cockpit/shared':
         specifier: workspace:*
         version: link:../shared
@@ -478,6 +487,9 @@ importers:
       '@remote-cockpit/domain':
         specifier: workspace:*
         version: link:../domain
+      '@remote-cockpit/performance':
+        specifier: workspace:*
+        version: link:../performance
       '@remote-cockpit/shared':
         specifier: workspace:*
         version: link:../shared

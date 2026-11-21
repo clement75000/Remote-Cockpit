@@ -513,7 +513,7 @@ describe('SimConnectTransport flight deck', () => {
     session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues());
     session.quit();
     expect((await transport.execute({ type: 'apu.start' })).ok).toBe(false);
-    expect(a32nxProfile.version).toBe(4);
+    expect(a32nxProfile.version).toBe(5);
   });
 
   it('sends multi-parameter events and holds momentary pushbuttons', async () => {

@@ -1,6 +1,13 @@
 import { assertNever } from '@remote-cockpit/shared';
 import type { Capability } from '../aircraft/capabilities';
-import type { DegreesMagnetic, Feet, FeetPerMinute, Hectopascals, Knots } from '../units';
+import type {
+  DegreesMagnetic,
+  Feet,
+  FeetPerMinute,
+  Hectopascals,
+  Kilograms,
+  Knots,
+} from '../units';
 import type {
   AdirsId,
   AdirsMode,
@@ -96,7 +103,20 @@ export type AircraftCommand =
   | { readonly type: 'speedbrake.arm'; readonly armed: boolean }
   | { readonly type: 'flaps.set'; readonly position: FlapsPosition }
   | { readonly type: 'trim.pitch'; readonly angle: TrimAngle }
-  | { readonly type: 'trim.rudder'; readonly angle: TrimAngle };
+  | { readonly type: 'trim.rudder'; readonly angle: TrimAngle }
+  /**
+   * Phase 10 (FR-OPS-03): loads a loadsheet. Boards the passengers and the hold loads (baggage
+   * included) station by station, in the W&B definition's order, and refuels to `fuel`. Replaces
+   * whatever the aircraft was loading.
+   */
+  | {
+      readonly type: 'loading.loadsheet';
+      readonly passengers: readonly number[];
+      readonly passengerMass: Kilograms;
+      readonly baggageMass: Kilograms;
+      readonly cargo: readonly Kilograms[];
+      readonly fuel: Kilograms;
+    };
 
 export type AircraftCommandType = AircraftCommand['type'];
 
@@ -194,6 +214,8 @@ export function commandTarget(command: AircraftCommand): string {
       return 'trim.pitch';
     case 'trim.rudder':
       return 'trim.rudder';
+    case 'loading.loadsheet':
+      return 'loading.loadsheet';
     default:
       return assertNever(command);
   }
@@ -262,6 +284,8 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'trim.pitch':
     case 'trim.rudder':
       return 'flightControls';
+    case 'loading.loadsheet':
+      return 'boarding';
     default:
       return assertNever(command);
   }

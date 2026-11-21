@@ -100,6 +100,7 @@ export function coldAndDarkCockpit(): CockpitState {
       pitchTrim: trimAngle(0),
       rudderTrim: trimAngle(0),
     },
+    loading: null,
   };
 }
 

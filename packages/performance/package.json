@@ -2,7 +2,7 @@
   "name": "@remote-cockpit/performance",
   "version": "0.0.0",
   "private": true,
-  "description": "Weight & balance and takeoff/landing performance bounded context (pure). Implemented in Phases 10-11.",
+  "description": "Weight & balance and takeoff/landing performance bounded context (pure). Phase 10: loadsheet and CG envelopes; Phase 11: takeoff and landing performance.",
   "type": "module",
   "sideEffects": false,
   "exports": {

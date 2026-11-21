@@ -4,6 +4,7 @@ import type {
   Feet,
   FeetPerMinute,
   Hectopascals,
+  Kilograms,
   Knots,
   Timestamp,
 } from '../units';
@@ -268,6 +269,25 @@ export const DISPLAY_IDS = [
 ] as const;
 export type DisplayId = (typeof DISPLAY_IDS)[number];
 
+// ── Loading: boarding and refuelling (Phase 10) ─────────────────────────────
+
+/**
+ * The loadsheet the aircraft was asked to load, and whether it is loading it (ADR-0017). Targets
+ * change only when written, so they are read with the flight deck for read-back; what is actually
+ * on board is the separate `AircraftLoad` sample. Stations in the W&B definition's order.
+ */
+export interface LoadingState {
+  readonly boardingActive: boolean;
+  readonly refuelActive: boolean;
+  readonly passengerMass: Kilograms;
+  readonly baggageMass: Kilograms;
+  /** Passengers to board per cabin zone. */
+  readonly targetPassengers: readonly number[];
+  /** Load per cargo hold, baggage included. */
+  readonly targetCargo: readonly Kilograms[];
+  readonly targetFuel: Kilograms;
+}
+
 /**
  * Read model of the flight deck controls, as read back from the aircraft. This is what command
  * read-back predicates are evaluated against (ADR-0007, ADR-0014). Sampled on change.
@@ -286,4 +306,6 @@ export interface CockpitState {
   /** Display brightness knobs. */
   readonly displays: Readonly<Record<DisplayId, Percent>>;
   readonly flightControls: FlightControlsState;
+  /** `null` when the aircraft has no boarding it can be asked for. */
+  readonly loading: LoadingState | null;
 }

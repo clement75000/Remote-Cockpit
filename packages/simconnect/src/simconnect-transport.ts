@@ -101,6 +101,7 @@ export class SimConnectTransport implements StateTransport {
   /** Running `driveEvent`s, by key. */
   private readonly drives = new Map<string, Cancel>();
   private cockpitSubscription: Unsubscribe | null = null;
+  private loadSubscription: Unsubscribe | null = null;
 
   constructor(private readonly options: SimConnectTransportOptions) {}
 
@@ -275,6 +276,22 @@ export class SimConnectTransport implements StateTransport {
     );
   }
 
+  /** Reads what the aircraft carries once per second, on change (Phase 10). */
+  private subscribeLoad(profile: AircraftProfile): void {
+    this.loadSubscription?.();
+    this.loadSubscription = null;
+    const mapping = profile.load;
+    if (!mapping || !this.session) return;
+    this.loadSubscription = this.session.subscribe(
+      mapping.variables,
+      { kind: 'secondOnChange' },
+      (values) => {
+        const load = mapping.toAircraftLoad(values, this.options.clock.now());
+        if (load) this.emit({ type: 'aircraft.loadSampled', load });
+      },
+    );
+  }
+
   private onTitle(title: string): void {
     if (title === this.title && this.profile) return;
     this.title = title;
@@ -287,6 +304,7 @@ export class SimConnectTransport implements StateTransport {
       },
     });
     this.subscribeCockpit(this.profile);
+    this.subscribeLoad(this.profile);
   }
 
   private onPosition(values: Parameters<typeof toPositionState>[0]): void {
@@ -309,6 +327,8 @@ export class SimConnectTransport implements StateTransport {
     for (const cleanup of this.cleanups.splice(0)) cleanup();
     this.cockpitSubscription?.();
     this.cockpitSubscription = null;
+    this.loadSubscription?.();
+    this.loadSubscription = null;
     this.cockpit = null;
     this.cockpitRaw = [];
     for (const cancel of this.drives.values()) cancel();

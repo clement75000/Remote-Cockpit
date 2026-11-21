@@ -272,8 +272,13 @@ Only the **due** checklist senses: the first incomplete one, in reading order, o
 
 ## 6.9 Performance & W&B (`packages/performance`)
 
-- `LoadPlan` → `WeightAndBalance { zfw, zfwCg, tow, towCg, lw, lwCg, violations: LimitViolation[] }`
-- `CgEnvelope` is a polygon in (weight, %MAC) space; `isWithinEnvelope` is a pure point-in-polygon test.
+Weight & balance is delivered in Phase 10 ([ADR-0017](../adr/0017-weight-and-balance-loadsheet.md)):
+
+- `WeightBalanceDefinition` is data per aircraft type and weight variant: DOW and its arm, MAC, structural limits (MZFW, MTOW, MLW, MRW), cabin zones (seats), holds (compartment, max load), tanks (capacity, fill rank) with their balance arms (metres aft of the datum), the `zeroFuel`, `takeoff` and `landing` CG envelopes, and standard masses. The A320-251N WV055 (`a320neo.ts`) uses the simulated A32NX's own figures.
+- `LoadPlan { passengers per zone, passengerMass, cargo per hold (baggage included), blockFuel, taxiFuel, tripFuel }` → `computeLoadsheet` → `Loadsheet { zeroFuel, ramp, takeoff, landing: { weight, cg: PercentMac }, takeoffFuel, landingFuel, payload, underload, limitedBy, violations }`. Violations: `overweight`, `cgOutOfLimits`, `seatsExceeded`, `holdOverloaded`, `fuelOverCapacity`, `fuelBelowRequired`; `describeViolation` gives the sentence for the pilot.
+- `buildLoadPlan(definition, LoadEntries)` seats passengers in proportion to the zones, spreads baggage over every hold by capacity and freight over its compartment. `distributeFuel` fills tanks by rank.
+- `CgEnvelope` is a polygon in (weight, %MAC) space; `isWithinEnvelope` is a pure point-in-polygon test (on the edge is within), `cgLimitsAt` gives the forward and aft limits at a weight.
+- Domain: `AircraftLoad { passengers, passengerMass, cargo, fuel, grossWeight, zeroFuelCg, grossWeightCg }` is what the aircraft carries (`aircraft.loadSampled`, 1 Hz); `CockpitState.loading` holds the loadsheet targets and whether boarding and refuelling run; the command `loading.loadsheet` loads a plan (capability `boarding`, stopped on the ground, guarded).
 - `TakeoffInputs` → `TakeoffResult { flex: Celsius | 'TOGA', v1, vr, v2, todr, warnings }`
 - `LandingInputs` → `LandingResult { ldr per config, warnings }`
 

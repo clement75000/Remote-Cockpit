@@ -13,6 +13,7 @@ import {
   degreesTrue,
   feet,
   feetPerMinute,
+  kilograms,
   knots,
   type AircraftCommand,
   type CockpitState,
@@ -22,6 +23,14 @@ import {
 } from '@remote-cockpit/domain';
 import { initialKinematicState, step, type KinematicState } from './kinematics';
 import { applyMockCommand, initialMockCockpit, seededRandom } from './mock-cockpit';
+import {
+  INITIAL_MOCK_LOAD,
+  boardingDone,
+  refuelDone,
+  stepMockLoad,
+  toMockAircraftLoad,
+  type MockLoad,
+} from './mock-load';
 import { mockTraffic } from './mock-traffic';
 import { MOCK_SCENARIO, segmentAt, type ScenarioSegment } from './scenario';
 
@@ -64,6 +73,7 @@ const MOCK_CAPABILITIES: AircraftCapabilities = {
     'overhead',
     'efis',
     'flightControls',
+    'boarding',
   ]),
 };
 
@@ -87,6 +97,7 @@ export class MockSimulatorProvider implements ISimulatorProvider {
   private readonly periodMs: number;
   private readonly scenario: readonly ScenarioSegment[];
   private cockpit: CockpitState;
+  private load: MockLoad = INITIAL_MOCK_LOAD;
   private readonly random: () => number;
   /** Command reactions and spool-ups in progress; cancelled on disconnect. */
   private readonly timers = new Set<Cancel>();
@@ -116,6 +127,7 @@ export class MockSimulatorProvider implements ISimulatorProvider {
     }, this.periodMs);
     this.emit({ type: 'aircraft.stateSampled', state: this.toState() });
     this.publishCockpit();
+    this.publishLoad();
     return Promise.resolve(ok(undefined));
   }
 
@@ -187,6 +199,27 @@ export class MockSimulatorProvider implements ISimulatorProvider {
     this.timers.add(cancel);
   }
 
+  private publishLoad(): void {
+    const mass = this.cockpit.loading?.passengerMass ?? kilograms(84);
+    this.emit({
+      type: 'aircraft.loadSampled',
+      load: toMockAircraftLoad(this.load, mass, this.options.clock.now()),
+    });
+  }
+
+  /** Boards and refuels towards the loadsheet; loading stops by itself once complete. */
+  private stepLoading(dtS: number): void {
+    const loading = this.cockpit.loading;
+    if (!loading || (!loading.boardingActive && !loading.refuelActive)) return;
+    this.load = stepMockLoad(this.load, loading, dtS);
+    const boardingActive = loading.boardingActive && !boardingDone(this.load, loading);
+    const refuelActive = loading.refuelActive && !refuelDone(this.load, loading);
+    if (boardingActive !== loading.boardingActive || refuelActive !== loading.refuelActive) {
+      this.cockpit = { ...this.cockpit, loading: { ...loading, boardingActive, refuelActive } };
+      this.publishCockpit();
+    }
+  }
+
   private publishCockpit(): void {
     this.cockpit = { ...this.cockpit, sampledAt: this.options.clock.now() };
     this.emit({ type: 'aircraft.cockpitSampled', state: this.cockpit });
@@ -236,6 +269,9 @@ export class MockSimulatorProvider implements ISimulatorProvider {
     this.ticks += 1;
     if (this.ticks % Math.max(1, Math.round(2_000 / this.periodMs)) === 0)
       this.emit({ type: 'traffic.updated', targets: mockTraffic(this.elapsedS) });
+    // What the aircraft carries: once per second, like the SimConnect transport.
+    this.stepLoading(dtS);
+    if (this.ticks % Math.max(1, Math.round(1_000 / this.periodMs)) === 0) this.publishLoad();
   }
 
   private scenarioLength(): number {

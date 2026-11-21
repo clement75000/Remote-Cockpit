@@ -1,6 +1,7 @@
 import type {
   AircraftCapabilities,
   AircraftCommand,
+  AircraftLoad,
   AircraftTypeId,
   CockpitState,
   Timestamp,
@@ -59,6 +60,16 @@ export interface CockpitMapping {
   ) => readonly SimAction[];
 }
 
+/** How a profile reads what the aircraft carries (Phase 10): once per second, on change. */
+export interface LoadMapping {
+  readonly variables: readonly SimVarDefinition[];
+  /** Anti-corruption layer: raw values → domain `AircraftLoad`; `null` for malformed samples. */
+  readonly toAircraftLoad: (
+    values: readonly SimVarValue[],
+    sampledAt: Timestamp,
+  ) => AircraftLoad | null;
+}
+
 /**
  * Aircraft-specific knowledge for one aircraft type (docs/architecture/13-simulator-integration.md
  * §17.3). Profiles are pure data and pure functions: no I/O, unit-tested without a simulator.
@@ -74,4 +85,6 @@ export interface AircraftProfile {
   readonly capabilities: AircraftCapabilities;
   /** Flight deck read-back and commands; `null` = position only (no Flight Deck controls). */
   readonly cockpit: CockpitMapping | null;
+  /** Passengers, holds, fuel, weights and CG; `null` = not read. */
+  readonly load: LoadMapping | null;
 }

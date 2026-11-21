@@ -16,6 +16,11 @@ export type Hectopascals = Brand<number, 'Hectopascals'>;
 export type Celsius = Brand<number, 'Celsius'>;
 /** Milliseconds since the Unix epoch. */
 export type Timestamp = Brand<number, 'Timestamp'>;
+/**
+ * A centre of gravity position in percent of the mean aerodynamic chord: 0 % at the leading
+ * edge of the MAC, 100 % at its trailing edge.
+ */
+export type PercentMac = Brand<number, 'PercentMac'>;
 
 const METERS_PER_FOOT = 0.3048;
 const METERS_PER_NAUTICAL_MILE = 1852;
@@ -39,6 +44,7 @@ export const hectopascals = (value: number): Hectopascals =>
   finite(value, 'Hectopascals') as Hectopascals;
 export const celsius = (value: number): Celsius => finite(value, 'Celsius') as Celsius;
 export const timestamp = (value: number): Timestamp => finite(value, 'Timestamp') as Timestamp;
+export const percentMac = (value: number): PercentMac => finite(value, 'PercentMac') as PercentMac;
 
 /** Normalises any angle into [0, 360). */
 function normalizeDegrees(value: number): number {
