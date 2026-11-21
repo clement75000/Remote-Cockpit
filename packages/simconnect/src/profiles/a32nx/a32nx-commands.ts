@@ -101,7 +101,9 @@ function lighting(light: LightId, position: LightPosition, current: CockpitState
     case 'wing':
       return [event('WING_LIGHTS_SET', flag(on))];
     case 'navLogo':
-      return [event('NAV_LIGHTS_SET', flag(on)), event('LOGO_LIGHTS_SET', flag(on))];
+      // The A32NX ignores NAV_/LOGO_LIGHTS_SET: the switch is an L-var (0 off, 1 SYS 1, 2 SYS 2).
+      // ON selects system 1; a switch already on stays on whichever system it is.
+      return changes ? [lvar('A32NX_LIGHTS_NAV_LOGO', flag(on))] : [];
     case 'runwayTurnoff': // left and right lights are two circuits that only toggle
       return changes
         ? [event('ELECTRICAL_CIRCUIT_TOGGLE', 21), event('ELECTRICAL_CIRCUIT_TOGGLE', 22)]

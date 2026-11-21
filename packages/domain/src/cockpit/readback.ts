@@ -36,7 +36,7 @@ function buttonOn(state: CockpitState, button: AutoflightButton): boolean {
 export function readbackHint(command: AircraftCommand): string | null {
   switch (command.type) {
     case 'fcu.setAltitude':
-      return 'With the FCU ALT increment at 1000, the aircraft rounds to the nearest 1000 ft.';
+      return 'If the FCU shows a rounded value, check the ALT increment switch (100 / 1000).';
     case 'fcu.push':
       switch (command.knob) {
         case 'speed':

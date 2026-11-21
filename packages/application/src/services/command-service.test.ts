@@ -118,7 +118,7 @@ describe('CommandService', () => {
       roundTrip: null,
     });
     // The detail says what usually causes it for this command.
-    expect(service.get('cmd-0')?.outcome?.detail).toContain('ALT increment');
+    expect(service.get('cmd-0')?.outcome?.detail).toContain('ALT increment switch');
     // A late read-back no longer changes the outcome.
     answer(withAltitude(35_000), 10);
     expect(service.get('cmd-0')?.status).toBe('failed');

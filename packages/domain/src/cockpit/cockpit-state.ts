@@ -1,5 +1,12 @@
 import type { Brand } from '@remote-cockpit/shared';
-import type { DegreesMagnetic, Feet, FeetPerMinute, Knots, Timestamp } from '../units';
+import type {
+  DegreesMagnetic,
+  Feet,
+  FeetPerMinute,
+  Hectopascals,
+  Knots,
+  Timestamp,
+} from '../units';
 
 /** Mach number (dimensionless, but never mixed with knots). */
 export type Mach = Brand<number, 'Mach'>;
@@ -13,8 +20,12 @@ function finite(value: number, unit: string): number {
   return value;
 }
 
+/** A potentiometer setting, 0-100 % (display brightness). */
+export type Percent = Brand<number, 'Percent'>;
+
 export const mach = (value: number): Mach => finite(value, 'Mach') as Mach;
 export const kilohertz = (value: number): Kilohertz => finite(value, 'Kilohertz') as Kilohertz;
+export const percent = (value: number): Percent => finite(value, 'Percent') as Percent;
 
 // ── Autoflight (FCU) ─────────────────────────────────────────────────────────
 
@@ -129,10 +140,84 @@ export interface RadiosState {
 export type DoorId = 'main' | 'catering' | 'cargo';
 export type DoorPosition = 'closed' | 'moving' | 'open';
 
+/** AUTO BRK selection; `off` = disarmed. */
+export type AutobrakeMode = 'off' | 'lo' | 'med' | 'max';
+
 export interface GroundState {
   readonly parkingBrake: boolean;
   readonly doors: Readonly<Record<DoorId, DoorPosition>>;
+  /** Armed autobrake mode. */
+  readonly autobrake: AutobrakeMode;
+  /** A/SKID & N/W STRG switch. */
+  readonly antiskid: boolean;
 }
+
+// ── Overhead panel ───────────────────────────────────────────────────────────
+
+/** FUEL panel pumps, left to right: L TK 1/2, CTR TK L/R (transfer), R TK 1/2. */
+export const FUEL_PUMP_IDS = ['l1', 'l2', 'c1', 'c2', 'r1', 'r2'] as const;
+export type FuelPumpId = (typeof FUEL_PUMP_IDS)[number];
+
+export const ADIRS_IDS = ['ir1', 'ir2', 'ir3'] as const;
+export type AdirsId = (typeof ADIRS_IDS)[number];
+export type AdirsMode = 'off' | 'nav' | 'att';
+
+export type BatteryId = 'bat1' | 'bat2';
+export type PackId = 'pack1' | 'pack2';
+export type AntiIceId = 'wing' | 'eng1' | 'eng2';
+/** CALLS panel momentary pushbuttons. */
+export const CALL_IDS = ['mech', 'all', 'fwd', 'aft'] as const;
+export type CallId = (typeof CALL_IDS)[number];
+export type WiperId = 'left' | 'right';
+export type WiperSpeed = 'off' | 'slow' | 'fast';
+
+export interface OverheadState {
+  /** Pushbutton in (pump or transfer valve selected on). */
+  readonly fuelPumps: Readonly<Record<FuelPumpId, boolean>>;
+  readonly adirs: Readonly<Record<AdirsId, AdirsMode>>;
+  /** BAT pushbutton AUTO (in). */
+  readonly batteries: Readonly<Record<BatteryId, boolean>>;
+  /** EXT PWR: a ground power unit is connected (AVAIL), and the pushbutton is ON. */
+  readonly externalPower: { readonly available: boolean; readonly on: boolean };
+  /** CREW SUPPLY pushbutton in (oxygen supplied to the crew masks). */
+  readonly crewOxygen: boolean;
+  /** A CALLS pushbutton is held. */
+  readonly calls: Readonly<Record<CallId, boolean>>;
+  readonly wipers: Readonly<Record<WiperId, WiperSpeed>>;
+  readonly antiIce: Readonly<Record<AntiIceId, boolean>>;
+  /** PROBE/WINDOW HEAT ON (manual); off = automatic, heated with an engine running. */
+  readonly probeWindowHeat: boolean;
+  readonly packs: Readonly<Record<PackId, boolean>>;
+}
+
+// ── EFIS control panels and display brightness ──────────────────────────────
+
+export type EfisSide = 'capt' | 'fo';
+export type BaroMode = 'std' | 'qnh' | 'qfe';
+export type BaroUnit = 'hPa' | 'inHg';
+export type NdMode = 'roseLs' | 'roseVor' | 'roseNav' | 'arc' | 'plan';
+/** Selector positions, left to right as on the EFIS control panel. */
+export const ND_MODES: readonly NdMode[] = ['roseLs', 'roseVor', 'roseNav', 'arc', 'plan'];
+
+export interface EfisState {
+  readonly baroMode: BaroMode;
+  readonly baroUnit: BaroUnit;
+  /** The reference set in the baro window; `null` on STD. */
+  readonly baro: Hectopascals | null;
+  /** LS pushbutton: ILS scales on the PFD. */
+  readonly ls: boolean;
+  readonly ndMode: NdMode;
+}
+
+export const DISPLAY_IDS = [
+  'captPfd',
+  'captNd',
+  'foPfd',
+  'foNd',
+  'ecamUpper',
+  'ecamLower',
+] as const;
+export type DisplayId = (typeof DISPLAY_IDS)[number];
 
 /**
  * Read model of the flight deck controls, as read back from the aircraft. This is what command
@@ -147,4 +232,8 @@ export interface CockpitState {
   readonly fire: FireState;
   readonly radios: RadiosState;
   readonly ground: GroundState;
+  readonly overhead: OverheadState;
+  readonly efis: Readonly<Record<EfisSide, EfisState>>;
+  /** Display brightness knobs. */
+  readonly displays: Readonly<Record<DisplayId, Percent>>;
 }

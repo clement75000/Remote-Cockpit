@@ -111,6 +111,47 @@ describe('A32NX cockpit read-back (ACL)', () => {
     expect(state?.ground.doors).toEqual({ main: 'moving', catering: 'closed', cargo: 'open' });
   });
 
+  it('reads the documented FCU display and pushbutton-light L-vars (a320-simvars.md)', () => {
+    const state = toA32nxCockpitState(
+      a32nxCockpitValues({
+        speedDashes: 0,
+        speedDot: 0,
+        speedDashesAfs: 1,
+        speedDotAfs: 1,
+        headingDotAfs: 1,
+        altitudeManagedAfs: 1,
+        altitudeDisplay: 2100,
+        ap1Light: 1,
+        loc: 1,
+        appr: 1,
+        expedLight: 1,
+      }),
+      at,
+    );
+    expect(state?.autoflight).toMatchObject({
+      selectedSpeed: null,
+      speedManaged: true,
+      headingManaged: true,
+      altitudeManaged: true,
+      selectedAltitude: 2100, // the FCU window, not AUTOPILOT ALTITUDE LOCK VAR:3 (5000)
+      ap1: true,
+      ap2: false,
+      loc: true,
+      appr: true,
+      exped: true,
+    });
+    const mach = toA32nxCockpitState(
+      a32nxCockpitValues({ speedSelected: 0.8, speedDashes: 0, machModeAfs: 1 }),
+      at,
+    );
+    expect(mach?.autoflight).toMatchObject({ speedUnit: 'mach', selectedMach: 0.8 });
+  });
+
+  it('reads NAV & LOGO on for either system', () => {
+    expect(toA32nxCockpitState(a32nxCockpitValues({ nav: 2 }), at)?.lighting.navLogo).toBe('on');
+    expect(toA32nxCockpitState(a32nxCockpitValues({ nav: 0 }), at)?.lighting.navLogo).toBe('off');
+  });
+
   it('reads selected knots when the speed window is not dashed', () => {
     const state = toA32nxCockpitState(
       a32nxCockpitValues({ speedSelected: 249.6, speedDashes: 0 }),
@@ -175,10 +216,8 @@ describe('A32NX command translation', () => {
     ],
     [{ type: 'lighting.set', light: 'beacon', position: 'off' }, [ev('BEACON_LIGHTS_SET', 0)]],
     [{ type: 'lighting.set', light: 'wing', position: 'on' }, [ev('WING_LIGHTS_SET', 1)]],
-    [
-      { type: 'lighting.set', light: 'navLogo', position: 'off' },
-      [ev('NAV_LIGHTS_SET', 0), ev('LOGO_LIGHTS_SET', 0)],
-    ],
+    [{ type: 'lighting.set', light: 'navLogo', position: 'off' }, [lv('A32NX_LIGHTS_NAV_LOGO', 0)]],
+    [{ type: 'lighting.set', light: 'navLogo', position: 'on' }, []], // already on (SYS 1)
     [
       { type: 'lighting.set', light: 'runwayTurnoff', position: 'on' },
       [ev('ELECTRICAL_CIRCUIT_TOGGLE', 21), ev('ELECTRICAL_CIRCUIT_TOGGLE', 22)],

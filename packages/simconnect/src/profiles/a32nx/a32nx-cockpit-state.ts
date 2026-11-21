@@ -67,31 +67,49 @@ export const DOOR_EXITS = { main: 1, catering: 4, cargo: 6 } as const;
 /**
  * Every variable read for the A32NX flight deck, by key. FlyByWire names (risk R2): verify against
  * the release in `verifiedWith` before bumping the profile version.
+ *
+ * FCU flags are read twice and OR-ed: the `A32NX_FCU_AFS_DISPLAY_*` / `*_LIGHT_ON` variables
+ * documented in fbw-a32nx/docs/a320-simvars.md, and the older names it lists as deprecated. An
+ * L-var the installed version does not have reads 0, so either generation works.
  */
 export const A32NX_COCKPIT_VARIABLES = [
   // FCU (FR-FD-01/02)
   ['speedSelected', lvar('A32NX_AUTOPILOT_SPEED_SELECTED')],
   ['speedDashes', lvar('A32NX_FCU_SPD_MANAGED_DASHES')],
+  ['speedDashesAfs', lvar('A32NX_FCU_AFS_DISPLAY_SPD_MACH_DASHES')],
   ['speedDot', lvar('A32NX_FCU_SPD_MANAGED_DOT')],
+  ['speedDotAfs', lvar('A32NX_FCU_AFS_DISPLAY_SPD_MACH_MANAGED')],
   ['speedInMach', simvar('AUTOPILOT MANAGED SPEED IN MACH', 'bool')],
+  ['machModeAfs', lvar('A32NX_FCU_AFS_DISPLAY_MACH_MODE')],
   ['headingSelected', lvar('A32NX_AUTOPILOT_HEADING_SELECTED')],
   ['headingDashes', lvar('A32NX_FCU_HDG_MANAGED_DASHES')],
+  ['headingDashesAfs', lvar('A32NX_FCU_AFS_DISPLAY_HDG_TRK_DASHES')],
   ['headingDot', lvar('A32NX_FCU_HDG_MANAGED_DOT')],
+  ['headingDotAfs', lvar('A32NX_FCU_AFS_DISPLAY_HDG_TRK_MANAGED')],
   ['altitudeSelected', simvar('AUTOPILOT ALTITUDE LOCK VAR:3', 'feet')],
+  // What the FCU window shows; 0 when the installed version does not publish it.
+  ['altitudeDisplay', lvar('A32NX_FCU_AFS_DISPLAY_ALT_VALUE')],
   ['altitudeManaged', lvar('A32NX_FCU_ALT_MANAGED')],
+  ['altitudeManagedAfs', lvar('A32NX_FCU_AFS_DISPLAY_LVL_CH_MANAGED')],
   ['vsSelected', lvar('A32NX_AUTOPILOT_VS_SELECTED')],
   ['vsDashes', lvar('A32NX_FCU_VS_MANAGED')],
+  ['vsDashesAfs', lvar('A32NX_FCU_AFS_DISPLAY_VS_FPA_DASHES')],
   ['ap1', lvar('A32NX_AUTOPILOT_1_ACTIVE')],
+  ['ap1Light', lvar('A32NX_FCU_AP_1_LIGHT_ON')],
   ['ap2', lvar('A32NX_AUTOPILOT_2_ACTIVE')],
+  ['ap2Light', lvar('A32NX_FCU_AP_2_LIGHT_ON')],
   ['autothrust', lvar('A32NX_AUTOTHRUST_STATUS')],
-  ['loc', lvar('A32NX_FCU_LOC_MODE_ACTIVE')],
-  ['appr', lvar('A32NX_FCU_APPR_MODE_ACTIVE')],
+  // No LOC/APPR mode L-var exists: the pushbutton lights are the documented state.
+  ['loc', lvar('A32NX_FCU_LOC_LIGHT_ON')],
+  ['appr', lvar('A32NX_FCU_APPR_LIGHT_ON')],
   ['exped', lvar('A32NX_FMA_EXPEDITE_MODE')],
+  ['expedLight', lvar('A32NX_FCU_EXPED_LIGHT_ON')],
   ['flightDirector', simvar('AUTOPILOT FLIGHT DIRECTOR ACTIVE:1', 'bool')],
   // Lighting (FR-FD-04)
   ['beacon', simvar('LIGHT BEACON', 'bool')],
   ['wing', simvar('LIGHT WING', 'bool')],
-  ['nav', simvar('LIGHT NAV', 'bool')],
+  // NAV & LOGO switch: 0 off, 1 system 1, 2 system 2 (a320-simvars.md, Lighting).
+  ['nav', lvar('A32NX_LIGHTS_NAV_LOGO')],
   ['runwayTurnoff', simvar('CIRCUIT SWITCH ON:21', 'bool')],
   ['landing', lvar('LIGHTING_LANDING_2')],
   ['nose', lvar('LIGHTING_LANDING_1')],
@@ -182,8 +200,11 @@ export function toA32nxCockpitState(
     return null;
   if (!autothrust) return null;
 
-  const inMach = on('speedInMach');
-  const speedShown = !on('speedDashes');
+  const either = (deprecated: VariableKey, documented: VariableKey): boolean =>
+    on(deprecated) || on(documented);
+  const inMach = either('speedInMach', 'machModeAfs');
+  const speedShown = !either('speedDashes', 'speedDashesAfs');
+  const altitude = v('altitudeDisplay') > 0 ? v('altitudeDisplay') : v('altitudeSelected');
   const onOff = (key: VariableKey) => (on(key) ? 'on' : 'off');
   const khz = (key: VariableKey) => kilohertz(Math.round(v(key)));
   return {
@@ -192,20 +213,22 @@ export function toA32nxCockpitState(
       speedUnit: inMach ? 'mach' : 'kt',
       selectedSpeed: speedShown && !inMach ? knots(Math.round(v('speedSelected'))) : null,
       selectedMach: speedShown && inMach ? mach(Math.round(v('speedSelected') * 100) / 100) : null,
-      speedManaged: on('speedDot'),
-      selectedHeading: on('headingDashes')
+      speedManaged: either('speedDot', 'speedDotAfs'),
+      selectedHeading: either('headingDashes', 'headingDashesAfs')
         ? null
         : degreesMagnetic(Math.round(v('headingSelected'))),
-      headingManaged: on('headingDot'),
-      selectedAltitude: feet(Math.round(v('altitudeSelected'))),
-      altitudeManaged: on('altitudeManaged'),
-      selectedVerticalSpeed: on('vsDashes') ? null : feetPerMinute(Math.round(v('vsSelected'))),
-      ap1: on('ap1'),
-      ap2: on('ap2'),
+      headingManaged: either('headingDot', 'headingDotAfs'),
+      selectedAltitude: feet(Math.round(altitude)),
+      altitudeManaged: either('altitudeManaged', 'altitudeManagedAfs'),
+      selectedVerticalSpeed: either('vsDashes', 'vsDashesAfs')
+        ? null
+        : feetPerMinute(Math.round(v('vsSelected'))),
+      ap1: either('ap1', 'ap1Light'),
+      ap2: either('ap2', 'ap2Light'),
       autothrust,
       loc: on('loc'),
       appr: on('appr'),
-      exped: on('exped'),
+      exped: either('exped', 'expedLight'),
       flightDirector: on('flightDirector'),
     },
     lighting: {
