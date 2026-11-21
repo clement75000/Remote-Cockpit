@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@remote-cockpit/application": "workspace:*",
+    "@remote-cockpit/checklist": "workspace:*",
     "@remote-cockpit/domain": "workspace:*",
     "@remote-cockpit/maps": "workspace:*",
     "@remote-cockpit/shared": "workspace:*",

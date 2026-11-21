@@ -3,6 +3,7 @@ import {
   aircraftIdentityDtoSchema,
   aircraftStateDtoSchema,
   autoflightDtoSchema,
+  checklistSessionDtoSchema,
   commandLogDtoSchema,
   systemsDtoSchema,
   flightPlanDtoSchema,
@@ -30,6 +31,7 @@ export const TELEMETRY_CHANNELS: readonly Channel[] = [
   'aircraft.autoflight',
   'aircraft.systems',
   'commands',
+  'checklist',
 ];
 
 interface Route {
@@ -58,6 +60,8 @@ const ROUTES: Readonly<Partial<Record<Channel, Route>>> = {
   'aircraft.autoflight': { key: queryKeys.autoflight(), schema: autoflightDtoSchema },
   'aircraft.systems': { key: queryKeys.systems(), schema: systemsDtoSchema },
   commands: { key: queryKeys.commandLog(), schema: commandLogDtoSchema },
+  // Checklist progress is the server's, shared by every device (Phase 8).
+  checklist: { key: queryKeys.checklistSession(), schema: checklistSessionDtoSchema },
 };
 
 /**

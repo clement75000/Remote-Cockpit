@@ -6,7 +6,9 @@ import websocket from '@fastify/websocket';
 import {
   AircraftStateService,
   AirportMapService,
+  ChecklistService,
   CommandService,
+  FlightPhaseService,
   FlightPlanService,
   TrafficService,
   VnavService,
@@ -16,6 +18,7 @@ import {
   createGetSystemHealth,
   createResolveTaxiRoute,
   type AirportCache,
+  type ChecklistSessionRepository,
   type FlightPlanRepository,
   type FmsFlightPlanReader,
   type SimBriefSource,
@@ -30,6 +33,7 @@ import {
 import {
   A32nxFmsReader,
   JsonFileAirportCache,
+  JsonFileChecklistSessionRepository,
   JsonFileFlightPlanRepository,
   JsonFileDeviceRepository,
   MOCK_GROUND_SCENARIO,
@@ -43,12 +47,14 @@ import {
   systemClock,
   systemScheduler,
 } from '@remote-cockpit/infrastructure';
+import { A320_NORMAL_CHECKLISTS } from '@remote-cockpit/checklist';
 import { OverpassAirportSource } from '@remote-cockpit/maps/providers';
 import { SimBridgeClient, SimBridgeProvider } from '@remote-cockpit/simbridge';
 import { NodeSimConnectConnector, SimConnectTransport } from '@remote-cockpit/simconnect';
 import type { AirportDataSetting, AppConfig, SimProviderSetting } from './config';
 import { aircraftRoutes } from './http/aircraft.routes';
 import { commandRoutes } from './http/commands.routes';
+import { checklistRoutes } from './http/checklist.routes';
 import { airportRoutes } from './http/airport.routes';
 import { flightPlanRoutes } from './http/flight-plan.routes';
 import { taxiRoutes } from './http/taxi.routes';
@@ -76,6 +82,7 @@ export interface CompositionOverrides {
   readonly simBrief?: SimBriefSource;
   readonly flightPlanRepository?: FlightPlanRepository;
   readonly fmsReader?: FmsFlightPlanReader | null;
+  readonly checklistRepository?: ChecklistSessionRepository;
 }
 
 export interface ComposedApp {
@@ -172,6 +179,22 @@ export async function composeApp(
   // Services subscribe before the provider can emit, so they never miss the first events.
   const aircraftState = new AircraftStateService(eventBus);
   const traffic = new TrafficService(eventBus);
+  // Procedural flight phase, then the checklists that follow it (Phase 8, ADR-0015).
+  const flightPhase = new FlightPhaseService({ eventBus, aircraftState });
+  const checklists = new ChecklistService({
+    eventBus,
+    clock,
+    newId: () => randomUUID(),
+    checklists: A320_NORMAL_CHECKLISTS,
+    aircraftState,
+    flightPhase,
+    repository:
+      overrides.checklistRepository ??
+      new JsonFileChecklistSessionRepository(join(config.dataDir, 'checklist-session.json')),
+    onPersistError: (error) => {
+      server.log.warn({ err: error }, 'checklist persistence error');
+    },
+  });
   // Flight Deck commands with read-back (ADR-0007, ADR-0014).
   const commands = provider
     ? new CommandService({
@@ -278,6 +301,7 @@ export async function composeApp(
   await server.register(airportRoutes, { prefix: '/api/v1', airports, pairing });
   await server.register(flightPlanRoutes, { prefix: '/api/v1', flightPlans, pairing });
   await server.register(vnavRoutes, { prefix: '/api/v1', vnav, pairing });
+  await server.register(checklistRoutes, { prefix: '/api/v1', checklists, pairing });
   await server.register(taxiRoutes, {
     prefix: '/api/v1',
     resolveTaxiRoute: airports ? createResolveTaxiRoute({ airports }) : null,
@@ -288,6 +312,7 @@ export async function composeApp(
     traffic,
     vnav,
     commands,
+    checklists,
     getSystemHealth,
     aircraftState,
     pairing,
@@ -302,6 +327,8 @@ export async function composeApp(
     flightPlans.dispose();
     traffic.dispose();
     vnav.dispose();
+    checklists.dispose();
+    flightPhase.dispose();
     commands?.dispose();
     await supervisor?.stop();
   });

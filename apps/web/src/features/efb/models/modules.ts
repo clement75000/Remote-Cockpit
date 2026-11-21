@@ -2,7 +2,6 @@ import type { PlannedModule } from '../../../shared/components/WorkspaceOverview
 
 /** Modules of the Operations workspace and their delivery phase (docs/architecture/15-mvp-and-roadmap.md). */
 export const MODULES: readonly PlannedModule[] = [
-  { name: 'Checklists', description: 'Normal checklists from cold & dark to securing', phase: 8 },
   {
     name: 'Weight & Balance',
     description: 'Loadsheet, CG envelope, MTOW/MLW validation',

@@ -8,6 +8,7 @@ import {
   FakeCrypto,
   FakeSimBriefSource,
   InMemoryAirportCache,
+  InMemoryChecklistSessionRepository,
   InMemoryFlightPlanRepository,
   InMemoryDeviceRepository,
   ManualClock,
@@ -77,6 +78,7 @@ async function start(
     simBrief: new FakeSimBriefSource(),
     fmsReader: null,
     flightPlanRepository: new InMemoryFlightPlanRepository(),
+    checklistRepository: new InMemoryChecklistSessionRepository(),
     ...overrides,
   });
   server = composed.server;

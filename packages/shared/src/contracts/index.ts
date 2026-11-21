@@ -9,3 +9,4 @@ export * from './flight-plan';
 export * from './vnav';
 export * from './cockpit';
 export * from './commands';
+export * from './checklist';

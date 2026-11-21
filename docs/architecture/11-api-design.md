@@ -11,33 +11,37 @@
 
 ## 15.1 REST endpoints
 
-| Method  | Path                                       | Purpose                                                     | Ph  |
-| ------- | ------------------------------------------ | ----------------------------------------------------------- | --- |
-| GET     | `/api/v1/health`                           | Process + provider health (`provider`, `status`, `version`) | 0   |
-| POST    | `/api/v1/pairing`                          | Exchange a pairing code for a device token                  | 1   |
-| GET     | `/api/v1/aircraft`                         | Identity + capabilities of the active aircraft              | 1   |
-| GET     | `/api/v1/aircraft/state`                   | Latest `AircraftState` snapshot (bootstrap before WS)       | 1   |
-| GET     | `/api/v1/aircraft/autoflight`              | FCU windows and annunciators read back (bootstrap)          | 7   |
-| GET     | `/api/v1/aircraft/systems`                 | Lights, engines, APU, fire, radios, ground (bootstrap)      | 7   |
-| POST    | `/api/v1/commands`                         | Submit an `AircraftCommand` → `202 {commandId, status}`     | 7   |
-| GET     | `/api/v1/commands`                         | Recent commands (newest change first) + round-trip p50/p95  | 7   |
-| GET     | `/api/v1/commands/:id`                     | Command status                                              | 7   |
-| GET     | `/api/v1/map/sources`                      | Base-map tile sources configured on the server (ADR-0006)   | 2   |
-| GET     | `/api/v1/airports/:icao`                   | Airport layout (runways, taxiways, stands, …)               | 3   |
-| GET     | `/api/v1/airports/nearest?lat=&lon=`       | Nearest airport with an ICAO code (≤ 10 km), or `null`      | 3   |
-| POST    | `/api/v1/airports/:icao/taxi-route`        | Resolve `{instruction}` → `TaxiRoute`                       | 4   |
-| GET     | `/api/v1/flight-plan`                      | Active flight plan                                          | 5   |
-| POST    | `/api/v1/flight-plan/simbrief`             | Load the pilot's latest SimBrief OFP (`username`/`userId`)  | 5   |
-| POST    | `/api/v1/flight-plan/plan-file`            | Load an MSFS `.pln` file (`content`)                        | 5   |
-| DELETE  | `/api/v1/flight-plan`                      | Clear the active plan                                       | 5   |
-| GET     | `/api/v1/flight-plan/vertical-profile`     | Computed vertical profile (advisory) + why none             | 6   |
-| GET/PUT | `/api/v1/checklists/session`               | Checklist progress for the current flight                   | 8   |
-| GET     | `/api/v1/network/controllers?near=lat,lon` | Online ATC                                                  | 9   |
-| GET     | `/api/v1/network/traffic?bbox=…`           | Nearby network pilots                                       | 9   |
-| POST    | `/api/v1/weight-balance/compute`           | Loadsheet computation                                       | 10  |
-| POST    | `/api/v1/performance/takeoff`              | Takeoff performance                                         | 11  |
-| GET     | `/api/v1/weather/:icao`                    | METAR/TAF                                                   | 12  |
-| GET     | `/api/v1/ofp`                              | SimBrief OFP                                                | 12  |
+| Method | Path                                       | Purpose                                                     | Ph  |
+| ------ | ------------------------------------------ | ----------------------------------------------------------- | --- |
+| GET    | `/api/v1/health`                           | Process + provider health (`provider`, `status`, `version`) | 0   |
+| POST   | `/api/v1/pairing`                          | Exchange a pairing code for a device token                  | 1   |
+| GET    | `/api/v1/aircraft`                         | Identity + capabilities of the active aircraft              | 1   |
+| GET    | `/api/v1/aircraft/state`                   | Latest `AircraftState` snapshot (bootstrap before WS)       | 1   |
+| GET    | `/api/v1/aircraft/autoflight`              | FCU windows and annunciators read back (bootstrap)          | 7   |
+| GET    | `/api/v1/aircraft/systems`                 | Lights, engines, APU, fire, radios, ground (bootstrap)      | 7   |
+| POST   | `/api/v1/commands`                         | Submit an `AircraftCommand` → `202 {commandId, status}`     | 7   |
+| GET    | `/api/v1/commands`                         | Recent commands (newest change first) + round-trip p50/p95  | 7   |
+| GET    | `/api/v1/commands/:id`                     | Command status                                              | 7   |
+| GET    | `/api/v1/map/sources`                      | Base-map tile sources configured on the server (ADR-0006)   | 2   |
+| GET    | `/api/v1/airports/:icao`                   | Airport layout (runways, taxiways, stands, …)               | 3   |
+| GET    | `/api/v1/airports/nearest?lat=&lon=`       | Nearest airport with an ICAO code (≤ 10 km), or `null`      | 3   |
+| POST   | `/api/v1/airports/:icao/taxi-route`        | Resolve `{instruction}` → `TaxiRoute`                       | 4   |
+| GET    | `/api/v1/flight-plan`                      | Active flight plan                                          | 5   |
+| POST   | `/api/v1/flight-plan/simbrief`             | Load the pilot's latest SimBrief OFP (`username`/`userId`)  | 5   |
+| POST   | `/api/v1/flight-plan/plan-file`            | Load an MSFS `.pln` file (`content`)                        | 5   |
+| DELETE | `/api/v1/flight-plan`                      | Clear the active plan                                       | 5   |
+| GET    | `/api/v1/flight-plan/vertical-profile`     | Computed vertical profile (advisory) + why none             | 6   |
+| GET    | `/api/v1/checklists`                       | The aircraft's normal checklists (which items sense)        | 8   |
+| GET    | `/api/v1/checklists/session`               | Checklist progress for the current flight, phase, due       | 8   |
+| PUT    | `/api/v1/checklists/session/:id/items/:id` | Set an item `{status: pending \| checked \| skipped}`       | 8   |
+| DELETE | `/api/v1/checklists/session/:checklistId`  | Reset one checklist                                         | 8   |
+| DELETE | `/api/v1/checklists/session`               | New flight: every checklist pending                         | 8   |
+| GET    | `/api/v1/network/controllers?near=lat,lon` | Online ATC                                                  | 9   |
+| GET    | `/api/v1/network/traffic?bbox=…`           | Nearby network pilots                                       | 9   |
+| POST   | `/api/v1/weight-balance/compute`           | Loadsheet computation                                       | 10  |
+| POST   | `/api/v1/performance/takeoff`              | Takeoff performance                                         | 11  |
+| GET    | `/api/v1/weather/:icao`                    | METAR/TAF                                                   | 12  |
+| GET    | `/api/v1/ofp`                              | SimBrief OFP                                                | 12  |
 
 **Error model** (RFC 9457 Problem Details):
 
@@ -130,6 +134,7 @@ type Channel =
 | `vnav`                 | on change          | computed vertical profile (advisory); `null` when none           |
 | `vnav.status`          | 1 Hz               | deviation, distances to TOC/TOD/BOD, required V/S, advice        |
 | `traffic`              | 1 Hz               | aircraft around the user                                         |
+| `checklist`            | on change          | whole checklist session: progress, flight phase, due checklist   |
 | `network`              | ~15 s              | VATSIM snapshot timestamp (data via REST)                        |
 
 **Mechanics:**
