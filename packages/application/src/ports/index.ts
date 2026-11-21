@@ -24,3 +24,4 @@ export type * from './security';
 export type * from './airport-data';
 export type * from './flight-plan';
 export type * from './fms';
+export type * from './checklist';

@@ -18,3 +18,4 @@ export * from './flight-plan/msfs-plan-file';
 export * from './flight-plan/json-file-flight-plan-repository';
 export * from './fms/coherent-debugger';
 export * from './fms/a32nx-fms-reader';
+export * from './json-file-checklist-session-repository';

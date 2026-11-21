@@ -17,6 +17,7 @@
     "@fastify/static": "10.1.11",
     "@fastify/websocket": "11.3.7",
     "@remote-cockpit/application": "workspace:*",
+    "@remote-cockpit/checklist": "workspace:*",
     "@remote-cockpit/domain": "workspace:*",
     "@remote-cockpit/infrastructure": "workspace:*",
     "@remote-cockpit/maps": "workspace:*",

@@ -232,6 +232,9 @@ importers:
       '@remote-cockpit/application':
         specifier: workspace:*
         version: link:../../packages/application
+      '@remote-cockpit/checklist':
+        specifier: workspace:*
+        version: link:../../packages/checklist
       '@remote-cockpit/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -348,6 +351,9 @@ importers:
 
   packages/application:
     dependencies:
+      '@remote-cockpit/checklist':
+        specifier: workspace:*
+        version: link:../checklist
       '@remote-cockpit/domain':
         specifier: workspace:*
         version: link:../domain
@@ -385,6 +391,9 @@ importers:
       '@remote-cockpit/application':
         specifier: workspace:*
         version: link:../application
+      '@remote-cockpit/checklist':
+        specifier: workspace:*
+        version: link:../checklist
       '@remote-cockpit/domain':
         specifier: workspace:*
         version: link:../domain

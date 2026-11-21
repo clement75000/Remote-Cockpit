@@ -7,6 +7,7 @@ import type {
   TrafficService,
   VnavService,
   CommandService,
+  ChecklistService,
   IAircraftStateService,
   PairingService,
   Scheduler,
@@ -24,6 +25,7 @@ import {
 } from '@remote-cockpit/shared';
 import { toAircraftIdentityDto, toAircraftStateDto, toFlightPlanProgressDto } from '../http/dto';
 import { toAutoflightDto, toCommandLogDto, toSystemsDto } from '../http/command-dto';
+import { toChecklistSessionDto } from '../http/checklist.routes';
 import { ClientSession } from './client-session';
 
 export interface WebsocketGatewayOptions {
@@ -34,6 +36,7 @@ export interface WebsocketGatewayOptions {
   readonly vnav: Pick<VnavService, 'verticalProfile' | 'status'>;
   /** `null` without a simulator provider: the `commands` channel then stays empty. */
   readonly commands: Pick<CommandService, 'recent' | 'latency'> | null;
+  readonly checklists: Pick<ChecklistService, 'snapshot'>;
   readonly pairing: PairingService;
   readonly eventBus: EventBus;
   readonly clock: Clock;
@@ -79,8 +82,9 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
         return options.commands
           ? toCommandLogDto(options.commands.recent(), options.commands.latency())
           : toCommandLogDto([], { samples: 0, p50: null, p95: null, max: null });
-      case 'taxi.progress':
       case 'checklist':
+        return toChecklistSessionDto(options.checklists.snapshot());
+      case 'taxi.progress':
       case 'network':
         return null; // delivered by later phases
     }
@@ -139,6 +143,12 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
         break;
       case 'vnav.statusUpdated':
         deliveries.push(['vnav.status', event.status]);
+        break;
+      case 'aircraft.phaseChanged':
+        break; // the checklist service announces what is due in the new phase
+      case 'checklist.sessionChanged':
+        // The whole session, not a delta: latest-value delivery then never loses an update.
+        deliveries.push(['checklist', snapshot('checklist')]);
         break;
       default:
         assertNever(event);

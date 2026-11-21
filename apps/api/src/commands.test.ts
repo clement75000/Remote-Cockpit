@@ -7,6 +7,7 @@ import {
   FakeSimBriefSource,
   InMemoryAirportCache,
   InMemoryDeviceRepository,
+  InMemoryChecklistSessionRepository,
   InMemoryFlightPlanRepository,
   ManualClock,
   ManualScheduler,
@@ -49,6 +50,7 @@ async function start(options: { readonly provider?: TestSimulatorProvider | null
     simBrief: new FakeSimBriefSource(),
     fmsReader: null,
     flightPlanRepository: new InMemoryFlightPlanRepository(),
+    checklistRepository: new InMemoryChecklistSessionRepository(),
   });
   server = composed.server;
   await server.ready();

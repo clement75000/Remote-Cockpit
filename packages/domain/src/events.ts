@@ -1,4 +1,4 @@
-import type { AircraftState, DetectedAircraft } from './aircraft';
+import type { AircraftState, DetectedAircraft, FlightPhase } from './aircraft';
 import type { FlightPlan, FlightPlanProgress } from './flight-plan';
 import type { TrafficTarget } from './traffic';
 import type { VerticalProfile, VnavStatus } from './vnav';
@@ -36,7 +36,14 @@ export type DomainEvent =
   /** Flight deck controls as read back from the aircraft (on change). */
   | { readonly type: 'aircraft.cockpitSampled'; readonly state: CockpitState }
   /** A command entered or changed its lifecycle state (ADR-0007). */
-  | { readonly type: 'command.statusChanged'; readonly execution: CommandExecution };
+  | { readonly type: 'command.statusChanged'; readonly execution: CommandExecution }
+  /** The procedural flight phase changed (`null`: unknown, no aircraft). Phase 8. */
+  | { readonly type: 'aircraft.phaseChanged'; readonly phase: FlightPhase | null }
+  /**
+   * Checklist progress of the current flight changed: an item, a reset, or a new session. The
+   * session itself is read from the checklist service (its types live in `packages/checklist`).
+   */
+  | { readonly type: 'checklist.sessionChanged'; readonly flightId: string };
 
 export type DomainEventType = DomainEvent['type'];
 
