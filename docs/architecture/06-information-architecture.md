@@ -50,11 +50,12 @@ The product is organised around **four operational workspaces**. Each answers on
   /vnav                             Vertical profile & descent advisor
 /operations
   /briefing                         OFP · Departure · Arrival briefing
-  /weather                          METAR · TAF · Winds
+  /weather                          Live METARs (9) · TAF · Winds (12)
   /weight-balance                   Loadsheet & CG envelope
   /performance                      Takeoff · Landing
   /checklists/:checklistId?         Normal checklists
 /online
+  /pilot                            Your VATSIM connection by CID (default)
   /controllers                      Online ATC by facility & frequency
   /atis                             ATIS for relevant airports
   /traffic                          Nearby network traffic

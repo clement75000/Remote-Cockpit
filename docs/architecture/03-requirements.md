@@ -67,14 +67,14 @@
 | FR-OPS-07 | Checklists SHALL provide all 15 required normal checklists (Cold & Dark → Securing Aircraft).                                 | 8   |
 | FR-OPS-08 | Checklist items MAY be auto-sensed from aircraft state (e.g. "BEACON … ON" ticks itself).                                     | 8   |
 | FR-OPS-09 | Checklist progress SHALL persist across reloads and devices for the current flight.                                           | 8   |
-| FR-OPS-10 | Weather: METAR, TAF and winds aloft for origin, destination and alternates.                                                   | 12  |
+| FR-OPS-10 | Weather: METAR, TAF and winds aloft for origin, destination and alternates (live METARs since Phase 9).                       | 12  |
 | FR-OPS-11 | Briefings: OFP view (SimBrief), departure briefing, arrival briefing.                                                         | 12  |
 
 ### 4.4 Workspace 4: Online Flying (FR-NET)
 
 | ID        | Requirement                                                                                             | Ph  |
 | --------- | ------------------------------------------------------------------------------------------------------- | --- |
-| FR-NET-01 | VATSIM authentication via VATSIM Connect (OAuth2).                                                      | 9   |
+| FR-NET-01 | VATSIM authentication via VATSIM Connect (OAuth2). Deferred: the pilot is followed by CID (ADR-0016).   | —   |
 | FR-NET-02 | Online controllers grouped by facility: DEL, GND, TWR, APP/DEP, CTR, FSS.                               | 9   |
 | FR-NET-03 | Frequencies, ATIS text and ATIS code for relevant airports.                                             | 9   |
 | FR-NET-04 | Controller coverage areas on the moving map.                                                            | 9   |
