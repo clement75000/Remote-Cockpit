@@ -60,6 +60,19 @@ describe('buildMapStyle', () => {
     });
   });
 
+  it('carries the drawn own-ship, so a restyle does not blank the aircraft', () => {
+    const day = resolveTheme({ kind: 'preset', id: 'day' });
+    expect(buildMapStyle([OSM], day).sources.ownship).toEqual({
+      type: 'geojson',
+      data: ownshipFeatures(null, 0, null),
+    });
+    const ownship = ownshipFeatures({ lat: 49, lon: 2.5 }, 90, { lat: 49, lon: 2.6 });
+    expect(buildMapStyle([OSM], day, { ownship }).sources.ownship).toEqual({
+      type: 'geojson',
+      data: ownship,
+    });
+  });
+
   it('draws no base map when the server configures none', () => {
     const style = buildMapStyle([], resolveTheme({ kind: 'preset', id: 'dark' }));
     expect(style.sources.basemap).toBeUndefined();

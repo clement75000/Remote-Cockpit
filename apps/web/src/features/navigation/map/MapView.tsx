@@ -16,7 +16,9 @@ import {
   OWNSHIP_SOURCE,
   buildMapStyle,
   ownshipFeatures,
+  type OwnshipFeatureCollection,
 } from '../models/map-style';
+import { TRAFFIC_SOURCE, trafficFeatures } from '../models/traffic-layers';
 import { LABEL_PIXEL_RATIO, drawLabel } from './label-icon';
 import { OWNSHIP_PIXEL_RATIO, drawOwnshipIcon } from './ownship-icon';
 
@@ -117,6 +119,8 @@ export function MapView({ ref, ...props }: MapViewProps) {
     latest.current = props;
   });
   const [unsupported, setUnsupported] = useState(() => !canUseWebGL());
+  // What the own-ship source shows: a restyle carries it so MapLibre's diff leaves it alone.
+  const ownshipData = useRef<OwnshipFeatureCollection>(ownshipFeatures(null, 0, null));
 
   useImperativeHandle(ref, () => ({
     // Instant steps: an animated zoom would be cancelled by the follow loop's per-frame jumpTo,
@@ -211,20 +215,32 @@ export function MapView({ ref, ...props }: MapViewProps) {
     let lastFrame = 0;
     let zoomedToAircraft = false;
     // What the last frame drew. Identical frames are skipped, so a parked aircraft costs no GPU
-    // time (tablet battery). A restyle empties the own-ship source, so it forces a redraw.
+    // time (tablet battery).
     let drawn = '';
-    map.on('styledata', () => {
-      drawn = '';
-    });
+    // The initial style already holds the traffic it was built with.
+    let drawnTraffic = latest.current.traffic;
+    const drawOwnship = (source: GeoJSONSource, data: OwnshipFeatureCollection) => {
+      ownshipData.current = data;
+      void source.setData(data);
+    };
     const render = (now: number) => {
       frame = requestAnimationFrame(render);
       if (now - lastFrame < FRAME_INTERVAL_MS) return;
       lastFrame = now;
-      const { sample, follow, orientation } = latest.current;
+      const { sample, follow, orientation, traffic } = latest.current;
+      // Traffic labels follow the own altitude, so traffic changes at telemetry rate: update its
+      // source in place rather than restyling the whole map each time.
+      const trafficSource = map.getSource(TRAFFIC_SOURCE);
+      if (traffic !== drawnTraffic && trafficSource instanceof GeoJSONSource) {
+        drawnTraffic = traffic;
+        void trafficSource.setData(
+          trafficFeatures(traffic?.targets ?? [], traffic?.ownAltitudeFt ?? null),
+        );
+      }
       const source = map.getSource(OWNSHIP_SOURCE);
       if (!(source instanceof GeoJSONSource)) return;
       if (!sample) {
-        if (drawn !== 'none') void source.setData(ownshipFeatures(null, 0, null));
+        if (drawn !== 'none') drawOwnship(source, ownshipFeatures(null, 0, null));
         drawn = 'none';
         return;
       }
@@ -241,7 +257,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
       if (key === drawn && zoomedToAircraft) return;
       drawn = key;
       const vectorEnd = trackVectorEnd({ ...motion, position }, TRACK_VECTOR_MINUTES);
-      void source.setData(ownshipFeatures(position, sample.heading, vectorEnd));
+      drawOwnship(source, ownshipFeatures(position, sample.heading, vectorEnd));
       if (follow) {
         map.jumpTo({
           center: [position.lon, position.lat],
@@ -263,10 +279,12 @@ export function MapView({ ref, ...props }: MapViewProps) {
     };
   }, []);
 
-  // Theme, tile source or airport changed: restyle in place (MapLibre diffs the style). The map
-  // was created with the initial style, so only later changes are applied.
-  const { sources, built, airport, route, flightPlan, visibility, traffic } = props;
-  const appliedStyle = useRef({ sources, built, airport, route, flightPlan, visibility, traffic });
+  // Theme, tile source or airport changed: restyle in place (MapLibre diffs the style against the
+  // live map). The map was created with the initial style, so only later changes are applied.
+  // The own-ship and the traffic are drawn by the frame loop; the style carries what they show
+  // now, so the diff leaves them untouched instead of blanking them.
+  const { sources, built, airport, route, flightPlan, visibility } = props;
+  const appliedStyle = useRef({ sources, built, airport, route, flightPlan, visibility });
   useEffect(() => {
     const applied = appliedStyle.current;
     if (
@@ -275,15 +293,21 @@ export function MapView({ ref, ...props }: MapViewProps) {
       applied.airport === airport &&
       applied.route === route &&
       applied.flightPlan === flightPlan &&
-      applied.visibility === visibility &&
-      applied.traffic === traffic
+      applied.visibility === visibility
     )
       return;
-    appliedStyle.current = { sources, built, airport, route, flightPlan, visibility, traffic };
+    appliedStyle.current = { sources, built, airport, route, flightPlan, visibility };
     mapRef.current?.setStyle(
-      buildMapStyle(sources, built, { airport, route, flightPlan, visibility, traffic }),
+      buildMapStyle(sources, built, {
+        airport,
+        route,
+        flightPlan,
+        visibility,
+        traffic: latest.current.traffic,
+        ownship: ownshipData.current,
+      }),
     );
-  }, [sources, built, airport, route, flightPlan, visibility, traffic]);
+  }, [sources, built, airport, route, flightPlan, visibility]);
 
   // Leaving track-up while not following: return to north-up immediately.
   const { orientation } = props;
