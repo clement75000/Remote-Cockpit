@@ -44,7 +44,8 @@
 | GET    | `/api/v1/weather/metar?ids=LFPG,EGLL`      | Live METARs, raw and decoded (1 to 12 stations)             | 9   |
 | GET    | `/api/v1/aircraft/load`                    | What the aircraft carries: PAX, holds, fuel, weights, CG    | 10  |
 | POST   | `/api/v1/weight-balance/compute`           | Loadsheet of the pilot's entries, with its violations       | 10  |
-| POST   | `/api/v1/performance/takeoff`              | Takeoff performance                                         | 11  |
+| POST   | `/api/v1/performance/takeoff`              | Takeoff: FLEX/TOGA, V1/VR/V2, TODR/ASDR, warnings           | 11  |
+| POST   | `/api/v1/performance/landing`              | Landing: VLS/VAPP, distance per CONF × braking, warnings    | 11  |
 | GET    | `/api/v1/weather/taf?ids=…`                | TAF, winds aloft                                            | 12  |
 | GET    | `/api/v1/ofp`                              | SimBrief OFP                                                | 12  |
 
@@ -73,6 +74,8 @@ Flight plan imports answer `404 SIMBRIEF_PILOT_NOT_FOUND`, `503 FLIGHT_PLAN_SOUR
 **Online network and weather (Phase 9, [ADR-0016](../adr/0016-vatsim-public-data-and-cid-tracking.md)).** Network routes answer `400 INVALID_POSITION` / `INVALID_CID`, `503 NETWORK_UNAVAILABLE` (no picture yet; `detail` says why) or `503 NETWORK_DISABLED` (`RC_NETWORK=none`). The METAR route answers `400 INVALID_STATION`, `503 WEATHER_UNAVAILABLE` or `503 WEATHER_DISABLED`. Member names and other members' CIDs are never sent.
 
 **Weight & balance (Phase 10, [ADR-0017](../adr/0017-weight-and-balance-loadsheet.md)).** `POST /api/v1/weight-balance/compute` takes `{ aircraftType?, passengers, passengerMass, baggageMass, freight: { forward, aft }, blockFuel, taxiFuel, tripFuel }` (kg) and returns the loadsheet: the plan per station, ZFW/ramp/TOW/LW with CGs, fuel figures, underload and `violations: { kind, message }[]`. It answers `400 INVALID_REQUEST`, `409 NO_AIRCRAFT` (no type given and none detected) or `404 NO_WEIGHT_BALANCE_DATA`. The web client computes the same loadsheet locally. The loadsheet targets are part of `aircraft.systems` (`loading`); the push is the command `loading.loadsheet` (guarded, `NOT_STOPPED_ON_GROUND`, `LOAD_OUT_OF_RANGE`). The flight plan carries `plannedLoad` (kg) from the SimBrief OFP.
+
+**Performance (Phase 11, [ADR-0018](../adr/0018-clean-room-takeoff-landing-performance.md)).** `POST /api/v1/performance/takeoff` takes `{ aircraftType?, weightKg, conf: '1+F'|'2'|'3', runway: { lengthM, headingTrue, elevationFt, slopePercent, condition: 6…1 }, weather: { windDirectionTrue, windSpeedKt, oatC, qnhHpa }, antiIce?, packs? }`. It returns `{ label, inputs, thrust, flexC, v1Kt, vrKt, v2Kt, todrM, asdrM, marginM, thrustReduction, secondSegmentGradient, limitWeightKg, possible, pressureAltitudeFt, isaDeviationC, headwindKt, crosswindKt, warnings: { kind, message }[] }`. `POST /api/v1/performance/landing` takes the same runway and weather with `{ weightKg, conf: '3'|'FULL', braking: 'LO'|'MED'|'MAX', reversers? }` and returns `selected` and `table` (every CONF × braking: `vlsKt`, `vappKt`, `distanceM`, `requiredM`, `fits`, `brakingLimited`) with the same conditions and warnings. Every result carries `label: "SIMULATION USE ONLY - NOT FOR REAL-WORLD OPERATIONS"` and echoes its inputs. Errors: `400 INVALID_REQUEST`, `409 NO_AIRCRAFT`, `404 NO_PERFORMANCE_DATA`. The web client computes the same results locally.
 
 **Commands (Phase 7, [ADR-0007](../adr/0007-intent-commands-with-readback.md), [ADR-0014](../adr/0014-flight-deck-commands.md)).**
 
