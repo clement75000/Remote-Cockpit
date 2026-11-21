@@ -1,4 +1,4 @@
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
 import { useId } from 'react';
 import type { ControlLifecycle } from '../models/command-lifecycle';
@@ -25,7 +25,10 @@ const useStyles = makeStyles({
     backgroundColor: aviationVars.avManaged,
   },
   managed: { color: aviationVars.avManaged, fontSize: tokens.fontSizeBase200 },
-  steps: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: tokens.spacingHorizontalS },
+  // Wraps rather than overflow when a card is too narrow for the four buttons in a row; the
+  // buttons never shrink below their touch-target size or their label.
+  steps: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalS },
+  step: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   knob: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: tokens.spacingHorizontalS },
 });
 
@@ -66,7 +69,7 @@ export function FcuWindow({ view, lifecycle, disabled, onStep, onPush, onPull }:
           <button
             key={step.label}
             type="button"
-            className={control.button}
+            className={mergeClasses(control.button, styles.step)}
             disabled={disabled}
             aria-label={`${view.accessibleLabel}: ${step.accessibleLabel}`}
             onClick={() => {
