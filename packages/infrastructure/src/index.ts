@@ -1,6 +1,6 @@
 /**
  * Infrastructure adapters: crypto, timers, persistence, the airport cache and the Mock providers.
- * Weather, SimBrief and logging adapters are added by the phases that need them.
+ * The online network (Phase 9) has its Mock sources here; the real ones live in packages/vatsim.
  */
 export * from './node-crypto';
 export * from './system-scheduler';
@@ -19,3 +19,4 @@ export * from './flight-plan/json-file-flight-plan-repository';
 export * from './fms/coherent-debugger';
 export * from './fms/a32nx-fms-reader';
 export * from './json-file-checklist-session-repository';
+export * from './mock-network/mock-network';

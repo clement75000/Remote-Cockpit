@@ -24,6 +24,7 @@
     "@remote-cockpit/shared": "workspace:*",
     "@remote-cockpit/simbridge": "workspace:*",
     "@remote-cockpit/simconnect": "workspace:*",
+    "@remote-cockpit/vatsim": "workspace:*",
     "fastify": "5.12.8",
     "node-simconnect": "4.2.1",
     "zod": "4.6.7"

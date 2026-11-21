@@ -1,0 +1,44 @@
+[Countries]
+France|LF|Control
+United Kingdom|EG|Control
+[Airports]
+EDDM|Munich|48.353889|11.786111||EDMM|0
+EGKK|London Gatwick|51.148056|-0.190278||EGTT|0
+EGLL|London Heathrow|51.4775|-0.461389|LHR|EGTT|0
+EHAM|Amsterdam-Schiphol|52.308333|4.765|AMS|EHAA|0
+KFLL|Fort Lauderdale-Hollywood Intl FL|26.072583|-80.15275|FLL|KZMA|0
+KJFK|New York-John F. Kennedy Intl NY|40.63975|-73.778925|JFK|KZNY|0
+LFPG|Paris-Charles de Gaulle (Roissy)|49.009747|2.547819||LFFF|0
+LPPR|Porto|41.235556|-8.678056||LPPC|0
+LSGG|Geneva|46.23845|6.109444|GVA|LSAS|0
+LTBA|Istanbul-Ataturk|40.976110|28.81416|IST|LTAA|0
+LTFM|Istanbul Airport|41.275277|28.75194||LTAA|0
+URSS|Sochi|43.445|39.948333||URRV|0
+[FIRs]
+;ICAO|NAME|CALLSIGN PREFIX|FIR BOUNDARY
+CZQX|Gander|GAND|CZQX
+CZQX|Gander|YQX|CZQX
+EDMM|Muenchen||EDMM
+EDMM-ZUG|Muenchen ACC (Zugspitze) - Muenchen|EDMM_ZUG|EDMM-ZUG
+EDMM-ZUG|Muenchen ACC (Zugspitze) - Muenchen|EDMM_ALB|EDMM-ZUG
+EDMM-ZUG|Muenchen ACC (Zugspitze) - Muenchen|EDMM_EGG|EDMM-ZUG
+EDMM-ZUG|Muenchen ACC (Zugspitze) - Muenchen|EDMM_FUE|EDMM-ZUG
+EDMM-ZUG|Muenchen ACC (Zugspitze) - Muenchen|EDMM_NDG|EDMM-ZUG
+EDMM-ZUG|Muenchen ACC (Zugspitze) - Muenchen|EDMM_STA|EDMM-ZUG
+EDMM-ZUG|Muenchen ACC (Zugspitze) - Muenchen|EDMM_TEG|EDMM-ZUG
+EDMM-ZUG|Muenchen ACC (Zugspitze) - Muenchen|EDMM_TRU|EDMM-ZUG
+EDMM-ZUG|Muenchen ACC (Zugspitze) - Muenchen|EDMM_WLD|EDMM-ZUG
+EGTT|London|LON|EGTT
+EGTT-S|London ACC (South) - London|LON_S|EGTT-S
+EGTT-S|London ACC (LUS) - London|LON_SU|EGTT-S
+EGTT-S|London ACC (LMS) - London|LON_SN|EGTT-S
+EHAA|Amsterdam|EHAA_ALL|EHAA
+EHAA|Amsterdam (Up to FL245)|EHAA_LOW|EHAA
+EHAA|Amsterdam (Up to FL245)|EHAA_W|EHAA
+EHAA|Amsterdam (Up to FL245)|EHAA_S|EHAA
+EHAA|Amsterdam (Up to FL245)|EHAA_E|EHAA
+KZNY|New York|NY|KZNY
+LFFF|Paris|PAR|LFFF
+LPPC|Lisboa||LPPC
+[UIRs]
+[IDL]

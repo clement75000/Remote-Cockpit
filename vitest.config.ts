@@ -25,6 +25,8 @@ export default defineConfig({
       include: ['packages/*/src/**', 'apps/*/src/**'],
       exclude: [
         '**/*.test.{ts,tsx}',
+        // Test data (JSON, GeoJSON, VATSpy .dat), not code.
+        '**/fixtures/**/*.{json,geojson,dat}',
         '**/index.ts',
         'apps/api/src/main.ts',
         'apps/web/src/main.tsx',

@@ -10,7 +10,9 @@ import {
   CommandService,
   FlightPhaseService,
   FlightPlanService,
+  OnlineNetworkService,
   TrafficService,
+  WeatherService,
   VnavService,
   EventBus,
   PairingService,
@@ -23,6 +25,10 @@ import {
   type FmsFlightPlanReader,
   type SimBriefSource,
   type AirportDataSource,
+  type AirspaceReferenceSource,
+  type MetarSource,
+  type NetworkFeedSource,
+  type NetworkMemberSource,
   type Clock,
   type CryptoPort,
   type DeviceRepository,
@@ -39,6 +45,10 @@ import {
   MOCK_GROUND_SCENARIO,
   MOCK_SCENARIO,
   MockAirportDataSource,
+  MockAirspaceSource,
+  MockMemberSource,
+  MockMetarSource,
+  MockNetworkFeed,
   MockSimulatorProvider,
   NodeCrypto,
   noAirportCache,
@@ -51,13 +61,21 @@ import { A320_NORMAL_CHECKLISTS } from '@remote-cockpit/checklist';
 import { OverpassAirportSource } from '@remote-cockpit/maps/providers';
 import { SimBridgeClient, SimBridgeProvider } from '@remote-cockpit/simbridge';
 import { NodeSimConnectConnector, SimConnectTransport } from '@remote-cockpit/simconnect';
-import type { AirportDataSetting, AppConfig, SimProviderSetting } from './config';
+import {
+  VatsimFeedClient,
+  VatsimMemberClient,
+  VatsimMetarClient,
+  VatspyAirspaceSource,
+} from '@remote-cockpit/vatsim';
+import type { AirportDataSetting, AppConfig, NetworkSetting, SimProviderSetting } from './config';
 import { aircraftRoutes } from './http/aircraft.routes';
 import { commandRoutes } from './http/commands.routes';
 import { checklistRoutes } from './http/checklist.routes';
 import { airportRoutes } from './http/airport.routes';
 import { flightPlanRoutes } from './http/flight-plan.routes';
 import { taxiRoutes } from './http/taxi.routes';
+import { networkRoutes } from './http/network.routes';
+import { weatherRoutes } from './http/weather.routes';
 import { vnavRoutes } from './http/vnav.routes';
 import { postForm } from './http/outbound';
 import { healthRoutes } from './http/health.routes';
@@ -83,6 +101,16 @@ export interface CompositionOverrides {
   readonly flightPlanRepository?: FlightPlanRepository;
   readonly fmsReader?: FmsFlightPlanReader | null;
   readonly checklistRepository?: ChecklistSessionRepository;
+  /** Online network sources; `null` disables the network. */
+  readonly network?: NetworkSources | null;
+  readonly metarSource?: MetarSource | null;
+}
+
+/** The sources behind the online network service (Phase 9). */
+export interface NetworkSources {
+  readonly feed: NetworkFeedSource;
+  readonly airspace: AirspaceReferenceSource | null;
+  readonly members: NetworkMemberSource | null;
 }
 
 export interface ComposedApp {
@@ -93,6 +121,8 @@ export interface ComposedApp {
   readonly supervisor: SimulatorSupervisor | null;
   /** Started by `main.ts` (FMS link polling), like the supervisor. */
   readonly flightPlans: FlightPlanService;
+  /** Started by `main.ts` (demand-driven feed polling); `null` with `RC_NETWORK=none`. */
+  readonly network: OnlineNetworkService | null;
   readonly servesWebApp: boolean;
 }
 
@@ -143,6 +173,60 @@ const airportSourceFactories: Readonly<
         }),
     }),
 };
+
+interface NetworkDeps extends ProviderDeps {
+  readonly aircraftState: AircraftStateService;
+}
+
+/** Outbound requests name the software only, never the user (docs/architecture/14-security.md). */
+const USER_AGENT = `remote-cockpit/${API_VERSION}`;
+
+/** One factory per `RC_NETWORK` value. */
+const networkFactories: Readonly<
+  Record<NetworkSetting, (deps: NetworkDeps) => NetworkSources | null>
+> = {
+  none: () => null,
+  mock: ({ clock, aircraftState }) => ({
+    feed: new MockNetworkFeed({
+      now: () => clock.now(),
+      // The mock pilot of CID 1000001 flies the simulated aircraft.
+      ownAircraft: () => {
+        const state = aircraftState.current();
+        if (!state) return null;
+        return {
+          position: state.position.position,
+          altitudeFt: state.position.altitudeMsl,
+          groundSpeedKt: state.position.groundSpeed,
+          headingTrue: state.position.heading,
+          transponder: aircraftState.cockpit()?.radios.transponderCode ?? '2000',
+        };
+      },
+    }),
+    airspace: new MockAirspaceSource(),
+    members: new MockMemberSource(() => clock.now()),
+  }),
+  vatsim: ({ config, clock }) => ({
+    feed: new VatsimFeedClient({ url: config.vatsimUrls.data, userAgent: USER_AGENT }),
+    airspace: new VatspyAirspaceSource({
+      mapDataUrl: config.vatsimUrls.mapData,
+      cacheFile: join(config.dataDir, 'vatsim', 'airspace.json'),
+      now: () => clock.now(),
+      userAgent: USER_AGENT,
+      // The boundaries file is a few MB from GitHub releases.
+      timeoutMs: 60_000,
+    }),
+    members: new VatsimMemberClient({ baseUrl: config.vatsimUrls.api, userAgent: USER_AGENT }),
+  }),
+};
+
+/** One factory per `RC_WEATHER` value. */
+const metarFactories: Readonly<Record<NetworkSetting, (deps: ProviderDeps) => MetarSource | null>> =
+  {
+    none: () => null,
+    mock: ({ clock }) => new MockMetarSource(() => clock.now()),
+    vatsim: ({ config }) =>
+      new VatsimMetarClient({ url: config.vatsimUrls.metar, userAgent: USER_AGENT }),
+  };
 
 function logPairingCode(server: FastifyInstance): (code: PairingCode) => void {
   return (code) => {
@@ -277,6 +361,37 @@ export async function composeApp(
     },
   });
 
+  // Online network and live METARs (Phase 9, ADR-0016): read-only public data, shared by every
+  // client; nothing is fetched until a client asks.
+  const networkSources =
+    overrides.network === undefined
+      ? networkFactories[config.network]({ config, clock, scheduler, aircraftState })
+      : overrides.network;
+  const network = networkSources
+    ? new OnlineNetworkService({
+        ...networkSources,
+        eventBus,
+        clock,
+        scheduler,
+        onError: (error, what) => {
+          server.log.warn({ error, what }, 'online network data unavailable');
+        },
+      })
+    : null;
+  const metarSource =
+    overrides.metarSource === undefined
+      ? metarFactories[config.weather]({ config, clock, scheduler })
+      : overrides.metarSource;
+  const weather = metarSource
+    ? new WeatherService({
+        source: metarSource,
+        clock,
+        onError: (error) => {
+          server.log.warn({ error }, 'METAR source unavailable');
+        },
+      })
+    : null;
+
   // After the flight plan service: VNAV follows its sequencing (ADR-0013).
   const vnav = new VnavService({ eventBus, flightPlans, aircraftState });
 
@@ -302,6 +417,8 @@ export async function composeApp(
   await server.register(flightPlanRoutes, { prefix: '/api/v1', flightPlans, pairing });
   await server.register(vnavRoutes, { prefix: '/api/v1', vnav, pairing });
   await server.register(checklistRoutes, { prefix: '/api/v1', checklists, pairing });
+  await server.register(networkRoutes, { prefix: '/api/v1', network, pairing });
+  await server.register(weatherRoutes, { prefix: '/api/v1', weather, pairing });
   await server.register(taxiRoutes, {
     prefix: '/api/v1',
     resolveTaxiRoute: airports ? createResolveTaxiRoute({ airports }) : null,
@@ -313,6 +430,7 @@ export async function composeApp(
     vnav,
     commands,
     checklists,
+    network,
     getSystemHealth,
     aircraftState,
     pairing,
@@ -330,8 +448,9 @@ export async function composeApp(
     checklists.dispose();
     flightPhase.dispose();
     commands?.dispose();
+    network?.dispose();
     await supervisor?.stop();
   });
 
-  return { server, eventBus, pairing, supervisor, flightPlans, servesWebApp };
+  return { server, eventBus, pairing, supervisor, flightPlans, network, servesWebApp };
 }

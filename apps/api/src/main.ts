@@ -9,7 +9,7 @@ if (!config.ok) {
   process.exit(1);
 }
 
-const { server, supervisor, flightPlans, servesWebApp } = await composeApp(config.value);
+const { server, supervisor, flightPlans, network, servesWebApp } = await composeApp(config.value);
 const { host, port, simProvider, devPairingCode } = config.value;
 
 if (host !== '127.0.0.1' && host !== 'localhost') {
@@ -34,3 +34,4 @@ server.log.info(
 );
 supervisor?.start();
 flightPlans.start();
+network?.start();

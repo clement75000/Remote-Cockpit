@@ -6,3 +6,4 @@ export * from './airport-fakes';
 export * from './flight-plan-fakes';
 export * from './cockpit-fakes';
 export * from './checklist-fakes';
+export * from './network-fakes';
