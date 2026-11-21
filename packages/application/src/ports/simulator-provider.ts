@@ -32,6 +32,7 @@ export type ProviderEvent = Extract<
   {
     readonly type:
       | 'simulator.connectionChanged'
+      | 'simulator.flightLoaded'
       | 'aircraft.detected'
       | 'aircraft.stateSampled'
       | 'traffic.updated';

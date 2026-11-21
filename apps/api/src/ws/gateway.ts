@@ -84,6 +84,8 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
           );
         }
         break;
+      case 'simulator.flightLoaded':
+        break; // the services react; the plan change, if any, is pushed as `flightPlan`
       case 'aircraft.detected':
         deliveries.push(['aircraft.identity', toAircraftIdentityDto(event.aircraft)]);
         break;

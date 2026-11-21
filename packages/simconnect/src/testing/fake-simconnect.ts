@@ -46,6 +46,20 @@ export class FakeSimConnectSession implements SimConnectSession {
     return Promise.resolve(this.nearby);
   }
 
+  private readonly flightListeners = new Set<(flight: string) => void>();
+
+  onFlightLoaded(listener: (flight: string) => void): Unsubscribe {
+    this.flightListeners.add(listener);
+    return () => {
+      this.flightListeners.delete(listener);
+    };
+  }
+
+  /** Simulates the simulator loading (or restarting) a flight. */
+  loadFlight(flight: string): void {
+    for (const listener of [...this.flightListeners]) listener(flight);
+  }
+
   onClose(listener: () => void): Unsubscribe {
     this.closeListeners.add(listener);
     return () => {

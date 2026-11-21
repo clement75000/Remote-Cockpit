@@ -181,8 +181,10 @@ export function FlightPlanPanel({ fill = false }: { readonly fill?: boolean } = 
           className={fms.status === 'connected' ? styles.normal : styles.muted}
         >
           {fms.status === 'connected'
-            ? 'FMS link: live flight plan from the aircraft MCDU. Imported plans are kept as a fallback.'
-            : `FMS link: ${fms.detail}`}
+            ? 'FMS link: this is the aircraft MCDU plan. Imports apply only when the FMS cannot be read.'
+            : fms.status === 'empty'
+              ? 'FMS link: the MCDU has no flight plan, so neither does the app. Enter it in the MCDU (INIT / F-PLN) and it appears here.'
+              : `FMS link: ${fms.detail}`}
         </Caption1>
       ) : null}
       {plan?.pendingRevision ? (

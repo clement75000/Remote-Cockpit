@@ -168,6 +168,21 @@ describe('FlightPlanService', () => {
     expect(unknown.service.current()?.origin.runwayThreshold).toBeNull();
   });
 
+  it('clears the imported plan and its progress when the simulator loads a flight', async () => {
+    const { service, eventBus, events, repository, sample } = setup();
+    await service.importSimBrief({ username: 'pilot' });
+    sample(49.0097, 2.5479, true, 0);
+    expect(service.progress()).not.toBeNull();
+    events.length = 0;
+    eventBus.publish({ type: 'simulator.flightLoaded', flight: null });
+    await service.settled();
+    await Promise.resolve();
+    expect(service.current()).toBeNull();
+    expect(service.progress()).toBeNull();
+    expect(repository.stored).toBeNull();
+    expect(events).toContainEqual({ type: 'flightPlan.changed', plan: null });
+  });
+
   it('keeps the plan active when it cannot be saved', async () => {
     const repository = new InMemoryFlightPlanRepository();
     repository.failing = true;
@@ -253,6 +268,23 @@ describe('FlightPlanService with a live FMS link', () => {
     service.dispose();
   });
 
+  it('on a flight restart, drops the old import and follows what the FMS holds next', async () => {
+    const { service, reader, eventBus, changes, flush } = setupLive();
+    await service.importPlanFile('PLAN:old-flight');
+    reader.next = connected('fms-plan');
+    service.start();
+    await flush(0);
+    const announced = changes().length;
+    eventBus.publish({ type: 'simulator.flightLoaded', flight: 'restart.flt' });
+    await flush(0);
+    expect(changes()).toHaveLength(announced + 1); // clients reset the progress
+    expect(service.current()?.id).toBe('fms-plan');
+    reader.next = { status: 'empty', detail: 'No flight plan in the MCDU' }; // the MCDU reset
+    await flush(2_000);
+    expect(service.current()).toBeNull(); // not the previous flight's import
+    service.dispose();
+  });
+
   it('uses the FMS active leg instead of sequencing', async () => {
     const { service, reader, eventBus, flush } = setupLive();
     reader.next = connected('fms-plan', 2);
@@ -267,7 +299,7 @@ describe('FlightPlanService with a live FMS link', () => {
     service.dispose();
   });
 
-  it('falls back to the imported plan after repeated failures, or at once when the MCDU empties', async () => {
+  it('falls back to the imported plan only once the FMS cannot be read', async () => {
     const { service, reader, changes, flush } = setupLive();
     await service.importPlanFile('PLAN:imported');
     reader.next = connected('fms-plan');
@@ -284,9 +316,14 @@ describe('FlightPlanService with a live FMS link', () => {
     reader.next = connected('fms-plan');
     await flush(5_000);
     expect(service.current()?.id).toBe('fms-plan');
+    // An empty MCDU is the aircraft's answer: no plan, whatever was imported.
     reader.next = { status: 'empty', detail: 'The MCDU has no active flight plan.' };
     await flush(2_000);
-    expect(service.current()?.id).toBe('imported');
+    expect(service.current()).toBeNull();
+    expect(changes().at(-1)).toMatchObject({ plan: null });
+    // Importing while the FMS is readable stores the plan for later but does not show it.
+    await service.importPlanFile('PLAN:later');
+    expect(service.current()).toBeNull();
     service.dispose();
   });
 });

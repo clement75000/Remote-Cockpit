@@ -24,6 +24,8 @@ const {
 /** SimConnect's maximum radius for requests by object type. */
 const MAX_TYPE_RADIUS_METERS = 200_000;
 const NEARBY_TIMEOUT_MS = 3_000;
+/** Client event ID of our `FlightLoaded` subscription (any ID unused by this connection). */
+const FLIGHT_LOADED_EVENT = 0x4000;
 
 type Connection = Awaited<ReturnType<typeof open>>['handle'];
 type RecvData = Parameters<Parameters<Connection['on']>[1]>[0];
@@ -166,6 +168,22 @@ class NodeSimConnectSession implements SimConnectSession {
       );
     });
   }
+
+  onFlightLoaded(listener: (flight: string) => void): Unsubscribe {
+    const handler = (recv: { clientEventId: number; fileName: string }) => {
+      if (recv.clientEventId === FLIGHT_LOADED_EVENT) listener(recv.fileName);
+    };
+    if (this.flightLoadedListeners++ === 0)
+      this.handle.subscribeToSystemEvent(FLIGHT_LOADED_EVENT, 'FlightLoaded');
+    this.handle.on('eventFilename', handler);
+    return () => {
+      this.handle.off('eventFilename', handler);
+      if (--this.flightLoadedListeners === 0 && !this.closed)
+        this.handle.unsubscribeFromSystemEvent(FLIGHT_LOADED_EVENT);
+    };
+  }
+
+  private flightLoadedListeners = 0;
 
   onClose(listener: () => void): Unsubscribe {
     this.closeListeners.add(listener);
