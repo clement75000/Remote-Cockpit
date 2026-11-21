@@ -12,7 +12,10 @@ test('guides a taxi from a typed clearance and warns at the hold-short point', a
   test.setTimeout(240_000);
   await pairDevice(page);
   await page.getByTitle('Navigation').click();
-  await page.getByRole('link', { name: 'TAXI' }).click();
+  await page
+    .getByRole('navigation', { name: 'Navigation pages' })
+    .getByRole('link', { name: 'TAXI' })
+    .click();
 
   // On the ground, the nearest airport is selected automatically.
   const airportPanel = page.locator('[aria-labelledby="airport-panel-title"]');

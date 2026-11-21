@@ -1,5 +1,6 @@
 /**
- * Feature public API. Delivered in Phase 8; folder layout follows
- * docs/architecture/10-folder-structure.md (components, hooks, services, models, tests).
+ * Feature public API (Phase 8, normal checklists). Folder layout follows
+ * docs/architecture/10-folder-structure.md (components, hooks, models, tests).
  */
-export {};
+export { ChecklistsPage } from './components/ChecklistsPage';
+export { NextChecklistIndicator } from './components/NextChecklistIndicator';

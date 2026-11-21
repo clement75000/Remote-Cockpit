@@ -1,4 +1,5 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
+import { NextChecklistIndicator } from '../../features/checklist';
 import { AircraftIndicator } from './AircraftIndicator';
 import { ConnectionIndicator } from './ConnectionIndicator';
 import { SettingsLink } from './SettingsLink';
@@ -36,6 +37,7 @@ export function StatusStrip() {
       <ConnectionIndicator />
       <AircraftIndicator />
       <span className={styles.spacer} />
+      <NextChecklistIndicator />
       <time className={styles.clock} aria-label="UTC time">
         {utc}
       </time>

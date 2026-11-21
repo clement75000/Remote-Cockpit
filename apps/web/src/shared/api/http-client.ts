@@ -15,7 +15,7 @@ export class ApiError extends Error {
 }
 
 async function request<S extends z.ZodType>(
-  method: 'GET' | 'POST' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   path: string,
   schema: S,
   options: { readonly body?: unknown; readonly signal?: AbortSignal | undefined } = {},
@@ -60,6 +60,13 @@ export const getJson = <S extends z.ZodType>(path: string, schema: S, signal?: A
 
 export const postJson = <S extends z.ZodType>(path: string, body: unknown, schema: S) =>
   request('POST', path, schema, { body });
+
+export const putJson = <S extends z.ZodType>(path: string, body: unknown, schema: S) =>
+  request('PUT', path, schema, { body });
+
+/** DELETE answered with a body. */
+export const deleteJson = <S extends z.ZodType>(path: string, schema: S) =>
+  request('DELETE', path, schema);
 
 /** DELETE answered with 204 No Content. */
 export const deleteResource = async (path: string): Promise<void> => {

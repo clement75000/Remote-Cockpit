@@ -19,3 +19,8 @@ class ResizeObserverStub {
 if (!Reflect.has(globalThis, 'ResizeObserver')) {
   Reflect.set(globalThis, 'ResizeObserver', ResizeObserverStub);
 }
+
+// jsdom does not scroll: elements have no scrollIntoView.
+if (!Reflect.has(Element.prototype, 'scrollIntoView')) {
+  Reflect.set(Element.prototype, 'scrollIntoView', () => undefined);
+}
