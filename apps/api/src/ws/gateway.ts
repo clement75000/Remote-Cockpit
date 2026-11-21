@@ -6,6 +6,7 @@ import type {
   FlightPlanService,
   TrafficService,
   VnavService,
+  CommandService,
   IAircraftStateService,
   PairingService,
   Scheduler,
@@ -22,6 +23,7 @@ import {
   type ServerMessage,
 } from '@remote-cockpit/shared';
 import { toAircraftIdentityDto, toAircraftStateDto, toFlightPlanProgressDto } from '../http/dto';
+import { toAutoflightDto, toCommandLogDto, toSystemsDto } from '../http/command-dto';
 import { ClientSession } from './client-session';
 
 export interface WebsocketGatewayOptions {
@@ -30,6 +32,8 @@ export interface WebsocketGatewayOptions {
   readonly flightPlans: Pick<FlightPlanService, 'current' | 'progress'>;
   readonly traffic: Pick<TrafficService, 'current'>;
   readonly vnav: Pick<VnavService, 'verticalProfile' | 'status'>;
+  /** `null` without a simulator provider: the `commands` channel then stays empty. */
+  readonly commands: Pick<CommandService, 'recent' | 'latency'> | null;
   readonly pairing: PairingService;
   readonly eventBus: EventBus;
   readonly clock: Clock;
@@ -67,9 +71,14 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
         return options.vnav.verticalProfile().profile;
       case 'vnav.status':
         return options.vnav.status();
-      case 'aircraft.systems':
       case 'aircraft.autoflight':
+        return toAutoflightDto(options.aircraftState.cockpit());
+      case 'aircraft.systems':
+        return toSystemsDto(options.aircraftState.cockpit());
       case 'commands':
+        return options.commands
+          ? toCommandLogDto(options.commands.recent(), options.commands.latency())
+          : toCommandLogDto([], { samples: 0, p50: null, p95: null, max: null });
       case 'taxi.progress':
       case 'checklist':
       case 'network':
@@ -86,6 +95,8 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
           deliveries.push(
             ['aircraft.identity', null],
             ['aircraft.position', null],
+            ['aircraft.autoflight', null],
+            ['aircraft.systems', null],
             ['traffic', []],
           );
         }
@@ -100,6 +111,16 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
         break;
       case 'traffic.updated':
         deliveries.push(['traffic', event.targets]);
+        break;
+      case 'aircraft.cockpitSampled':
+        deliveries.push(
+          ['aircraft.autoflight', toAutoflightDto(event.state)],
+          ['aircraft.systems', toSystemsDto(event.state)],
+        );
+        break;
+      case 'command.statusChanged':
+        // The whole recent log, not a delta: latest-value delivery then never loses an update.
+        deliveries.push(['commands', snapshot('commands')]);
         break;
       case 'flightPlan.changed':
         deliveries.push(

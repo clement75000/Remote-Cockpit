@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useReducer } from 'react';
 import type { TrafficTarget } from '@remote-cockpit/domain';
+import type { MapTileSourceDto } from '@remote-cockpit/shared';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { STALE_AFTER_MS } from '@remote-cockpit/domain';
 import { locateOnAirport, trackTaxiProgress } from '@remote-cockpit/maps';
@@ -17,6 +18,8 @@ import { followReducer } from '../models/map-camera';
 import { useAirportMap } from './use-airport-map';
 import { useFlightPlan, useFlightPlanProgress } from './use-flight-plan';
 import { useVnavMapMarkers } from '../../vnav';
+
+const NO_SOURCES: readonly MapTileSourceDto[] = [];
 
 /** Everything the moving map needs; MovingMap stays purely presentational. */
 export function useMovingMap() {
@@ -113,7 +116,8 @@ export function useMovingMap() {
     progress,
     alerts,
     stale: sample !== null && now - sample.receivedAt > STALE_AFTER_MS,
-    sources: sources.data ?? [],
+    // A stable fallback: a new array on every render would restyle the map at telemetry rate.
+    sources: sources.data ?? NO_SOURCES,
     sourcesLoaded: sources.isSuccess || sources.isError,
     built,
     orientation,

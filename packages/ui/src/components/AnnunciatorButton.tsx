@@ -16,6 +16,11 @@ export interface AnnunciatorButtonProps {
   /** Spoken name, e.g. "Autopilot 1". Defaults to the label. */
   readonly accessibleName?: string;
   readonly disabled?: boolean;
+  /**
+   * Read-back of the system, shown by the light bar whatever the command state, so a pending or
+   * failed command never hides the real state. Defaults to `state === 'on'`.
+   */
+  readonly lit?: boolean;
 }
 
 const STATE_DESCRIPTION: Readonly<Record<AnnunciatorState, string>> = {
@@ -64,12 +69,18 @@ const useStyles = makeStyles({
 
 export function AnnunciatorButton(props: AnnunciatorButtonProps) {
   const { label, state, onPress, accessibleName = label, disabled = false } = props;
+  const lit = props.lit ?? state === 'on';
   const styles = useStyles();
   const barClass = mergeClasses(
     styles.bar,
-    state === 'on' && styles.barOn,
+    lit && state !== 'fault' && styles.barOn,
     state === 'fault' && styles.barFault,
   );
+  // With an explicit read-back, a pending or failed command is announced next to the real state.
+  const description =
+    props.lit === undefined || state === 'on' || state === 'off'
+      ? STATE_DESCRIPTION[state]
+      : `${lit ? 'engaged' : 'off'}, ${STATE_DESCRIPTION[state]}`;
 
   return (
     <button
@@ -79,8 +90,8 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
         state === 'pending' && styles.pending,
         state === 'failed' && styles.failed,
       )}
-      aria-label={`${accessibleName}, ${STATE_DESCRIPTION[state]}`}
-      aria-pressed={state === 'on'}
+      aria-label={`${accessibleName}, ${description}`}
+      aria-pressed={lit}
       aria-busy={state === 'pending'}
       disabled={disabled}
       onClick={onPress}

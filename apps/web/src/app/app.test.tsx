@@ -197,8 +197,8 @@ describe('AppShell', () => {
 });
 
 describe('Aircraft status panel', () => {
-  it('shows live flight data on the Flight Deck', async () => {
-    renderApp('/flight-deck');
+  it('shows live flight data on the Flight Deck status page', async () => {
+    renderApp('/flight-deck/status');
     await waitFor(() => {
       expect(screen.getByRole('group', { name: 'Ground speed, 15 knots' })).toBeDefined();
     });
@@ -211,7 +211,7 @@ describe('Aircraft status panel', () => {
       Response.json({ ...health, simulator: { ...simulator, connection: 'disconnected' } });
     routesByPath['GET /api/v1/aircraft'] = () => Response.json(null);
     routesByPath['GET /api/v1/aircraft/state'] = () => Response.json(null);
-    renderApp('/flight-deck');
+    renderApp('/flight-deck/status');
     expect(await screen.findByText('Waiting for the simulator…')).toBeDefined();
     expect(screen.getByRole('group', { name: 'Altitude, not available' })).toBeDefined();
   });

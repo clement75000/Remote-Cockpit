@@ -2,6 +2,9 @@ import type { QueryClient } from '@tanstack/react-query';
 import {
   aircraftIdentityDtoSchema,
   aircraftStateDtoSchema,
+  autoflightDtoSchema,
+  commandLogDtoSchema,
+  systemsDtoSchema,
   flightPlanDtoSchema,
   flightPlanProgressDtoSchema,
   simulatorConnectionDtoSchema,
@@ -24,6 +27,9 @@ export const TELEMETRY_CHANNELS: readonly Channel[] = [
   'vnav',
   'vnav.status',
   'traffic',
+  'aircraft.autoflight',
+  'aircraft.systems',
+  'commands',
 ];
 
 interface Route {
@@ -48,6 +54,10 @@ const ROUTES: Readonly<Partial<Record<Channel, Route>>> = {
   // VNAV (advisory) is computed on the server for every device: profile and status are pushed.
   vnav: { key: queryKeys.verticalProfile(), schema: verticalProfileDtoSchema.nullable() },
   'vnav.status': { key: queryKeys.vnavStatus(), schema: vnavStatusDtoSchema },
+  // Flight Deck read-back and the command lifecycle (Phase 7).
+  'aircraft.autoflight': { key: queryKeys.autoflight(), schema: autoflightDtoSchema },
+  'aircraft.systems': { key: queryKeys.systems(), schema: systemsDtoSchema },
+  commands: { key: queryKeys.commandLog(), schema: commandLogDtoSchema },
 };
 
 /**

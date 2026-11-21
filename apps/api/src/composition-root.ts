@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
@@ -5,6 +6,7 @@ import websocket from '@fastify/websocket';
 import {
   AircraftStateService,
   AirportMapService,
+  CommandService,
   FlightPlanService,
   TrafficService,
   VnavService,
@@ -46,6 +48,7 @@ import { SimBridgeClient, SimBridgeProvider } from '@remote-cockpit/simbridge';
 import { NodeSimConnectConnector, SimConnectTransport } from '@remote-cockpit/simconnect';
 import type { AirportDataSetting, AppConfig, SimProviderSetting } from './config';
 import { aircraftRoutes } from './http/aircraft.routes';
+import { commandRoutes } from './http/commands.routes';
 import { airportRoutes } from './http/airport.routes';
 import { flightPlanRoutes } from './http/flight-plan.routes';
 import { taxiRoutes } from './http/taxi.routes';
@@ -168,6 +171,17 @@ export async function composeApp(
   // Services subscribe before the provider can emit, so they never miss the first events.
   const aircraftState = new AircraftStateService(eventBus);
   const traffic = new TrafficService(eventBus);
+  // Flight Deck commands with read-back (ADR-0007, ADR-0014).
+  const commands = provider
+    ? new CommandService({
+        provider,
+        aircraftState,
+        eventBus,
+        clock,
+        scheduler,
+        newId: () => randomUUID(),
+      })
+    : null;
   if (provider) {
     provider.onEvent((event) => {
       eventBus.publish(event);
@@ -254,6 +268,7 @@ export async function composeApp(
   await server.register(healthRoutes, { prefix: '/api/v1', getSystemHealth });
   await server.register(pairingRoutes, { prefix: '/api/v1', pairing });
   await server.register(aircraftRoutes, { prefix: '/api/v1', aircraftState, pairing });
+  await server.register(commandRoutes, { prefix: '/api/v1', commands, pairing });
   await server.register(mapRoutes, {
     prefix: '/api/v1',
     sources: resolveMapSources(config.mapTiles),
@@ -271,6 +286,7 @@ export async function composeApp(
     flightPlans,
     traffic,
     vnav,
+    commands,
     getSystemHealth,
     aircraftState,
     pairing,
@@ -285,6 +301,7 @@ export async function composeApp(
     flightPlans.dispose();
     traffic.dispose();
     vnav.dispose();
+    commands?.dispose();
     await supervisor?.stop();
   });
 

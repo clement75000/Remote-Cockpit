@@ -8,4 +8,6 @@ export * from './simconnect-transport';
 export * from './position-simvars';
 export * from './profiles/aircraft-profile';
 export * from './profiles/profiles';
+export * from './profiles/a32nx/a32nx-cockpit-state';
+export * from './profiles/a32nx/a32nx-commands';
 export * from './traffic-simvars';

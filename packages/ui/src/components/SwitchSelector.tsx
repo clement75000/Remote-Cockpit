@@ -1,0 +1,109 @@
+import { makeStyles, mergeClasses, shorthands, tokens } from '@fluentui/react-components';
+import { aviationVars } from '../theme/themes';
+import { touchTarget } from '../theme/sizing';
+
+export interface SwitchOption<V extends string> {
+  readonly value: V;
+  /** Panel legend, e.g. "AUTO". */
+  readonly label: string;
+}
+
+/** `pending` = command sent, awaiting read-back; `failed` = not confirmed or refused. */
+export type SwitchSelectorState = 'idle' | 'pending' | 'failed';
+
+export interface SwitchSelectorProps<V extends string> {
+  /** Switch name as on the panel, e.g. "STROBE". */
+  readonly label: string;
+  /** Spoken name, e.g. "Strobe lights". Defaults to the label. */
+  readonly accessibleLabel?: string;
+  readonly options: readonly SwitchOption<V>[];
+  /** Position read back from the aircraft; `null` when unknown. */
+  readonly value: V | null;
+  readonly onSelect: (value: V) => void;
+  readonly state?: SwitchSelectorState;
+  readonly disabled?: boolean;
+}
+
+const useStyles = makeStyles({
+  root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
+  label: {
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightSemibold,
+    letterSpacing: '0.06em',
+    color: tokens.colorNeutralForeground2,
+  },
+  options: { display: 'flex', gap: touchTarget.gap, flexWrap: 'wrap' },
+  option: {
+    minWidth: touchTarget.flightControl,
+    minHeight: touchTarget.flightControl,
+    paddingInline: tokens.spacingHorizontalM,
+    border: `${tokens.strokeWidthThick} solid ${tokens.colorNeutralStroke1}`,
+    borderRadius: tokens.borderRadiusMedium,
+    backgroundColor: tokens.colorNeutralBackground2,
+    color: tokens.colorNeutralForeground2,
+    fontFamily: tokens.fontFamilyBase,
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    letterSpacing: '0.04em',
+    cursor: 'pointer',
+    ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
+    ':disabled': { cursor: 'not-allowed', opacity: 0.5 },
+  },
+  selected: {
+    ...shorthands.borderColor(aviationVars.avSelected),
+    backgroundColor: tokens.colorNeutralBackground3,
+    color: tokens.colorNeutralForeground1,
+    fontWeight: tokens.fontWeightBold,
+  },
+  pending: {
+    ...shorthands.borderColor(aviationVars.avSelected),
+    ...shorthands.borderStyle('dashed'),
+  },
+  failed: { ...shorthands.borderColor(aviationVars.avCaution) },
+});
+
+/**
+ * Discrete rotary/toggle switch as a segmented control (docs/architecture/09-design-system.md
+ * §12.4 `Selector`). The highlighted position is always the aircraft's read-back, never the tap.
+ */
+export function SwitchSelector<V extends string>(props: SwitchSelectorProps<V>) {
+  const { label, accessibleLabel = label, options, value, onSelect } = props;
+  const { state = 'idle', disabled = false } = props;
+  const styles = useStyles();
+  return (
+    <div className={styles.root}>
+      <span className={styles.label} aria-hidden="true">
+        {label}
+      </span>
+      <div
+        role="group"
+        aria-label={accessibleLabel}
+        aria-busy={state === 'pending'}
+        className={styles.options}
+      >
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={selected}
+              disabled={disabled}
+              className={mergeClasses(
+                styles.option,
+                selected && styles.selected,
+                selected && state === 'pending' && styles.pending,
+                selected && state === 'failed' && styles.failed,
+              )}
+              onClick={() => {
+                onSelect(option.value);
+              }}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

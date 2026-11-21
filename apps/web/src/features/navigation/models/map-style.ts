@@ -90,6 +90,12 @@ export interface MapContent {
   } | null;
   /** Layer filter; everything visible by default. */
   readonly visibility?: MapLayerVisibility;
+  /**
+   * What the own-ship source currently shows. MapLibre diffs a restyle against the live map, so a
+   * style without it would erase the aircraft and its track vector until the next frame redraws
+   * them: the symbol would flash on every restyle.
+   */
+  readonly ownship?: OwnshipFeatureCollection;
 }
 
 export function buildMapStyle(
@@ -200,7 +206,10 @@ export function buildMapStyle(
           content.traffic?.ownAltitudeFt ?? null,
         ),
       },
-      [OWNSHIP_SOURCE]: { type: 'geojson', data: ownshipFeatures(null, 0, null) },
+      [OWNSHIP_SOURCE]: {
+        type: 'geojson',
+        data: content.ownship ?? ownshipFeatures(null, 0, null),
+      },
     },
     layers: applyLayerVisibility(layers, content.visibility ?? ALL_LAYERS_VISIBLE),
   };

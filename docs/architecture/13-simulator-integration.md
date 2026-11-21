@@ -36,6 +36,12 @@ export interface ISimulatorProvider {
 }
 ```
 
+Every provider implements `execute` since Phase 7. The contract suite checks three things:
+
+- it is refused while disconnected;
+- it is accepted once an aircraft is known;
+- for the Mock, the command is read back in a later `aircraft.cockpitSampled` event within 1 s.
+
 The higher-level services (`IAircraftStateService`, `IFlightPlanService`, …) are application ports implemented **in the application layer** on top of `ISimulatorProvider` and other ports. Providers stay thin; business rules stay in the core.
 
 ## 17.3 Composite provider
@@ -62,17 +68,22 @@ interface AircraftProfile {
   readonly typeId: AircraftTypeId; // 'FBW_A32NX'
   readonly matches: (title: string, atcModel: string) => boolean;
   readonly capabilities: AircraftCapabilities;
-  readonly subscriptions: readonly VariableSubscription[]; // what to read & how often
-  readonly toState: (raw: RawVariableSnapshot) => AircraftState; // ACL
-  readonly translate: (cmd: AircraftCommand) => Result<readonly SimAction[], UnsupportedCommand>;
-  readonly expectedReadback: (cmd: AircraftCommand) => StatePredicate;
+  readonly cockpit: CockpitMapping | null; // null = position only (generic profile)
+}
+interface CockpitMapping {
+  readonly variables: readonly SimVarDefinition[]; // read every frame, on change
+  readonly toCockpitState: (
+    values: readonly SimVarValue[],
+    sampledAt: Timestamp,
+  ) => CockpitState | null; // ACL
+  readonly translate: (cmd: AircraftCommand, current: CockpitState) => readonly SimAction[];
 }
 type SimAction =
-  | { kind: 'setLVar'; name: string; value: number }
-  | { kind: 'sendKEvent'; name: string; value?: number }
-  | { kind: 'sendHEvent'; name: string }
-  | { kind: 'execCalculatorCode'; code: string }; // WASM; whitelisted strings defined only in profiles
+  | { kind: 'sendEvent'; name: string; value: number } // K-event or A32NX custom event (A32NX.FCU_*)
+  | { kind: 'setLVar'; name: string; value: number }; // SimConnect data definition on L:name
 ```
+
+The expected read-back is not part of the profile. It is the domain predicate `expectedReadback(command, baseline)` over `CockpitState` ([ADR-0014](../adr/0014-flight-deck-commands.md)). The A32NX profile v2 needs no H-events or calculator code (MobiFlight WASM). They will be added as a further executor when a profile needs them.
 
 **Properties:**
 
@@ -100,15 +111,15 @@ stateDiagram-v2
 
 ## 17.5 Read-back (command confirmation)
 
-1. The use case sends the command, then registers `expectedReadback(cmd)` with a 1 s timeout.
-2. Each `stateSampled` event is evaluated against the predicate. A match emits `command.statusChanged: confirmed`.
-3. A timeout emits `failed` with reason `NO_READBACK`. The UI shows amber ✕ and keeps the real value.
+1. `CommandService` (application) checks the command: invariants, aircraft, capability, operational rules and guard. It sends the command, then registers `expectedReadback(cmd, baseline)` with a 1 s timeout.
+2. Each `aircraft.cockpitSampled` event is evaluated against the pending predicates. A match emits `command.statusChanged: confirmed` with the measured round trip.
+3. A timeout emits `failed` with reason `NO_READBACK`. The UI shows amber NOT CONFIRMED and keeps the real value. A provider error, a disconnect, or a newer command on the same control (`SUPERSEDED`) also fails the command.
 
 ## 17.6 Mock & Test providers
 
 | Provider                | Use                    | Behaviour                                                                                                    |
 | ----------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `MockSimulatorProvider` | dev, demo, e2e         | Simulated A32NX: scripted taxi/flight scenario, commands applied after 50–150 ms latency, deterministic seed |
+| `MockSimulatorProvider` | dev, demo, e2e         | Simulated A32NX: scripted taxi/flight scenario, commands applied after 30–100 ms latency, deterministic seed |
 | `TestSimulatorProvider` | unit/integration tests | Fully manual: tests push states and assert executed commands; no timers                                      |
 
 Every provider must pass `describeSimulatorProviderContract()` from `packages/application/src/testing`. That is the guarantee that the Mock behaves like the real provider.

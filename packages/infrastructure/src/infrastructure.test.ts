@@ -166,7 +166,17 @@ describe('systemScheduler', () => {
   });
 });
 
-describeSimulatorProviderContract('MockSimulatorProvider', () => {
-  const clock = new ManualClock();
-  return new MockSimulatorProvider({ scheduler: new ManualScheduler(clock), clock });
-});
+let contractScheduler = new ManualScheduler();
+describeSimulatorProviderContract(
+  'MockSimulatorProvider',
+  () => {
+    const clock = new ManualClock();
+    contractScheduler = new ManualScheduler(clock);
+    return new MockSimulatorProvider({ scheduler: contractScheduler, clock });
+  },
+  {
+    advance: (ms) => {
+      contractScheduler.advance(ms);
+    },
+  },
+);
