@@ -1,9 +1,12 @@
 import type { AircraftProfile } from './aircraft-profile';
+import { translateA32nxCommand } from './a32nx/a32nx-commands';
+import { A32NX_COCKPIT_SIMVARS, toA32nxCockpitState } from './a32nx/a32nx-cockpit-state';
 
 /** FlyByWire A32NX. Titles seen in the wild: "FlyByWire A320neo (LEAP)", "Airbus A320 Neo FlyByWire". */
 export const a32nxProfile: AircraftProfile = {
   typeId: 'FBW_A32NX',
-  version: 1,
+  // v2 (Phase 7): flight deck read-back and commands.
+  version: 2,
   verifiedWith: 'FlyByWire A32NX stable 0.12 / development 2026-11',
   matches: (title) =>
     /a32nx/i.test(title) || (/flybywire|\bfbw\b/i.test(title) && /a320/i.test(title)),
@@ -17,8 +20,14 @@ export const a32nxProfile: AircraftProfile = {
       'apu',
       'radios',
       'doors',
+      'brakes',
       'mcdu',
     ]),
+  },
+  cockpit: {
+    variables: A32NX_COCKPIT_SIMVARS,
+    toCockpitState: toA32nxCockpitState,
+    translate: translateA32nxCommand,
   },
 };
 
@@ -29,6 +38,7 @@ export const genericProfile: AircraftProfile = {
   verifiedWith: 'MSFS default aircraft',
   matches: () => true,
   capabilities: { aircraftType: 'GENERIC', capabilities: new Set() },
+  cockpit: null,
 };
 
 /** Ordered most specific first; the generic profile always matches last. */

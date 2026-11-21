@@ -6,7 +6,11 @@ import {
   describeSimulatorProviderContract,
 } from '@remote-cockpit/application/testing';
 import { SimConnectTransport } from '@remote-cockpit/simconnect';
-import { FakeSimConnectConnector } from '@remote-cockpit/simconnect/testing';
+import {
+  A32NX_COCKPIT_FIRST_VARIABLE,
+  FakeSimConnectConnector,
+  a32nxCockpitValues,
+} from '@remote-cockpit/simconnect/testing';
 import { SimBridgeClient } from './simbridge-client';
 import { SimBridgeProvider } from './simbridge-provider';
 
@@ -105,15 +109,25 @@ describe('SimBridgeClient', () => {
   });
 });
 
+let contractConnector = new FakeSimConnectConnector();
 describeSimulatorProviderContract(
   'SimBridgeProvider',
-  () =>
-    new SimBridgeProvider({
+  () => {
+    contractConnector = new FakeSimConnectConnector();
+    return new SimBridgeProvider({
       stateTransport: new SimConnectTransport({
-        connector: new FakeSimConnectConnector(),
+        connector: contractConnector,
         clock: new ManualClock(),
       }),
       simBridge: { isAvailable: () => Promise.resolve(true) },
       scheduler: new ManualScheduler(),
-    }),
+    });
+  },
+  {
+    // The fake simulator reports an A32NX and its flight deck, as the real one does.
+    prepareAircraft: () => {
+      contractConnector.session.push('TITLE', ['FlyByWire A320neo (LEAP)']);
+      contractConnector.session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues());
+    },
+  },
 );

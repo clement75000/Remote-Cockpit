@@ -6,6 +6,8 @@ export const CHANNEL_MIN_INTERVAL_MS: Readonly<Partial<Record<Channel, number>>>
   'aircraft.position': 200, // 5 Hz (NFR-02)
   'flightPlan.progress': 1_000, // distances change slowly; 1 Hz is plenty
   traffic: 1_000, // the simulator is polled every 2 s anyway
+  'aircraft.autoflight': 100, // ≤ 10 Hz (docs §15.2)
+  'aircraft.systems': 250, // ≤ 4 Hz
 };
 
 export interface ClientSessionDeps {

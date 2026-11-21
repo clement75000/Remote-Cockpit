@@ -14,11 +14,14 @@ import {
   feet,
   feetPerMinute,
   knots,
+  type AircraftCommand,
+  type CockpitState,
   type AircraftCapabilities,
   type AircraftState,
   type ConnectionStatus,
 } from '@remote-cockpit/domain';
 import { initialKinematicState, step, type KinematicState } from './kinematics';
+import { applyMockCommand, initialMockCockpit, seededRandom } from './mock-cockpit';
 import { mockTraffic } from './mock-traffic';
 import { MOCK_SCENARIO, segmentAt, type ScenarioSegment } from './scenario';
 
@@ -28,7 +31,18 @@ export interface MockSimulatorOptions {
   /** Samples per second (default 10). */
   readonly sampleRateHz?: number;
   readonly scenario?: readonly ScenarioSegment[];
+  /**
+   * Simulated command latency (send → aircraft reacts), drawn uniformly from this range with a
+   * fixed seed. Default 30-100 ms, a typical SimConnect round trip.
+   */
+  readonly commandLatencyMs?: { readonly min: number; readonly max: number };
+  readonly seed?: number;
 }
+
+/** Spool-up and door travel times of the simulated aircraft. */
+const ENGINE_START_MS = 3_000;
+const APU_START_MS = 15_000;
+const DOOR_TRAVEL_MS = 5_000;
 
 const MOCK_CAPABILITIES: AircraftCapabilities = {
   aircraftType: 'FBW_A32NX',
@@ -40,6 +54,7 @@ const MOCK_CAPABILITIES: AircraftCapabilities = {
     'apu',
     'radios',
     'doors',
+    'brakes',
     'mcdu',
   ]),
 };
@@ -63,11 +78,17 @@ export class MockSimulatorProvider implements ISimulatorProvider {
   private ticks = 0;
   private readonly periodMs: number;
   private readonly scenario: readonly ScenarioSegment[];
+  private cockpit: CockpitState;
+  private readonly random: () => number;
+  /** Command reactions and spool-ups in progress; cancelled on disconnect. */
+  private readonly timers = new Set<Cancel>();
 
   constructor(private readonly options: MockSimulatorOptions) {
     this.periodMs = 1000 / (options.sampleRateHz ?? 10);
     this.scenario = options.scenario ?? MOCK_SCENARIO;
     this.kinematics = initialKinematicState(this.scenario);
+    this.cockpit = initialMockCockpit(options.clock.now());
+    this.random = seededRandom(options.seed ?? 7);
   }
 
   connect(signal?: AbortSignal): Promise<Result<void, ProviderError>> {
@@ -86,12 +107,81 @@ export class MockSimulatorProvider implements ISimulatorProvider {
       this.tick();
     }, this.periodMs);
     this.emit({ type: 'aircraft.stateSampled', state: this.toState() });
+    this.publishCockpit();
     return Promise.resolve(ok(undefined));
+  }
+
+  /** The simulated aircraft reacts after a short, varied latency, like a real SimConnect link. */
+  execute(command: AircraftCommand): Promise<Result<void, ProviderError>> {
+    if (this.connection !== 'connected')
+      return Promise.resolve(
+        err({
+          kind: 'unreachable',
+          transport: 'simulator',
+          detail: 'Mock simulator not connected',
+        }),
+      );
+    const { min, max } = this.options.commandLatencyMs ?? { min: 30, max: 100 };
+    this.after(min + this.random() * (max - min), () => {
+      this.react(command);
+    });
+    return Promise.resolve(ok(undefined));
+  }
+
+  private react(command: AircraftCommand): void {
+    this.cockpit = applyMockCommand(this.cockpit, command, this.toState().position);
+    this.publishCockpit();
+    const update = (change: (state: CockpitState) => CockpitState) => {
+      this.cockpit = change(this.cockpit);
+      this.publishCockpit();
+    };
+    // Slow processes finish later; everything else is complete at once.
+    if (command.type === 'engine.master' && command.on) {
+      const key = command.engine === 1 ? 'engine1' : 'engine2';
+      this.after(ENGINE_START_MS, () => {
+        update((s) =>
+          s.engines[key].master
+            ? { ...s, engines: { ...s.engines, [key]: { master: true, state: 'running' } } }
+            : s,
+        );
+      });
+    } else if (command.type === 'apu.start') {
+      this.after(APU_START_MS, () => {
+        update((s) =>
+          s.apu.master && s.apu.startPushed
+            ? { ...s, apu: { ...s.apu, startPushed: false, available: true } }
+            : s,
+        );
+      });
+    } else if (command.type === 'door.set') {
+      const position = command.open ? 'open' : 'closed';
+      this.after(DOOR_TRAVEL_MS, () => {
+        update((s) => ({
+          ...s,
+          ground: { ...s.ground, doors: { ...s.ground.doors, [command.door]: position } },
+        }));
+      });
+    }
+  }
+
+  private after(delayMs: number, callback: () => void): void {
+    const cancel = this.options.scheduler.setTimeout(() => {
+      this.timers.delete(cancel);
+      callback();
+    }, delayMs);
+    this.timers.add(cancel);
+  }
+
+  private publishCockpit(): void {
+    this.cockpit = { ...this.cockpit, sampledAt: this.options.clock.now() };
+    this.emit({ type: 'aircraft.cockpitSampled', state: this.cockpit });
   }
 
   disconnect(): Promise<void> {
     this.cancelSampling?.();
     this.cancelSampling = null;
+    for (const cancel of this.timers) cancel();
+    this.timers.clear();
     this.setConnection('disconnected');
     return Promise.resolve();
   }

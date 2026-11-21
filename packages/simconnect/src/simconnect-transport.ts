@@ -1,4 +1,4 @@
-import { err, ok, type Result } from '@remote-cockpit/shared';
+import { assertNever, err, ok, type Result } from '@remote-cockpit/shared';
 import type {
   Cancel,
   Clock,
@@ -7,7 +7,13 @@ import type {
   Scheduler,
   Unsubscribe,
 } from '@remote-cockpit/application';
-import type { ConnectionStatus, GeoPoint, SimulatorVersion } from '@remote-cockpit/domain';
+import type {
+  AircraftCommand,
+  CockpitState,
+  ConnectionStatus,
+  GeoPoint,
+  SimulatorVersion,
+} from '@remote-cockpit/domain';
 import { resolveProfile } from './profiles/profiles';
 import type { AircraftProfile } from './profiles/aircraft-profile';
 import { POSITION_SIMVARS, TITLE_SIMVAR, toPositionState } from './position-simvars';
@@ -24,6 +30,8 @@ export interface StateTransport {
   status(): ConnectionStatus;
   simulatorVersion(): SimulatorVersion | null;
   onEvent(listener: (event: ProviderEvent) => void): Unsubscribe;
+  /** Translates the command with the aircraft profile and sends it (ADR-0007). */
+  execute(command: AircraftCommand): Promise<Result<void, ProviderError>>;
 }
 
 export interface SimConnectTransportOptions {
@@ -64,6 +72,8 @@ export class SimConnectTransport implements StateTransport {
   private readonly listeners = new Set<(event: ProviderEvent) => void>();
   private ownPosition: GeoPoint | null = null;
   private trafficTimer: Cancel | null = null;
+  private cockpit: CockpitState | null = null;
+  private cockpitSubscription: Unsubscribe | null = null;
 
   constructor(private readonly options: SimConnectTransportOptions) {}
 
@@ -153,6 +163,60 @@ export class SimConnectTransport implements StateTransport {
     };
   }
 
+  execute(command: AircraftCommand): Promise<Result<void, ProviderError>> {
+    const { session, profile, cockpit } = this;
+    if (!session)
+      return Promise.resolve(
+        err({ kind: 'unreachable', transport: 'simconnect', detail: 'SimConnect not connected' }),
+      );
+    if (!profile?.cockpit)
+      return Promise.resolve(
+        err({ kind: 'unsupported', detail: 'This aircraft has no Flight Deck controls mapping.' }),
+      );
+    if (!cockpit)
+      return Promise.resolve(
+        err({
+          kind: 'protocol',
+          detail: 'No flight deck state has been read from the aircraft yet.',
+        }),
+      );
+    for (const action of profile.cockpit.translate(command, cockpit)) {
+      switch (action.kind) {
+        case 'sendEvent':
+          session.transmitEvent(action.name, action.value);
+          break;
+        case 'setLVar':
+          session.setVariable(
+            { name: `L:${action.name}`, unit: 'number', type: 'float64' },
+            action.value,
+          );
+          break;
+        default:
+          assertNever(action);
+      }
+    }
+    return Promise.resolve(ok(undefined));
+  }
+
+  /** Reads the profile's flight deck variables on change, every frame, for fast read-back. */
+  private subscribeCockpit(profile: AircraftProfile): void {
+    this.cockpitSubscription?.();
+    this.cockpitSubscription = null;
+    this.cockpit = null;
+    const mapping = profile.cockpit;
+    if (!mapping || !this.session) return;
+    this.cockpitSubscription = this.session.subscribe(
+      mapping.variables,
+      { kind: 'framesOnChange', every: 1 },
+      (values) => {
+        const state = mapping.toCockpitState(values, this.options.clock.now());
+        if (!state) return;
+        this.cockpit = state;
+        this.emit({ type: 'aircraft.cockpitSampled', state });
+      },
+    );
+  }
+
   private onTitle(title: string): void {
     if (title === this.title && this.profile) return;
     this.title = title;
@@ -164,6 +228,7 @@ export class SimConnectTransport implements StateTransport {
         capabilities: this.profile.capabilities,
       },
     });
+    this.subscribeCockpit(this.profile);
   }
 
   private onPosition(values: Parameters<typeof toPositionState>[0]): void {
@@ -184,6 +249,9 @@ export class SimConnectTransport implements StateTransport {
   private teardown(): void {
     if (!this.session) return;
     for (const cleanup of this.cleanups.splice(0)) cleanup();
+    this.cockpitSubscription?.();
+    this.cockpitSubscription = null;
+    this.cockpit = null;
     this.trafficTimer?.();
     this.trafficTimer = null;
     this.ownPosition = null;

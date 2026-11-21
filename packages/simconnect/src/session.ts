@@ -20,7 +20,9 @@ export type SampleRate =
   /** Every N simulation frames (≈ 30-60 frames per second). */
   | { readonly kind: 'frames'; readonly every: number }
   /** Checked once per second, delivered only when a value changed. */
-  | { readonly kind: 'secondOnChange' };
+  | { readonly kind: 'secondOnChange' }
+  /** Checked every N simulation frames, delivered only when a value changed (read-back). */
+  | { readonly kind: 'framesOnChange'; readonly every: number };
 
 /** One aircraft returned by a nearby-aircraft request. */
 export interface NearbyObject {
@@ -50,6 +52,13 @@ export interface SimConnectSession {
    * restart or a saved flight. `flight` is the flight file name, possibly empty.
    */
   onFlightLoaded(listener: (flight: string) => void): Unsubscribe;
+  /**
+   * Sends a simulator event to the user aircraft: a K-event (`PARKING_BRAKES`) or a custom
+   * aircraft event (`A32NX.FCU_AP_1_PUSH`). Negative values are sent as their 32-bit pattern.
+   */
+  transmitEvent(name: string, value: number): void;
+  /** Writes one variable on the user aircraft: a SimVar or an `L:` variable. */
+  setVariable(variable: SimVarDefinition, value: number): void;
   /** Fires once when the simulator quits or the connection drops. */
   onClose(listener: () => void): Unsubscribe;
   close(): void;

@@ -1,0 +1,101 @@
+import type { CommandLatencyStats } from '@remote-cockpit/application';
+import {
+  degreesMagnetic,
+  feet,
+  feetPerMinute,
+  kilohertz,
+  knots,
+  mach,
+  type AircraftCommand,
+  type CockpitState,
+  type CommandExecution,
+} from '@remote-cockpit/domain';
+import {
+  assertNever,
+  type AircraftCommandDto,
+  type AutoflightDto,
+  type CommandExecutionDto,
+  type CommandLogDto,
+  type SystemsDto,
+} from '@remote-cockpit/shared';
+
+/**
+ * Wire → domain: the parsed DTO gets its unit brands. Ranges are checked afterwards by the domain
+ * rules, so that the pilot gets the rule's own explanation.
+ */
+export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
+  switch (dto.type) {
+    case 'fcu.setSpeed':
+      return { type: dto.type, speed: knots(dto.speed) };
+    case 'fcu.setMach':
+      return { type: dto.type, mach: mach(dto.mach) };
+    case 'fcu.setHeading':
+      return { type: dto.type, heading: degreesMagnetic(dto.heading) };
+    case 'fcu.setAltitude':
+      return { type: dto.type, altitude: feet(dto.altitude) };
+    case 'fcu.setVerticalSpeed':
+      return { type: dto.type, verticalSpeed: feetPerMinute(dto.verticalSpeed) };
+    case 'radio.setStandby':
+      return { type: dto.type, radio: dto.radio, frequency: kilohertz(dto.frequency) };
+    case 'fcu.setSpeedUnit':
+    case 'fcu.push':
+    case 'fcu.pull':
+    case 'autoflight.set':
+    case 'lighting.set':
+    case 'engine.master':
+    case 'engine.mode':
+    case 'apu.master':
+    case 'apu.start':
+    case 'apu.bleed':
+    case 'fire.pushButton':
+    case 'radio.swap':
+    case 'transponder.setCode':
+    case 'ground.parkingBrake':
+    case 'door.set':
+      return dto; // no physical quantities
+    default:
+      return assertNever(dto);
+  }
+}
+
+/** Domain → wire. Branded numbers are plain numbers on the wire, so the command is its own DTO. */
+const toCommandDto = (command: AircraftCommand): AircraftCommandDto => command;
+
+export function toCommandExecutionDto(execution: CommandExecution): CommandExecutionDto {
+  return {
+    id: execution.id,
+    command: toCommandDto(execution.command),
+    target: execution.target,
+    status: execution.status,
+    guardConfirmed: execution.guardConfirmed,
+    submittedAt: execution.submittedAt,
+    settledAt: execution.settledAt,
+    roundTripMs: execution.roundTrip,
+    outcome: execution.outcome,
+  };
+}
+
+export function toCommandLogDto(
+  recent: readonly CommandExecution[],
+  latency: CommandLatencyStats,
+): CommandLogDto {
+  return {
+    recent: recent.map(toCommandExecutionDto),
+    latency: {
+      samples: latency.samples,
+      p50Ms: latency.p50,
+      p95Ms: latency.p95,
+      maxMs: latency.max,
+    },
+  };
+}
+
+export function toAutoflightDto(state: CockpitState | null): AutoflightDto {
+  return state ? { sampledAt: Math.round(state.sampledAt), ...state.autoflight } : null;
+}
+
+export function toSystemsDto(state: CockpitState | null): SystemsDto {
+  if (!state) return null;
+  const { sampledAt, lighting, engines, apu, fire, radios, ground } = state;
+  return { sampledAt: Math.round(sampledAt), lighting, engines, apu, fire, radios, ground };
+}

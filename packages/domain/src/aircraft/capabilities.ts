@@ -22,7 +22,9 @@ export type Capability =
   | 'mcdu'
   | 'boarding'
   | 'flightPlanSync'
-  | 'vnavProfile';
+  | 'vnavProfile'
+  /** Parking brake (Phase 7). */
+  | 'brakes';
 
 export interface AircraftCapabilities {
   readonly aircraftType: AircraftTypeId;

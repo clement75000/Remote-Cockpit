@@ -7,4 +7,5 @@ export * from './services/pairing-service';
 export * from './services/airport-map-service';
 export * from './services/flight-plan-service';
 export * from './services/traffic-service';
+export * from './services/command-service';
 export * from './use-cases/resolve-taxi-route';

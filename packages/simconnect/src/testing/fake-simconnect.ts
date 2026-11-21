@@ -55,6 +55,20 @@ export class FakeSimConnectSession implements SimConnectSession {
     };
   }
 
+  /** Every event and variable write, in order. */
+  readonly actions: (
+    | { readonly kind: 'event'; readonly name: string; readonly value: number }
+    | { readonly kind: 'write'; readonly name: string; readonly value: number }
+  )[] = [];
+
+  transmitEvent(name: string, value: number): void {
+    this.actions.push({ kind: 'event', name, value });
+  }
+
+  setVariable(variable: SimVarDefinition, value: number): void {
+    this.actions.push({ kind: 'write', name: variable.name, value });
+  }
+
   /** Simulates the simulator loading (or restarting) a flight. */
   loadFlight(flight: string): void {
     for (const listener of [...this.flightListeners]) listener(flight);
