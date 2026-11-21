@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { PageTabs } from '../../../shared/components/PageTabs';
 import { WorkspaceOverview } from '../../../shared/components/WorkspaceOverview';
 import { ChecklistsPage } from '../../checklist';
+import { PerformancePage } from '../../performance';
 import { useFlightAirports } from '../../vatsim';
 import { WeatherPage } from '../../weather';
 import { WeightBalancePage } from '../../weight-balance';
@@ -31,7 +32,7 @@ function WeatherRoute() {
 
 /**
  * Operations workspace (airline-style EFB), one task per page: CHECKLISTS (landing page), W&B
- * (loadsheet), live WEATHER, then the modules still to come.
+ * (loadsheet), PERF (takeoff and landing), live WEATHER, then the modules still to come.
  */
 export function OperationsWorkspace() {
   const styles = useStyles();
@@ -50,6 +51,7 @@ export function OperationsWorkspace() {
             alsoActiveAt: BASE,
           },
           { to: `${BASE}/weight-balance`, label: 'W&B', title: 'Loadsheet and CG envelope' },
+          { to: `${BASE}/performance`, label: 'PERF', title: 'Takeoff and landing performance' },
           { to: `${BASE}/weather`, label: 'WEATHER', title: 'Live METARs' },
           { to: `${BASE}/modules`, label: 'MORE', title: 'Modules to come' },
         ]}
@@ -61,6 +63,7 @@ export function OperationsWorkspace() {
           <Route path="checklists" element={<ChecklistsPage />} />
           <Route path="checklists/:checklistId" element={<ChecklistsPage />} />
           <Route path="weight-balance" element={<WeightBalancePage />} />
+          <Route path="performance/*" element={<PerformancePage />} />
           <Route path="weather" element={<WeatherRoute />} />
           <Route
             path="modules"
