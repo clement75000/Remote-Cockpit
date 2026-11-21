@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { AnnunciatorButton } from './components/AnnunciatorButton';
 import { StatusLight } from './components/StatusLight';
 import { ValueReadout } from './components/ValueReadout';
+import { SwitchSelector } from './components/SwitchSelector';
 import { getTheme } from './theme/themes';
 
 const renderWithTheme = (ui: ReactElement) =>
@@ -53,6 +54,60 @@ describe('AnnunciatorButton', () => {
     );
     expect(screen.getByRole('button', { name: 'AP2, command not confirmed' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'EXPED, fault' })).toBeDefined();
+  });
+});
+
+describe('AnnunciatorButton with read-back', () => {
+  it('keeps showing the real state while a command is pending or failed', () => {
+    renderWithTheme(
+      <>
+        <AnnunciatorButton label="AP1" state="pending" lit onPress={vi.fn()} />
+        <AnnunciatorButton label="AP2" state="failed" lit={false} onPress={vi.fn()} />
+      </>,
+    );
+    const ap1 = screen.getByRole('button', { name: 'AP1, engaged, pending confirmation' });
+    expect(ap1.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'AP2, off, command not confirmed' })).toBeDefined();
+  });
+});
+
+describe('SwitchSelector', () => {
+  const options = [
+    { value: 'off', label: 'OFF' },
+    { value: 'auto', label: 'AUTO' },
+    { value: 'on', label: 'ON' },
+  ] as const;
+
+  it('shows the read-back position as pressed and reports taps', () => {
+    const onSelect = vi.fn();
+    renderWithTheme(
+      <SwitchSelector
+        label="STROBE"
+        accessibleLabel="Strobe lights"
+        options={options}
+        value="auto"
+        onSelect={onSelect}
+        state="pending"
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Strobe lights' });
+    expect(group.getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByRole('button', { name: 'AUTO' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'ON' }).getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'ON' }));
+    expect(onSelect).toHaveBeenCalledWith('on');
+  });
+
+  it('presses nothing while the position is unknown and can be disabled', () => {
+    const onSelect = vi.fn();
+    renderWithTheme(
+      <SwitchSelector label="BEACON" options={options} value={null} onSelect={onSelect} disabled />,
+    );
+    for (const button of screen.getAllByRole('button')) {
+      expect(button.getAttribute('aria-pressed')).toBe('false');
+      fireEvent.click(button);
+    }
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });
 
