@@ -15,7 +15,9 @@ const useStyles = makeStyles({
   windows: {
     display: 'grid',
     gap: tokens.spacingHorizontalM,
-    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))',
+    // Wide enough for four 64px step buttons (`+1000` is wider), their gaps and the card padding
+    // on one row: narrower cards pushed the last button out of the card (now: wrapped).
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 330px), 1fr))',
   },
 });
 
