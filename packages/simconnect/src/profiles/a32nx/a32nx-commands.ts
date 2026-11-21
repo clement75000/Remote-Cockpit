@@ -169,8 +169,16 @@ export function translateA32nxCommand(
       return [
         event(command.on ? 'FUELSYSTEM_VALVE_OPEN' : 'FUELSYSTEM_VALVE_CLOSE', command.engine),
       ];
-    case 'engine.mode':
-      return [lvar('XMLVAR_ENG_MODE_SEL', ENG_MODE_POSITIONS.indexOf(command.mode))];
+    case 'engine.mode': {
+      // The knob follows the sim's ignition switches (TURB ENG IGNITION SWITCH EX1:1/2) and copies
+      // them into XMLVAR_ENG_MODE_SEL every frame: writing only the LVAR snaps back to NORM.
+      const position = ENG_MODE_POSITIONS.indexOf(command.mode);
+      return [
+        event('TURBINE_IGNITION_SWITCH_SET1', position),
+        event('TURBINE_IGNITION_SWITCH_SET2', position),
+        lvar('XMLVAR_ENG_MODE_SEL', position),
+      ];
+    }
     case 'apu.master':
       return [lvar('A32NX_OVHD_APU_MASTER_SW_PB_IS_ON', flag(command.on))];
     case 'apu.start':

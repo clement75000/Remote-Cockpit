@@ -206,7 +206,22 @@ describe('A32NX command translation', () => {
     ],
     [{ type: 'engine.master', engine: 2, on: false }, [ev('FUELSYSTEM_VALVE_CLOSE', 2)]],
     [{ type: 'engine.master', engine: 1, on: true }, [ev('FUELSYSTEM_VALVE_OPEN', 1)]],
-    [{ type: 'engine.mode', mode: 'ignStart' }, [lv('XMLVAR_ENG_MODE_SEL', 2)]],
+    [
+      { type: 'engine.mode', mode: 'ignStart' },
+      [
+        ev('TURBINE_IGNITION_SWITCH_SET1', 2),
+        ev('TURBINE_IGNITION_SWITCH_SET2', 2),
+        lv('XMLVAR_ENG_MODE_SEL', 2),
+      ],
+    ],
+    [
+      { type: 'engine.mode', mode: 'crank' },
+      [
+        ev('TURBINE_IGNITION_SWITCH_SET1', 0),
+        ev('TURBINE_IGNITION_SWITCH_SET2', 0),
+        lv('XMLVAR_ENG_MODE_SEL', 0),
+      ],
+    ],
     [{ type: 'apu.master', on: true }, [lv('A32NX_OVHD_APU_MASTER_SW_PB_IS_ON', 1)]],
     [{ type: 'apu.start' }, [lv('A32NX_OVHD_APU_START_PB_IS_ON', 1)]],
     [{ type: 'apu.bleed', on: false }, [lv('A32NX_OVHD_PNEU_APU_BLEED_PB_IS_ON', 0)]],
