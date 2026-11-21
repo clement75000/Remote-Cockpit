@@ -35,8 +35,10 @@ The **MVP is Phases 0–4**: a tablet companion that connects to the A32NX, show
 | **8 Checklists** ✅        | 15 A320 normal checklists, auto-sensing, persistence                                                                                                    | E2E checklist completion; survives reload                                    |
 | **9 VATSIM** ✅            | Feed adapter, controllers/frequencies/ATIS, coverage, traffic, OAuth, ATC assistant                                                                     | Correct facility grouping for 10 sample snapshots                            |
 | **10 Weight & Balance** ✅ | Loadsheet, CG envelope, limits, optional boarding push                                                                                                  | Matches reference loadsheets within 0.1% MAC                                 |
-| **11 Performance**         | Licensing ADR; clean-room takeoff/landing model; warnings                                                                                               | Within published tolerance on reference cases; "sim only" label              |
+| **11 Performance** 🚧      | Licensing ADR; clean-room takeoff/landing model; warnings                                                                                               | Within published tolerance on reference cases; "sim only" label              |
 | **12 Enhanced EFB**        | Weather, SimBrief OFP viewer, departure/arrival briefings                                                                                               | Briefings generated from OFP + weather                                       |
+
+Phase 11 status: the licensing ADR ([ADR-0018](../adr/0018-clean-room-takeoff-landing-performance.md)), the model, the warnings, the label and the Operations › PERF pages are delivered. The exit criterion is open until the flyPad reference cases in `packages/performance/src/takeoff-landing/reference-cases.ts` are recorded and met.
 
 **Cadence:** each phase closes with an architecture review ("did this phase add debt?"), a docs update and a tagged release (`v0.<phase>.0`).
 

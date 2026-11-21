@@ -279,8 +279,13 @@ Weight & balance is delivered in Phase 10 ([ADR-0017](../adr/0017-weight-and-bal
 - `buildLoadPlan(definition, LoadEntries)` seats passengers in proportion to the zones, spreads baggage over every hold by capacity and freight over its compartment. `distributeFuel` fills tanks by rank.
 - `CgEnvelope` is a polygon in (weight, %MAC) space; `isWithinEnvelope` is a pure point-in-polygon test (on the edge is within), `cgLimitsAt` gives the forward and aft limits at a weight.
 - Domain: `AircraftLoad { passengers, passengerMass, cargo, fuel, grossWeight, zeroFuelCg, grossWeightCg }` is what the aircraft carries (`aircraft.loadSampled`, 1 Hz); `CockpitState.loading` holds the loadsheet targets and whether boarding and refuelling run; the command `loading.loadsheet` loads a plan (capability `boarding`, stopped on the ground, guarded).
-- `TakeoffInputs` → `TakeoffResult { flex: Celsius | 'TOGA', v1, vr, v2, todr, warnings }`
-- `LandingInputs` → `LandingResult { ldr per config, warnings }`
+  Takeoff and landing performance is delivered in Phase 11 ([ADR-0018](../adr/0018-clean-room-takeoff-landing-performance.md)), a clean-room point-mass model:
+
+- `PerformanceDefinition` is data per aircraft type: wing geometry and drag, `confs` (CLmax, flap drag, ground lift per CONF 1+F/2/3/FULL), thrust (static per engine, flat rating, lapses, bleeds, reverse), VMCG/VMCA, segment times, autobrake decelerations, `runwayConditions` per RWYCC 6–1 (braking and rolling friction, crosswind limit, FLEX allowed) and limits. `A320NEO_PERFORMANCE` uses the A32NX's own facts plus calibration constants.
+- `RunwayEntry { length, headingTrue, elevation, slopePercent, condition: RunwayConditionCode }`, `SurfaceWeather { windDirectionTrue, windSpeed, oat, qnh }`; `conditionsOf` gives `{ pressureAltitude, isaDeviation, headwind, crosswind }`.
+- `TakeoffInputs { weight, conf, runway, weather, antiIce, packs }` → `computeTakeoff` → `TakeoffResult { thrust: 'FLEX'|'TOGA', flex: Celsius | 'TOGA', v1, vr, v2, todr, asdr, margin, thrustReduction, secondSegmentGradient, limitWeight, possible, warnings }`.
+- `LandingInputs { weight, conf: '3'|'FULL', braking: 'LO'|'MED'|'MAX', reversers, runway, weather }` → `computeLanding` → `LandingResult { selected, table (every CONF × braking: vls, vapp, distance, required = 1.15 × distance, fits, brakingLimited), margin, possible, warnings }`.
+- `PerformanceWarning`: `overweight`, `runwayTooShort` (with the TOGA limit weight), `climbLimited`, `tailwind`, `crosswind`, `flexNotAllowed`, `outsideEnvelope`, `landingDistance` (with the smallest change that fits), `autobrakeLimited`; `describeWarning` gives the sentence. `computeTakeoffDto` / `computeLandingDto` adapt the shared contracts for the API and the web client.
 
 ## 6.10 Online Network (`packages/vatsim`)
 

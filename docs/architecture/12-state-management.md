@@ -4,24 +4,25 @@
 
 ## 16.1 Ownership matrix: one source of truth per datum
 
-| Data                                    | Owner (truth)                        | Client mechanism                                                        | Persistence  |
-| --------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- | ------------ |
-| Aircraft state (position, FCU, systems) | Simulator, via backend               | React Query cache, **fed by WS**                                        | none (live)  |
-| Aircraft capabilities                   | Backend                              | React Query (`staleTime: Infinity`, invalidated on `aircraft.detected`) | none         |
-| Command status                          | Backend                              | React Query mutation + `commands` channel                               | audit log    |
-| Airport layouts                         | Backend (provider cache)             | React Query (`staleTime: 24 h`)                                         | SQLite cache |
-| Flight plan / vertical profile          | Backend                              | React Query                                                             | none         |
-| VATSIM data                             | Backend (feed every 15 s, on demand) | React Query (`refetchInterval` disabled; `network` event invalidates)   | VATSpy cache |
-| VATSIM CID, extra METAR stations        | Client                               | Zustand (preferences)                                                   | localStorage |
-| ATC assistant clearance notes           | Client                               | Zustand (draft)                                                         | localStorage |
-| METARs                                  | Backend (5 min cache per station)    | React Query (`refetchInterval` 5 min)                                   | none         |
-| Weather / OFP                           | Backend                              | React Query (`staleTime: 5 min`)                                        | cache        |
-| Checklist progress                      | **Backend** (per flight)             | React Query + optimistic mutations                                      | JSON file    |
-| Theme, density, units, layout           | Client                               | **Zustand** + `persist` (localStorage)                                  | localStorage |
-| Active workspace, split-pane state      | Client                               | Zustand                                                                 | localStorage |
-| Taxi instruction draft, form drafts     | Client                               | Zustand (session) or component state                                    | none         |
-| Loadsheet draft (W&B entries, Phase 10) | Client                               | Zustand + `persist`                                                     | localStorage |
-| Pairing token                           | Client                               | Zustand `persist` (separate store)                                      | localStorage |
+| Data                                                    | Owner (truth)                        | Client mechanism                                                        | Persistence  |
+| ------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- | ------------ |
+| Aircraft state (position, FCU, systems)                 | Simulator, via backend               | React Query cache, **fed by WS**                                        | none (live)  |
+| Aircraft capabilities                                   | Backend                              | React Query (`staleTime: Infinity`, invalidated on `aircraft.detected`) | none         |
+| Command status                                          | Backend                              | React Query mutation + `commands` channel                               | audit log    |
+| Airport layouts                                         | Backend (provider cache)             | React Query (`staleTime: 24 h`)                                         | SQLite cache |
+| Flight plan / vertical profile                          | Backend                              | React Query                                                             | none         |
+| VATSIM data                                             | Backend (feed every 15 s, on demand) | React Query (`refetchInterval` disabled; `network` event invalidates)   | VATSpy cache |
+| VATSIM CID, extra METAR stations                        | Client                               | Zustand (preferences)                                                   | localStorage |
+| ATC assistant clearance notes                           | Client                               | Zustand (draft)                                                         | localStorage |
+| METARs                                                  | Backend (5 min cache per station)    | React Query (`refetchInterval` 5 min)                                   | none         |
+| Weather / OFP                                           | Backend                              | React Query (`staleTime: 5 min`)                                        | cache        |
+| Checklist progress                                      | **Backend** (per flight)             | React Query + optimistic mutations                                      | JSON file    |
+| Theme, density, units, layout                           | Client                               | **Zustand** + `persist` (localStorage)                                  | localStorage |
+| Active workspace, split-pane state                      | Client                               | Zustand                                                                 | localStorage |
+| Taxi instruction draft, form drafts                     | Client                               | Zustand (session) or component state                                    | none         |
+| Loadsheet draft (W&B entries, Phase 10)                 | Client                               | Zustand + `persist`                                                     | localStorage |
+| Performance drafts (takeoff, landing entries, Phase 11) | Client                               | Zustand + `persist` (`rc-performance`)                                  | localStorage |
+| Pairing token                                           | Client                               | Zustand `persist` (separate store)                                      | localStorage |
 
 **Rules:**
 
