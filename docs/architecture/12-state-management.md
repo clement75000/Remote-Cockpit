@@ -20,6 +20,7 @@
 | Theme, density, units, layout           | Client                               | **Zustand** + `persist` (localStorage)                                  | localStorage |
 | Active workspace, split-pane state      | Client                               | Zustand                                                                 | localStorage |
 | Taxi instruction draft, form drafts     | Client                               | Zustand (session) or component state                                    | none         |
+| Loadsheet draft (W&B entries, Phase 10) | Client                               | Zustand + `persist`                                                     | localStorage |
 | Pairing token                           | Client                               | Zustand `persist` (separate store)                                      | localStorage |
 
 **Rules:**
