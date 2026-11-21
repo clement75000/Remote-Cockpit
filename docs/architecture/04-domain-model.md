@@ -86,7 +86,7 @@ classDiagram
 
 **Detected aircraft:** `DetectedAircraft` = identity + capabilities, published with `aircraft.detected`.
 
-**Flight phase (Phase 8):** `FlightPhase` is the procedural phase. It needs history (e.g. taxi-out versus taxi-in) and arrives with checklists. It is a discriminated union derived in the domain from state, never read raw from the aircraft:
+**Flight phase (Phase 8, ADR-0015):** `FlightPhase` is the procedural phase. It needs history (e.g. taxi-out versus taxi-in), so it is derived by a pure tracker, `advanceFlightPhase(tracker, sample)`, from the position samples plus flaps and parking brake when the cockpit is read. It is never read raw from the aircraft:
 `'preflight' | 'taxiOut' | 'takeoff' | 'climb' | 'cruise' | 'descent' | 'approach' | 'landing' | 'taxiIn' | 'parked'`.
 
 ## 6.4 Aircraft Capabilities (extensibility seam)
@@ -259,12 +259,16 @@ interface ChecklistItemDefinition {
 }
 type ItemStatus = 'pending' | 'checked' | 'sensedComplete' | 'skipped';
 interface ChecklistSession {
-  flightId: FlightId;
-  progress: ReadonlyMap<ChecklistId, ReadonlyMap<ItemId, ItemStatus>>;
+  flightId: string;
+  startedAt: Timestamp;
+  /** Only items that are not pending; serialisable as is. */
+  progress: Readonly<Record<ChecklistId, Readonly<Record<ItemId, ItemStatus>>>>;
 }
 ```
 
-`StatePredicate` is a declarative, serialisable predicate over `AircraftState` (e.g. `{ path: 'lighting.beacon', equals: 'on' }`). It is never arbitrary code, so checklists can be data-driven per aircraft.
+`StatePredicate` is a declarative, serialisable predicate over `{ cockpit: CockpitState, position }`: `equals`, `oneOf` or `between` on a dotted path, combined with `all` / `any` (e.g. `{ kind: 'equals', path: 'cockpit.lighting.beacon', value: 'on' }`). It is never arbitrary code, so checklists are data per aircraft. A path the state does not provide is "unknown": the item is checked by hand.
+
+Only the **due** checklist senses: the first incomplete one, in reading order, of the current phase or a later one. It senses live until complete, then freezes (ADR-0015).
 
 ## 6.9 Performance & W&B (`packages/performance`)
 
@@ -284,11 +288,11 @@ type DomainEvent =
   | { type: 'simulator.connectionChanged'; status: ConnectionStatus; source: ProviderSource }
   | { type: 'aircraft.detected'; capabilities: AircraftCapabilities }
   | { type: 'aircraft.stateSampled'; state: AircraftState }
-  | { type: 'aircraft.phaseChanged'; from: FlightPhase; to: FlightPhase }
+  | { type: 'aircraft.phaseChanged'; phase: FlightPhase | null }
   | { type: 'command.statusChanged'; commandId: CommandId; status: CommandStatus }
   | { type: 'taxi.deviationDetected'; deviation: Deviation }
   | { type: 'taxi.holdShortApproaching'; distance: Meters }
-  | { type: 'checklist.itemChanged'; checklistId: ChecklistId; itemId: ItemId; status: ItemStatus }
+  | { type: 'checklist.sessionChanged'; flightId: string } // session read from the service
   | { type: 'network.snapshotUpdated'; updatedAt: Timestamp };
 ```
 

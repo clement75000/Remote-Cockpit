@@ -13,7 +13,7 @@
 | Flight plan / vertical profile          | Backend                             | React Query                                                             | none         |
 | VATSIM data                             | Backend (polls the feed every 15 s) | React Query (`refetchInterval` disabled; WS invalidates)                | none         |
 | Weather / OFP                           | Backend                             | React Query (`staleTime: 5 min`)                                        | cache        |
-| Checklist progress                      | **Backend** (per flight)            | React Query + optimistic mutations                                      | SQLite       |
+| Checklist progress                      | **Backend** (per flight)            | React Query + optimistic mutations                                      | JSON file    |
 | Theme, density, units, layout           | Client                              | **Zustand** + `persist` (localStorage)                                  | localStorage |
 | Active workspace, split-pane state      | Client                              | Zustand                                                                 | localStorage |
 | Taxi instruction draft, form drafts     | Client                              | Zustand (session) or component state                                    | none         |

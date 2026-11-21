@@ -39,5 +39,6 @@
 | [0011](adr/0011-flight-plan-sources-and-sequencing.md) | Flight plan: SimBrief and .pln sources, server sequencing  |
 | [0013](adr/0013-vnav-computed-advisory-profile.md)     | VNAV: computed advisory vertical profile, on the server    |
 | [0014](adr/0014-flight-deck-commands.md)               | Flight Deck commands: read-back, guards, SimConnect        |
+| [0015](adr/0015-checklists-sensing-and-session.md)     | Checklists: due-checklist sensing, server-owned session    |
 
 To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.
