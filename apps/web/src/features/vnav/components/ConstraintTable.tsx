@@ -1,0 +1,80 @@
+import { makeStyles, tokens } from '@fluentui/react-components';
+import { aviationVars } from '@remote-cockpit/ui';
+import type { VerticalProfileDto } from '@remote-cockpit/shared';
+import { formatAltitudeConstraint, formatLevel } from '../models/vnav-view';
+
+export interface ConstraintTableProps {
+  readonly profile: VerticalProfileDto;
+}
+
+const useStyles = makeStyles({
+  table: { width: '100%', borderCollapse: 'collapse', fontFamily: tokens.fontFamilyMonospace },
+  th: {
+    textAlign: 'left',
+    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
+    color: tokens.colorNeutralForeground3,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  td: {
+    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
+    borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+  },
+  caution: { color: aviationVars.avCaution },
+});
+
+/** TOC/TOD/BOD and every altitude constraint, with the predicted altitude (amber if missed). */
+export function ConstraintTable({ profile }: ConstraintTableProps) {
+  const styles = useStyles();
+  const toGo = (nm: number) => (profile.totalDistanceNm - nm).toFixed(0);
+  const rows = [
+    ...[profile.toc, profile.tod, profile.bod].map((m) => ({
+      key: m.kind,
+      at: m.distanceFromOriginNm,
+      ident: m.kind === 'toc' ? 'T/C' : m.kind === 'tod' ? 'T/D' : 'BOD',
+      constraint: '',
+      predicted: formatLevel(m.altitudeFt),
+      met: true,
+    })),
+    ...profile.constraints.map((c) => ({
+      key: `${String(c.legIndex)}-${c.constraint.kind}`,
+      at: c.distanceFromOriginNm,
+      ident: c.ident,
+      constraint: formatAltitudeConstraint(c.constraint),
+      predicted: formatLevel(c.predictedAltitudeFt),
+      met: c.met,
+    })),
+  ].sort((a, b) => a.at - b.at);
+  return (
+    <table className={styles.table} aria-label="Vertical profile points and constraints">
+      <thead>
+        <tr>
+          <th className={styles.th} scope="col">
+            WPT
+          </th>
+          <th className={styles.th} scope="col">
+            TO GO
+          </th>
+          <th className={styles.th} scope="col">
+            CSTR
+          </th>
+          <th className={styles.th} scope="col">
+            PRED
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.key}>
+            <td className={styles.td}>{row.ident}</td>
+            <td className={styles.td}>{toGo(row.at)} NM</td>
+            <td className={styles.td}>{row.constraint}</td>
+            <td className={row.met ? styles.td : `${styles.td} ${styles.caution}`}>
+              {row.predicted}
+              {row.met ? '' : ' MISSED'}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

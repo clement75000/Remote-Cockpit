@@ -23,7 +23,17 @@ interface WaypointProperties {
   name: string;
   state: LegState;
   airport: boolean;
+  /** Marker computed by the app's VNAV (advisory), not given by the plan source. */
+  computed: boolean;
 }
+
+/** A TOC/TOD/BOD computed by VNAV (Phase 6), drawn in the advisory colour. */
+export interface ComputedProfileMarker {
+  readonly kind: 'toc' | 'tod' | 'bod';
+  readonly position: GeoPoint;
+}
+
+const COMPUTED_LABEL = { toc: 'T/C ADV', tod: 'T/D ADV', bod: 'BOD ADV' } as const;
 
 export interface FlightPlanFeatureCollection {
   type: 'FeatureCollection';
@@ -53,6 +63,7 @@ const isVector = (legType: string | null): boolean => legType !== null && VECTOR
 export function flightPlanFeatures(
   plan: FlightPlan | null,
   activeLegIndex: number | null,
+  computedMarkers: readonly ComputedProfileMarker[] = [],
 ): FlightPlanFeatureCollection {
   const collection: FlightPlanFeatureCollection = { type: 'FeatureCollection', features: [] };
   if (!plan) return collection;
@@ -78,6 +89,7 @@ export function flightPlanFeatures(
         name: leg.to.ident,
         state: stateOf(plan, index, activeLegIndex),
         airport: leg.to.kind === 'airport',
+        computed: false,
       },
       geometry: { type: 'Point', coordinates: lngLat(leg.to.position) },
     });
@@ -91,6 +103,20 @@ export function flightPlanFeatures(
         name: marker.kind === 'toc' ? 'T/C' : 'T/D',
         state: 'ahead',
         airport: false,
+        computed: false,
+      },
+      geometry: { type: 'Point', coordinates: lngLat(marker.position) },
+    });
+  // The app's own VNAV markers, labelled advisory.
+  for (const marker of computedMarkers)
+    collection.features.push({
+      type: 'Feature',
+      properties: {
+        layer: 'marker',
+        name: COMPUTED_LABEL[marker.kind],
+        state: 'ahead',
+        airport: false,
+        computed: true,
       },
       geometry: { type: 'Point', coordinates: lngLat(marker.position) },
     });
@@ -164,7 +190,7 @@ export function flightPlanLayers(built: BuiltTheme): LayerSpecification[] {
       paint: {
         'circle-color': theme.colorNeutralBackground1,
         'circle-radius': 5,
-        'circle-stroke-color': theme.avManaged,
+        'circle-stroke-color': ['case', ['get', 'computed'], theme.avAdvisory, theme.avManaged],
         'circle-stroke-width': 2,
       },
     },

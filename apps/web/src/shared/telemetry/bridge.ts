@@ -6,6 +6,8 @@ import {
   flightPlanProgressDtoSchema,
   simulatorConnectionDtoSchema,
   trafficDtoSchema,
+  verticalProfileDtoSchema,
+  vnavStatusDtoSchema,
   type Channel,
   type ServerMessage,
 } from '@remote-cockpit/shared';
@@ -19,6 +21,8 @@ export const TELEMETRY_CHANNELS: readonly Channel[] = [
   'aircraft.position',
   'flightPlan',
   'flightPlan.progress',
+  'vnav',
+  'vnav.status',
   'traffic',
 ];
 
@@ -41,6 +45,9 @@ const ROUTES: Readonly<Partial<Record<Channel, Route>>> = {
     schema: flightPlanProgressDtoSchema,
   },
   traffic: { key: queryKeys.traffic(), schema: trafficDtoSchema },
+  // VNAV (advisory) is computed on the server for every device: profile and status are pushed.
+  vnav: { key: queryKeys.verticalProfile(), schema: verticalProfileDtoSchema.nullable() },
+  'vnav.status': { key: queryKeys.vnavStatus(), schema: vnavStatusDtoSchema },
 };
 
 /**
