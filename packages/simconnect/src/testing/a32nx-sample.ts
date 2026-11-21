@@ -154,6 +154,25 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   thr2FlxHi: 0.55,
   thr2TogaLo: 0.95,
   thr2TogaHi: 1,
+  // Boarded for the flight (bit fields: the first N seats), nothing loading.
+  boardingStarted: 0,
+  refuelStarted: 0,
+  paxMass: 84,
+  bagMass: 20,
+  paxA: 2 ** 31 - 1,
+  paxB: 2 ** 36 - 1,
+  paxC: 2 ** 42 - 1,
+  paxD: 2 ** 41 - 1,
+  paxADesired: 2 ** 31 - 1,
+  paxBDesired: 2 ** 36 - 1,
+  paxCDesired: 2 ** 42 - 1,
+  paxDDesired: 2 ** 41 - 1,
+  cargoFwdDesired: 1_660,
+  cargoAftContainerDesired: 1_420,
+  cargoAftBaggageDesired: 1_235,
+  cargoAftBulkDesired: 876,
+  fuelTotalDesired: 3_224.7, // US gal: 9800 kg
+  fuelDensity: 3.039,
 };
 
 /** A raw A32NX cockpit sample in subscription order, as the simulator would deliver it. */
@@ -165,3 +184,23 @@ export function a32nxCockpitValues(
 
 /** Name of the first cockpit variable: `FakeSimConnectSession.push` addresses it by this name. */
 export const A32NX_COCKPIT_FIRST_VARIABLE = A32NX_COCKPIT_VARIABLES[0][1].name;
+
+/** A raw A32NX load sample (`A32NX_LOAD_VARIABLES` order): the parked aircraft above. */
+export function a32nxLoadValues(overrides: Partial<Record<number, number>> = {}): SimVarValue[] {
+  const values = [
+    2 ** 31 - 1,
+    2 ** 36 - 1,
+    2 ** 42 - 1,
+    2 ** 41 - 1,
+    84,
+    1_660,
+    1_420,
+    1_235,
+    876,
+    9_800,
+    70_091,
+    27.4,
+    28.1,
+  ];
+  return values.map((value, index) => overrides[index] ?? value);
+}

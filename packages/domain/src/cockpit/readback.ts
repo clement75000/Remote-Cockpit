@@ -14,6 +14,10 @@ const TLA_TOLERANCE = 0.5;
 const SPEEDBRAKE_TOLERANCE = 2;
 /** Trims move at about 1°/s: arrived, or already moving towards the target. */
 const TRIM_TOLERANCE = 0.1;
+/** Hold loads are written in kg; fuel targets in gallons, at the aircraft's fuel density. */
+const CARGO_TOLERANCE_KG = 1;
+const FUEL_TOLERANCE_KG = 15;
+const MASS_TOLERANCE_KG = 0.5;
 const towards = (target: number, before: number) => (now: number) =>
   Math.abs(now - target) < TRIM_TOLERANCE ||
   Math.abs(now - target) < Math.abs(before - target) - TRIM_TOLERANCE / 2;
@@ -69,6 +73,8 @@ export function readbackHint(command: AircraftCommand): string | null {
       return 'The autobrake arms only with green hydraulic pressure and A/SKID on; MAX only on the ground.';
     case 'efis.setBaro':
       return 'The baro window shows hPa or inHg: check the unit selector on that EFIS panel.';
+    case 'loading.loadsheet':
+      return 'Check that the aircraft is powered; boarding set from the flyPad at the same time overrides it.';
     case 'fcu.setSpeed':
     case 'fcu.setMach':
     case 'fcu.setSpeedUnit':
@@ -260,6 +266,17 @@ export function expectedReadback(
       const reached = towards(command.angle, baseline.flightControls.rudderTrim);
       return (state) => reached(state.flightControls.rudderTrim);
     }
+    case 'loading.loadsheet':
+      return ({ loading }) =>
+        loading !== null &&
+        loading.targetPassengers.length === command.passengers.length &&
+        loading.targetPassengers.every((n, i) => n === command.passengers[i]) &&
+        loading.targetCargo.length === command.cargo.length &&
+        loading.targetCargo.every(
+          (kg, i) => Math.abs(kg - (command.cargo[i] ?? 0)) <= CARGO_TOLERANCE_KG,
+        ) &&
+        Math.abs(loading.targetFuel - command.fuel) <= FUEL_TOLERANCE_KG &&
+        Math.abs(loading.passengerMass - command.passengerMass) <= MASS_TOLERANCE_KG;
     default:
       return assertNever(command);
   }

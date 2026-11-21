@@ -92,6 +92,15 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     pitchTrim: 1.2,
     rudderTrim: -0.5,
   },
+  loading: {
+    boardingActive: false,
+    refuelActive: false,
+    passengerMass: 84,
+    baggageMass: 20,
+    targetPassengers: [31, 36, 42, 41],
+    targetCargo: [1_660, 1_420, 1_235, 876],
+    targetFuel: 9_800,
+  },
 };
 
 export const position = (

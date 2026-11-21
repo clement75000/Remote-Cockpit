@@ -9,6 +9,7 @@ export const CHANNEL_MIN_INTERVAL_MS: Readonly<Partial<Record<Channel, number>>>
   traffic: 1_000, // the simulator is polled every 2 s anyway
   'aircraft.autoflight': 100, // ≤ 10 Hz (docs §15.2)
   'aircraft.systems': 250, // ≤ 4 Hz
+  'aircraft.load': 1_000, // sampled at 1 Hz
 };
 
 export interface ClientSessionDeps {

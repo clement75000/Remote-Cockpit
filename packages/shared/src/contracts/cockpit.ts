@@ -148,6 +148,18 @@ export const systemsDtoSchema = z
       /** Degrees, negative = nose left. */
       rudderTrim: z.number(),
     }),
+    /** Loadsheet targets (kg), stations in the W&B order; `null`: no boarding (Phase 10). */
+    loading: z
+      .object({
+        boardingActive: z.boolean(),
+        refuelActive: z.boolean(),
+        passengerMass: z.number(),
+        baggageMass: z.number(),
+        targetPassengers: z.array(z.number().int().nonnegative()),
+        targetCargo: z.array(z.number()),
+        targetFuel: z.number(),
+      })
+      .nullable(),
   })
   .nullable();
 export type SystemsDto = z.infer<typeof systemsDtoSchema>;

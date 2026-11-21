@@ -18,6 +18,7 @@ import { PITCH_TRIM_RANGE } from '@remote-cockpit/domain';
 import type { SimAction } from '../aircraft-profile';
 import type { SimVarValue } from '../../session';
 import { thrustActions } from './a32nx-thrust';
+import { loadsheetActions } from './a32nx-loading';
 import {
   ADIRS_MODES,
   DISPLAY_POTENTIOMETERS,
@@ -36,6 +37,7 @@ import {
   NO_SMOKING_POSITIONS,
   STROBE_POSITIONS,
   encodeSquawk,
+  a32nxRawValue,
 } from './a32nx-cockpit-state';
 
 const event = (name: string, value = 0): SimAction => ({ kind: 'sendEvent', name, value });
@@ -412,6 +414,8 @@ export function translateA32nxCommand(
           command.brightness,
         ),
       ];
+    case 'loading.loadsheet':
+      return loadsheetActions(command, (key) => a32nxRawValue(raw, key));
     default:
       return assertNever(command);
   }

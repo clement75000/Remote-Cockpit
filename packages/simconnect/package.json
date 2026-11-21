@@ -15,6 +15,7 @@
   "dependencies": {
     "@remote-cockpit/application": "workspace:*",
     "@remote-cockpit/domain": "workspace:*",
+    "@remote-cockpit/performance": "workspace:*",
     "@remote-cockpit/shared": "workspace:*",
     "node-simconnect": "4.2.1"
   },

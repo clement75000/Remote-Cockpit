@@ -32,7 +32,7 @@ const finite = z.number();
 /**
  * The closed `AircraftCommand` union on the wire (ADR-0007). Structure only: value ranges are
  * domain invariants, checked by the server, which answers `422` with the rule's code.
- * Quantities: kt, Mach, °M, ft, ft/min, kHz, hPa, %.
+ * Quantities: kt, Mach, °M, ft, ft/min, kHz, hPa, %, kg.
  */
 export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('fcu.setSpeed'), speed: finite }),
@@ -101,6 +101,15 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   /** Degrees. */
   z.object({ type: z.literal('trim.pitch'), angle: finite }),
   z.object({ type: z.literal('trim.rudder'), angle: finite }),
+  /** Masses in kg; stations in the aircraft's W&B order (Phase 10). */
+  z.object({
+    type: z.literal('loading.loadsheet'),
+    passengers: z.array(finite).max(64).readonly(),
+    passengerMass: finite,
+    baggageMass: finite,
+    cargo: z.array(finite).max(64).readonly(),
+    fuel: finite,
+  }),
 ]);
 export type AircraftCommandDto = z.infer<typeof aircraftCommandSchema>;
 

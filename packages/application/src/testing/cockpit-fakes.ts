@@ -2,6 +2,7 @@ import {
   degreesMagnetic,
   feet,
   hectopascals,
+  kilograms,
   kilohertz,
   leverAngle,
   percent,
@@ -106,6 +107,16 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       pitchTrim: trimAngle(0),
       rudderTrim: trimAngle(0),
     },
+    // Boarded and fuelled for the flight; nothing loading.
+    loading: {
+      boardingActive: false,
+      refuelActive: false,
+      passengerMass: kilograms(84),
+      baggageMass: kilograms(20),
+      targetPassengers: [31, 36, 42, 41],
+      targetCargo: [1_660, 1_420, 1_235, 876].map(kilograms),
+      targetFuel: kilograms(9_800),
+    },
     ...groups,
   };
 }
@@ -129,6 +140,7 @@ export const flightDeckCapabilities = (): AircraftCapabilities => ({
     'overhead',
     'efis',
     'flightControls',
+    'boarding',
   ]),
 });
 

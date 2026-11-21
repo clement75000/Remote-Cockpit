@@ -18,6 +18,7 @@ import {
   type Timestamp,
 } from '@remote-cockpit/domain';
 import { assertNever } from '@remote-cockpit/shared';
+import { initialMockLoading } from './mock-load';
 
 /** The mock A32NX at the start of its scenario: engines running, taxiing out of the gate. */
 export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
@@ -110,6 +111,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       pitchTrim: trimAngle(2.5),
       rudderTrim: trimAngle(0),
     },
+    loading: initialMockLoading(),
   };
 }
 
@@ -338,6 +340,19 @@ export function applyMockCommand(
       return controls({ pitchTrim: command.angle });
     case 'trim.rudder':
       return controls({ rudderTrim: command.angle });
+    case 'loading.loadsheet':
+      // The provider then boards and refuels at the aircraft's rates.
+      return with_({
+        loading: {
+          boardingActive: true,
+          refuelActive: true,
+          passengerMass: command.passengerMass,
+          baggageMass: command.baggageMass,
+          targetPassengers: command.passengers,
+          targetCargo: command.cargo,
+          targetFuel: command.fuel,
+        },
+      });
     case 'display.brightness':
       return with_({
         displays: { ...state.displays, [command.display]: percent(command.brightness) },

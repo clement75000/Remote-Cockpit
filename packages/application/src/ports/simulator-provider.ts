@@ -39,6 +39,7 @@ export type ProviderEvent = Extract<
       | 'aircraft.detected'
       | 'aircraft.stateSampled'
       | 'aircraft.cockpitSampled'
+      | 'aircraft.loadSampled'
       | 'traffic.updated';
   }
 >;

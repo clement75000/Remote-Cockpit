@@ -1,4 +1,9 @@
-import type { AircraftState, CockpitState, DetectedAircraft } from '@remote-cockpit/domain';
+import type {
+  AircraftLoad,
+  AircraftState,
+  CockpitState,
+  DetectedAircraft,
+} from '@remote-cockpit/domain';
 import type { EventBus } from '../events/event-bus';
 import type { IAircraftStateService, Unsubscribe } from '../ports';
 
@@ -10,6 +15,7 @@ export class AircraftStateService implements IAircraftStateService {
   private state: AircraftState | null = null;
   private detected: DetectedAircraft | null = null;
   private cockpitState: CockpitState | null = null;
+  private loadState: AircraftLoad | null = null;
   private readonly subscriptions: readonly Unsubscribe[];
 
   constructor(bus: EventBus) {
@@ -18,6 +24,10 @@ export class AircraftStateService implements IAircraftStateService {
         this.detected = event.aircraft;
         this.state = null;
         this.cockpitState = null;
+        this.loadState = null;
+      }),
+      bus.subscribe('aircraft.loadSampled', (event) => {
+        this.loadState = event.load;
       }),
       bus.subscribe('aircraft.cockpitSampled', (event) => {
         this.cockpitState = event.state;
@@ -30,6 +40,7 @@ export class AircraftStateService implements IAircraftStateService {
           this.state = null;
           this.detected = null;
           this.cockpitState = null;
+          this.loadState = null;
         }
       }),
     ];
@@ -45,6 +56,10 @@ export class AircraftStateService implements IAircraftStateService {
 
   cockpit(): CockpitState | null {
     return this.cockpitState;
+  }
+
+  load(): AircraftLoad | null {
+    return this.loadState;
   }
 
   dispose(): void {

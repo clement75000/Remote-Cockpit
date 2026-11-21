@@ -156,6 +156,32 @@ describe('SimBriefClient', () => {
     expect(flightPlanDtoSchema.safeParse(plan).success).toBe(true);
   });
 
+  it('reads the load figures of the OFP in kg, baggage split off the passenger weight', async () => {
+    const loaded = {
+      ...OFP,
+      params: { ...OFP.params, units: 'lbs' },
+      weights: { pax_count: '150', pax_weight: '230', bag_weight: '50', cargo: '4400' },
+      fuel: { plan_ramp: '21600', taxi: '440', enroute_burn: '13450' },
+    };
+    const client = new SimBriefClient({ now: () => 42, fetch: () => jsonResponse(200, loaded) });
+    const result = await client.fetchLatest({ username: 'pilot_1' });
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    expect(buildFlightPlan(result.value).plannedLoad).toEqual({
+      passengers: 150,
+      passengerMassKg: 82,
+      baggageMassKg: 23,
+      freightKg: 1_996,
+      blockFuelKg: 9_798,
+      taxiFuelKg: 200,
+      tripFuelKg: 6_101,
+    });
+    const none = await new SimBriefClient({
+      now: () => 1,
+      fetch: () => jsonResponse(200, OFP),
+    }).fetchLatest({ username: 'pilot_1' });
+    expect(none.ok && buildFlightPlan(none.value).plannedLoad).toBeNull();
+  });
+
   it('accepts a single fix as an object and appends a missing destination', async () => {
     const single = { ...OFP, navlog: { fix: OFP.navlog.fix[3] } };
     const client = new SimBriefClient({

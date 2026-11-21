@@ -28,6 +28,7 @@ import { toAircraftIdentityDto, toAircraftStateDto, toFlightPlanProgressDto } fr
 import { toAutoflightDto, toCommandLogDto, toSystemsDto } from '../http/command-dto';
 import { toChecklistSessionDto } from '../http/checklist.routes';
 import { toNetworkStatusDto } from '../http/network.routes';
+import { toAircraftLoadDto } from '../http/weight-balance.routes';
 import { ClientSession } from './client-session';
 
 export interface WebsocketGatewayOptions {
@@ -82,6 +83,8 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
         return toAutoflightDto(options.aircraftState.cockpit());
       case 'aircraft.systems':
         return toSystemsDto(options.aircraftState.cockpit());
+      case 'aircraft.load':
+        return toAircraftLoadDto(options.aircraftState.load());
       case 'commands':
         return options.commands
           ? toCommandLogDto(options.commands.recent(), options.commands.latency())
@@ -106,6 +109,7 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
             ['aircraft.position', null],
             ['aircraft.autoflight', null],
             ['aircraft.systems', null],
+            ['aircraft.load', null],
             ['traffic', []],
           );
         }
@@ -126,6 +130,9 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
           ['aircraft.autoflight', toAutoflightDto(event.state)],
           ['aircraft.systems', toSystemsDto(event.state)],
         );
+        break;
+      case 'aircraft.loadSampled':
+        deliveries.push(['aircraft.load', toAircraftLoadDto(event.load)]);
         break;
       case 'command.statusChanged':
         // The whole recent log, not a delta: latest-value delivery then never loses an update.

@@ -67,6 +67,19 @@ export const flightPlanDtoSchema = z.object({
     }),
   ),
   pendingRevision: z.boolean(),
+  /** Load figures of the OFP, kg (Phase 10); absent in plans saved before it. */
+  plannedLoad: z
+    .object({
+      passengers: z.number().int().nonnegative(),
+      passengerMassKg: z.number().nonnegative(),
+      baggageMassKg: z.number().nonnegative(),
+      freightKg: z.number().nonnegative(),
+      blockFuelKg: z.number().nonnegative(),
+      taxiFuelKg: z.number().nonnegative(),
+      tripFuelKg: z.number().nonnegative(),
+    })
+    .nullable()
+    .default(null),
 });
 export type FlightPlanDto = z.infer<typeof flightPlanDtoSchema>;
 

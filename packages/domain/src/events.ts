@@ -1,4 +1,4 @@
-import type { AircraftState, DetectedAircraft, FlightPhase } from './aircraft';
+import type { AircraftLoad, AircraftState, DetectedAircraft, FlightPhase } from './aircraft';
 import type { FlightPlan, FlightPlanProgress } from './flight-plan';
 import type { TrafficTarget } from './traffic';
 import type { VerticalProfile, VnavStatus } from './vnav';
@@ -34,6 +34,8 @@ export type DomainEvent =
   | { readonly type: 'vnav.profileChanged'; readonly profile: VerticalProfile | null }
   /** Deviation and descent advice for the latest sample (`null`: no profile or aircraft). */
   | { readonly type: 'vnav.statusUpdated'; readonly status: VnavStatus | null }
+  /** What the aircraft carries: passengers, holds, fuel, weights and CG (1 Hz, on change). */
+  | { readonly type: 'aircraft.loadSampled'; readonly load: AircraftLoad }
   /** Flight deck controls as read back from the aircraft (on change). */
   | { readonly type: 'aircraft.cockpitSampled'; readonly state: CockpitState }
   /** A command entered or changed its lifecycle state (ADR-0007). */

@@ -21,6 +21,7 @@
     "@remote-cockpit/domain": "workspace:*",
     "@remote-cockpit/infrastructure": "workspace:*",
     "@remote-cockpit/maps": "workspace:*",
+    "@remote-cockpit/performance": "workspace:*",
     "@remote-cockpit/shared": "workspace:*",
     "@remote-cockpit/simbridge": "workspace:*",
     "@remote-cockpit/simconnect": "workspace:*",
