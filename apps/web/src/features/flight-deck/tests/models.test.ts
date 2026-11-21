@@ -12,6 +12,22 @@ import { guardFor, serverGuard } from '../models/guard';
 import { visiblePages } from '../models/pages';
 import { lightOptions } from '../models/panels';
 import { formatFrequency, parseFrequency, parseSquawk } from '../models/radio';
+import { brightnessAfter, formatBaro, parseBaro } from '../models/efis';
+import {
+  angleAtFraction,
+  detentAt,
+  leverFraction,
+  nextDetent,
+  snapLever,
+  formatLever,
+  formatPitchTrim,
+  formatRudderTrim,
+  nudgedAngle,
+  parsePitchTrim,
+  pitchTrimAfter,
+  rudderTrimAfter,
+  speedbrakeStep,
+} from '../models/flight-controls';
 import { AUTOFLIGHT, IDENTITY, execution, log, position } from './fixtures';
 
 describe('command lifecycle', () => {
@@ -254,7 +270,98 @@ describe('guards, availability and pages', () => {
   it('hides pages the aircraft cannot use, keeps STATUS', () => {
     const only = (caps: readonly Capability[]) => (c: Capability) => caps.includes(c);
     expect(visiblePages(only(['radios'])).map((p) => p.label)).toEqual(['RADIO', 'STATUS']);
-    expect(visiblePages(() => true)).toHaveLength(6);
+    expect(visiblePages(() => true)).toHaveLength(10);
+    expect(visiblePages(only(['fuelSystem'])).map((p) => p.label)).toEqual(['OVHD', 'STATUS']);
     expect(lightOptions('nose').map((o) => o.label)).toEqual(['OFF', 'TAXI', 'T.O.']);
+    expect(lightOptions('navLogo').map((o) => o.label)).toEqual(['OFF', '1', '2']);
+  });
+});
+
+describe('EFIS entries', () => {
+  it('shows the baro window in its unit, STD when standard', () => {
+    expect(formatBaro(null, 'hPa')).toBe('STD');
+    expect(formatBaro(1013.2, 'hPa')).toBe('1013');
+    expect(formatBaro(1013.21, 'inHg')).toBe('29.92');
+  });
+
+  it('parses QNH in hPa or inHg into hPa, inside the A320 range', () => {
+    expect(parseBaro('1018', 'hPa')).toEqual({ ok: true, pressure: 1018 });
+    const inHg = parseBaro('29.92', 'inHg');
+    expect(inHg.ok && Math.round(inHg.pressure * 10) / 10).toBe(1013.2);
+    expect(parseBaro('2992', 'inHg')).toEqual(inHg);
+    expect(parseBaro('29.92', 'hPa')).toMatchObject({ ok: false });
+    expect(parseBaro('1013', 'inHg')).toMatchObject({ ok: false });
+    const low = parseBaro('700', 'hPa');
+    expect(!low.ok && low.message).toMatch(/745/);
+  });
+
+  it('turns brightness in whole percent, within 0-100 %', () => {
+    expect(brightnessAfter(42.4, 10)).toBe(52);
+    expect(brightnessAfter(95, 10)).toBe(100);
+    expect(brightnessAfter(4, -10)).toBe(0);
+  });
+});
+
+describe('flight controls', () => {
+  it('names the lever detents and the angles between them', () => {
+    expect(detentAt(25.3)).toBe('climb');
+    expect(detentAt(12)).toBeNull();
+    expect(formatLever(-20)).toBe('MAX REV');
+    expect(formatLever(12.5)).toBe('12.5°');
+  });
+
+  it('nudges the levers without crossing idle into reverse', () => {
+    expect(nudgedAngle(0, -2.5)).toBe(0);
+    expect(nudgedAngle(25, 2.5)).toBe(27.5);
+    expect(nudgedAngle(44, 2.5)).toBe(45);
+    expect(nudgedAngle(-6, 2.5)).toBe(-6);
+    expect(nudgedAngle(-6, -2.5)).toBe(-7.5);
+  });
+
+  it('reads the speed brake marks and formats the trims', () => {
+    expect(speedbrakeStep(49)).toBe('50');
+    expect(speedbrakeStep(40)).toBeNull();
+    expect(formatPitchTrim(1.24)).toBe('1.2 UP');
+    expect(formatPitchTrim(-0.5)).toBe('0.5 DN');
+    expect(formatPitchTrim(0.02)).toBe('0.0');
+    expect(formatRudderTrim(-2.3)).toBe('L 2.3');
+    expect(formatRudderTrim(0.5)).toBe('R 0.5');
+    expect(pitchTrimAfter(13.2, 0.5)).toBe(13.5);
+    expect(rudderTrimAfter(-19.8, -0.5)).toBe(-20);
+  });
+
+  it('parses a takeoff trim as the MCDU writes it', () => {
+    expect(parsePitchTrim('1.2UP')).toEqual({ ok: true, angle: 1.2 });
+    expect(parsePitchTrim('up 1.2')).toEqual({ ok: true, angle: 1.2 });
+    expect(parsePitchTrim('0.5 DN')).toEqual({ ok: true, angle: -0.5 });
+    expect(parsePitchTrim('-0.5')).toEqual({ ok: true, angle: -0.5 });
+    expect(parsePitchTrim('UP1.2DN')).toMatchObject({ ok: false });
+    expect(parsePitchTrim('14UP')).toMatchObject({ ok: false });
+    expect(parsePitchTrim('abc')).toMatchObject({ ok: false });
+  });
+});
+
+describe('thrust quadrant', () => {
+  it('maps lever angles to the track and back', () => {
+    expect(leverFraction(45)).toBe(0);
+    expect(leverFraction(-20)).toBe(1);
+    expect(angleAtFraction(leverFraction(25))).toBeCloseTo(25);
+    expect(angleAtFraction(-0.5)).toBe(45);
+    expect(angleAtFraction(2)).toBe(-20);
+  });
+
+  it('drops a dragged lever into a near detent, never between IDLE and REV IDLE', () => {
+    expect(snapLever(26.8)).toBe(25);
+    expect(snapLever(30.3)).toBe(30.5);
+    expect(snapLever(-2.5)).toBe(0);
+    expect(snapLever(-3.5)).toBe(-6);
+    expect(snapLever(-12.2)).toBe(-12);
+  });
+
+  it('finds the next detent up or down, staying at the end stops', () => {
+    expect(nextDetent(25, 1)).toBe(35);
+    expect(nextDetent(12, -1)).toBe(0);
+    expect(nextDetent(45, 1)).toBe(45);
+    expect(nextDetent(-20, -1)).toBe(-20);
   });
 });

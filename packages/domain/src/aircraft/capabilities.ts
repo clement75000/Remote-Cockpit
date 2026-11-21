@@ -23,8 +23,14 @@ export type Capability =
   | 'boarding'
   | 'flightPlanSync'
   | 'vnavProfile'
-  /** Parking brake (Phase 7). */
-  | 'brakes';
+  /** Parking brake, autobrake, anti-skid (Phase 7). */
+  | 'brakes'
+  /** Overhead panel: ADIRS, anti-ice, wipers, oxygen, calls. */
+  | 'overhead'
+  /** EFIS control panels (baro, LS, ND mode) and display brightness. */
+  | 'efis'
+  /** Thrust levers, speed brake, flaps and trims. */
+  | 'flightControls';
 
 export interface AircraftCapabilities {
   readonly aircraftType: AircraftTypeId;

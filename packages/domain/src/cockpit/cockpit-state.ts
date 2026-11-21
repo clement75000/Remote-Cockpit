@@ -20,12 +20,18 @@ function finite(value: number, unit: string): number {
   return value;
 }
 
-/** A potentiometer setting, 0-100 % (display brightness). */
+/** A potentiometer or handle setting, 0-100 % (display brightness, speedbrake). */
 export type Percent = Brand<number, 'Percent'>;
+/** Thrust lever angle (TLA), degrees: -20 MAX REV … 45 TO/GA. */
+export type LeverAngle = Brand<number, 'LeverAngle'>;
+/** A trim surface deflection, degrees. */
+export type TrimAngle = Brand<number, 'TrimAngle'>;
 
 export const mach = (value: number): Mach => finite(value, 'Mach') as Mach;
 export const kilohertz = (value: number): Kilohertz => finite(value, 'Kilohertz') as Kilohertz;
 export const percent = (value: number): Percent => finite(value, 'Percent') as Percent;
+export const leverAngle = (value: number): LeverAngle => finite(value, 'LeverAngle') as LeverAngle;
+export const trimAngle = (value: number): TrimAngle => finite(value, 'TrimAngle') as TrimAngle;
 
 // ── Autoflight (FCU) ─────────────────────────────────────────────────────────
 
@@ -68,13 +74,23 @@ export const LIGHT_IDS = [
   'emerExit',
 ] as const;
 export type LightId = (typeof LIGHT_IDS)[number];
-export type LightPosition = 'off' | 'on' | 'auto' | 'retract' | 'taxi' | 'takeoff' | 'arm';
+export type LightPosition =
+  | 'off'
+  | 'on'
+  | 'auto'
+  | 'retract'
+  | 'taxi'
+  | 'takeoff'
+  | 'arm'
+  /** NAV & LOGO: lights of system 1 or system 2. */
+  | 'sys1'
+  | 'sys2';
 
 /** The positions each overhead switch has, in panel order (left/top first). */
 export const LIGHT_POSITIONS: Readonly<Record<LightId, readonly LightPosition[]>> = {
   beacon: ['off', 'on'],
   wing: ['off', 'on'],
-  navLogo: ['off', 'on'],
+  navLogo: ['off', 'sys1', 'sys2'],
   runwayTurnoff: ['off', 'on'],
   landing: ['retract', 'off', 'on'],
   nose: ['off', 'taxi', 'takeoff'],
@@ -190,6 +206,39 @@ export interface OverheadState {
   readonly packs: Readonly<Record<PackId, boolean>>;
 }
 
+// ── Flight controls (pedestal) ───────────────────────────────────────────────
+
+/** Thrust lever detents of the A320, as lever angles (TLA, degrees). */
+export const THRUST_DETENTS = {
+  maxRev: -20,
+  revIdle: -6,
+  idle: 0,
+  climb: 25,
+  flexMct: 35,
+  toga: 45,
+} as const;
+export type ThrustDetent = keyof typeof THRUST_DETENTS;
+
+/** FLAPS lever positions; 1 is CONF 1 or 1+F, chosen by the aircraft. */
+export const FLAPS_POSITIONS = ['0', '1', '2', '3', 'full'] as const;
+export type FlapsPosition = (typeof FLAPS_POSITIONS)[number];
+
+/** THS travel: 4° nose down to 13.5° nose up (positive = nose up). */
+export const PITCH_TRIM_RANGE = { min: -4, max: 13.5 } as const;
+/** Rudder trim travel: 20° each side (negative = nose left). */
+export const RUDDER_TRIM_LIMIT = 20;
+
+export interface FlightControlsState {
+  readonly thrustLevers: { readonly lever1: LeverAngle; readonly lever2: LeverAngle };
+  /** Speed brake handle, 0 = RET … 100 = FULL; ground spoilers armed (handle pulled up). */
+  readonly speedbrake: { readonly handle: Percent; readonly groundSpoilersArmed: boolean };
+  readonly flaps: FlapsPosition;
+  /** THS position, degrees, positive = nose up. */
+  readonly pitchTrim: TrimAngle;
+  /** Rudder trim, degrees, negative = nose left. */
+  readonly rudderTrim: TrimAngle;
+}
+
 // ── EFIS control panels and display brightness ──────────────────────────────
 
 export type EfisSide = 'capt' | 'fo';
@@ -236,4 +285,5 @@ export interface CockpitState {
   readonly efis: Readonly<Record<EfisSide, EfisState>>;
   /** Display brightness knobs. */
   readonly displays: Readonly<Record<DisplayId, Percent>>;
+  readonly flightControls: FlightControlsState;
 }

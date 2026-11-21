@@ -33,6 +33,9 @@ const FIRST_TRANSMIT_EVENT = 0x4001;
 /** `SIMCONNECT_GROUP_PRIORITY_HIGHEST` (a const enum in node-simconnect, not usable here). */
 const GROUP_PRIORITY_HIGHEST = 1;
 
+/** The protocol fields are unsigned; the simulator reads them as int32. */
+const unsigned = (value: number): number => Math.trunc(value) >>> 0;
+
 type Connection = Awaited<ReturnType<typeof open>>['handle'];
 type RecvData = Parameters<Parameters<Connection['on']>[1]>[0];
 
@@ -197,20 +200,40 @@ class NodeSimConnectSession implements SimConnectSession {
   private readonly clientEvents = new Map<string, number>();
   private nextClientEvent = FIRST_TRANSMIT_EVENT;
 
-  transmitEvent(name: string, value: number): void {
-    if (this.closed) return;
+  private clientEvent(name: string): number {
     let clientEvent = this.clientEvents.get(name);
     if (clientEvent === undefined) {
       clientEvent = this.nextClientEvent++;
       this.handle.mapClientEventToSimEvent(clientEvent, name);
       this.clientEvents.set(name, clientEvent);
     }
+    return clientEvent;
+  }
+
+  transmitEvent(name: string, value: number): void {
+    if (this.closed) return;
     this.handle.transmitClientEvent(
       SimConnectConstants.OBJECT_ID_USER,
-      clientEvent,
-      Math.trunc(value) >>> 0, // the protocol field is unsigned; the simulator reads it as int32
+      this.clientEvent(name),
+      unsigned(value),
       GROUP_PRIORITY_HIGHEST,
       EventFlag.EVENT_FLAG_GROUPID_IS_PRIORITY,
+    );
+  }
+
+  transmitEventEx(name: string, values: readonly number[]): void {
+    if (this.closed) return;
+    const [d0 = 0, d1 = 0, d2 = 0, d3 = 0, d4 = 0] = values.map(unsigned);
+    this.handle.transmitClientEventEx(
+      SimConnectConstants.OBJECT_ID_USER,
+      this.clientEvent(name),
+      GROUP_PRIORITY_HIGHEST,
+      EventFlag.EVENT_FLAG_GROUPID_IS_PRIORITY,
+      d0,
+      d1,
+      d2,
+      d3,
+      d4,
     );
   }
 

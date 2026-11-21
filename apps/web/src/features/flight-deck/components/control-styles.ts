@@ -14,11 +14,12 @@ export const useControlStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     gap: tokens.spacingVerticalM,
-    padding: tokens.spacingHorizontalL,
+    padding: tokens.spacingHorizontalM,
     borderRadius: tokens.borderRadiusLarge,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
     backgroundColor: tokens.colorNeutralBackground2,
   },
+  tall: { gridRow: 'span 2' },
   panelTitle: {
     margin: 0,
     fontSize: tokens.fontSizeBase300,
@@ -27,6 +28,17 @@ export const useControlStyles = makeStyles({
     color: tokens.colorNeutralForeground2,
   },
   row: { display: 'flex', flexWrap: 'wrap', gap: touchTarget.gap, alignItems: 'center' },
+  /**
+   * The controls of a panel side by side, wrapping to the card width, so a page fits on one
+   * screen instead of stacking one switch per line.
+   */
+  switches: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    columnGap: tokens.spacingHorizontalXL,
+    rowGap: tokens.spacingVerticalM,
+  },
   button: {
     minWidth: touchTarget.flightControl,
     minHeight: touchTarget.flightControl,
@@ -56,5 +68,6 @@ export const useControlStyles = makeStyles({
     letterSpacing: '0.06em',
     color: tokens.colorNeutralForeground3,
   },
-  notice: { margin: 0, color: tokens.colorNeutralForeground2 },
+  /** A sentence about the panel: on its own line, also inside `switches`. */
+  notice: { margin: 0, flexBasis: '100%', color: tokens.colorNeutralForeground2 },
 });

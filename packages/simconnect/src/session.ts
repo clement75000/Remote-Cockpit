@@ -57,6 +57,8 @@ export interface SimConnectSession {
    * aircraft event (`A32NX.FCU_AP_1_PUSH`). Negative values are sent as their 32-bit pattern.
    */
   transmitEvent(name: string, value: number): void;
+  /** Sends a simulator event with up to five parameters (`TransmitClientEvent_EX1`). */
+  transmitEventEx(name: string, values: readonly number[]): void;
   /** Writes one variable on the user aircraft: a SimVar or an `L:` variable. */
   setVariable(variable: SimVarDefinition, value: number): void;
   /** Fires once when the simulator quits or the connection drops. */

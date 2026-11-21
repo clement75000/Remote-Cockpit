@@ -1,12 +1,14 @@
 import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
+import { AUTOBRAKE_OPTIONS } from '../models/overhead';
 import { DOORS, DOOR_OPTIONS, ON_OFF_OPTIONS, onOff } from '../models/panels';
+import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { GuardDialog } from './GuardDialog';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
-/** Flight Deck › Ground (FR-FD-08): parking brake and doors. */
+/** Flight Deck › Ground (FR-FD-08): brakes (parking, autobrake, anti-skid) and doors. */
 export function GroundPage() {
   const control = useControlStyles();
   const systems = useSystems().data;
@@ -18,10 +20,7 @@ export function GroundPage() {
   return (
     <div className={control.panels}>
       {can('brakes') ? (
-        <section className={control.panel} aria-labelledby="brakes-title">
-          <h2 id="brakes-title" className={control.panelTitle}>
-            BRAKES
-          </h2>
+        <ControlPanel title="BRAKES" id="brakes-title">
           <SwitchControl
             label="PARKING BRAKE"
             accessibleLabel="Parking brake"
@@ -32,13 +31,30 @@ export function GroundPage() {
               commands.send({ type: 'ground.parkingBrake', on: position === 'on' });
             }}
           />
-        </section>
+          <SwitchControl
+            label="AUTO BRK"
+            accessibleLabel="Autobrake"
+            options={AUTOBRAKE_OPTIONS}
+            value={ground.autobrake}
+            lifecycle={commands.lifecycle(['brakes.autobrake'])}
+            onSelect={(mode) => {
+              commands.send({ type: 'brakes.autobrake', mode });
+            }}
+          />
+          <SwitchControl
+            label="A/SKID & N/W STRG"
+            accessibleLabel="Anti-skid and nose wheel steering"
+            options={ON_OFF_OPTIONS}
+            value={onOff(ground.antiskid)}
+            lifecycle={commands.lifecycle(['brakes.antiskid'])}
+            onSelect={(position) => {
+              commands.send({ type: 'brakes.antiskid', on: position === 'on' });
+            }}
+          />
+        </ControlPanel>
       ) : null}
       {can('doors') ? (
-        <section className={control.panel} aria-labelledby="doors-title">
-          <h2 id="doors-title" className={control.panelTitle}>
-            DOORS
-          </h2>
+        <ControlPanel title="DOORS" id="doors-title">
           <p className={control.notice}>Doors operate only when stopped on the ground.</p>
           {DOORS.map(({ door, label, name }) => {
             const position = ground.doors[door];
@@ -57,7 +73,7 @@ export function GroundPage() {
               />
             );
           })}
-        </section>
+        </ControlPanel>
       ) : null}
       <GuardDialog
         request={commands.guardRequest}

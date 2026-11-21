@@ -32,7 +32,7 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
   lighting: {
     beacon: 'on',
     wing: 'off',
-    navLogo: 'on',
+    navLogo: 'sys1',
     runwayTurnoff: 'off',
     landing: 'retract',
     nose: 'taxi',
@@ -55,7 +55,43 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     nav2: { active: 115_350, standby: 113_850 },
     transponderCode: '1000',
   },
-  ground: { parkingBrake: false, doors: { main: 'closed', catering: 'moving', cargo: 'open' } },
+  ground: {
+    parkingBrake: false,
+    doors: { main: 'closed', catering: 'moving', cargo: 'open' },
+    autobrake: 'off',
+    antiskid: true,
+  },
+  overhead: {
+    fuelPumps: { l1: true, l2: true, c1: false, c2: false, r1: true, r2: true },
+    adirs: { ir1: 'nav', ir2: 'nav', ir3: 'att' },
+    batteries: { bat1: true, bat2: true },
+    externalPower: { available: false, on: false },
+    crewOxygen: true,
+    calls: { mech: false, all: false, fwd: false, aft: false },
+    wipers: { left: 'off', right: 'slow' },
+    antiIce: { wing: false, eng1: true, eng2: false },
+    probeWindowHeat: false,
+    packs: { pack1: true, pack2: false },
+  },
+  efis: {
+    capt: { baroMode: 'qnh', baroUnit: 'hPa', baro: 1018, ls: true, ndMode: 'arc' },
+    fo: { baroMode: 'std', baroUnit: 'inHg', baro: null, ls: false, ndMode: 'roseNav' },
+  },
+  displays: {
+    captPfd: 100,
+    captNd: 75,
+    foPfd: 100,
+    foNd: 100,
+    ecamUpper: 100,
+    ecamLower: 42,
+  },
+  flightControls: {
+    thrustLevers: { lever1: 25, lever2: 25 },
+    speedbrake: { handle: 0, groundSpoilersArmed: true },
+    flaps: '1',
+    pitchTrim: 1.2,
+    rudderTrim: -0.5,
+  },
 };
 
 export const position = (
@@ -79,7 +115,22 @@ export const position = (
 export const IDENTITY: NonNullable<AircraftIdentityDto> = {
   typeId: 'FBW_A32NX',
   title: 'FlyByWire A320neo (LEAP) [MOCK]',
-  capabilities: ['apu', 'autopilot', 'brakes', 'doors', 'engines', 'fcu', 'lighting', 'radios'],
+  capabilities: [
+    'apu',
+    'autopilot',
+    'brakes',
+    'doors',
+    'engines',
+    'fcu',
+    'lighting',
+    'radios',
+    'overhead',
+    'efis',
+    'elecSystem',
+    'fuelSystem',
+    'bleedSystem',
+    'flightControls',
+  ],
 };
 
 export const execution = (overrides: Partial<CommandExecutionDto> = {}): CommandExecutionDto => ({

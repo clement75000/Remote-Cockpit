@@ -1,8 +1,20 @@
 import { assertNever } from '@remote-cockpit/shared';
 import type { Capability } from '../aircraft/capabilities';
-import type { DegreesMagnetic, Feet, FeetPerMinute, Knots } from '../units';
+import type { DegreesMagnetic, Feet, FeetPerMinute, Hectopascals, Knots } from '../units';
 import type {
+  AdirsId,
+  AdirsMode,
+  AntiIceId,
+  AutobrakeMode,
+  BaroUnit,
+  BatteryId,
+  CallId,
+  DisplayId,
   DoorId,
+  EfisSide,
+  FlapsPosition,
+  LeverAngle,
+  TrimAngle,
   EngineModeSelector,
   EngineNumber,
   FireZone,
@@ -10,8 +22,14 @@ import type {
   LightId,
   LightPosition,
   Mach,
+  NdMode,
+  PackId,
+  Percent,
   RadioId,
   SpeedUnit,
+  WiperId,
+  WiperSpeed,
+  FuelPumpId,
 } from './cockpit-state';
 
 export type FcuKnob = 'speed' | 'heading' | 'altitude' | 'verticalSpeed';
@@ -45,7 +63,40 @@ export type AircraftCommand =
   | { readonly type: 'radio.swap'; readonly radio: RadioId }
   | { readonly type: 'transponder.setCode'; readonly code: string }
   | { readonly type: 'ground.parkingBrake'; readonly on: boolean }
-  | { readonly type: 'door.set'; readonly door: DoorId; readonly open: boolean };
+  | { readonly type: 'door.set'; readonly door: DoorId; readonly open: boolean }
+  | { readonly type: 'brakes.autobrake'; readonly mode: AutobrakeMode }
+  | { readonly type: 'brakes.antiskid'; readonly on: boolean }
+  // Overhead panel
+  | { readonly type: 'fuel.pump'; readonly pump: FuelPumpId; readonly on: boolean }
+  | { readonly type: 'adirs.mode'; readonly adirs: AdirsId; readonly mode: AdirsMode }
+  | { readonly type: 'elec.battery'; readonly battery: BatteryId; readonly on: boolean }
+  | { readonly type: 'elec.externalPower'; readonly on: boolean }
+  | { readonly type: 'oxygen.crewSupply'; readonly on: boolean }
+  /** A momentary CALLS pushbutton: pressed, held briefly, released. */
+  | { readonly type: 'calls.press'; readonly call: CallId }
+  | { readonly type: 'wiper.set'; readonly wiper: WiperId; readonly speed: WiperSpeed }
+  | { readonly type: 'antiIce.set'; readonly system: AntiIceId; readonly on: boolean }
+  | { readonly type: 'antiIce.probeWindowHeat'; readonly on: boolean }
+  | { readonly type: 'aircond.pack'; readonly pack: PackId; readonly on: boolean }
+  // EFIS control panels and displays
+  | { readonly type: 'efis.setBaro'; readonly side: EfisSide; readonly pressure: Hectopascals }
+  /** STD = pull the baro knob, QNH = push it. */
+  | { readonly type: 'efis.baroMode'; readonly side: EfisSide; readonly mode: 'std' | 'qnh' }
+  | { readonly type: 'efis.baroUnit'; readonly side: EfisSide; readonly unit: BaroUnit }
+  | { readonly type: 'efis.ls'; readonly side: EfisSide; readonly on: boolean }
+  | { readonly type: 'efis.ndMode'; readonly side: EfisSide; readonly mode: NdMode }
+  | {
+      readonly type: 'display.brightness';
+      readonly display: DisplayId;
+      readonly brightness: Percent;
+    }
+  /** One thrust lever, or both together (no `lever`), as the pilot's hand moves them. */
+  | { readonly type: 'thrust.set'; readonly angle: LeverAngle; readonly lever?: 1 | 2 }
+  | { readonly type: 'speedbrake.set'; readonly handle: Percent }
+  | { readonly type: 'speedbrake.arm'; readonly armed: boolean }
+  | { readonly type: 'flaps.set'; readonly position: FlapsPosition }
+  | { readonly type: 'trim.pitch'; readonly angle: TrimAngle }
+  | { readonly type: 'trim.rudder'; readonly angle: TrimAngle };
 
 export type AircraftCommandType = AircraftCommand['type'];
 
@@ -95,6 +146,54 @@ export function commandTarget(command: AircraftCommand): string {
       return 'ground.parkingBrake';
     case 'door.set':
       return `door.${command.door}`;
+    case 'brakes.autobrake':
+      return 'brakes.autobrake';
+    case 'brakes.antiskid':
+      return 'brakes.antiskid';
+    case 'fuel.pump':
+      return `fuel.${command.pump}`;
+    case 'adirs.mode':
+      return `adirs.${command.adirs}`;
+    case 'elec.battery':
+      return `elec.${command.battery}`;
+    case 'elec.externalPower':
+      return 'elec.externalPower';
+    case 'oxygen.crewSupply':
+      return 'oxygen.crewSupply';
+    case 'calls.press':
+      return `calls.${command.call}`;
+    case 'wiper.set':
+      return `wiper.${command.wiper}`;
+    case 'antiIce.set':
+      return `antiIce.${command.system}`;
+    case 'antiIce.probeWindowHeat':
+      return 'antiIce.probeWindowHeat';
+    case 'aircond.pack':
+      return `aircond.${command.pack}`;
+    case 'efis.setBaro':
+      return `efis.${command.side}.baro`;
+    case 'efis.baroMode':
+      return `efis.${command.side}.baroMode`;
+    case 'efis.baroUnit':
+      return `efis.${command.side}.baroUnit`;
+    case 'efis.ls':
+      return `efis.${command.side}.ls`;
+    case 'efis.ndMode':
+      return `efis.${command.side}.ndMode`;
+    case 'display.brightness':
+      return `display.${command.display}`;
+    case 'thrust.set':
+      return command.lever === undefined ? 'thrust.levers' : `thrust.lever${String(command.lever)}`;
+    case 'speedbrake.set':
+      return 'speedbrake.handle';
+    case 'speedbrake.arm':
+      return 'speedbrake.arm';
+    case 'flaps.set':
+      return 'flaps';
+    case 'trim.pitch':
+      return 'trim.pitch';
+    case 'trim.rudder':
+      return 'trim.rudder';
     default:
       return assertNever(command);
   }
@@ -130,9 +229,39 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'transponder.setCode':
       return 'radios';
     case 'ground.parkingBrake':
+    case 'brakes.autobrake':
+    case 'brakes.antiskid':
       return 'brakes';
     case 'door.set':
       return 'doors';
+    case 'fuel.pump':
+      return 'fuelSystem';
+    case 'elec.battery':
+    case 'elec.externalPower':
+      return 'elecSystem';
+    case 'aircond.pack':
+      return 'bleedSystem';
+    case 'adirs.mode':
+    case 'oxygen.crewSupply':
+    case 'calls.press':
+    case 'wiper.set':
+    case 'antiIce.set':
+    case 'antiIce.probeWindowHeat':
+      return 'overhead';
+    case 'efis.setBaro':
+    case 'efis.baroMode':
+    case 'efis.baroUnit':
+    case 'efis.ls':
+    case 'efis.ndMode':
+    case 'display.brightness':
+      return 'efis';
+    case 'thrust.set':
+    case 'speedbrake.set':
+    case 'speedbrake.arm':
+    case 'flaps.set':
+    case 'trim.pitch':
+    case 'trim.rudder':
+      return 'flightControls';
     default:
       return assertNever(command);
   }

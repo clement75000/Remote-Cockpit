@@ -43,6 +43,8 @@ export interface MockSimulatorOptions {
 const ENGINE_START_MS = 3_000;
 const APU_START_MS = 15_000;
 const DOOR_TRAVEL_MS = 5_000;
+/** How long a CALLS pushbutton stays held. */
+const CALL_HOLD_MS = 500;
 
 const MOCK_CAPABILITIES: AircraftCapabilities = {
   aircraftType: 'FBW_A32NX',
@@ -56,6 +58,12 @@ const MOCK_CAPABILITIES: AircraftCapabilities = {
     'doors',
     'brakes',
     'mcdu',
+    'fuelSystem',
+    'elecSystem',
+    'bleedSystem',
+    'overhead',
+    'efis',
+    'flightControls',
   ]),
 };
 
@@ -152,6 +160,13 @@ export class MockSimulatorProvider implements ISimulatorProvider {
             ? { ...s, apu: { ...s.apu, startPushed: false, available: true } }
             : s,
         );
+      });
+    } else if (command.type === 'calls.press') {
+      this.after(CALL_HOLD_MS, () => {
+        update((s) => ({
+          ...s,
+          overhead: { ...s.overhead, calls: { ...s.overhead.calls, [command.call]: false } },
+        }));
       });
     } else if (command.type === 'door.set') {
       const position = command.open ? 'open' : 'closed';

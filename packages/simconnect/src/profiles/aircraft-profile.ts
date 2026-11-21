@@ -16,8 +16,26 @@ import type { SimVarDefinition, SimVarValue } from '../session';
 export type SimAction =
   /** A K-event or a custom aircraft event (`A32NX.FCU_AP_1_PUSH`), with its parameter. */
   | { readonly kind: 'sendEvent'; readonly name: string; readonly value: number }
+  /** A K-event with several parameters (`SimConnect_TransmitClientEvent_EX1`), in order. */
+  | { readonly kind: 'sendEventEx'; readonly name: string; readonly values: readonly number[] }
   /** An `L:` variable (unit `number`). */
-  | { readonly kind: 'setLVar'; readonly name: string; readonly value: number };
+  | { readonly kind: 'setLVar'; readonly name: string; readonly value: number }
+  /** A momentary pushbutton held through an `L:` variable: 1, then 0 after `holdMs`. */
+  | { readonly kind: 'pressLVar'; readonly name: string; readonly holdMs: number }
+  /**
+   * A control that moves only while its event keeps coming (trim switches and wheels): the event
+   * is sent every `everyMs` until the cockpit state satisfies `done`, or for `timeoutMs` at most.
+   * A newer drive with the same `key` replaces the running one.
+   */
+  | {
+      readonly kind: 'driveEvent';
+      readonly key: string;
+      readonly name: string;
+      readonly value: number;
+      readonly everyMs: number;
+      readonly timeoutMs: number;
+      readonly done: (state: CockpitState) => boolean;
+    };
 
 /** How a profile reads the flight deck and translates commands (ADR-0007). */
 export interface CockpitMapping {
@@ -31,8 +49,14 @@ export interface CockpitMapping {
   /**
    * The actions that bring the aircraft to the commanded state. `current` makes intents
    * idempotent on toggle-only controls: a control already in the requested state needs nothing.
+   * `raw` is the latest sample as read, for profile data that is not flight deck state (e.g. the
+   * throttle calibration).
    */
-  readonly translate: (command: AircraftCommand, current: CockpitState) => readonly SimAction[];
+  readonly translate: (
+    command: AircraftCommand,
+    current: CockpitState,
+    raw: readonly SimVarValue[],
+  ) => readonly SimAction[];
 }
 
 /**

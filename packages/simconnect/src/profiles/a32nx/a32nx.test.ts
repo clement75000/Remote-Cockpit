@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { ProviderEvent } from '@remote-cockpit/application';
-import { ManualClock } from '@remote-cockpit/application/testing';
+import { ManualClock, ManualScheduler } from '@remote-cockpit/application/testing';
 import {
   degreesMagnetic,
   feet,
   feetPerMinute,
+  hectopascals,
   kilohertz,
   knots,
+  leverAngle,
   mach,
+  percent,
+  trimAngle,
   timestamp,
   type AircraftCommand,
   type CockpitState,
@@ -25,7 +29,7 @@ import {
   encodeSquawk,
   toA32nxCockpitState,
 } from './a32nx-cockpit-state';
-import { translateA32nxCommand } from './a32nx-commands';
+import { CALL_HOLD_MS, translateA32nxCommand } from './a32nx-commands';
 
 const at = timestamp(1_000);
 const parked = (): CockpitState => {
@@ -50,7 +54,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
     expect(state.lighting).toEqual({
       beacon: 'on',
       wing: 'off',
-      navLogo: 'on',
+      navLogo: 'sys1',
       runwayTurnoff: 'off',
       landing: 'retract',
       nose: 'off',
@@ -69,7 +73,71 @@ describe('A32NX cockpit read-back (ACL)', () => {
     expect(state.ground).toEqual({
       parkingBrake: true,
       doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
+      autobrake: 'off',
+      antiskid: true,
     });
+    expect(state.overhead).toEqual({
+      fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
+      adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
+      batteries: { bat1: true, bat2: true },
+      externalPower: { available: false, on: false },
+      crewOxygen: true,
+      calls: { mech: false, all: false, fwd: false, aft: false },
+      wipers: { left: 'off', right: 'off' },
+      antiIce: { wing: false, eng1: false, eng2: false },
+      probeWindowHeat: false,
+      packs: { pack1: true, pack2: true },
+    });
+    expect(state.efis.capt).toEqual({
+      baroMode: 'qnh',
+      baroUnit: 'hPa',
+      baro: 1013,
+      ls: false,
+      ndMode: 'arc',
+    });
+    expect(state.displays.ecamLower).toBe(100);
+  });
+
+  it('reads overhead selectors, wipers, inHg and STD baro windows', () => {
+    const state = toA32nxCockpitState(
+      a32nxCockpitValues({
+        autobrake: 3,
+        adirs2: 2,
+        adirs3: 0,
+        crewOxygenOff: 1,
+        callFwd: 1,
+        wiperLeftOn: 1,
+        wiperLeftPower: 75,
+        wiperRightOn: 1,
+        wiperRightPower: 100,
+        efisLInHg: 1,
+        efisLBaroValueMode: 2,
+        efisLBaroValue: 29.92,
+        efisRBaroMode: 0,
+        efisRBaroValueMode: 0,
+        efisRLs: 1,
+        efisRNdMode: 4,
+        brtFoNd: 42.6,
+      }),
+      at,
+    );
+    expect(state?.ground.autobrake).toBe('max');
+    expect(state?.overhead.adirs).toEqual({ ir1: 'nav', ir2: 'att', ir3: 'off' });
+    expect(state?.overhead.crewOxygen).toBe(false);
+    expect(state?.overhead.calls.fwd).toBe(true);
+    expect(state?.overhead.wipers).toEqual({ left: 'slow', right: 'fast' });
+    expect(state?.efis.capt.baroUnit).toBe('inHg');
+    expect(state?.efis.capt.baro).toBeCloseTo(1013.2, 1);
+    expect(state?.efis.fo).toEqual({
+      baroMode: 'std',
+      baroUnit: 'hPa',
+      baro: null,
+      ls: true,
+      ndMode: 'plan',
+    });
+    expect(state?.displays.foNd).toBe(43);
+    expect(toA32nxCockpitState(a32nxCockpitValues({ efisLNdMode: 7 }), at)).toBeNull();
+    expect(toA32nxCockpitState(a32nxCockpitValues({ adirs1: 5 }), at)).toBeNull();
   });
 
   it('reads selected values, Mach, modes and moving doors', () => {
@@ -147,8 +215,9 @@ describe('A32NX cockpit read-back (ACL)', () => {
     expect(mach?.autoflight).toMatchObject({ speedUnit: 'mach', selectedMach: 0.8 });
   });
 
-  it('reads NAV & LOGO on for either system', () => {
-    expect(toA32nxCockpitState(a32nxCockpitValues({ nav: 2 }), at)?.lighting.navLogo).toBe('on');
+  it('reads NAV & LOGO system 1 or 2', () => {
+    expect(toA32nxCockpitState(a32nxCockpitValues({ nav: 2 }), at)?.lighting.navLogo).toBe('sys2');
+    expect(toA32nxCockpitState(a32nxCockpitValues({ nav: 1 }), at)?.lighting.navLogo).toBe('sys1');
     expect(toA32nxCockpitState(a32nxCockpitValues({ nav: 0 }), at)?.lighting.navLogo).toBe('off');
   });
 
@@ -187,7 +256,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
 describe('A32NX command translation', () => {
   const state = parked();
   const actions = (command: AircraftCommand, current = state) =>
-    translateA32nxCommand(command, current);
+    translateA32nxCommand(command, current, a32nxCockpitValues());
   const ev = (name: string, value = 0) => ({ kind: 'sendEvent', name, value });
   const lv = (name: string, value: number) => ({ kind: 'setLVar', name, value });
 
@@ -217,7 +286,14 @@ describe('A32NX command translation', () => {
     [{ type: 'lighting.set', light: 'beacon', position: 'off' }, [ev('BEACON_LIGHTS_SET', 0)]],
     [{ type: 'lighting.set', light: 'wing', position: 'on' }, [ev('WING_LIGHTS_SET', 1)]],
     [{ type: 'lighting.set', light: 'navLogo', position: 'off' }, [lv('A32NX_LIGHTS_NAV_LOGO', 0)]],
-    [{ type: 'lighting.set', light: 'navLogo', position: 'on' }, []], // already on (SYS 1)
+    [
+      { type: 'lighting.set', light: 'navLogo', position: 'sys2' },
+      [lv('A32NX_LIGHTS_NAV_LOGO', 2)],
+    ],
+    [
+      { type: 'lighting.set', light: 'navLogo', position: 'sys1' },
+      [lv('A32NX_LIGHTS_NAV_LOGO', 1)],
+    ],
     [
       { type: 'lighting.set', light: 'runwayTurnoff', position: 'on' },
       [ev('ELECTRICAL_CIRCUIT_TOGGLE', 21), ev('ELECTRICAL_CIRCUIT_TOGGLE', 22)],
@@ -281,6 +357,85 @@ describe('A32NX command translation', () => {
     [{ type: 'door.set', door: 'main', open: false }, []],
   ])('%o', (command, expected) => {
     expect(actions(command)).toEqual(expected);
+  });
+
+  const evx = (name: string, ...values: number[]) => ({ kind: 'sendEventEx', name, values });
+  const press = (name: string) => ({ kind: 'pressLVar', name, holdMs: CALL_HOLD_MS });
+
+  it.each<[AircraftCommand, readonly unknown[]]>([
+    [{ type: 'brakes.autobrake', mode: 'med' }, [ev('A32NX.AUTOBRAKE_SET_MED')]],
+    [{ type: 'brakes.autobrake', mode: 'off' }, []],
+    [{ type: 'brakes.antiskid', on: false }, [ev('ANTISKID_BRAKES_TOGGLE')]],
+    [{ type: 'brakes.antiskid', on: true }, []],
+    [{ type: 'fuel.pump', pump: 'l2', on: false }, [ev('FUELSYSTEM_PUMP_TOGGLE', 5)]],
+    [{ type: 'fuel.pump', pump: 'r1', on: true }, []],
+    [{ type: 'fuel.pump', pump: 'c2', on: false }, [ev('FUELSYSTEM_VALVE_CLOSE', 10)]],
+    [{ type: 'fuel.pump', pump: 'c1', on: true }, [ev('FUELSYSTEM_VALVE_OPEN', 9)]],
+    [
+      { type: 'adirs.mode', adirs: 'ir3', mode: 'att' },
+      [lv('A32NX_OVHD_ADIRS_IR_3_MODE_SELECTOR_KNOB', 2)],
+    ],
+    [
+      { type: 'elec.battery', battery: 'bat2', on: false },
+      [lv('A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO', 0)],
+    ],
+    [{ type: 'elec.externalPower', on: true }, [lv('A32NX_OVHD_ELEC_EXT_PWR_PB_IS_ON', 1)]],
+    [{ type: 'oxygen.crewSupply', on: false }, [lv('PUSH_OVHD_OXYGEN_CREW', 1)]],
+    [{ type: 'oxygen.crewSupply', on: true }, [lv('PUSH_OVHD_OXYGEN_CREW', 0)]],
+    [{ type: 'calls.press', call: 'mech' }, [press('PUSH_OVHD_CALLS_MECH')]],
+    [
+      { type: 'wiper.set', wiper: 'left', speed: 'slow' },
+      [ev('ELECTRICAL_CIRCUIT_TOGGLE', 77), evx('ELECTRICAL_CIRCUIT_POWER_SETTING_SET', 77, 75)],
+    ],
+    [{ type: 'wiper.set', wiper: 'right', speed: 'off' }, []],
+    [
+      { type: 'antiIce.set', system: 'eng2', on: true },
+      [lv('A32NX_BUTTON_OVHD_ANTI_ICE_ENG_2_POSITION', 1)],
+    ],
+    [{ type: 'antiIce.probeWindowHeat', on: true }, [lv('A32NX_MAN_PITOT_HEAT', 1)]],
+    [
+      { type: 'aircond.pack', pack: 'pack2', on: false },
+      [lv('A32NX_OVHD_COND_PACK_2_PB_IS_ON', 0)],
+    ],
+    [
+      { type: 'efis.setBaro', side: 'fo', pressure: hectopascals(1018) },
+      [ev('A32NX.FCU_EFIS_R_BARO_SET', 1018 * 16)],
+    ],
+    [{ type: 'efis.baroMode', side: 'capt', mode: 'std' }, [ev('A32NX.FCU_EFIS_L_BARO_PULL')]],
+    [{ type: 'efis.baroMode', side: 'capt', mode: 'qnh' }, []],
+    [
+      { type: 'efis.baroUnit', side: 'capt', unit: 'inHg' },
+      [lv('A32NX_FCU_EFIS_L_BARO_IS_INHG', 1)],
+    ],
+    [{ type: 'efis.ls', side: 'capt', on: true }, [ev('A32NX.FCU_EFIS_L_LS_PUSH')]],
+    [{ type: 'efis.ls', side: 'fo', on: false }, []],
+    [{ type: 'efis.ndMode', side: 'fo', mode: 'roseNav' }, [lv('A32NX_FCU_EFIS_R_EFIS_MODE', 2)]],
+    [
+      { type: 'display.brightness', display: 'ecamUpper', brightness: percent(60) },
+      [evx('LIGHT_POTENTIOMETER_SET', 92, 60)],
+    ],
+  ])('translates overhead, EFIS and brake command %j', (command, expected) => {
+    expect(actions(command)).toEqual(expected);
+  });
+
+  it('pushes the baro knob back to QNH from STD and changes a running wiper speed only', () => {
+    const std = {
+      ...state,
+      efis: { ...state.efis, capt: { ...state.efis.capt, baroMode: 'std' as const } },
+    };
+    expect(actions({ type: 'efis.baroMode', side: 'capt', mode: 'qnh' }, std)).toEqual([
+      ev('A32NX.FCU_EFIS_L_BARO_PUSH'),
+    ]);
+    const wiping = {
+      ...state,
+      overhead: { ...state.overhead, wipers: { left: 'slow' as const, right: 'off' as const } },
+    };
+    expect(actions({ type: 'wiper.set', wiper: 'left', speed: 'fast' }, wiping)).toEqual([
+      evx('ELECTRICAL_CIRCUIT_POWER_SETTING_SET', 77, 100),
+    ]);
+    expect(actions({ type: 'wiper.set', wiper: 'left', speed: 'off' }, wiping)).toEqual([
+      ev('ELECTRICAL_CIRCUIT_TOGGLE', 77),
+    ]);
   });
 
   it('closes an open door with one toggle', () => {
@@ -358,6 +513,170 @@ describe('SimConnectTransport flight deck', () => {
     session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues());
     session.quit();
     expect((await transport.execute({ type: 'apu.start' })).ok).toBe(false);
-    expect(a32nxProfile.version).toBe(2);
+    expect(a32nxProfile.version).toBe(4);
+  });
+
+  it('sends multi-parameter events and holds momentary pushbuttons', async () => {
+    const connector = new FakeSimConnectConnector();
+    const clock = new ManualClock(5_000);
+    const scheduler = new ManualScheduler(clock);
+    const transport = new SimConnectTransport({ connector, clock, scheduler });
+    await transport.start();
+    const { session } = connector;
+    session.push('TITLE', ['FlyByWire A320neo (LEAP)']);
+    session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues());
+    await transport.execute({
+      type: 'display.brightness',
+      display: 'captNd',
+      brightness: percent(30),
+    });
+    await transport.execute({ type: 'calls.press', call: 'all' });
+    expect(session.actions).toEqual([
+      { kind: 'eventEx', name: 'LIGHT_POTENTIOMETER_SET', values: [89, 30] },
+      { kind: 'write', name: 'L:PUSH_OVHD_CALLS_ALL', value: 1 },
+    ]);
+    scheduler.advance(CALL_HOLD_MS);
+    expect(session.actions.at(-1)).toEqual({
+      kind: 'write',
+      name: 'L:PUSH_OVHD_CALLS_ALL',
+      value: 0,
+    });
+  });
+});
+
+describe('A32NX flight controls', () => {
+  const state = parked();
+  const raw = a32nxCockpitValues();
+  const actions = (command: AircraftCommand, current = state, values = raw) =>
+    translateA32nxCommand(command, current, values);
+  const thrust = (angle: number): AircraftCommand => ({
+    type: 'thrust.set',
+    angle: leverAngle(angle),
+  });
+  const axis = (lever: 1 | 2, value: number) => ({
+    kind: 'sendEvent',
+    name: `THROTTLE${String(lever)}_AXIS_SET_EX1`,
+    value,
+  });
+
+  it('reads lever angles, speed brake, flaps and trims', () => {
+    const read = toA32nxCockpitState(
+      a32nxCockpitValues({
+        tla1: 25,
+        tla2: 24.8,
+        speedbrakeHandle: 0.5,
+        spoilersArmed: 1,
+        flapsHandle: 4,
+        trimWheel: 100,
+        rudderTrim: -0.1,
+      }),
+      at,
+    );
+    expect(read?.flightControls).toEqual({
+      thrustLevers: { lever1: 25, lever2: 24.8 },
+      speedbrake: { handle: 50, groundSpoilersArmed: true },
+      flaps: 'full',
+      pitchTrim: 13.5,
+      rudderTrim: -2,
+    });
+    expect(parked().flightControls.pitchTrim).toBeCloseTo(0, 2);
+    expect(toA32nxCockpitState(a32nxCockpitValues({ flapsHandle: 6 }), at)).toBeNull();
+  });
+
+  it('puts both levers in the middle of each calibrated detent', () => {
+    expect(actions(thrust(25))).toEqual([axis(1, 0), axis(2, 0)]);
+    expect(actions(thrust(45))).toEqual([axis(1, 15_974), axis(2, 15_974)]);
+    expect(actions(thrust(-20))).toEqual([axis(1, -15_974), axis(2, -15_974)]);
+    expect(actions(thrust(0))).toEqual([axis(1, -8192), axis(2, -8192)]);
+    expect(actions({ type: 'thrust.set', angle: leverAngle(25), lever: 2 })).toEqual([axis(2, 0)]);
+    // Between IDLE (-0.45) and CL (-0.05): linear, as the aircraft interpolates.
+    expect(actions(thrust(12.5))).toEqual([axis(1, -4096), axis(2, -4096)]);
+  });
+
+  it('follows each lever calibration, and toggles reverse when it is not on the axis', () => {
+    const custom = a32nxCockpitValues({
+      thr2ClbLo: 0.1,
+      thr2ClbHi: 0.2,
+      thr1RevOnAxis: 0,
+      thr2RevOnAxis: 0,
+      thr1TogaOnAxis: 0,
+      thr2TogaOnAxis: 0,
+    });
+    expect(actions(thrust(25), state, custom)).toEqual([axis(1, 0), axis(2, 2458)]);
+    const toggle = { kind: 'sendEvent', name: 'THROTTLE_REVERSE_THRUST_TOGGLE', value: 0 };
+    // Reverse as a toggle: TLA = -10 × (value + 1), so MAX REV is the full axis.
+    expect(actions(thrust(-20), state, custom)).toEqual([toggle, axis(1, 16_384), axis(2, 16_384)]);
+    const reversing = {
+      ...state,
+      flightControls: {
+        ...state.flightControls,
+        thrustLevers: { lever1: leverAngle(-6), lever2: leverAngle(-6) },
+      },
+    };
+    expect(actions(thrust(-20), reversing, custom)).toEqual([axis(1, 16_384), axis(2, 16_384)]);
+    expect(actions(thrust(0), reversing, custom)[0]).toEqual(toggle);
+    expect(actions(thrust(45), state, custom)).toEqual([
+      { kind: 'sendEvent', name: 'THROTTLE1_FULL', value: 0 },
+      { kind: 'sendEvent', name: 'THROTTLE2_FULL', value: 0 },
+    ]);
+    // An unloaded mapping (zeros) falls back to FlyByWire's default calibration.
+    const unloaded = a32nxCockpitValues({ thr1IdleHi: 0, thr1ClbLo: 0 });
+    expect(actions(thrust(25), state, unloaded)).toEqual([axis(1, 0), axis(2, 0)]);
+  });
+
+  it('sets the speed brake, ground spoilers and flaps', () => {
+    expect(actions({ type: 'speedbrake.set', handle: percent(50) })).toEqual([
+      { kind: 'sendEvent', name: 'SPOILERS_SET', value: 8192 },
+    ]);
+    expect(actions({ type: 'speedbrake.arm', armed: true })).toEqual([
+      { kind: 'sendEvent', name: 'SPOILERS_ARM_SET', value: 1 },
+    ]);
+    expect(actions({ type: 'flaps.set', position: '3' })).toEqual([
+      { kind: 'setLVar', name: 'A32NX_FLAPS_HANDLE_INDEX', value: 3 },
+    ]);
+  });
+
+  it('drives the trims until they reach the target', () => {
+    const [pitch] = actions({ type: 'trim.pitch', angle: trimAngle(13.5) });
+    expect(pitch).toMatchObject({ kind: 'driveEvent', name: 'ELEVATOR_TRIM_SET', value: 16_383 });
+    const [right] = actions({ type: 'trim.rudder', angle: trimAngle(2) });
+    expect(right).toMatchObject({
+      kind: 'driveEvent',
+      key: 'trim.rudder',
+      name: 'RUDDER_TRIM_RIGHT',
+    });
+    const [left] = actions({ type: 'trim.rudder', angle: trimAngle(-2) });
+    expect(left).toMatchObject({ name: 'RUDDER_TRIM_LEFT' });
+    const [reset] = actions({ type: 'trim.rudder', angle: trimAngle(0) });
+    expect(reset).toMatchObject({ name: 'RUDDER_TRIM_RESET' });
+    const trimmed = (rudder: number) => ({
+      ...state,
+      flightControls: { ...state.flightControls, rudderTrim: trimAngle(rudder) },
+    });
+    if (right?.kind !== 'driveEvent' || left?.kind !== 'driveEvent' || reset?.kind !== 'driveEvent')
+      throw new Error('drives expected');
+    expect(right.done(trimmed(1))).toBe(false);
+    expect(right.done(trimmed(1.96))).toBe(true);
+    expect(left.done(trimmed(-2.5))).toBe(true);
+    expect(reset.done(trimmed(0.01))).toBe(true);
+  });
+
+  it('repeats a drive in the transport until the aircraft shows the target', async () => {
+    const connector = new FakeSimConnectConnector();
+    const clock = new ManualClock(5_000);
+    const scheduler = new ManualScheduler(clock);
+    const transport = new SimConnectTransport({ connector, clock, scheduler });
+    await transport.start();
+    const { session } = connector;
+    session.push('TITLE', ['FlyByWire A320neo (LEAP)']);
+    session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues());
+    await transport.execute({ type: 'trim.rudder', angle: trimAngle(1) });
+    scheduler.advance(99);
+    const sent = () => session.actions.filter((a) => a.kind === 'event').length;
+    expect(sent()).toBe(4);
+    session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues({ rudderTrim: 0.05 }));
+    scheduler.advance(500);
+    expect(sent()).toBe(4);
+    expect(session.actions[0]).toEqual({ kind: 'event', name: 'RUDDER_TRIM_RIGHT', value: 0 });
   });
 });

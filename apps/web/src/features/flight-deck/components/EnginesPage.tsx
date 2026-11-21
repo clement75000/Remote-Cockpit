@@ -69,18 +69,20 @@ export function EnginesPage() {
           <h2 id="eng-title" className={control.panelTitle}>
             ENGINES
           </h2>
-          <SwitchControl
-            label="ENG MODE"
-            accessibleLabel="Engine mode selector"
-            options={ENGINE_MODE_OPTIONS}
-            value={engines.mode}
-            lifecycle={commands.lifecycle(['engine.mode'])}
-            onSelect={(mode) => {
-              commands.send({ type: 'engine.mode', mode });
-            }}
-          />
-          {master(1)}
-          {master(2)}
+          <div className={control.switches}>
+            <SwitchControl
+              label="ENG MODE"
+              accessibleLabel="Engine mode selector"
+              options={ENGINE_MODE_OPTIONS}
+              value={engines.mode}
+              lifecycle={commands.lifecycle(['engine.mode'])}
+              onSelect={(mode) => {
+                commands.send({ type: 'engine.mode', mode });
+              }}
+            />
+            {master(1)}
+            {master(2)}
+          </div>
         </section>
       ) : null}
       {can('apu') ? (

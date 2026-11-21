@@ -60,7 +60,13 @@ const useStyles = makeStyles({
     ...shorthands.borderStyle('dashed'),
   },
   failed: { ...shorthands.borderColor(aviationVars.avCaution) },
+  // Many-position selectors (ND mode, autobrake) keep the flight-control height but narrow
+  // to the standard touch width, so five positions fit a 300px card on one row.
+  dense: { minWidth: touchTarget.standard, paddingInline: tokens.spacingHorizontalS },
 });
+
+/** From this many positions, buttons narrow to the standard touch width. */
+const DENSE_FROM = 4;
 
 /**
  * Discrete rotary/toggle switch as a segmented control (docs/architecture/09-design-system.md
@@ -91,6 +97,7 @@ export function SwitchSelector<V extends string>(props: SwitchSelectorProps<V>) 
               disabled={disabled}
               className={mergeClasses(
                 styles.option,
+                options.length >= DENSE_FROM && styles.dense,
                 selected && styles.selected,
                 selected && state === 'pending' && styles.pending,
                 selected && state === 'failed' && styles.failed,

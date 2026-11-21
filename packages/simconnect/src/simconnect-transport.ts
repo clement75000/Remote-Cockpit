@@ -15,9 +15,14 @@ import type {
   SimulatorVersion,
 } from '@remote-cockpit/domain';
 import { resolveProfile } from './profiles/profiles';
-import type { AircraftProfile } from './profiles/aircraft-profile';
+import type { AircraftProfile, SimAction } from './profiles/aircraft-profile';
 import { POSITION_SIMVARS, TITLE_SIMVAR, toPositionState } from './position-simvars';
-import type { SimConnectConnector, SimConnectSession } from './session';
+import type {
+  SimConnectConnector,
+  SimConnectSession,
+  SimVarDefinition,
+  SimVarValue,
+} from './session';
 import { TRAFFIC_SIMVARS, trafficAround } from './traffic-simvars';
 
 /**
@@ -39,6 +44,8 @@ export interface SimConnectTransportOptions {
   readonly clock: Clock;
   /** Name shown in the simulator's SimConnect inspector. */
   readonly appName?: string;
+  /** Releases momentary pushbuttons (`pressLVar`); real timers without it. */
+  readonly scheduler?: Scheduler;
   /** Sample every N simulation frames (default 4, ≈ 8-15 Hz). */
   readonly sampleEveryFrames?: number;
   /** Traffic (other aircraft) polling; off without it. */
@@ -50,6 +57,22 @@ export interface SimConnectTransportOptions {
     readonly intervalMs?: number;
   };
 }
+
+const lvar = (name: string): SimVarDefinition => ({
+  name: `L:${name}`,
+  unit: 'number',
+  type: 'float64',
+});
+
+/** Real timers, for momentary pushbuttons when no scheduler is injected. */
+const realTimers: Pick<Scheduler, 'setTimeout'> = {
+  setTimeout: (callback, delayMs) => {
+    const handle = setTimeout(callback, delayMs);
+    return () => {
+      clearTimeout(handle);
+    };
+  },
+};
 
 /** Maps SimConnect's `applicationName` to the simulator product. */
 export function detectSimulatorVersion(applicationName: string): SimulatorVersion {
@@ -73,9 +96,34 @@ export class SimConnectTransport implements StateTransport {
   private ownPosition: GeoPoint | null = null;
   private trafficTimer: Cancel | null = null;
   private cockpit: CockpitState | null = null;
+  /** The sample `cockpit` was read from, for the profile's translation. */
+  private cockpitRaw: readonly SimVarValue[] = [];
+  /** Running `driveEvent`s, by key. */
+  private readonly drives = new Map<string, Cancel>();
   private cockpitSubscription: Unsubscribe | null = null;
 
   constructor(private readonly options: SimConnectTransportOptions) {}
+
+  private after(delayMs: number, callback: () => void): Cancel {
+    return (this.options.scheduler ?? realTimers).setTimeout(callback, delayMs);
+  }
+
+  /** Repeats an event until the aircraft shows the target (or the drive times out). */
+  private drive(action: Extract<SimAction, { kind: 'driveEvent' }>): void {
+    this.drives.get(action.key)?.();
+    let remaining = Math.ceil(action.timeoutMs / action.everyMs);
+    const step = () => {
+      const { session, cockpit } = this;
+      if (!session || !cockpit || action.done(cockpit) || remaining <= 0) {
+        this.drives.delete(action.key);
+        return;
+      }
+      remaining -= 1;
+      session.transmitEvent(action.name, action.value);
+      this.drives.set(action.key, this.after(action.everyMs, step));
+    };
+    step();
+  }
 
   async start(signal?: AbortSignal): Promise<Result<void, ProviderError>> {
     if (signal?.aborted) return err({ kind: 'aborted' });
@@ -180,16 +228,25 @@ export class SimConnectTransport implements StateTransport {
           detail: 'No flight deck state has been read from the aircraft yet.',
         }),
       );
-    for (const action of profile.cockpit.translate(command, cockpit)) {
+    for (const action of profile.cockpit.translate(command, cockpit, this.cockpitRaw)) {
       switch (action.kind) {
         case 'sendEvent':
           session.transmitEvent(action.name, action.value);
           break;
+        case 'sendEventEx':
+          session.transmitEventEx(action.name, action.values);
+          break;
         case 'setLVar':
-          session.setVariable(
-            { name: `L:${action.name}`, unit: 'number', type: 'float64' },
-            action.value,
-          );
+          session.setVariable(lvar(action.name), action.value);
+          break;
+        case 'pressLVar':
+          session.setVariable(lvar(action.name), 1);
+          this.after(action.holdMs, () => {
+            this.session?.setVariable(lvar(action.name), 0);
+          });
+          break;
+        case 'driveEvent':
+          this.drive(action);
           break;
         default:
           assertNever(action);
@@ -212,6 +269,7 @@ export class SimConnectTransport implements StateTransport {
         const state = mapping.toCockpitState(values, this.options.clock.now());
         if (!state) return;
         this.cockpit = state;
+        this.cockpitRaw = values;
         this.emit({ type: 'aircraft.cockpitSampled', state });
       },
     );
@@ -252,6 +310,9 @@ export class SimConnectTransport implements StateTransport {
     this.cockpitSubscription?.();
     this.cockpitSubscription = null;
     this.cockpit = null;
+    this.cockpitRaw = [];
+    for (const cancel of this.drives.values()) cancel();
+    this.drives.clear();
     this.trafficTimer?.();
     this.trafficTimer = null;
     this.ownPosition = null;

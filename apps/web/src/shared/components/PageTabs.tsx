@@ -12,13 +12,17 @@ export interface PageTab {
 }
 
 const useStyles = makeStyles({
-  tabs: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalXS },
+  // Equal keys on one row when they fit (72px each), else as many even rows as needed.
+  tabs: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(72px, 1fr))',
+    gap: tokens.spacingHorizontalXS,
+  },
   tab: {
     display: 'grid',
     placeItems: 'center',
-    minWidth: '88px',
     minHeight: touchTarget.standard,
-    paddingInline: tokens.spacingHorizontalM,
+    paddingInline: tokens.spacingHorizontalS,
     borderRadius: tokens.borderRadiusMedium,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
     color: tokens.colorNeutralForeground2,

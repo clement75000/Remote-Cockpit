@@ -22,11 +22,35 @@ export const lightPositionSchema = z.enum([
   'taxi',
   'takeoff',
   'arm',
+  'sys1',
+  'sys2',
 ]);
 export const engineModeSchema = z.enum(['crank', 'norm', 'ignStart']);
 export const fireZoneSchema = z.enum(['eng1', 'eng2', 'apu']);
 export const radioIdSchema = z.enum(['com1', 'com2', 'nav1', 'nav2']);
 export const doorIdSchema = z.enum(['main', 'catering', 'cargo']);
+export const autobrakeModeSchema = z.enum(['off', 'lo', 'med', 'max']);
+export const fuelPumpIdSchema = z.enum(['l1', 'l2', 'c1', 'c2', 'r1', 'r2']);
+export const adirsIdSchema = z.enum(['ir1', 'ir2', 'ir3']);
+export const adirsModeSchema = z.enum(['off', 'nav', 'att']);
+export const batteryIdSchema = z.enum(['bat1', 'bat2']);
+export const packIdSchema = z.enum(['pack1', 'pack2']);
+export const antiIceIdSchema = z.enum(['wing', 'eng1', 'eng2']);
+export const callIdSchema = z.enum(['mech', 'all', 'fwd', 'aft']);
+export const wiperIdSchema = z.enum(['left', 'right']);
+export const wiperSpeedSchema = z.enum(['off', 'slow', 'fast']);
+export const efisSideSchema = z.enum(['capt', 'fo']);
+export const baroUnitSchema = z.enum(['hPa', 'inHg']);
+export const ndModeSchema = z.enum(['roseLs', 'roseVor', 'roseNav', 'arc', 'plan']);
+export const flapsPositionSchema = z.enum(['0', '1', '2', '3', 'full']);
+export const displayIdSchema = z.enum([
+  'captPfd',
+  'captNd',
+  'foPfd',
+  'foNd',
+  'ecamUpper',
+  'ecamLower',
+]);
 
 /** `aircraft.autoflight` WS channel and `GET /api/v1/aircraft/autoflight`. `null` = no data. */
 export const autoflightDtoSchema = z
@@ -58,6 +82,14 @@ const engineDtoSchema = z.object({
 });
 const radioDtoSchema = z.object({ active: z.number(), standby: z.number() });
 const doorPositionSchema = z.enum(['closed', 'moving', 'open']);
+const efisDtoSchema = z.object({
+  baroMode: z.enum(['std', 'qnh', 'qfe']),
+  baroUnit: baroUnitSchema,
+  /** hPa; `null` on STD. */
+  baro: z.number().nullable(),
+  ls: z.boolean(),
+  ndMode: ndModeSchema,
+});
 
 /** `aircraft.systems` WS channel and `GET /api/v1/aircraft/systems`. `null` = no data. */
 export const systemsDtoSchema = z
@@ -87,6 +119,34 @@ export const systemsDtoSchema = z
     ground: z.object({
       parkingBrake: z.boolean(),
       doors: z.record(doorIdSchema, doorPositionSchema),
+      autobrake: autobrakeModeSchema,
+      antiskid: z.boolean(),
+    }),
+    overhead: z.object({
+      fuelPumps: z.record(fuelPumpIdSchema, z.boolean()),
+      adirs: z.record(adirsIdSchema, adirsModeSchema),
+      batteries: z.record(batteryIdSchema, z.boolean()),
+      externalPower: z.object({ available: z.boolean(), on: z.boolean() }),
+      crewOxygen: z.boolean(),
+      calls: z.record(callIdSchema, z.boolean()),
+      wipers: z.record(wiperIdSchema, wiperSpeedSchema),
+      antiIce: z.record(antiIceIdSchema, z.boolean()),
+      probeWindowHeat: z.boolean(),
+      packs: z.record(packIdSchema, z.boolean()),
+    }),
+    efis: z.record(efisSideSchema, efisDtoSchema),
+    /** Brightness, 0-100 %. */
+    displays: z.record(displayIdSchema, z.number()),
+    flightControls: z.object({
+      /** Thrust lever angles (TLA), degrees: -20 MAX REV … 45 TOGA. */
+      thrustLevers: z.object({ lever1: z.number(), lever2: z.number() }),
+      /** Handle 0 (RET) … 100 % (FULL). */
+      speedbrake: z.object({ handle: z.number(), groundSpoilersArmed: z.boolean() }),
+      flaps: flapsPositionSchema,
+      /** Degrees, positive = nose up. */
+      pitchTrim: z.number(),
+      /** Degrees, negative = nose left. */
+      rudderTrim: z.number(),
     }),
   })
   .nullable();

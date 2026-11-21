@@ -111,6 +111,7 @@ const providerFactories: Readonly<
       stateTransport: new SimConnectTransport({
         connector: new NodeSimConnectConnector(),
         clock,
+        scheduler,
         traffic: { scheduler }, // AI and multiplayer traffic within 40 NM, every 2 s
       }),
       simBridge: new SimBridgeClient({ baseUrl: config.simBridgeUrl }),

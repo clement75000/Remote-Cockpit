@@ -12,10 +12,14 @@ import {
   expectedReadback,
   feet,
   feetPerMinute,
+  hectopascals,
   kilohertz,
   knots,
+  leverAngle,
   mach,
+  percent,
   timestamp,
+  trimAngle,
   type AircraftCommand,
   type CockpitState,
   type PositionState,
@@ -133,6 +137,50 @@ describe('applyMockCommand', () => {
     });
   });
 
+  it('works the overhead, EFIS, display and brake controls', () => {
+    const state = applyAll([
+      { type: 'fuel.pump', pump: 'c1', on: false },
+      { type: 'adirs.mode', adirs: 'ir2', mode: 'att' },
+      { type: 'elec.battery', battery: 'bat2', on: false },
+      { type: 'oxygen.crewSupply', on: false },
+      { type: 'calls.press', call: 'aft' },
+      { type: 'wiper.set', wiper: 'left', speed: 'slow' },
+      { type: 'antiIce.set', system: 'eng1', on: true },
+      { type: 'antiIce.probeWindowHeat', on: true },
+      { type: 'aircond.pack', pack: 'pack2', on: false },
+      { type: 'efis.baroMode', side: 'fo', mode: 'std' },
+      { type: 'efis.setBaro', side: 'capt', pressure: hectopascals(1009) },
+      { type: 'efis.baroUnit', side: 'capt', unit: 'inHg' },
+      { type: 'efis.ls', side: 'capt', on: true },
+      { type: 'efis.ndMode', side: 'fo', mode: 'plan' },
+      { type: 'display.brightness', display: 'captNd', brightness: percent(25) },
+      { type: 'brakes.autobrake', mode: 'lo' },
+      { type: 'brakes.antiskid', on: false },
+    ]);
+    expect(state.efis.fo.baro).toBeNull();
+    expect(applyAll([{ type: 'efis.baroMode', side: 'fo', mode: 'qnh' }], state).efis.fo.baro).toBe(
+      1013,
+    );
+    // No ground power unit: the EXT PWR pushbutton does nothing.
+    expect(applyMockCommand(start, { type: 'elec.externalPower', on: true }, flight)).toBe(start);
+  });
+
+  it('moves the thrust levers, speed brake, flaps and trims', () => {
+    const state = applyAll([
+      { type: 'thrust.set', angle: leverAngle(35) },
+      { type: 'speedbrake.set', handle: percent(50) },
+      { type: 'speedbrake.arm', armed: true },
+      { type: 'flaps.set', position: '3' },
+      { type: 'trim.pitch', angle: trimAngle(1.5) },
+      { type: 'trim.rudder', angle: trimAngle(-1) },
+    ]);
+    expect(state.flightControls.speedbrake).toEqual({ handle: 0, groundSpoilersArmed: true });
+    expect(
+      applyAll([{ type: 'speedbrake.set', handle: percent(25) }], state).flightControls.speedbrake
+        .groundSpoilersArmed,
+    ).toBe(false);
+  });
+
   it('ignores an APU start without the master, and a unit switch to the same unit', () => {
     expect(applyMockCommand(start, { type: 'apu.start' }, flight)).toBe(start);
     expect(applyMockCommand(start, { type: 'fcu.setSpeedUnit', unit: 'kt' }, flight)).toBe(start);
@@ -180,6 +228,15 @@ describe('MockSimulatorProvider commands', () => {
     expect(latest().engines.engine2.state).toBe('running');
     scheduler.advance(15_000);
     expect(latest().apu).toMatchObject({ available: true, startPushed: false });
+  });
+
+  it('releases a CALLS pushbutton after a moment', async () => {
+    const { provider, scheduler, latest } = await connected();
+    await provider.execute({ type: 'calls.press', call: 'mech' });
+    scheduler.advance(100);
+    expect(latest().overhead.calls.mech).toBe(true);
+    scheduler.advance(500);
+    expect(latest().overhead.calls.mech).toBe(false);
   });
 
   it('drops reactions still in flight on disconnect', async () => {

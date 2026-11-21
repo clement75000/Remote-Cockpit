@@ -40,6 +40,8 @@ const POSITION_LABELS: Readonly<Record<LightPosition, string>> = {
   taxi: 'TAXI',
   takeoff: 'T.O.',
   arm: 'ARM',
+  sys1: '1',
+  sys2: '2',
 };
 
 export const lightOptions = (light: LightId): readonly SwitchOption<LightPosition>[] =>

@@ -6,6 +6,17 @@ import type { AircraftCommand, AutoflightButton } from './commands';
 export type ReadbackPredicate = (state: CockpitState) => boolean;
 
 const MACH_TOLERANCE = 0.005;
+/** The window rounds to 1 hPa or 0.01 inHg (0.34 hPa). */
+const BARO_TOLERANCE_HPA = 0.6;
+/** Potentiometers read back as floats. */
+const BRIGHTNESS_TOLERANCE = 1;
+const TLA_TOLERANCE = 0.5;
+const SPEEDBRAKE_TOLERANCE = 2;
+/** Trims move at about 1°/s: arrived, or already moving towards the target. */
+const TRIM_TOLERANCE = 0.1;
+const towards = (target: number, before: number) => (now: number) =>
+  Math.abs(now - target) < TRIM_TOLERANCE ||
+  Math.abs(now - target) < Math.abs(before - target) - TRIM_TOLERANCE / 2;
 
 function buttonOn(state: CockpitState, button: AutoflightButton): boolean {
   const a = state.autoflight;
@@ -50,6 +61,14 @@ export function readbackHint(command: AircraftCommand): string | null {
         default:
           return assertNever(command.knob);
       }
+    case 'thrust.set':
+      return 'A hardware throttle connected to the simulator overrides the tablet when it moves.';
+    case 'trim.pitch':
+      return 'The pitch trim needs hydraulic pressure (green or yellow system).';
+    case 'brakes.autobrake':
+      return 'The autobrake arms only with green hydraulic pressure and A/SKID on; MAX only on the ground.';
+    case 'efis.setBaro':
+      return 'The baro window shows hPa or inHg: check the unit selector on that EFIS panel.';
     case 'fcu.setSpeed':
     case 'fcu.setMach':
     case 'fcu.setSpeedUnit':
@@ -69,6 +88,26 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'transponder.setCode':
     case 'ground.parkingBrake':
     case 'door.set':
+    case 'speedbrake.set':
+    case 'speedbrake.arm':
+    case 'flaps.set':
+    case 'trim.rudder':
+    case 'brakes.antiskid':
+    case 'fuel.pump':
+    case 'adirs.mode':
+    case 'elec.battery':
+    case 'elec.externalPower':
+    case 'oxygen.crewSupply':
+    case 'calls.press':
+    case 'wiper.set':
+    case 'antiIce.set':
+    case 'antiIce.probeWindowHeat':
+    case 'aircond.pack':
+    case 'efis.baroMode':
+    case 'efis.baroUnit':
+    case 'efis.ls':
+    case 'efis.ndMode':
+    case 'display.brightness':
       return null;
     default:
       return assertNever(command);
@@ -161,6 +200,66 @@ export function expectedReadback(
     case 'door.set':
       // Doors take seconds to travel: the read-back is the door leaving its end position.
       return (state) => state.ground.doors[command.door] !== (command.open ? 'closed' : 'open');
+    case 'brakes.autobrake':
+      return (state) => state.ground.autobrake === command.mode;
+    case 'brakes.antiskid':
+      return (state) => state.ground.antiskid === command.on;
+    case 'fuel.pump':
+      return (state) => state.overhead.fuelPumps[command.pump] === command.on;
+    case 'adirs.mode':
+      return (state) => state.overhead.adirs[command.adirs] === command.mode;
+    case 'elec.battery':
+      return (state) => state.overhead.batteries[command.battery] === command.on;
+    case 'elec.externalPower':
+      return (state) => state.overhead.externalPower.on === command.on;
+    case 'oxygen.crewSupply':
+      return (state) => state.overhead.crewOxygen === command.on;
+    case 'calls.press':
+      // Momentary: confirmed once the aircraft shows it held (it is released right after).
+      return (state) => state.overhead.calls[command.call];
+    case 'wiper.set':
+      return (state) => state.overhead.wipers[command.wiper] === command.speed;
+    case 'antiIce.set':
+      return (state) => state.overhead.antiIce[command.system] === command.on;
+    case 'antiIce.probeWindowHeat':
+      return (state) => state.overhead.probeWindowHeat === command.on;
+    case 'aircond.pack':
+      return (state) => state.overhead.packs[command.pack] === command.on;
+    case 'efis.setBaro':
+      return (state) => {
+        const { baro } = state.efis[command.side];
+        return baro !== null && Math.abs(baro - command.pressure) < BARO_TOLERANCE_HPA;
+      };
+    case 'efis.baroMode':
+      return (state) => state.efis[command.side].baroMode === command.mode;
+    case 'efis.baroUnit':
+      return (state) => state.efis[command.side].baroUnit === command.unit;
+    case 'efis.ls':
+      return (state) => state.efis[command.side].ls === command.on;
+    case 'efis.ndMode':
+      return (state) => state.efis[command.side].ndMode === command.mode;
+    case 'display.brightness':
+      return (state) =>
+        Math.abs(state.displays[command.display] - command.brightness) < BRIGHTNESS_TOLERANCE;
+    case 'thrust.set':
+      return ({ flightControls: { thrustLevers: t } }) =>
+        (command.lever === 2 || Math.abs(t.lever1 - command.angle) < TLA_TOLERANCE) &&
+        (command.lever === 1 || Math.abs(t.lever2 - command.angle) < TLA_TOLERANCE);
+    case 'speedbrake.set':
+      return ({ flightControls: { speedbrake } }) =>
+        Math.abs(speedbrake.handle - command.handle) < SPEEDBRAKE_TOLERANCE;
+    case 'speedbrake.arm':
+      return (state) => state.flightControls.speedbrake.groundSpoilersArmed === command.armed;
+    case 'flaps.set':
+      return (state) => state.flightControls.flaps === command.position;
+    case 'trim.pitch': {
+      const reached = towards(command.angle, baseline.flightControls.pitchTrim);
+      return (state) => reached(state.flightControls.pitchTrim);
+    }
+    case 'trim.rudder': {
+      const reached = towards(command.angle, baseline.flightControls.rudderTrim);
+      return (state) => reached(state.flightControls.rudderTrim);
+    }
     default:
       return assertNever(command);
   }

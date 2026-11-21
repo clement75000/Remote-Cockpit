@@ -3,9 +3,13 @@ import {
   degreesMagnetic,
   feet,
   feetPerMinute,
+  hectopascals,
   kilohertz,
   knots,
+  leverAngle,
   mach,
+  percent,
+  trimAngle,
   type AircraftCommand,
   type CockpitState,
   type CommandExecution,
@@ -37,6 +41,21 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
       return { type: dto.type, verticalSpeed: feetPerMinute(dto.verticalSpeed) };
     case 'radio.setStandby':
       return { type: dto.type, radio: dto.radio, frequency: kilohertz(dto.frequency) };
+    case 'efis.setBaro':
+      return { type: dto.type, side: dto.side, pressure: hectopascals(dto.pressure) };
+    case 'display.brightness':
+      return { type: dto.type, display: dto.display, brightness: percent(dto.brightness) };
+    case 'thrust.set':
+      return {
+        type: dto.type,
+        angle: leverAngle(dto.angle),
+        ...(dto.lever === undefined ? {} : { lever: dto.lever }),
+      };
+    case 'speedbrake.set':
+      return { type: dto.type, handle: percent(dto.handle) };
+    case 'trim.pitch':
+    case 'trim.rudder':
+      return { type: dto.type, angle: trimAngle(dto.angle) };
     case 'fcu.setSpeedUnit':
     case 'fcu.push':
     case 'fcu.pull':
@@ -52,6 +71,24 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'transponder.setCode':
     case 'ground.parkingBrake':
     case 'door.set':
+    case 'brakes.autobrake':
+    case 'brakes.antiskid':
+    case 'fuel.pump':
+    case 'adirs.mode':
+    case 'elec.battery':
+    case 'elec.externalPower':
+    case 'oxygen.crewSupply':
+    case 'calls.press':
+    case 'wiper.set':
+    case 'antiIce.set':
+    case 'antiIce.probeWindowHeat':
+    case 'aircond.pack':
+    case 'efis.baroMode':
+    case 'efis.baroUnit':
+    case 'efis.ls':
+    case 'efis.ndMode':
+    case 'speedbrake.arm':
+    case 'flaps.set':
       return dto; // no physical quantities
     default:
       return assertNever(dto);
@@ -96,6 +133,19 @@ export function toAutoflightDto(state: CockpitState | null): AutoflightDto {
 
 export function toSystemsDto(state: CockpitState | null): SystemsDto {
   if (!state) return null;
-  const { sampledAt, lighting, engines, apu, fire, radios, ground } = state;
-  return { sampledAt: Math.round(sampledAt), lighting, engines, apu, fire, radios, ground };
+  const { lighting, engines, apu, fire, radios, ground, overhead, efis, displays, flightControls } =
+    state;
+  return {
+    sampledAt: Math.round(state.sampledAt),
+    lighting,
+    engines,
+    apu,
+    fire,
+    radios,
+    ground,
+    overhead,
+    efis,
+    displays,
+    flightControls,
+  };
 }

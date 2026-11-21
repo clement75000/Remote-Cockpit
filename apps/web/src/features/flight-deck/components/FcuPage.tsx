@@ -41,10 +41,9 @@ export function FcuPage() {
   const autopilot = can('autopilot');
   const toggleUnit = annunciator(false, commands.lifecycle(['fcu.speedUnit']));
   return (
-    <div className={control.page}>
-      {fcu ? (
-        <div className={styles.windows}>
-          {fcuWindows(autoflight, position).map((view) => (
+    <div className={styles.windows}>
+      {fcu
+        ? fcuWindows(autoflight, position).map((view) => (
             <FcuWindow
               key={view.knob}
               view={view}
@@ -60,9 +59,8 @@ export function FcuPage() {
                 commands.send({ type: 'fcu.pull', knob: view.knob });
               }}
             />
-          ))}
-        </div>
-      ) : null}
+          ))
+        : null}
       {autopilot ? (
         <section className={control.panel} aria-labelledby="fcu-buttons-title">
           <h2 id="fcu-buttons-title" className={control.panelTitle}>

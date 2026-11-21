@@ -292,6 +292,170 @@ describe('Flight Deck › systems pages', () => {
   });
 });
 
+describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
+  it('works the overhead panels from their read-back', async () => {
+    renderPage('/flight-deck/overhead');
+    const ir3 = screen.getByRole('group', { name: 'ADIRS 3 mode selector' });
+    expect(within(ir3).getByRole('button', { name: 'ATT' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    fireEvent.click(within(ir3).getByRole('button', { name: 'NAV' }));
+    const ctr = screen.getByRole('group', { name: 'Centre tank left transfer' });
+    fireEvent.click(within(ctr).getByRole('button', { name: 'ON' }));
+    const wiper = screen.getByRole('group', { name: "First officer's wiper" });
+    fireEvent.click(within(wiper).getByRole('button', { name: 'FAST' }));
+    expect(screen.getByText('NO GROUND POWER')).toBeDefined();
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'adirs.mode', adirs: 'ir3', mode: 'nav' }, guardConfirmed: false },
+        { command: { type: 'fuel.pump', pump: 'c1', on: true }, guardConfirmed: false },
+        { command: { type: 'wiper.set', wiper: 'right', speed: 'fast' }, guardConfirmed: false },
+      ]);
+    });
+  });
+
+  it('calls the cabin and sets the signs from the Cabin page', async () => {
+    renderPage('/flight-deck/cabin');
+    fireEvent.click(screen.getByRole('button', { name: 'Call the mechanic, off' }));
+    const belts = screen.getByRole('group', { name: 'Seat belt signs' });
+    fireEvent.click(within(belts).getByRole('button', { name: 'OFF' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'calls.press', call: 'mech' }, guardConfirmed: false },
+        {
+          command: { type: 'lighting.set', light: 'seatBelts', position: 'off' },
+          guardConfirmed: false,
+        },
+      ]);
+    });
+  });
+
+  it('sets QNH in the unit shown, and the ND mode, LS and brightness', async () => {
+    renderPage('/flight-deck/efis');
+    expect(screen.getByRole('status', { name: 'Captain baro 1018' })).toBeDefined();
+    expect(screen.getByLabelText('First officer baro STD')).toBeDefined();
+    fireEvent.change(screen.getByLabelText('QNH (hPa)'), { target: { value: '1009' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set QNH (hPa)' }));
+    const nd = screen.getByRole('group', { name: 'First officer ND mode' });
+    fireEvent.click(within(nd).getByRole('button', { name: 'PLAN' }));
+    expect(screen.getByLabelText('Lower ECAM brightness 42%')).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: "Captain's PFD brightness: increase" }),
+    ).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByRole('button', { name: 'Lower ECAM brightness: increase' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'efis.setBaro', side: 'capt', pressure: 1009 }, guardConfirmed: false },
+        { command: { type: 'efis.ndMode', side: 'fo', mode: 'plan' }, guardConfirmed: false },
+        {
+          command: { type: 'display.brightness', display: 'ecamLower', brightness: 52 },
+          guardConfirmed: false,
+        },
+      ]);
+    });
+  });
+
+  it('arms the autobrake from the Ground page', async () => {
+    renderPage('/flight-deck/ground');
+    const autobrake = screen.getByRole('group', { name: 'Autobrake' });
+    fireEvent.click(within(autobrake).getByRole('button', { name: 'MAX' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'brakes.autobrake', mode: 'max' }, guardConfirmed: false },
+      ]);
+    });
+  });
+});
+
+describe('Flight Deck › flight controls', () => {
+  it('moves the levers to a detent at once, without asking', async () => {
+    renderPage('/flight-deck/controls');
+    const detent = screen.getByRole('group', { name: 'Thrust lever detent' });
+    expect(within(detent).getByRole('button', { name: 'CL' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    fireEvent.click(within(detent).getByRole('button', { name: 'FLX/MCT' }));
+    fireEvent.click(within(detent).getByRole('button', { name: 'MAX REV' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'thrust.set', angle: 35 }, guardConfirmed: false },
+        { command: { type: 'thrust.set', angle: -20 }, guardConfirmed: false },
+      ]);
+    });
+  });
+
+  it('moves both levers from one by default (SYNC), and one alone with SYNC off', async () => {
+    usePreferencesStore.setState({ thrustLeverSync: true });
+    renderPage('/flight-deck/controls');
+    const sync = screen.getByRole('button', { name: /Move both thrust levers together/ });
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'Thrust lever 1' }), { key: 'PageUp' });
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'thrust.set', angle: 35 }, guardConfirmed: false },
+      ]);
+    });
+    fireEvent.click(sync);
+    expect(usePreferencesStore.getState().thrustLeverSync).toBe(false);
+    const lever2 = screen.getByRole('slider', { name: 'Thrust lever 2' });
+    expect(lever2.getAttribute('aria-valuetext')).toBe('CL');
+    fireEvent.keyDown(lever2, { key: 'PageUp' });
+    fireEvent.keyDown(lever2, { key: 'ArrowDown' });
+    const lever1 = screen.getByRole('slider', { name: 'Thrust lever 1' });
+    fireEvent.keyDown(lever1, { key: 'Enter' });
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'thrust.set', angle: 35 }, guardConfirmed: false },
+        { command: { type: 'thrust.set', angle: 35, lever: 2 }, guardConfirmed: false },
+        { command: { type: 'thrust.set', angle: 22.5, lever: 2 }, guardConfirmed: false },
+      ]);
+    });
+  });
+
+  it('drags a lever and drops it into the detent it is near', async () => {
+    usePreferencesStore.setState({ thrustLeverSync: false });
+    renderPage('/flight-deck/controls');
+    const quadrant = screen.getByTitle('Thrust levers').closest('svg');
+    if (!quadrant) throw new Error('quadrant expected');
+    // Drawn 340 units tall at 340 px: the track runs from y 26 (TOGA) to 314 (MAX REV).
+    quadrant.getBoundingClientRect = () => new DOMRect(0, 0, 240, 340);
+    const pointer = (type: string, target: Element, clientY: number) => {
+      fireEvent(target, new MouseEvent(type, { bubbles: true, clientY }));
+    };
+    const lever1 = screen.getByRole('slider', { name: 'Thrust lever 1' });
+    pointer('pointerdown', lever1, 136);
+    pointer('pointermove', quadrant, 70); // ≈ 35.1°: FLX/MCT
+    expect(lever1.getAttribute('aria-valuetext')).not.toBe('CL');
+    pointer('pointerup', quadrant, 70);
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'thrust.set', angle: 35, lever: 1 }, guardConfirmed: false },
+      ]);
+    });
+  });
+
+  it('sets the speed brake, flaps and trims', async () => {
+    renderPage('/flight-deck/controls');
+    expect(screen.getByLabelText('Pitch trim 1.2 UP')).toBeDefined();
+    expect(screen.getByLabelText('Rudder trim L 0.5')).toBeDefined();
+    const handle = screen.getByRole('group', { name: 'Speed brake handle' });
+    fireEvent.click(within(handle).getByRole('button', { name: '1/2' }));
+    const flaps = screen.getByRole('group', { name: 'Flaps lever' });
+    fireEvent.click(within(flaps).getByRole('button', { name: '2' }));
+    fireEvent.change(screen.getByLabelText('T.O. TRIM'), { target: { value: '0.8 DN' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set T.O. TRIM' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rudder trim reset' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'speedbrake.set', handle: 50 }, guardConfirmed: false },
+        { command: { type: 'flaps.set', position: '2' }, guardConfirmed: false },
+        { command: { type: 'trim.pitch', angle: -0.8 }, guardConfirmed: false },
+        { command: { type: 'trim.rudder', angle: 0 }, guardConfirmed: false },
+      ]);
+    });
+  });
+});
+
 describe('Flight Deck workspace', () => {
   it('lands on the FCU at the workspace root, without a redirect', () => {
     renderPage('/flight-deck');

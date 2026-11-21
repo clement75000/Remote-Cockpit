@@ -2,11 +2,17 @@ import {
   degreesMagnetic,
   feet,
   feetPerMinute,
+  hectopascals,
   kilohertz,
   knots,
+  leverAngle,
   mach,
+  percent,
+  trimAngle,
   type AircraftCommand,
   type CockpitState,
+  type EfisSide,
+  type EfisState,
   type EngineState,
   type PositionState,
   type Timestamp,
@@ -38,7 +44,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
     lighting: {
       beacon: 'on',
       wing: 'off',
-      navLogo: 'on',
+      navLogo: 'sys1',
       runwayTurnoff: 'on',
       landing: 'retract',
       nose: 'taxi',
@@ -64,6 +70,45 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
     ground: {
       parkingBrake: false,
       doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
+      autobrake: 'max',
+      antiskid: true,
+    },
+    overhead: {
+      fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
+      adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
+      batteries: { bat1: true, bat2: true },
+      externalPower: { available: false, on: false },
+      crewOxygen: true,
+      calls: { mech: false, all: false, fwd: false, aft: false },
+      wipers: { left: 'off', right: 'off' },
+      antiIce: { wing: false, eng1: false, eng2: false },
+      probeWindowHeat: false,
+      packs: { pack1: true, pack2: true },
+    },
+    efis: {
+      capt: {
+        baroMode: 'qnh',
+        baroUnit: 'hPa',
+        baro: hectopascals(1018),
+        ls: false,
+        ndMode: 'arc',
+      },
+      fo: { baroMode: 'qnh', baroUnit: 'hPa', baro: hectopascals(1018), ls: false, ndMode: 'arc' },
+    },
+    displays: {
+      captPfd: percent(100),
+      captNd: percent(100),
+      foPfd: percent(100),
+      foNd: percent(100),
+      ecamUpper: percent(100),
+      ecamLower: percent(100),
+    },
+    flightControls: {
+      thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
+      speedbrake: { handle: percent(0), groundSpoilersArmed: false },
+      flaps: '1',
+      pitchTrim: trimAngle(2.5),
+      rudderTrim: trimAngle(0),
     },
   };
 }
@@ -92,6 +137,14 @@ export function applyMockCommand(
   });
   const fcu = (patch: Partial<CockpitState['autoflight']>) =>
     with_({ autoflight: { ...a, ...patch } });
+  const o = state.overhead;
+  const fc = state.flightControls;
+  const controls = (patch: Partial<CockpitState['flightControls']>) =>
+    with_({ flightControls: { ...fc, ...patch } });
+  const ovhd = (patch: Partial<CockpitState['overhead']>) =>
+    with_({ overhead: { ...o, ...patch } });
+  const efis = (side: EfisSide, patch: Partial<EfisState>) =>
+    with_({ efis: { ...state.efis, [side]: { ...state.efis[side], ...patch } } });
   switch (command.type) {
     case 'fcu.setSpeed':
       return fcu({ selectedSpeed: command.speed });
@@ -218,6 +271,76 @@ export function applyMockCommand(
           ...state.ground,
           doors: { ...state.ground.doors, [command.door]: 'moving' },
         },
+      });
+    case 'brakes.autobrake':
+      return with_({ ground: { ...state.ground, autobrake: command.mode } });
+    case 'brakes.antiskid':
+      return with_({ ground: { ...state.ground, antiskid: command.on } });
+    case 'fuel.pump':
+      return ovhd({ fuelPumps: { ...o.fuelPumps, [command.pump]: command.on } });
+    case 'adirs.mode':
+      return ovhd({ adirs: { ...o.adirs, [command.adirs]: command.mode } });
+    case 'elec.battery':
+      return ovhd({ batteries: { ...o.batteries, [command.battery]: command.on } });
+    case 'elec.externalPower':
+      return o.externalPower.available
+        ? ovhd({ externalPower: { available: true, on: command.on } })
+        : state;
+    case 'oxygen.crewSupply':
+      return ovhd({ crewOxygen: command.on });
+    case 'calls.press': // released by the provider after a moment
+      return ovhd({ calls: { ...o.calls, [command.call]: true } });
+    case 'wiper.set':
+      return ovhd({ wipers: { ...o.wipers, [command.wiper]: command.speed } });
+    case 'antiIce.set':
+      return ovhd({ antiIce: { ...o.antiIce, [command.system]: command.on } });
+    case 'antiIce.probeWindowHeat':
+      return ovhd({ probeWindowHeat: command.on });
+    case 'aircond.pack':
+      return ovhd({ packs: { ...o.packs, [command.pack]: command.on } });
+    case 'efis.setBaro':
+      return efis(command.side, { baro: hectopascals(Math.round(command.pressure)) });
+    case 'efis.baroMode':
+      return efis(command.side, {
+        baroMode: command.mode,
+        baro: command.mode === 'std' ? null : (state.efis[command.side].baro ?? hectopascals(1013)),
+      });
+    case 'efis.baroUnit':
+      return efis(command.side, { baroUnit: command.unit });
+    case 'efis.ls':
+      return efis(command.side, { ls: command.on });
+    case 'efis.ndMode':
+      return efis(command.side, { ndMode: command.mode });
+    case 'thrust.set':
+      return controls({
+        thrustLevers: {
+          lever1: command.lever === 2 ? fc.thrustLevers.lever1 : command.angle,
+          lever2: command.lever === 1 ? fc.thrustLevers.lever2 : command.angle,
+        },
+      });
+    case 'speedbrake.set':
+      return controls({
+        speedbrake: {
+          handle: command.handle,
+          groundSpoilersArmed: command.handle > 0 ? false : fc.speedbrake.groundSpoilersArmed,
+        },
+      });
+    case 'speedbrake.arm':
+      return controls({
+        speedbrake: {
+          handle: command.armed ? percent(0) : fc.speedbrake.handle,
+          groundSpoilersArmed: command.armed,
+        },
+      });
+    case 'flaps.set':
+      return controls({ flaps: command.position });
+    case 'trim.pitch':
+      return controls({ pitchTrim: command.angle });
+    case 'trim.rudder':
+      return controls({ rudderTrim: command.angle });
+    case 'display.brightness':
+      return with_({
+        displays: { ...state.displays, [command.display]: percent(command.brightness) },
       });
     default:
       return assertNever(command);

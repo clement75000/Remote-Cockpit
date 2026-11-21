@@ -1,7 +1,12 @@
 import { assertNever } from '@remote-cockpit/shared';
 import type { Knots } from '../units';
 import type { CockpitState, Kilohertz, RadioId } from './cockpit-state';
-import { LIGHT_POSITIONS } from './cockpit-state';
+import {
+  LIGHT_POSITIONS,
+  PITCH_TRIM_RANGE,
+  RUDDER_TRIM_LIMIT,
+  THRUST_DETENTS,
+} from './cockpit-state';
 import type { AircraftCommand, AutoflightButton } from './commands';
 
 /** Why a command was refused before reaching the aircraft. */
@@ -20,6 +25,15 @@ export type RejectionCode =
   | 'NOT_AVAILABLE_ON_GROUND'
   | 'NO_ENGINE_RUNNING'
   | 'DOOR_MOVING'
+  | 'BARO_OUT_OF_RANGE'
+  | 'BARO_STD'
+  | 'BRIGHTNESS_OUT_OF_RANGE'
+  | 'EXT_PWR_NOT_AVAILABLE'
+  | 'TLA_OUT_OF_RANGE'
+  | 'SPEEDBRAKE_OUT_OF_RANGE'
+  | 'TRIM_OUT_OF_RANGE'
+  | 'REVERSE_IN_FLIGHT'
+  | 'REVERSE_BOTH_LEVERS'
   | 'GUARD_CONFIRMATION_REQUIRED'
   | 'NOT_CONNECTED'
   | 'NO_AIRCRAFT'
@@ -59,6 +73,10 @@ export function isValidFrequency(radio: RadioId, frequency: Kilohertz): boolean 
 export const isValidSquawk = (code: string): boolean => /^[0-7]{4}$/.test(code);
 
 /** Emergency transponder codes: unlawful interference, radio failure, general emergency. */
+/** The A320 baro reference range: 745-1100 hPa (22.00-32.48 inHg). */
+export const BARO_MIN_HPA = 745;
+export const BARO_MAX_HPA = 1100;
+
 export const EMERGENCY_SQUAWKS: readonly string[] = ['7500', '7600', '7700'];
 
 /** Value invariants (docs/architecture/04-domain-model.md §6.5). `null` = the command is valid. */
@@ -107,6 +125,43 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
       return isValidSquawk(command.code)
         ? null
         : reject('INVALID_SQUAWK', 'A squawk code is four digits from 0 to 7.');
+    case 'efis.setBaro':
+      return command.pressure >= BARO_MIN_HPA && command.pressure <= BARO_MAX_HPA
+        ? null
+        : reject(
+            'BARO_OUT_OF_RANGE',
+            'The baro reference must be from 745 to 1100 hPa (22.00 to 32.48 inHg).',
+          );
+    case 'thrust.set':
+      if (command.lever !== undefined && command.angle < THRUST_DETENTS.idle)
+        return reject('REVERSE_BOTH_LEVERS', 'Reverse is selected on both thrust levers together.');
+      return command.angle >= THRUST_DETENTS.maxRev && command.angle <= THRUST_DETENTS.toga
+        ? null
+        : reject(
+            'TLA_OUT_OF_RANGE',
+            'Thrust lever angle must be from -20° (MAX REV) to 45° (TOGA).',
+          );
+    case 'speedbrake.set':
+      return command.handle >= 0 && command.handle <= 100
+        ? null
+        : reject(
+            'SPEEDBRAKE_OUT_OF_RANGE',
+            'The speed brake handle goes from 0 (RET) to 100 % (FULL).',
+          );
+    case 'trim.pitch':
+      return command.angle >= PITCH_TRIM_RANGE.min && command.angle <= PITCH_TRIM_RANGE.max
+        ? null
+        : reject('TRIM_OUT_OF_RANGE', 'Pitch trim goes from 4° DN to 13.5° UP.');
+    case 'trim.rudder':
+      return Math.abs(command.angle) <= RUDDER_TRIM_LIMIT
+        ? null
+        : reject('TRIM_OUT_OF_RANGE', 'Rudder trim goes up to 20° each side.');
+    case 'display.brightness':
+      return Number.isInteger(command.brightness) &&
+        command.brightness >= 0 &&
+        command.brightness <= 100
+        ? null
+        : reject('BRIGHTNESS_OUT_OF_RANGE', 'Brightness is a whole number from 0 to 100 %.');
     case 'fcu.setSpeedUnit':
     case 'fcu.push':
     case 'fcu.pull':
@@ -120,6 +175,24 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'radio.swap':
     case 'ground.parkingBrake':
     case 'door.set':
+    case 'brakes.autobrake':
+    case 'brakes.antiskid':
+    case 'fuel.pump':
+    case 'adirs.mode':
+    case 'elec.battery':
+    case 'elec.externalPower':
+    case 'oxygen.crewSupply':
+    case 'calls.press':
+    case 'wiper.set':
+    case 'antiIce.set':
+    case 'antiIce.probeWindowHeat':
+    case 'aircond.pack':
+    case 'speedbrake.arm':
+    case 'flaps.set':
+    case 'efis.baroMode':
+    case 'efis.baroUnit':
+    case 'efis.ls':
+    case 'efis.ndMode':
       return null;
     default:
       return assertNever(command);
@@ -180,6 +253,18 @@ export function operationalRejection(
         ? reject('NO_ENGINE_RUNNING', 'A/THR needs at least one engine running.')
         : null;
     }
+    case 'efis.setBaro':
+      return cockpit.efis[command.side].baroMode === 'std'
+        ? reject('BARO_STD', 'The altimeter is on STD: push the baro knob (QNH) first.')
+        : null;
+    case 'thrust.set':
+      return command.angle < THRUST_DETENTS.idle && !context.onGround
+        ? reject('REVERSE_IN_FLIGHT', 'Reverse thrust is only available on the ground.')
+        : null;
+    case 'elec.externalPower':
+      return command.on && !cockpit.overhead.externalPower.available
+        ? reject('EXT_PWR_NOT_AVAILABLE', 'No ground power unit is connected (no AVAIL light).')
+        : null;
     case 'fcu.setSpeedUnit':
     case 'fcu.setHeading':
     case 'fcu.setAltitude':
@@ -196,6 +281,27 @@ export function operationalRejection(
     case 'radio.swap':
     case 'transponder.setCode':
     case 'ground.parkingBrake':
+    case 'speedbrake.set':
+    case 'speedbrake.arm':
+    case 'flaps.set':
+    case 'trim.pitch':
+    case 'trim.rudder':
+    case 'brakes.autobrake':
+    case 'brakes.antiskid':
+    case 'fuel.pump':
+    case 'adirs.mode':
+    case 'elec.battery':
+    case 'oxygen.crewSupply':
+    case 'calls.press':
+    case 'wiper.set':
+    case 'antiIce.set':
+    case 'antiIce.probeWindowHeat':
+    case 'aircond.pack':
+    case 'efis.baroMode':
+    case 'efis.baroUnit':
+    case 'efis.ls':
+    case 'efis.ndMode':
+    case 'display.brightness':
       return null;
     default:
       return assertNever(command);
@@ -286,6 +392,31 @@ export function commandGuard(
             detail: 'This is an emergency code: ATC will treat the flight as an emergency.',
           }
         : null;
+    case 'adirs.mode': {
+      if (context.onGround || command.mode === 'nav') return null;
+      const ir = `IR ${command.adirs.slice(2)}`;
+      return command.mode === 'off'
+        ? {
+            severity: 'warning',
+            title: `${ir} OFF IN FLIGHT`,
+            detail: `ADIRU ${command.adirs.slice(2)} is lost and cannot be realigned in flight. Only for an ECAM or QRH procedure.`,
+          }
+        : {
+            severity: 'caution',
+            title: `${ir} ATT IN FLIGHT`,
+            detail:
+              'Attitude and heading only: no navigation. The heading must then be entered in the MCDU.',
+          };
+    }
+    case 'elec.battery':
+      return command.on || context.onGround
+        ? null
+        : {
+            severity: 'warning',
+            title: `${command.battery.toUpperCase().replace('BAT', 'BAT ')} OFF IN FLIGHT`,
+            detail:
+              'Disconnects the battery from the DC BAT bus. Only for an ECAM or QRH procedure.',
+          };
     case 'fcu.setSpeed':
     case 'fcu.setMach':
     case 'fcu.setSpeedUnit':
@@ -301,6 +432,28 @@ export function commandGuard(
     case 'apu.bleed':
     case 'radio.setStandby':
     case 'radio.swap':
+    case 'thrust.set':
+    case 'speedbrake.set':
+    case 'speedbrake.arm':
+    case 'flaps.set':
+    case 'trim.pitch':
+    case 'trim.rudder':
+    case 'brakes.autobrake':
+    case 'brakes.antiskid':
+    case 'fuel.pump':
+    case 'elec.externalPower':
+    case 'oxygen.crewSupply':
+    case 'calls.press':
+    case 'wiper.set':
+    case 'antiIce.set':
+    case 'antiIce.probeWindowHeat':
+    case 'aircond.pack':
+    case 'efis.setBaro':
+    case 'efis.baroMode':
+    case 'efis.baroUnit':
+    case 'efis.ls':
+    case 'efis.ndMode':
+    case 'display.brightness':
       return null;
     default:
       return assertNever(command);

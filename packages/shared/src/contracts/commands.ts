@@ -1,6 +1,21 @@
 import { z } from 'zod';
 import {
+  adirsIdSchema,
+  adirsModeSchema,
+  antiIceIdSchema,
+  autobrakeModeSchema,
+  baroUnitSchema,
+  batteryIdSchema,
+  callIdSchema,
+  displayIdSchema,
   doorIdSchema,
+  efisSideSchema,
+  flapsPositionSchema,
+  fuelPumpIdSchema,
+  ndModeSchema,
+  packIdSchema,
+  wiperIdSchema,
+  wiperSpeedSchema,
   engineModeSchema,
   fireZoneSchema,
   lightIdSchema,
@@ -17,7 +32,7 @@ const finite = z.number();
 /**
  * The closed `AircraftCommand` union on the wire (ADR-0007). Structure only: value ranges are
  * domain invariants, checked by the server, which answers `422` with the rule's code.
- * Quantities: kt, Mach, °M, ft, ft/min, kHz.
+ * Quantities: kt, Mach, °M, ft, ft/min, kHz, hPa, %.
  */
 export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('fcu.setSpeed'), speed: finite }),
@@ -49,6 +64,43 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('transponder.setCode'), code: z.string().max(8) }),
   z.object({ type: z.literal('ground.parkingBrake'), on: z.boolean() }),
   z.object({ type: z.literal('door.set'), door: doorIdSchema, open: z.boolean() }),
+  z.object({ type: z.literal('brakes.autobrake'), mode: autobrakeModeSchema }),
+  z.object({ type: z.literal('brakes.antiskid'), on: z.boolean() }),
+  z.object({ type: z.literal('fuel.pump'), pump: fuelPumpIdSchema, on: z.boolean() }),
+  z.object({ type: z.literal('adirs.mode'), adirs: adirsIdSchema, mode: adirsModeSchema }),
+  z.object({ type: z.literal('elec.battery'), battery: batteryIdSchema, on: z.boolean() }),
+  z.object({ type: z.literal('elec.externalPower'), on: z.boolean() }),
+  z.object({ type: z.literal('oxygen.crewSupply'), on: z.boolean() }),
+  z.object({ type: z.literal('calls.press'), call: callIdSchema }),
+  z.object({ type: z.literal('wiper.set'), wiper: wiperIdSchema, speed: wiperSpeedSchema }),
+  z.object({ type: z.literal('antiIce.set'), system: antiIceIdSchema, on: z.boolean() }),
+  z.object({ type: z.literal('antiIce.probeWindowHeat'), on: z.boolean() }),
+  z.object({ type: z.literal('aircond.pack'), pack: packIdSchema, on: z.boolean() }),
+  /** Pressure in hPa, whatever unit the baro window shows. */
+  z.object({ type: z.literal('efis.setBaro'), side: efisSideSchema, pressure: finite }),
+  z.object({
+    type: z.literal('efis.baroMode'),
+    side: efisSideSchema,
+    mode: z.enum(['std', 'qnh']),
+  }),
+  z.object({ type: z.literal('efis.baroUnit'), side: efisSideSchema, unit: baroUnitSchema }),
+  z.object({ type: z.literal('efis.ls'), side: efisSideSchema, on: z.boolean() }),
+  z.object({ type: z.literal('efis.ndMode'), side: efisSideSchema, mode: ndModeSchema }),
+  /** Brightness in %. */
+  z.object({ type: z.literal('display.brightness'), display: displayIdSchema, brightness: finite }),
+  /** Thrust lever angle (TLA) in degrees; one lever, or both without `lever`. */
+  z.object({
+    type: z.literal('thrust.set'),
+    angle: finite,
+    lever: z.union([z.literal(1), z.literal(2)]).optional(),
+  }),
+  /** Handle position in %. */
+  z.object({ type: z.literal('speedbrake.set'), handle: finite }),
+  z.object({ type: z.literal('speedbrake.arm'), armed: z.boolean() }),
+  z.object({ type: z.literal('flaps.set'), position: flapsPositionSchema }),
+  /** Degrees. */
+  z.object({ type: z.literal('trim.pitch'), angle: finite }),
+  z.object({ type: z.literal('trim.rudder'), angle: finite }),
 ]);
 export type AircraftCommandDto = z.infer<typeof aircraftCommandSchema>;
 

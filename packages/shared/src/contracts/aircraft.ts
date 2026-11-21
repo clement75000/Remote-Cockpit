@@ -30,6 +30,9 @@ export const capabilitySchema = z.enum([
   'flightPlanSync',
   'vnavProfile',
   'brakes',
+  'overhead',
+  'efis',
+  'flightControls',
 ]);
 
 /** `GET /api/v1/aircraft` and the `aircraft.identity` WS channel. `null` = no aircraft detected. */

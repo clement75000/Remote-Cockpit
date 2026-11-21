@@ -2,10 +2,24 @@ import {
   degreesMagnetic,
   feet,
   feetPerMinute,
+  hectopascals,
   kilohertz,
   knots,
+  leverAngle,
   mach,
+  percent,
+  trimAngle,
+  PITCH_TRIM_RANGE,
+  RUDDER_TRIM_LIMIT,
+  type AdirsMode,
+  type AutobrakeMode,
   type AutothrustStatus,
+  type BaroMode,
+  type DisplayId,
+  type EfisState,
+  type FlapsPosition,
+  type NdMode,
+  type WiperSpeed,
   type CockpitState,
   type DoorPosition,
   type EngineModeSelector,
@@ -47,6 +61,20 @@ export const NO_SMOKING_POSITIONS = [
   'off',
 ] as const satisfies readonly LightPosition[];
 export const EMER_EXIT_POSITIONS = ['on', 'arm', 'off'] as const satisfies readonly LightPosition[];
+/** `A32NX_LIGHTS_NAV_LOGO`: 0 off, 1 system 1, 2 system 2. */
+export const NAV_LOGO_POSITIONS = [
+  'off',
+  'sys1',
+  'sys2',
+] as const satisfies readonly LightPosition[];
+/** `A32NX_FLAPS_HANDLE_INDEX`: 0 … 4 (FULL). */
+export const FLAPS_HANDLE = [
+  '0',
+  '1',
+  '2',
+  '3',
+  'full',
+] as const satisfies readonly FlapsPosition[];
 export const ENG_MODE_POSITIONS = [
   'crank',
   'norm',
@@ -60,6 +88,49 @@ const ENGINE_STATES = [
   'shuttingDown',
 ] as const satisfies readonly EngineRunState[];
 const AUTOTHRUST = ['off', 'armed', 'active'] as const satisfies readonly AutothrustStatus[];
+
+/** `A32NX_AUTOBRAKES_ARMED_MODE`: 0 = DISARM, 1 = LO, 2 = MED, 3 = MAX. */
+export const AUTOBRAKE_MODES = [
+  'off',
+  'lo',
+  'med',
+  'max',
+] as const satisfies readonly AutobrakeMode[];
+/** ADIRS mode selector knobs: 0 = OFF, 1 = NAV, 2 = ATT. */
+export const ADIRS_MODES = ['off', 'nav', 'att'] as const satisfies readonly AdirsMode[];
+/** `A32NX_FCU_EFIS_x_EFIS_MODE`: 0 = ROSE LS … 4 = PLAN. */
+export const ND_MODE_POSITIONS = [
+  'roseLs',
+  'roseVor',
+  'roseNav',
+  'arc',
+  'plan',
+] as const satisfies readonly NdMode[];
+/** `A32NX_FCU_EFIS_x_DISPLAY_BARO_MODE`. */
+const BARO_MODES = ['std', 'qnh', 'qfe'] as const satisfies readonly BaroMode[];
+/** `A32NX_FCU_EFIS_x_DISPLAY_BARO_VALUE_MODE`: what the baro window shows (1 = hPa). */
+const BARO_VALUE_STD = 0;
+const BARO_VALUE_INHG = 2;
+export const HPA_PER_INHG = 33.8639;
+
+/** FUEL panel: tank pumps are `FUELSYSTEM PUMP SWITCH:n`, the centre tank transfer valves `VALVE`. */
+export const FUEL_TANK_PUMPS = { l1: 2, l2: 5, r1: 3, r2: 6 } as const;
+export const FUEL_CENTRE_VALVES = { c1: 9, c2: 10 } as const;
+/** Wiper selectors are electrical circuits; the power setting is the speed (75 = SLOW). */
+export const WIPER_CIRCUITS = { left: 77, right: 80 } as const;
+export const WIPER_POWER = { slow: 75, fast: 100 } as const;
+/** Display brightness knobs: `LIGHT POTENTIOMETER:n`. */
+export const DISPLAY_POTENTIOMETERS: Readonly<Record<DisplayId, number>> = {
+  captPfd: 88,
+  captNd: 89,
+  foPfd: 90,
+  foNd: 91,
+  ecamUpper: 92,
+  ecamLower: 93,
+};
+
+const pot = (display: DisplayId) =>
+  simvar(`LIGHT POTENTIOMETER:${String(DISPLAY_POTENTIOMETERS[display])}`, 'percent');
 
 /** Exits as `TOGGLE_AIRCRAFT_EXIT` numbers them (1-based) and `INTERACTIVE POINT OPEN` indexes. */
 export const DOOR_EXITS = { main: 1, catering: 4, cargo: 6 } as const;
@@ -151,6 +222,96 @@ export const A32NX_COCKPIT_VARIABLES = [
     'doorCargo',
     simvar(`INTERACTIVE POINT OPEN:${String(DOOR_EXITS.cargo - 1)}`, 'percent over 100'),
   ],
+  ['autobrake', lvar('A32NX_AUTOBRAKES_ARMED_MODE')],
+  ['antiskid', simvar('ANTISKID BRAKES ACTIVE', 'bool')],
+  // Overhead panel
+  ['fuelL1', simvar(`FUELSYSTEM PUMP SWITCH:${String(FUEL_TANK_PUMPS.l1)}`, 'number')],
+  ['fuelL2', simvar(`FUELSYSTEM PUMP SWITCH:${String(FUEL_TANK_PUMPS.l2)}`, 'number')],
+  ['fuelC1', simvar(`FUELSYSTEM VALVE SWITCH:${String(FUEL_CENTRE_VALVES.c1)}`, 'bool')],
+  ['fuelC2', simvar(`FUELSYSTEM VALVE SWITCH:${String(FUEL_CENTRE_VALVES.c2)}`, 'bool')],
+  ['fuelR1', simvar(`FUELSYSTEM PUMP SWITCH:${String(FUEL_TANK_PUMPS.r1)}`, 'number')],
+  ['fuelR2', simvar(`FUELSYSTEM PUMP SWITCH:${String(FUEL_TANK_PUMPS.r2)}`, 'number')],
+  ['adirs1', lvar('A32NX_OVHD_ADIRS_IR_1_MODE_SELECTOR_KNOB')],
+  ['adirs2', lvar('A32NX_OVHD_ADIRS_IR_2_MODE_SELECTOR_KNOB')],
+  ['adirs3', lvar('A32NX_OVHD_ADIRS_IR_3_MODE_SELECTOR_KNOB')],
+  ['bat1', lvar('A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO')],
+  ['bat2', lvar('A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO')],
+  ['extPwrAvailable', lvar('A32NX_EXT_PWR_AVAIL:1')],
+  ['extPwrOn', lvar('A32NX_OVHD_ELEC_EXT_PWR_PB_IS_ON')],
+  // 1 = pushbutton out (OFF light): no oxygen to the crew masks.
+  ['crewOxygenOff', lvar('PUSH_OVHD_OXYGEN_CREW')],
+  ['callMech', lvar('PUSH_OVHD_CALLS_MECH')],
+  ['callAll', lvar('PUSH_OVHD_CALLS_ALL')],
+  ['callFwd', lvar('PUSH_OVHD_CALLS_FWD')],
+  ['callAft', lvar('PUSH_OVHD_CALLS_AFT')],
+  ['wiperLeftOn', simvar(`CIRCUIT SWITCH ON:${String(WIPER_CIRCUITS.left)}`, 'bool')],
+  ['wiperLeftPower', simvar(`CIRCUIT POWER SETTING:${String(WIPER_CIRCUITS.left)}`, 'percent')],
+  ['wiperRightOn', simvar(`CIRCUIT SWITCH ON:${String(WIPER_CIRCUITS.right)}`, 'bool')],
+  ['wiperRightPower', simvar(`CIRCUIT POWER SETTING:${String(WIPER_CIRCUITS.right)}`, 'percent')],
+  ['antiIceWing', lvar('A32NX_BUTTON_OVHD_ANTI_ICE_WING_POSITION')],
+  ['antiIceEng1', lvar('A32NX_BUTTON_OVHD_ANTI_ICE_ENG_1_POSITION')],
+  ['antiIceEng2', lvar('A32NX_BUTTON_OVHD_ANTI_ICE_ENG_2_POSITION')],
+  ['probeWindowHeat', lvar('A32NX_MAN_PITOT_HEAT')],
+  ['pack1', lvar('A32NX_OVHD_COND_PACK_1_PB_IS_ON')],
+  ['pack2', lvar('A32NX_OVHD_COND_PACK_2_PB_IS_ON')],
+  // EFIS control panels (L = captain, R = first officer)
+  ['efisLBaroMode', lvar('A32NX_FCU_EFIS_L_DISPLAY_BARO_MODE')],
+  ['efisLBaroValueMode', lvar('A32NX_FCU_EFIS_L_DISPLAY_BARO_VALUE_MODE')],
+  ['efisLBaroValue', lvar('A32NX_FCU_EFIS_L_DISPLAY_BARO_VALUE')],
+  ['efisLInHg', lvar('A32NX_FCU_EFIS_L_BARO_IS_INHG')],
+  ['efisLLs', lvar('A32NX_FCU_EFIS_L_LS_LIGHT_ON')],
+  ['efisLNdMode', lvar('A32NX_FCU_EFIS_L_EFIS_MODE')],
+  ['efisRBaroMode', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_MODE')],
+  ['efisRBaroValueMode', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_VALUE_MODE')],
+  ['efisRBaroValue', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_VALUE')],
+  ['efisRInHg', lvar('A32NX_FCU_EFIS_R_BARO_IS_INHG')],
+  ['efisRLs', lvar('A32NX_FCU_EFIS_R_LS_LIGHT_ON')],
+  ['efisRNdMode', lvar('A32NX_FCU_EFIS_R_EFIS_MODE')],
+  // Display brightness
+  ['brtCaptPfd', pot('captPfd')],
+  ['brtCaptNd', pot('captNd')],
+  ['brtFoPfd', pot('foPfd')],
+  ['brtFoNd', pot('foNd')],
+  ['brtEcamUpper', pot('ecamUpper')],
+  ['brtEcamLower', pot('ecamLower')],
+  // Flight controls (pedestal)
+  ['tla1', lvar('A32NX_AUTOTHRUST_TLA:1')],
+  ['tla2', lvar('A32NX_AUTOTHRUST_TLA:2')],
+  ['speedbrakeHandle', lvar('A32NX_SPOILERS_HANDLE_POSITION')],
+  ['spoilersArmed', lvar('A32NX_SPOILERS_ARMED')],
+  ['flapsHandle', lvar('A32NX_FLAPS_HANDLE_INDEX')],
+  ['trimWheel', lvar('A32NX_HYD_TRIM_WHEEL_PERCENT')],
+  ['rudderTrim', simvar('RUDDER TRIM PCT', 'percent over 100')],
+  // Throttle calibration (flyPad › Settings › Throttle), per lever: detents as axis values -1…1.
+  // Not flight deck state: the command translation reads it to put the levers in a detent.
+  ['thr1RevOnAxis', lvar('A32NX_THROTTLE_MAPPING_USE_REVERSE_ON_AXIS:1')],
+  ['thr1TogaOnAxis', lvar('A32NX_THROTTLE_MAPPING_USE_TOGA_ON_AXIS:1')],
+  ['thr1RevLo', lvar('A32NX_THROTTLE_MAPPING_REVERSE_LOW:1')],
+  ['thr1RevHi', lvar('A32NX_THROTTLE_MAPPING_REVERSE_HIGH:1')],
+  ['thr1RevIdleLo', lvar('A32NX_THROTTLE_MAPPING_REVERSE_IDLE_LOW:1')],
+  ['thr1RevIdleHi', lvar('A32NX_THROTTLE_MAPPING_REVERSE_IDLE_HIGH:1')],
+  ['thr1IdleLo', lvar('A32NX_THROTTLE_MAPPING_IDLE_LOW:1')],
+  ['thr1IdleHi', lvar('A32NX_THROTTLE_MAPPING_IDLE_HIGH:1')],
+  ['thr1ClbLo', lvar('A32NX_THROTTLE_MAPPING_CLIMB_LOW:1')],
+  ['thr1ClbHi', lvar('A32NX_THROTTLE_MAPPING_CLIMB_HIGH:1')],
+  ['thr1FlxLo', lvar('A32NX_THROTTLE_MAPPING_FLEXMCT_LOW:1')],
+  ['thr1FlxHi', lvar('A32NX_THROTTLE_MAPPING_FLEXMCT_HIGH:1')],
+  ['thr1TogaLo', lvar('A32NX_THROTTLE_MAPPING_TOGA_LOW:1')],
+  ['thr1TogaHi', lvar('A32NX_THROTTLE_MAPPING_TOGA_HIGH:1')],
+  ['thr2RevOnAxis', lvar('A32NX_THROTTLE_MAPPING_USE_REVERSE_ON_AXIS:2')],
+  ['thr2TogaOnAxis', lvar('A32NX_THROTTLE_MAPPING_USE_TOGA_ON_AXIS:2')],
+  ['thr2RevLo', lvar('A32NX_THROTTLE_MAPPING_REVERSE_LOW:2')],
+  ['thr2RevHi', lvar('A32NX_THROTTLE_MAPPING_REVERSE_HIGH:2')],
+  ['thr2RevIdleLo', lvar('A32NX_THROTTLE_MAPPING_REVERSE_IDLE_LOW:2')],
+  ['thr2RevIdleHi', lvar('A32NX_THROTTLE_MAPPING_REVERSE_IDLE_HIGH:2')],
+  ['thr2IdleLo', lvar('A32NX_THROTTLE_MAPPING_IDLE_LOW:2')],
+  ['thr2IdleHi', lvar('A32NX_THROTTLE_MAPPING_IDLE_HIGH:2')],
+  ['thr2ClbLo', lvar('A32NX_THROTTLE_MAPPING_CLIMB_LOW:2')],
+  ['thr2ClbHi', lvar('A32NX_THROTTLE_MAPPING_CLIMB_HIGH:2')],
+  ['thr2FlxLo', lvar('A32NX_THROTTLE_MAPPING_FLEXMCT_LOW:2')],
+  ['thr2FlxHi', lvar('A32NX_THROTTLE_MAPPING_FLEXMCT_HIGH:2')],
+  ['thr2TogaLo', lvar('A32NX_THROTTLE_MAPPING_TOGA_LOW:2')],
+  ['thr2TogaHi', lvar('A32NX_THROTTLE_MAPPING_TOGA_HIGH:2')],
 ] as const;
 
 export type A32nxVariableKey = (typeof A32NX_COCKPIT_VARIABLES)[number][0];
@@ -196,9 +357,24 @@ export function toA32nxCockpitState(
   const eng1 = pick(ENGINE_STATES, v('eng1State'));
   const eng2 = pick(ENGINE_STATES, v('eng2State'));
   const autothrust = pick(AUTOTHRUST, v('autothrust'));
+  const autobrake = pick(AUTOBRAKE_MODES, v('autobrake'));
+  const adirs1 = pick(ADIRS_MODES, v('adirs1'));
+  const adirs2 = pick(ADIRS_MODES, v('adirs2'));
+  const adirs3 = pick(ADIRS_MODES, v('adirs3'));
+  const navLogo = pick(NAV_LOGO_POSITIONS, v('nav'));
+  const flaps = pick(FLAPS_HANDLE, v('flapsHandle'));
   if (!strobe || !landing || !nose || !noSmoking || !emerExit || !mode || !eng1 || !eng2)
     return null;
-  if (!autothrust) return null;
+  if (!autothrust || !autobrake || !adirs1 || !adirs2 || !adirs3) return null;
+  if (!navLogo || !flaps) return null;
+  const capt = efisPanel(v, EFIS_KEYS.L);
+  const fo = efisPanel(v, EFIS_KEYS.R);
+  if (!capt || !fo) return null;
+  const wiper = (onKey: VariableKey, powerKey: VariableKey): WiperSpeed => {
+    if (!on(onKey)) return 'off';
+    return v(powerKey) < (WIPER_POWER.slow + WIPER_POWER.fast) / 2 ? 'slow' : 'fast';
+  };
+  const brightness = (key: VariableKey) => percent(Math.round(v(key)));
 
   const either = (deprecated: VariableKey, documented: VariableKey): boolean =>
     on(deprecated) || on(documented);
@@ -234,7 +410,7 @@ export function toA32nxCockpitState(
     lighting: {
       beacon: onOff('beacon'),
       wing: onOff('wing'),
-      navLogo: onOff('nav'),
+      navLogo,
       runwayTurnoff: onOff('runwayTurnoff'),
       landing,
       nose,
@@ -269,6 +445,109 @@ export function toA32nxCockpitState(
         catering: doorPosition(v('doorCatering')),
         cargo: doorPosition(v('doorCargo')),
       },
+      autobrake,
+      antiskid: on('antiskid'),
     },
+    overhead: {
+      fuelPumps: {
+        l1: on('fuelL1'),
+        l2: on('fuelL2'),
+        c1: on('fuelC1'),
+        c2: on('fuelC2'),
+        r1: on('fuelR1'),
+        r2: on('fuelR2'),
+      },
+      adirs: { ir1: adirs1, ir2: adirs2, ir3: adirs3 },
+      batteries: { bat1: on('bat1'), bat2: on('bat2') },
+      externalPower: { available: on('extPwrAvailable'), on: on('extPwrOn') },
+      crewOxygen: !on('crewOxygenOff'),
+      calls: { mech: on('callMech'), all: on('callAll'), fwd: on('callFwd'), aft: on('callAft') },
+      wipers: {
+        left: wiper('wiperLeftOn', 'wiperLeftPower'),
+        right: wiper('wiperRightOn', 'wiperRightPower'),
+      },
+      antiIce: { wing: on('antiIceWing'), eng1: on('antiIceEng1'), eng2: on('antiIceEng2') },
+      probeWindowHeat: on('probeWindowHeat'),
+      packs: { pack1: on('pack1'), pack2: on('pack2') },
+    },
+    efis: { capt, fo },
+    displays: {
+      captPfd: brightness('brtCaptPfd'),
+      captNd: brightness('brtCaptNd'),
+      foPfd: brightness('brtFoPfd'),
+      foNd: brightness('brtFoNd'),
+      ecamUpper: brightness('brtEcamUpper'),
+      ecamLower: brightness('brtEcamLower'),
+    },
+    flightControls: {
+      thrustLevers: { lever1: leverAngle(v('tla1')), lever2: leverAngle(v('tla2')) },
+      speedbrake: {
+        handle: percent(Math.round(v('speedbrakeHandle') * 100)),
+        groundSpoilersArmed: on('spoilersArmed'),
+      },
+      flaps,
+      pitchTrim: trimAngle(
+        PITCH_TRIM_RANGE.min +
+          (v('trimWheel') / 100) * (PITCH_TRIM_RANGE.max - PITCH_TRIM_RANGE.min),
+      ),
+      rudderTrim: trimAngle(v('rudderTrim') * RUDDER_TRIM_LIMIT),
+    },
+  };
+}
+
+const VARIABLE_INDEX = new Map<VariableKey, number>(
+  A32NX_COCKPIT_VARIABLES.map(([key], index) => [key, index]),
+);
+
+/** One raw variable of a sample by key (`NaN` when missing), for what is not flight deck state. */
+export function a32nxRawValue(values: readonly SimVarValue[], key: A32nxVariableKey): number {
+  const value = values[VARIABLE_INDEX.get(key) ?? -1];
+  return typeof value === 'number' ? value : Number.NaN;
+}
+
+interface EfisKeys {
+  readonly baroMode: VariableKey;
+  readonly valueMode: VariableKey;
+  readonly value: VariableKey;
+  readonly inHg: VariableKey;
+  readonly ls: VariableKey;
+  readonly ndMode: VariableKey;
+}
+
+const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
+  L: {
+    baroMode: 'efisLBaroMode',
+    valueMode: 'efisLBaroValueMode',
+    value: 'efisLBaroValue',
+    inHg: 'efisLInHg',
+    ls: 'efisLLs',
+    ndMode: 'efisLNdMode',
+  },
+  R: {
+    baroMode: 'efisRBaroMode',
+    valueMode: 'efisRBaroValueMode',
+    value: 'efisRBaroValue',
+    inHg: 'efisRInHg',
+    ls: 'efisRLs',
+    ndMode: 'efisRNdMode',
+  },
+};
+
+/** One EFIS control panel. The baro window shows hPa or inHg; the domain keeps hPa. */
+function efisPanel(v: (key: VariableKey) => number, keys: EfisKeys): EfisState | null {
+  const baroMode = pick(BARO_MODES, v(keys.baroMode));
+  const ndMode = pick(ND_MODE_POSITIONS, v(keys.ndMode));
+  if (!baroMode || !ndMode) return null;
+  const valueMode = Math.round(v(keys.valueMode));
+  const value = v(keys.value);
+  return {
+    baroMode,
+    baroUnit: v(keys.inHg) > 0.5 ? 'inHg' : 'hPa',
+    baro:
+      valueMode === BARO_VALUE_STD
+        ? null
+        : hectopascals(valueMode === BARO_VALUE_INHG ? value * HPA_PER_INHG : value),
+    ls: v(keys.ls) > 0.5,
+    ndMode,
   };
 }

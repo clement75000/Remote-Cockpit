@@ -19,10 +19,13 @@ interface PreferencesState {
   readonly simBriefPilot: string;
   /** Map layer filter (which layer groups are shown). */
   readonly mapLayers: MapLayerVisibility;
+  /** Thrust levers moved together from the app: one lever dragged moves both (default on). */
+  readonly thrustLeverSync: boolean;
   setTheme: (theme: ThemeSelection) => void;
   setMapOrientation: (orientation: MapOrientationPreference) => void;
   setSimBriefPilot: (pilot: string) => void;
   setMapLayerVisible: (group: MapLayerGroup, visible: boolean) => void;
+  setThrustLeverSync: (sync: boolean) => void;
 }
 
 export const DEFAULT_THEME: ThemeSelection = { kind: 'preset', id: 'dark' };
@@ -62,6 +65,7 @@ export const usePreferencesStore = create<PreferencesState>()(
       mapOrientation: 'northUp',
       simBriefPilot: '',
       mapLayers: ALL_LAYERS_VISIBLE,
+      thrustLeverSync: true,
       setTheme: (theme) => {
         set({ theme });
       },
@@ -74,6 +78,9 @@ export const usePreferencesStore = create<PreferencesState>()(
       setMapLayerVisible: (group, visible) => {
         set((state) => ({ mapLayers: { ...state.mapLayers, [group]: visible } }));
       },
+      setThrustLeverSync: (thrustLeverSync) => {
+        set({ thrustLeverSync });
+      },
     }),
     {
       name: 'rc.preferences',
@@ -84,6 +91,7 @@ export const usePreferencesStore = create<PreferencesState>()(
         mapOrientation: state.mapOrientation,
         simBriefPilot: state.simBriefPilot,
         mapLayers: state.mapLayers,
+        thrustLeverSync: state.thrustLeverSync,
       }),
       // v1 stored `theme: 'day' | 'dark' | 'night'`; parseThemeSelection reads both shapes.
       migrate: (persisted) => persisted,
@@ -94,6 +102,7 @@ export const usePreferencesStore = create<PreferencesState>()(
               mapOrientation?: unknown;
               simBriefPilot?: unknown;
               mapLayers?: unknown;
+              thrustLeverSync?: unknown;
             }
           | undefined;
         const theme = parseThemeSelection(stored?.theme) ?? current.theme;
@@ -109,6 +118,10 @@ export const usePreferencesStore = create<PreferencesState>()(
           mapOrientation,
           simBriefPilot,
           mapLayers: parseMapLayers(stored?.mapLayers),
+          thrustLeverSync:
+            typeof stored?.thrustLeverSync === 'boolean'
+              ? stored.thrustLeverSync
+              : current.thrustLeverSync,
         };
       },
     },

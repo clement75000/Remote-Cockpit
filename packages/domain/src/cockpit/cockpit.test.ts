@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { degreesMagnetic, feet, feetPerMinute, knots, timestamp } from '../units';
+import { degreesMagnetic, feet, feetPerMinute, hectopascals, knots, timestamp } from '../units';
 import {
   commandGuard,
   commandTarget,
@@ -9,7 +9,11 @@ import {
   mach,
   milliseconds,
   operationalRejection,
+  leverAngle,
+  percent,
   percentile,
+  trimAngle,
+  LIGHT_POSITIONS,
   readbackHint,
   requiredCapability,
   validateCommand,
@@ -41,7 +45,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
   lighting: {
     beacon: 'on',
     wing: 'off',
-    navLogo: 'on',
+    navLogo: 'sys1',
     runwayTurnoff: 'off',
     landing: 'retract',
     nose: 'taxi',
@@ -67,6 +71,39 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
   ground: {
     parkingBrake: false,
     doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
+    autobrake: 'off',
+    antiskid: true,
+  },
+  overhead: {
+    fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
+    adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
+    batteries: { bat1: true, bat2: true },
+    externalPower: { available: false, on: false },
+    crewOxygen: true,
+    calls: { mech: false, all: false, fwd: false, aft: false },
+    wipers: { left: 'off', right: 'off' },
+    antiIce: { wing: false, eng1: false, eng2: false },
+    probeWindowHeat: false,
+    packs: { pack1: true, pack2: true },
+  },
+  efis: {
+    capt: { baroMode: 'qnh', baroUnit: 'hPa', baro: hectopascals(1013), ls: false, ndMode: 'arc' },
+    fo: { baroMode: 'std', baroUnit: 'hPa', baro: null, ls: false, ndMode: 'arc' },
+  },
+  displays: {
+    captPfd: percent(100),
+    captNd: percent(100),
+    foPfd: percent(100),
+    foNd: percent(100),
+    ecamUpper: percent(100),
+    ecamLower: percent(100),
+  },
+  flightControls: {
+    thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
+    speedbrake: { handle: percent(0), groundSpoilersArmed: false },
+    flaps: '0',
+    pitchTrim: trimAngle(0),
+    rudderTrim: trimAngle(0),
   },
   ...overrides,
 });
@@ -174,7 +211,11 @@ describe('operationalRejection', () => {
       'NOT_STOPPED_ON_GROUND',
     );
     const moving = cockpit({
-      ground: { parkingBrake: true, doors: { main: 'moving', catering: 'closed', cargo: 'open' } },
+      ground: {
+        ...cockpit().ground,
+        parkingBrake: true,
+        doors: { main: 'moving', catering: 'closed', cargo: 'open' },
+      },
     });
     expect(operationalRejection(door, onGround({ cockpit: moving }))?.code).toBe('DOOR_MOVING');
   });
@@ -333,7 +374,11 @@ describe('expectedReadback', () => {
 
   it('confirms a door as soon as it leaves its end position', () => {
     const moving = cockpit({
-      ground: { parkingBrake: true, doors: { main: 'moving', catering: 'open', cargo: 'closed' } },
+      ground: {
+        ...cockpit().ground,
+        parkingBrake: true,
+        doors: { main: 'moving', catering: 'open', cargo: 'closed' },
+      },
     });
     expect(holds({ type: 'door.set', door: 'main', open: true }, moving)).toBe(true);
     expect(holds({ type: 'door.set', door: 'main', open: true }, base)).toBe(false);
@@ -381,5 +426,244 @@ describe('percentile and units', () => {
     expect(() => milliseconds(-1)).toThrow(RangeError);
     expect(() => mach(Number.NaN)).toThrow(RangeError);
     expect(() => kilohertz(Number.POSITIVE_INFINITY)).toThrow(RangeError);
+  });
+});
+
+describe('overhead, EFIS and brake commands', () => {
+  const base = cockpit();
+  const holds = (command: AircraftCommand, state: CockpitState) =>
+    expectedReadback(command, base)(state);
+  const airborne = { onGround: false, groundSpeed: knots(250) };
+  const parked = { onGround: true, groundSpeed: knots(0) };
+  const baro = (hpa: number, side: 'capt' | 'fo' = 'capt'): AircraftCommand => ({
+    type: 'efis.setBaro',
+    side,
+    pressure: hectopascals(hpa),
+  });
+
+  it('validates the baro reference and the display brightness', () => {
+    expect(validateCommand(baro(1013))).toBeNull();
+    expect(validateCommand(baro(744))?.code).toBe('BARO_OUT_OF_RANGE');
+    expect(validateCommand(baro(1101))?.code).toBe('BARO_OUT_OF_RANGE');
+    const bright = (value: number): AircraftCommand => ({
+      type: 'display.brightness',
+      display: 'captPfd',
+      brightness: percent(value),
+    });
+    expect(validateCommand(bright(0))).toBeNull();
+    expect(validateCommand(bright(100))).toBeNull();
+    expect(validateCommand(bright(101))?.code).toBe('BRIGHTNESS_OUT_OF_RANGE');
+    expect(validateCommand(bright(50.5))?.code).toBe('BRIGHTNESS_OUT_OF_RANGE');
+    expect(validateCommand({ type: 'calls.press', call: 'mech' })).toBeNull();
+  });
+
+  it('refuses a baro reference on STD and external power with no ground unit', () => {
+    expect(operationalRejection(baro(1013, 'fo'), onGround())?.code).toBe('BARO_STD');
+    expect(operationalRejection(baro(1013), onGround())).toBeNull();
+    const extPwr: AircraftCommand = { type: 'elec.externalPower', on: true };
+    expect(operationalRejection(extPwr, onGround())?.code).toBe('EXT_PWR_NOT_AVAILABLE');
+    expect(operationalRejection({ type: 'elec.externalPower', on: false }, onGround())).toBeNull();
+    const gpu = cockpit({
+      overhead: { ...base.overhead, externalPower: { available: true, on: false } },
+    });
+    expect(operationalRejection(extPwr, onGround({ cockpit: gpu }))).toBeNull();
+  });
+
+  it('guards the ADIRS and batteries in flight only', () => {
+    const off: AircraftCommand = { type: 'adirs.mode', adirs: 'ir2', mode: 'off' };
+    expect(commandGuard(off, parked)).toBeNull();
+    expect(commandGuard(off, airborne)).toMatchObject({
+      severity: 'warning',
+      title: 'IR 2 OFF IN FLIGHT',
+    });
+    expect(commandGuard({ ...off, mode: 'att' }, airborne)?.severity).toBe('caution');
+    expect(commandGuard({ ...off, mode: 'nav' }, airborne)).toBeNull();
+    const bat: AircraftCommand = { type: 'elec.battery', battery: 'bat1', on: false };
+    expect(commandGuard(bat, parked)).toBeNull();
+    expect(commandGuard(bat, airborne)?.title).toBe('BAT 1 OFF IN FLIGHT');
+    expect(commandGuard({ ...bat, on: true }, airborne)).toBeNull();
+    expect(commandGuard({ type: 'fuel.pump', pump: 'l1', on: false }, airborne)).toBeNull();
+  });
+
+  it('confirms overhead switches from the aircraft', () => {
+    const changed = cockpit({
+      overhead: {
+        ...base.overhead,
+        fuelPumps: { ...base.overhead.fuelPumps, c2: false },
+        adirs: { ...base.overhead.adirs, ir3: 'att' },
+        calls: { ...base.overhead.calls, fwd: true },
+        wipers: { left: 'fast', right: 'off' },
+        antiIce: { wing: true, eng1: false, eng2: false },
+        probeWindowHeat: true,
+        packs: { pack1: false, pack2: true },
+        crewOxygen: false,
+        batteries: { bat1: false, bat2: true },
+        externalPower: { available: true, on: true },
+      },
+    });
+    const commands: AircraftCommand[] = [
+      { type: 'fuel.pump', pump: 'c2', on: false },
+      { type: 'adirs.mode', adirs: 'ir3', mode: 'att' },
+      { type: 'calls.press', call: 'fwd' },
+      { type: 'wiper.set', wiper: 'left', speed: 'fast' },
+      { type: 'antiIce.set', system: 'wing', on: true },
+      { type: 'antiIce.probeWindowHeat', on: true },
+      { type: 'aircond.pack', pack: 'pack1', on: false },
+      { type: 'oxygen.crewSupply', on: false },
+      { type: 'elec.battery', battery: 'bat1', on: false },
+      { type: 'elec.externalPower', on: true },
+    ];
+    for (const command of commands) {
+      expect(holds(command, base)).toBe(false);
+      expect(holds(command, changed)).toBe(true);
+    }
+  });
+
+  it('confirms EFIS, display and brake commands within the window rounding', () => {
+    const inHg = cockpit({
+      efis: {
+        ...base.efis,
+        capt: { ...base.efis.capt, baroUnit: 'inHg', baro: hectopascals(1013.21) },
+      },
+    });
+    expect(holds(baro(1013), inHg)).toBe(true);
+    expect(holds(baro(1014), inHg)).toBe(false);
+    expect(holds(baro(1013, 'fo'), base)).toBe(false);
+    expect(holds({ type: 'efis.baroUnit', side: 'capt', unit: 'inHg' }, inHg)).toBe(true);
+    expect(holds({ type: 'efis.baroMode', side: 'fo', mode: 'std' }, base)).toBe(true);
+    expect(holds({ type: 'efis.baroMode', side: 'fo', mode: 'qnh' }, base)).toBe(false);
+    expect(holds({ type: 'efis.ls', side: 'capt', on: false }, base)).toBe(true);
+    expect(holds({ type: 'efis.ndMode', side: 'fo', mode: 'arc' }, base)).toBe(true);
+    expect(holds({ type: 'efis.ndMode', side: 'fo', mode: 'plan' }, base)).toBe(false);
+    const bright = (value: number): AircraftCommand => ({
+      type: 'display.brightness',
+      display: 'ecamLower',
+      brightness: percent(value),
+    });
+    expect(holds(bright(100), base)).toBe(true);
+    expect(holds(bright(50), base)).toBe(false);
+    expect(holds({ type: 'brakes.autobrake', mode: 'off' }, base)).toBe(true);
+    expect(holds({ type: 'brakes.autobrake', mode: 'max' }, base)).toBe(false);
+    expect(holds({ type: 'brakes.antiskid', on: true }, base)).toBe(true);
+    expect(readbackHint({ type: 'brakes.autobrake', mode: 'lo' })).toMatch(/hydraulic/);
+    expect(readbackHint(baro(1013))).toMatch(/inHg/);
+    expect(readbackHint({ type: 'calls.press', call: 'all' })).toBeNull();
+  });
+
+  it('names targets and capabilities for the new controls', () => {
+    expect(commandTarget({ type: 'efis.ls', side: 'fo', on: true })).toBe('efis.fo.ls');
+    expect(commandTarget({ type: 'fuel.pump', pump: 'r2', on: true })).toBe('fuel.r2');
+    expect(commandTarget({ type: 'calls.press', call: 'aft' })).toBe('calls.aft');
+    expect(requiredCapability({ type: 'fuel.pump', pump: 'r2', on: true })).toBe('fuelSystem');
+    expect(requiredCapability({ type: 'elec.externalPower', on: true })).toBe('elecSystem');
+    expect(requiredCapability({ type: 'aircond.pack', pack: 'pack1', on: true })).toBe(
+      'bleedSystem',
+    );
+    expect(requiredCapability({ type: 'wiper.set', wiper: 'left', speed: 'slow' })).toBe(
+      'overhead',
+    );
+    expect(requiredCapability({ type: 'efis.ndMode', side: 'capt', mode: 'plan' })).toBe('efis');
+    expect(requiredCapability({ type: 'brakes.autobrake', mode: 'med' })).toBe('brakes');
+  });
+});
+
+describe('flight controls', () => {
+  const base = cockpit();
+  const airborne = { onGround: false, groundSpeed: knots(250) };
+  const parked = { onGround: true, groundSpeed: knots(0) };
+  const thrust = (angle: number): AircraftCommand => ({
+    type: 'thrust.set',
+    angle: leverAngle(angle),
+  });
+  const holds = (command: AircraftCommand, state: CockpitState, before = base) =>
+    expectedReadback(command, before)(state);
+  const withControls = (patch: Partial<CockpitState['flightControls']>) =>
+    cockpit({ flightControls: { ...base.flightControls, ...patch } });
+
+  it('gives NAV & LOGO its three positions', () => {
+    expect(LIGHT_POSITIONS.navLogo).toEqual(['off', 'sys1', 'sys2']);
+    expect(validateCommand({ type: 'lighting.set', light: 'navLogo', position: 'on' })?.code).toBe(
+      'INVALID_LIGHT_POSITION',
+    );
+    expect(
+      validateCommand({ type: 'lighting.set', light: 'navLogo', position: 'sys2' }),
+    ).toBeNull();
+  });
+
+  it('validates lever angles, speed brake and trim ranges', () => {
+    expect(validateCommand(thrust(45))).toBeNull();
+    expect(validateCommand(thrust(-20))).toBeNull();
+    expect(validateCommand(thrust(46))?.code).toBe('TLA_OUT_OF_RANGE');
+    expect(validateCommand({ type: 'speedbrake.set', handle: percent(101) })?.code).toBe(
+      'SPEEDBRAKE_OUT_OF_RANGE',
+    );
+    expect(validateCommand({ type: 'trim.pitch', angle: trimAngle(13.5) })).toBeNull();
+    expect(validateCommand({ type: 'trim.pitch', angle: trimAngle(-4.5) })?.code).toBe(
+      'TRIM_OUT_OF_RANGE',
+    );
+    expect(validateCommand({ type: 'trim.rudder', angle: trimAngle(-21) })?.code).toBe(
+      'TRIM_OUT_OF_RANGE',
+    );
+  });
+
+  it('refuses reverse in flight or on one lever, and never asks to confirm thrust', () => {
+    expect(operationalRejection(thrust(-6), onGround({ onGround: false }))?.code).toBe(
+      'REVERSE_IN_FLIGHT',
+    );
+    expect(operationalRejection(thrust(-20), onGround())).toBeNull();
+    expect(operationalRejection(thrust(25), onGround({ onGround: false }))).toBeNull();
+    expect(commandGuard(thrust(35), parked)).toBeNull();
+    expect(commandGuard(thrust(45), airborne)).toBeNull();
+    const one = (angle: number): AircraftCommand => ({
+      type: 'thrust.set',
+      angle: leverAngle(angle),
+      lever: 2,
+    });
+    expect(validateCommand(one(-6))?.code).toBe('REVERSE_BOTH_LEVERS');
+    expect(validateCommand(one(25))).toBeNull();
+    expect(commandTarget(one(25))).toBe('thrust.lever2');
+    const split = withControls({
+      thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(25) },
+    });
+    expect(holds(one(25), split)).toBe(true);
+    expect(holds(thrust(25), split)).toBe(false);
+  });
+
+  it('confirms levers, speed brake and flaps from the read-back', () => {
+    const climb = withControls({
+      thrustLevers: { lever1: leverAngle(25.2), lever2: leverAngle(24.9) },
+    });
+    expect(holds(thrust(25), climb)).toBe(true);
+    expect(
+      holds(
+        thrust(25),
+        withControls({ thrustLevers: { lever1: leverAngle(25), lever2: leverAngle(0) } }),
+      ),
+    ).toBe(false);
+    const half = withControls({ speedbrake: { handle: percent(49), groundSpoilersArmed: false } });
+    expect(holds({ type: 'speedbrake.set', handle: percent(50) }, half)).toBe(true);
+    const armed = withControls({ speedbrake: { handle: percent(0), groundSpoilersArmed: true } });
+    expect(holds({ type: 'speedbrake.arm', armed: true }, armed)).toBe(true);
+    expect(holds({ type: 'flaps.set', position: 'full' }, withControls({ flaps: 'full' }))).toBe(
+      true,
+    );
+    expect(holds({ type: 'flaps.set', position: '2' }, base)).toBe(false);
+  });
+
+  it('confirms a trim once it moves towards the target', () => {
+    const pitch: AircraftCommand = { type: 'trim.pitch', angle: trimAngle(3) };
+    expect(holds(pitch, withControls({ pitchTrim: trimAngle(0.5) }))).toBe(true);
+    expect(holds(pitch, withControls({ pitchTrim: trimAngle(-0.5) }))).toBe(false);
+    expect(holds(pitch, base)).toBe(false);
+    const rudder: AircraftCommand = { type: 'trim.rudder', angle: trimAngle(-2) };
+    expect(holds(rudder, withControls({ rudderTrim: trimAngle(-1.95) }))).toBe(true);
+    expect(readbackHint(pitch)).toMatch(/hydraulic/);
+    expect(readbackHint(thrust(0))).toMatch(/hardware throttle/);
+  });
+
+  it('names the flight control targets and their capability', () => {
+    expect(commandTarget(thrust(0))).toBe('thrust.levers');
+    expect(commandTarget({ type: 'flaps.set', position: '1' })).toBe('flaps');
+    expect(requiredCapability({ type: 'trim.rudder', angle: trimAngle(0) })).toBe('flightControls');
   });
 });

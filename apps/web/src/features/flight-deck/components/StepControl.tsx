@@ -1,0 +1,78 @@
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { useControlStyles } from './control-styles';
+
+const useStyles = makeStyles({
+  // One line per control: label, step down, read-back, step up. Takes the card's width (capped
+  // at its natural 304px) so the keys never spill past the border of a narrow 300px card: the
+  // label gives way first, the read-back keeps room for "0.2 DN".
+  root: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 80px) auto minmax(64px, 1fr) auto',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+    width: '100%',
+    maxWidth: '304px',
+    minWidth: 0,
+  },
+  label: { overflowWrap: 'anywhere' },
+  value: {
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase400,
+    fontWeight: tokens.fontWeightSemibold,
+    fontVariantNumeric: 'tabular-nums',
+    textAlign: 'center',
+    whiteSpace: 'nowrap',
+    color: tokens.colorNeutralForeground1,
+  },
+});
+
+export interface StepControlProps {
+  /** Panel legend, e.g. "CAPT PFD". */
+  readonly label: string;
+  /** Spoken name, e.g. "Captain's PFD brightness". */
+  readonly name: string;
+  /** The aircraft's read-back as shown, e.g. "75%", "1.2 UP". */
+  readonly value: string;
+  /** Key legends, e.g. "−" / "+", "L" / "R", "DN" / "UP". */
+  readonly decreaseLabel?: string;
+  readonly increaseLabel?: string;
+  /** `null` = at the end of travel: the key is disabled. */
+  readonly onDecrease: (() => void) | null;
+  readonly onIncrease: (() => void) | null;
+}
+
+/** A control turned in steps (knob, trim switch), showing the aircraft's read-back between. */
+export function StepControl(props: StepControlProps) {
+  const { label, name, value, onDecrease, onIncrease } = props;
+  const { decreaseLabel = '−', increaseLabel = '+' } = props;
+  const styles = useStyles();
+  const control = useControlStyles();
+  return (
+    <div role="group" aria-label={name} className={styles.root}>
+      <span className={mergeClasses(control.caption, styles.label)} aria-hidden="true">
+        {label}
+      </span>
+      <button
+        type="button"
+        className={control.button}
+        aria-label={`${name}: decrease`}
+        disabled={onDecrease === null}
+        onClick={onDecrease ?? undefined}
+      >
+        {decreaseLabel}
+      </button>
+      <output className={styles.value} aria-label={`${name} ${value}`}>
+        {value}
+      </output>
+      <button
+        type="button"
+        className={control.button}
+        aria-label={`${name}: increase`}
+        disabled={onIncrease === null}
+        onClick={onIncrease ?? undefined}
+      >
+        {increaseLabel}
+      </button>
+    </div>
+  );
+}

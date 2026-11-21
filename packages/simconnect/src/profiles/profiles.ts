@@ -5,8 +5,9 @@ import { A32NX_COCKPIT_SIMVARS, toA32nxCockpitState } from './a32nx/a32nx-cockpi
 /** FlyByWire A32NX. Titles seen in the wild: "FlyByWire A320neo (LEAP)", "Airbus A320 Neo FlyByWire". */
 export const a32nxProfile: AircraftProfile = {
   typeId: 'FBW_A32NX',
-  // v2 (Phase 7): flight deck read-back and commands.
-  version: 2,
+  // v2 (Phase 7): flight deck read-back and commands. v3: overhead, EFIS, brakes, displays.
+  // v4: NAV & LOGO system 1/2, thrust levers, speed brake, flaps, trims.
+  version: 4,
   verifiedWith: 'FlyByWire A32NX stable 0.12 / development 2026-11',
   matches: (title) =>
     /a32nx/i.test(title) || (/flybywire|\bfbw\b/i.test(title) && /a320/i.test(title)),
@@ -22,6 +23,12 @@ export const a32nxProfile: AircraftProfile = {
       'doors',
       'brakes',
       'mcdu',
+      'fuelSystem',
+      'elecSystem',
+      'bleedSystem',
+      'overhead',
+      'efis',
+      'flightControls',
     ]),
   },
   cockpit: {

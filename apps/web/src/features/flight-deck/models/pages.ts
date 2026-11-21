@@ -15,10 +15,34 @@ export interface FlightDeckPage {
  */
 export const FLIGHT_DECK_PAGES: readonly FlightDeckPage[] = [
   { path: 'fcu', label: 'FCU', title: 'Autopilot / FCU', needs: ['fcu', 'autopilot'] },
+  {
+    path: 'efis',
+    label: 'EFIS',
+    title: 'Baro, LS, ND mode and display brightness',
+    needs: ['efis'],
+  },
+  {
+    path: 'controls',
+    label: 'F/CTL',
+    title: 'Thrust levers, speed brake, flaps and trims',
+    needs: ['flightControls'],
+  },
+  {
+    path: 'overhead',
+    label: 'OVHD',
+    title: 'ADIRS, electrical, fuel, air conditioning, anti-ice and wipers',
+    needs: ['overhead', 'elecSystem', 'fuelSystem', 'bleedSystem'],
+  },
   { path: 'engines', label: 'ENG', title: 'Engines, APU and fire', needs: ['engines', 'apu'] },
-  { path: 'lighting', label: 'LIGHTS', title: 'Lighting and signs', needs: ['lighting'] },
+  { path: 'lighting', label: 'LIGHTS', title: 'Exterior lighting', needs: ['lighting'] },
+  {
+    path: 'cabin',
+    label: 'CABIN',
+    title: 'Signs, cabin calls and crew oxygen',
+    needs: ['lighting', 'overhead'],
+  },
   { path: 'radios', label: 'RADIO', title: 'COM, NAV and transponder', needs: ['radios'] },
-  { path: 'ground', label: 'GROUND', title: 'Parking brake and doors', needs: ['brakes', 'doors'] },
+  { path: 'ground', label: 'GROUND', title: 'Brakes and doors', needs: ['brakes', 'doors'] },
   { path: 'status', label: 'STATUS', title: 'Aircraft status and command link', needs: [] },
 ];
 

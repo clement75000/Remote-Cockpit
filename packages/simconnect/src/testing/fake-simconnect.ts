@@ -58,11 +58,16 @@ export class FakeSimConnectSession implements SimConnectSession {
   /** Every event and variable write, in order. */
   readonly actions: (
     | { readonly kind: 'event'; readonly name: string; readonly value: number }
+    | { readonly kind: 'eventEx'; readonly name: string; readonly values: readonly number[] }
     | { readonly kind: 'write'; readonly name: string; readonly value: number }
   )[] = [];
 
   transmitEvent(name: string, value: number): void {
     this.actions.push({ kind: 'event', name, value });
+  }
+
+  transmitEventEx(name: string, values: readonly number[]): void {
+    this.actions.push({ kind: 'eventEx', name, values });
   }
 
   setVariable(variable: SimVarDefinition, value: number): void {
