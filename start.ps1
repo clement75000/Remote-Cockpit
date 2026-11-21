@@ -75,8 +75,9 @@ try {
   Write-Host "Remote Cockpit - mode: $Mode | simulator: $simulator | airport data: $airports" -ForegroundColor Cyan
 
   switch ($Mode) {
-    'dev' { Invoke-Pnpm dev }
-    'mock' { Invoke-Pnpm dev --env-mode=loose }
+    # node directly, not pnpm/turbo: their batch-file shims make Ctrl+C hang on Windows
+    # ("Terminate batch job (Y/N)?" that nobody can answer). The RC_* settings above are inherited.
+    { $_ -in 'dev', 'mock' } { node scripts/dev.mjs }
     'prod' {
       if (-not $NoBuild) { Invoke-Pnpm build }
       # The API serves apps/web/dist itself, so one process and one port is enough.
