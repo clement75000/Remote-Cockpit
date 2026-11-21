@@ -7,7 +7,8 @@ const PLAN_FILE = fileURLToPath(new URL('./fixtures/lfpg-lfpo.pln', import.meta.
 /**
  * Flight plan end to end (Phase 5): load an MSFS .pln file, read it like the F-PLN page, and see
  * the server's sequencing (the mock aircraft is on the ground at LFPG: first leg active) on the
- * table and the map. Clearing the plan removes it everywhere.
+ * table and the map, and its computed vertical profile (VNAV, Phase 6). Clearing the plan removes
+ * it everywhere.
  */
 test('loads an MSFS flight plan and shows its active leg', async ({ page }, testInfo) => {
   // The active plan is server-wide state: running this in both layouts at once would let one
@@ -39,6 +40,19 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
   await expect(
     map.getByRole('group', { name: /^Distance to next waypoint, \d+\.\d nautical miles$/ }),
   ).toBeVisible();
+
+  // VNAV (Phase 6): the computed profile of this plan, labelled advisory, on its own page.
+  await page.getByRole('link', { name: 'VNAV' }).click();
+  const vnav = page.locator('[aria-labelledby="vnav-title"]');
+  await expect(vnav.getByText('ADVISORY')).toBeVisible();
+  await expect(
+    vnav.getByRole('img', { name: /Computed vertical profile, advisory/ }),
+  ).toBeVisible();
+  const points = vnav.getByRole('table', { name: 'Vertical profile points and constraints' });
+  for (const point of ['T/C', 'T/D', 'BOD'])
+    await expect(points.getByRole('cell', { name: point, exact: true })).toBeVisible();
+  // The mock aircraft is on the ground at LFPG: before departure, no descent advice.
+  await expect(vnav.getByRole('status')).toContainText('PREFLIGHT', { timeout: 10_000 });
 
   await page.getByRole('link', { name: 'F-PLN' }).click();
   await clear.click();

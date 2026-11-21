@@ -30,7 +30,7 @@
 | POST    | `/api/v1/flight-plan/simbrief`             | Load the pilot's latest SimBrief OFP (`username`/`userId`)  | 5   |
 | POST    | `/api/v1/flight-plan/plan-file`            | Load an MSFS `.pln` file (`content`)                        | 5   |
 | DELETE  | `/api/v1/flight-plan`                      | Clear the active plan                                       | 5   |
-| GET     | `/api/v1/flight-plan/vertical-profile`     | Computed/aircraft vertical profile                          | 6   |
+| GET     | `/api/v1/flight-plan/vertical-profile`     | Computed vertical profile (advisory) + why none             | 6   |
 | GET/PUT | `/api/v1/checklists/session`               | Checklist progress for the current flight                   | 8   |
 | GET     | `/api/v1/network/controllers?near=lat,lon` | Online ATC                                                  | 9   |
 | GET     | `/api/v1/network/traffic?bbox=…`           | Nearby network pilots                                       | 9   |
@@ -58,6 +58,8 @@ A layout served from an expired cache while the provider is down carries `stale:
 `POST /api/v1/airports/:icao/taxi-route` takes `{ instruction, from: { lat, lon } }` and returns `{ route }`, with the read-back, path, legs, limit and runway crossings. It answers `422 TAXI_INSTRUCTION_INVALID` (clearance not understood) or `422 TAXI_ROUTE_NOT_FOUND` (unknown taxiway, aircraft off the network, limit not found, no route in that order). The `detail` field is a sentence for the pilot. See [ADR-0010](../adr/0010-taxi-assistant.md).
 
 Flight plan imports answer `404 SIMBRIEF_PILOT_NOT_FOUND`, `503 FLIGHT_PLAN_SOURCE_UNAVAILABLE`, `502 FLIGHT_PLAN_SOURCE_INVALID` or `422 PLAN_FILE_INVALID`. The plan and its sequencing are pushed on the WS channels `flightPlan` and `flightPlan.progress` (1 Hz). See [ADR-0011](../adr/0011-flight-plan-sources-and-sequencing.md).
+
+`GET /api/v1/flight-plan/vertical-profile` returns `{ profile, unavailable }`: the computed profile of the active plan, or `null` with `noPlan`, `noRoute` or `noCruiseAltitude`. The profile is pushed on the WS channel `vnav` when the plan changes; the deviation and descent advice on `vnav.status` (1 Hz). See [ADR-0013](../adr/0013-vnav-computed-advisory-profile.md).
 
 **Commands (Phase 7, [ADR-0007](../adr/0007-intent-commands-with-readback.md), [ADR-0014](../adr/0014-flight-deck-commands.md)).**
 
@@ -105,6 +107,11 @@ type Channel =
   | 'aircraft.autoflight'
   | 'commands'
   | 'taxi.progress'
+  | 'flightPlan'
+  | 'flightPlan.progress'
+  | 'vnav'
+  | 'vnav.status'
+  | 'traffic'
   | 'checklist'
   | 'network';
 ```
@@ -118,6 +125,11 @@ type Channel =
 | `aircraft.systems`     | on change, ≤ 4 Hz  | lights, engines, APU, fire, radios, parking brake, doors; `null` |
 | `commands`             | on change          | command lifecycle: recent log + round-trip latency               |
 | `taxi.progress`        | 2 Hz while active  | remaining, XTE, deviation                                        |
+| `flightPlan`           | on change          | active plan; `null` when none                                    |
+| `flightPlan.progress`  | 1 Hz               | active leg, distances, cross-track                               |
+| `vnav`                 | on change          | computed vertical profile (advisory); `null` when none           |
+| `vnav.status`          | 1 Hz               | deviation, distances to TOC/TOD/BOD, required V/S, advice        |
+| `traffic`              | 1 Hz               | aircraft around the user                                         |
 | `network`              | ~15 s              | VATSIM snapshot timestamp (data via REST)                        |
 
 **Mechanics:**

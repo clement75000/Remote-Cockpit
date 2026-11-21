@@ -5,4 +5,5 @@ export * from './simulator';
 export * from './events';
 export * from './flight-plan';
 export * from './traffic';
+export * from './vnav';
 export * from './cockpit';

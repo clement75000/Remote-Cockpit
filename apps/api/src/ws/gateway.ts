@@ -5,6 +5,7 @@ import type {
   EventBus,
   FlightPlanService,
   TrafficService,
+  VnavService,
   CommandService,
   IAircraftStateService,
   PairingService,
@@ -30,6 +31,7 @@ export interface WebsocketGatewayOptions {
   readonly aircraftState: IAircraftStateService;
   readonly flightPlans: Pick<FlightPlanService, 'current' | 'progress'>;
   readonly traffic: Pick<TrafficService, 'current'>;
+  readonly vnav: Pick<VnavService, 'verticalProfile' | 'status'>;
   /** `null` without a simulator provider: the `commands` channel then stays empty. */
   readonly commands: Pick<CommandService, 'recent' | 'latency'> | null;
   readonly pairing: PairingService;
@@ -65,6 +67,10 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
         );
       case 'traffic':
         return options.traffic.current();
+      case 'vnav':
+        return options.vnav.verticalProfile().profile;
+      case 'vnav.status':
+        return options.vnav.status();
       case 'aircraft.autoflight':
         return toAutoflightDto(options.aircraftState.cockpit());
       case 'aircraft.systems':
@@ -127,6 +133,12 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
           'flightPlan.progress',
           toFlightPlanProgressDto(event.planId, event.progress),
         ]);
+        break;
+      case 'vnav.profileChanged':
+        deliveries.push(['vnav', event.profile]);
+        break;
+      case 'vnav.statusUpdated':
+        deliveries.push(['vnav.status', event.status]);
         break;
       default:
         assertNever(event);

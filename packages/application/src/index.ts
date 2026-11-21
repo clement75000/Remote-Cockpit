@@ -9,3 +9,4 @@ export * from './services/flight-plan-service';
 export * from './services/traffic-service';
 export * from './services/command-service';
 export * from './use-cases/resolve-taxi-route';
+export * from './services/vnav-service';

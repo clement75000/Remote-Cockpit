@@ -37,6 +37,7 @@
 | [0010](adr/0010-taxi-assistant.md)                     | Taxi assistant: clearance parsing, ordered routing         |
 | [0012](adr/0012-live-fms-link-and-traffic.md)          | Live FMS flight plan (A32NX) and simulator traffic         |
 | [0011](adr/0011-flight-plan-sources-and-sequencing.md) | Flight plan: SimBrief and .pln sources, server sequencing  |
+| [0013](adr/0013-vnav-computed-advisory-profile.md)     | VNAV: computed advisory vertical profile, on the server    |
 | [0014](adr/0014-flight-deck-commands.md)               | Flight Deck commands: read-back, guards, SimConnect        |
 
 To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.

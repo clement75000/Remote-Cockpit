@@ -16,6 +16,8 @@ export const channelSchema = z.enum([
   'taxi.progress',
   'flightPlan',
   'flightPlan.progress',
+  'vnav',
+  'vnav.status',
   'traffic',
   'checklist',
   'network',

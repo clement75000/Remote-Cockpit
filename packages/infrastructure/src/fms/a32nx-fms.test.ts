@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildFlightPlan } from '@remote-cockpit/domain';
+import { TOD_TOLERANCE_NM, buildFlightPlan, computeVerticalProfile } from '@remote-cockpit/domain';
 import { flightPlanDtoSchema } from '@remote-cockpit/shared';
 import { mapA32nxSnapshot, type A32nxSnapshot } from './a32nx-fms-reader';
 
@@ -131,5 +131,41 @@ describe('A32NX FMS snapshot mapping (recorded)', () => {
       status: 'empty',
       detail: 'The MCDU flight plan has no legs yet.',
     });
+  });
+});
+
+/**
+ * Phase 6 (ADR-0013): the VNAV profile on the recorded FMS route. The recording has no T/D (no
+ * performance data entered), so the reference is the A320 descent planning cross-check: 3 NM
+ * per 1,000 ft back from the constraint that limits the descent, LORNI at or below 15,000 ft.
+ */
+describe('VNAV profile on the recorded A32NX route (EDDM → LFPG)', () => {
+  it('computes TOC, TOD within ±2 NM of the reference, and meets the STAR constraints', () => {
+    const { plan } = mapped();
+    const result = computeVerticalProfile(plan);
+    if (!result.ok) throw new Error(result.error.kind);
+    const profile = result.value;
+    const routeLegs = plan.legs.filter((l) => l.segment !== 'missedApproach');
+    const lorniIndex = routeLegs.findIndex((l) => l.to.ident === 'LORNI');
+    const lorniNm = routeLegs.slice(0, lorniIndex + 1).reduce((sum, l) => sum + l.distanceNm, 0);
+    const referenceTodNm = lorniNm - (3 * (38_000 - 15_000)) / 1_000;
+
+    expect(Math.abs(profile.tod.distanceFromOriginNm - referenceTodNm)).toBeLessThanOrEqual(
+      TOD_TOLERANCE_NM,
+    );
+    expect(profile.cruiseAltitudeFt).toBe(38_000);
+    // The final approach starts at the ILS 09L approach fix altitude (PNE11 at 4,000 ft).
+    expect(profile.bod.altitudeFt).toBe(4_000);
+    const descent = profile.constraints.filter((c) => c.phase === 'descent');
+    expect(descent.map((c) => c.ident)).toEqual([
+      'DEVIM',
+      'LORNI',
+      'IG09L',
+      'PNE11',
+      'PNE05',
+      'LFPG09L',
+    ]);
+    expect(descent.every((c) => c.met)).toBe(true);
+    expect(profile.reference).toBeNull(); // no T/D in this recording
   });
 });

@@ -4,7 +4,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { motionSample, predictPosition, trackVectorEnd } from '@remote-cockpit/maps';
-import type { FlightPlan, GeoPoint, TrafficTarget } from '@remote-cockpit/domain';
+import type { GeoPoint, TrafficTarget } from '@remote-cockpit/domain';
 import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
 import type { BuiltTheme } from '@remote-cockpit/ui';
@@ -16,6 +16,7 @@ import {
   OWNSHIP_SOURCE,
   buildMapStyle,
   ownshipFeatures,
+  type MapContent,
   type OwnshipFeatureCollection,
 } from '../models/map-style';
 import { TRAFFIC_SOURCE, trafficFeatures } from '../models/traffic-layers';
@@ -45,7 +46,7 @@ export interface MapViewProps {
   /** Cleared taxi route (Phase 4); `null` = none. */
   readonly route: TaxiRoute | null;
   /** Active flight plan and its sequencing (Phase 5); `null` = none. */
-  readonly flightPlan: { readonly plan: FlightPlan; readonly activeLegIndex: number | null } | null;
+  readonly flightPlan: NonNullable<MapContent['flightPlan']> | null;
   /** Other aircraft around (Phase 5+); `null` = none. */
   readonly traffic: {
     readonly targets: readonly TrafficTarget[];

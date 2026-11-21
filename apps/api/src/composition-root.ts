@@ -9,6 +9,7 @@ import {
   CommandService,
   FlightPlanService,
   TrafficService,
+  VnavService,
   EventBus,
   PairingService,
   SimulatorSupervisor,
@@ -51,6 +52,7 @@ import { commandRoutes } from './http/commands.routes';
 import { airportRoutes } from './http/airport.routes';
 import { flightPlanRoutes } from './http/flight-plan.routes';
 import { taxiRoutes } from './http/taxi.routes';
+import { vnavRoutes } from './http/vnav.routes';
 import { postForm } from './http/outbound';
 import { healthRoutes } from './http/health.routes';
 import { mapRoutes, resolveMapSources } from './http/map.routes';
@@ -251,6 +253,9 @@ export async function composeApp(
     },
   });
 
+  // After the flight plan service: VNAV follows its sequencing (ADR-0013).
+  const vnav = new VnavService({ eventBus, flightPlans, aircraftState });
+
   const getSystemHealth = createGetSystemHealth({
     clock,
     startedAt: clock.now(),
@@ -271,6 +276,7 @@ export async function composeApp(
   });
   await server.register(airportRoutes, { prefix: '/api/v1', airports, pairing });
   await server.register(flightPlanRoutes, { prefix: '/api/v1', flightPlans, pairing });
+  await server.register(vnavRoutes, { prefix: '/api/v1', vnav, pairing });
   await server.register(taxiRoutes, {
     prefix: '/api/v1',
     resolveTaxiRoute: airports ? createResolveTaxiRoute({ airports }) : null,
@@ -279,6 +285,7 @@ export async function composeApp(
   await server.register(websocketGateway, {
     flightPlans,
     traffic,
+    vnav,
     commands,
     getSystemHealth,
     aircraftState,
@@ -293,6 +300,7 @@ export async function composeApp(
     aircraftState.dispose();
     flightPlans.dispose();
     traffic.dispose();
+    vnav.dispose();
     commands?.dispose();
     await supervisor?.stop();
   });

@@ -6,7 +6,12 @@ import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { AIRPORT_SOURCE, airportFeatures, airportLayers } from './airport-layers';
 import { ALL_LAYERS_VISIBLE, applyLayerVisibility, type MapLayerVisibility } from './map-layers';
-import { FLIGHT_PLAN_SOURCE, flightPlanFeatures, flightPlanLayers } from './flight-plan-layers';
+import {
+  FLIGHT_PLAN_SOURCE,
+  flightPlanFeatures,
+  flightPlanLayers,
+  type ComputedProfileMarker,
+} from './flight-plan-layers';
 import { TAXI_ROUTE_SOURCE, taxiRouteFeatures, taxiRouteLayers } from './taxi-route-layers';
 import { TRAFFIC_SOURCE, trafficFeatures, trafficLayers } from './traffic-layers';
 
@@ -75,6 +80,8 @@ export interface MapContent {
   readonly flightPlan?: {
     readonly plan: FlightPlan;
     readonly activeLegIndex: number | null;
+    /** Computed VNAV TOC/TOD/BOD (Phase 6, advisory). */
+    readonly profileMarkers?: readonly ComputedProfileMarker[];
   } | null;
   /** Other aircraft, labelled relative to the own altitude. */
   readonly traffic?: {
@@ -186,7 +193,11 @@ export function buildMapStyle(
       [TAXI_ROUTE_SOURCE]: { type: 'geojson', data: taxiRouteFeatures(route) },
       [FLIGHT_PLAN_SOURCE]: {
         type: 'geojson',
-        data: flightPlanFeatures(flightPlan?.plan ?? null, flightPlan?.activeLegIndex ?? null),
+        data: flightPlanFeatures(
+          flightPlan?.plan ?? null,
+          flightPlan?.activeLegIndex ?? null,
+          flightPlan?.profileMarkers ?? [],
+        ),
       },
       [TRAFFIC_SOURCE]: {
         type: 'geojson',

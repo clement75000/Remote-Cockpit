@@ -1,6 +1,8 @@
 import { Title3, makeStyles, mergeClasses, shorthands, tokens } from '@fluentui/react-components';
 import { NavLink, Navigate, Route, Routes } from 'react-router';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
+import { VnavPage } from '../../vnav';
+import { useFlightPlan } from '../hooks/use-flight-plan';
 import { AirportPanel } from './AirportPanel';
 import { FlightPlanPanel } from './FlightPlanPanel';
 import { MovingMap } from './MovingMap';
@@ -11,12 +13,14 @@ import { TaxiPanel } from './TaxiPanel';
  * touch, instead of panels stacked on one scrolling page.
  * - MAP: the moving map, full height (default, what the pilot watches in flight);
  * - TAXI: airport and clearance beside the map, to prepare and follow a taxi;
- * - F-PLN: the flight plan, like the MCDU F-PLN page.
+ * - F-PLN: the flight plan, like the MCDU F-PLN page;
+ * - VNAV: the computed vertical profile and descent advisor (advisory).
  */
 export const NAVIGATION_PAGES = [
   { path: 'map', label: 'MAP', title: 'Moving map' },
   { path: 'taxi', label: 'TAXI', title: 'Taxi: airport and clearance' },
   { path: 'plan', label: 'F-PLN', title: 'Flight plan' },
+  { path: 'vnav', label: 'VNAV', title: 'Vertical profile and descent advisor (advisory)' },
 ] as const;
 
 /**
@@ -100,6 +104,11 @@ function TaxiPage() {
   );
 }
 
+function VnavRoutePage() {
+  const plan = useFlightPlan().data ?? null;
+  return <VnavPage hasPlan={plan !== null} />;
+}
+
 export function NavigationWorkspace() {
   const styles = useStyles();
   return (
@@ -127,6 +136,7 @@ export function NavigationWorkspace() {
           <Route path="map" element={<MapPage />} />
           <Route path="taxi" element={<TaxiPage />} />
           <Route path="plan" element={<FlightPlanPanel fill />} />
+          <Route path="vnav" element={<VnavRoutePage />} />
           <Route path="*" element={<Navigate to={pageUrl('map')} replace />} />
         </Routes>
       </div>

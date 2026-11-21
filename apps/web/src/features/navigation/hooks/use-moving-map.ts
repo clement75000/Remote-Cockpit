@@ -17,6 +17,7 @@ import { useTaxiRouteStore } from '../state/taxi-route-store';
 import { followReducer } from '../models/map-camera';
 import { useAirportMap } from './use-airport-map';
 import { useFlightPlan, useFlightPlanProgress } from './use-flight-plan';
+import { useVnavMapMarkers } from '../../vnav';
 
 const NO_SOURCES: readonly MapTileSourceDto[] = [];
 
@@ -80,9 +81,11 @@ export function useMovingMap() {
   const planProgress = useFlightPlanProgress();
   const progressForPlan = plan && planProgress?.planId === plan.id ? planProgress : null;
   const activeLegIndex = progressForPlan?.activeLegIndex ?? null;
+  // Computed TOC/TOD/BOD of this plan (advisory), beside the FMS T/C and T/D.
+  const profileMarkers = useVnavMapMarkers(plan?.id ?? null);
   const flightPlan = useMemo(
-    () => (plan ? { plan, activeLegIndex } : null),
-    [plan, activeLegIndex],
+    () => (plan ? { plan, activeLegIndex, profileMarkers } : null),
+    [plan, activeLegIndex, profileMarkers],
   );
   const nextWaypoint =
     plan && activeLegIndex !== null ? (plan.legs[activeLegIndex]?.to.ident ?? null) : null;
