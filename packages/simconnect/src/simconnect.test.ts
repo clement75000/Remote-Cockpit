@@ -134,6 +134,20 @@ describe('SimConnectTransport', () => {
     expect(types).toEqual(['FBW_A32NX', 'GENERIC']);
   });
 
+  it('announces every flight the simulator loads, restarts included', async () => {
+    const { connector, transport, events } = setup();
+    await transport.start();
+    connector.session.loadFlight('flights/custom/eddm.flt');
+    connector.session.loadFlight('  ');
+    expect(events.filter((e) => e.type === 'simulator.flightLoaded')).toEqual([
+      { type: 'simulator.flightLoaded', flight: 'flights/custom/eddm.flt' },
+      { type: 'simulator.flightLoaded', flight: null },
+    ]);
+    connector.session.quit();
+    connector.session.loadFlight('after-quit.flt'); // unsubscribed with the session
+    expect(events.filter((e) => e.type === 'simulator.flightLoaded')).toHaveLength(2);
+  });
+
   it('goes disconnected and unsubscribes when the simulator quits', async () => {
     const { connector, transport, events } = setup();
     await transport.start();

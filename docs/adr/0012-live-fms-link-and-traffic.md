@@ -28,7 +28,8 @@
   - ARINC altitude descriptors: `@ G I X` at, `+ H J V` at or above, `- Y` at or below, `B` window, `C` at or above altitude 2.
   - The origin runway entry is dropped, discontinuities become `discontinuityAfter`, and legs without a fix use FBW's computed path end.
   - Tests run against a snapshot recorded from a real MCDU.
-- **Priority.** While connected, the FMS plan **is** the active plan, with the FMS's own active leg (no sequencing guess). It is republished only when its content changes. Imported plans remain the fallback: after 3 failed reads in a row, or at once when the MCDU plan is emptied.
+- **The app follows the aircraft.** While the FMS can be read, the app shows the FMS plan with the FMS's own active leg (no sequencing guess). It is republished only when its content changes. An empty MCDU means no plan in the app, even if a plan was imported, because that is what the aircraft holds (for example after a new or restarted flight). Imported plans apply only once the FMS can't be read: after 3 failed reads in a row (simulator closed, Developer Mode off), or for aircraft without the link.
+- **New flight.** SimConnect's `FlightLoaded` system event (a new flight, a restart or a saved flight) becomes `simulator.flightLoaded`. It clears the imported plan of the previous flight and restarts sequencing.
 - **Settings and status.**
   - `RC_FMS_LINK=auto|on|off` (`auto` = on with the real simulator) and `RC_AVIONICS_DEBUGGER_URL`.
   - The link state is reported with what to do: Developer Mode off, aircraft not loaded, plan empty.

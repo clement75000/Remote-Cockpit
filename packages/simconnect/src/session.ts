@@ -45,6 +45,11 @@ export interface SimConnectSession {
     variables: readonly SimVarDefinition[],
     radiusMeters: number,
   ): Promise<readonly NearbyObject[]>;
+  /**
+   * The simulator loaded a flight (SimConnect system event `FlightLoaded`): a new flight, a
+   * restart or a saved flight. `flight` is the flight file name, possibly empty.
+   */
+  onFlightLoaded(listener: (flight: string) => void): Unsubscribe;
   /** Fires once when the simulator quits or the connection drops. */
   onClose(listener: () => void): Unsubscribe;
   close(): void;

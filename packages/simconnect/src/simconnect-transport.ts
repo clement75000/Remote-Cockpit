@@ -89,6 +89,9 @@ export class SimConnectTransport implements StateTransport {
       session.onClose(() => {
         this.teardown();
       }),
+      session.onFlightLoaded((flight) => {
+        this.emit({ type: 'simulator.flightLoaded', flight: flight.trim() === '' ? null : flight });
+      }),
       session.subscribe(TITLE_SIMVAR, { kind: 'secondOnChange' }, ([title]) => {
         if (typeof title === 'string') this.onTitle(title);
       }),

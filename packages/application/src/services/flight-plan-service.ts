@@ -63,9 +63,10 @@ const DROP_LIVE_AFTER = 3;
 
 /**
  * The active flight plan (FR-NAV-09, ADR-0011/0012). One plan for the whole installation:
- * - while the aircraft's FMS can be read, its plan is the active one, with the FMS's own active
- *   leg, followed live as the pilot edits it;
- * - otherwise, the plan imported from SimBrief or a `.pln` file, sequenced here.
+ * - while the aircraft's FMS can be read, the app follows it exactly: its plan, its active leg,
+ *   every edit, and no plan when the MCDU is empty (a new or restarted flight);
+ * - only while it cannot be read (other aircraft, link off, simulator closed), the plan imported
+ *   from SimBrief or a `.pln` file, sequenced here.
  * Every device sees the same plan and active leg. Publishes `flightPlan.changed` and
  * `flightPlan.progressed`.
  */
@@ -80,6 +81,12 @@ export class FlightPlanService {
   private pollTimer: Cancel | null = null;
   private stopped = false;
   private refining: Promise<void> = Promise.resolve();
+  private readonly unsubscribeFlight: () => void;
+  /**
+   * The aircraft FMS can be read: the app follows it, an empty MCDU included (no plan), exactly
+   * as the aircraft does. Imported plans apply only while the FMS cannot be read.
+   */
+  private fmsAuthoritative = false;
 
   constructor(private readonly options: FlightPlanServiceOptions) {
     this.link = options.fms
@@ -93,6 +100,9 @@ export class FlightPlanService {
         options.onPersistError?.(error);
       },
     );
+    this.unsubscribeFlight = options.eventBus.subscribe('simulator.flightLoaded', () => {
+      this.onFlightLoaded();
+    });
     this.unsubscribe = options.eventBus.subscribe('aircraft.stateSampled', (event) => {
       const plan = this.current();
       if (!plan) return;
@@ -113,6 +123,24 @@ export class FlightPlanService {
     });
   }
 
+  /**
+   * A flight was loaded or restarted in the simulator: the previous plan belongs to the previous
+   * flight. The imported plan is cleared and sequencing starts afresh; the FMS plan, if any,
+   * follows the MCDU (a restart empties it, and the next read shows that).
+   */
+  private onFlightLoaded(): void {
+    this.progressState = null;
+    const hadImport = this.imported !== null;
+    if (hadImport) void this.replaceImported(null); // announces, unless the FMS has the say
+    // Clients drop the old progress with the plan they are told about.
+    if (this.fmsAuthoritative || !hadImport) this.announce();
+  }
+
+  /** Announces the current plan; clients restart its progress. */
+  private announce(): void {
+    this.options.eventBus.publish({ type: 'flightPlan.changed', plan: this.current() });
+  }
+
   /** Resolves once the persisted plan (if any) has been read. */
   ready(): Promise<void> {
     return this.loaded;
@@ -131,7 +159,7 @@ export class FlightPlanService {
 
   /** The live FMS plan when available, otherwise the imported one. */
   current(): FlightPlan | null {
-    return this.live?.plan ?? this.imported;
+    return this.fmsAuthoritative ? (this.live?.plan ?? null) : this.imported;
   }
 
   progress(): FlightPlanProgress | null {
@@ -162,6 +190,7 @@ export class FlightPlanService {
     this.pollTimer?.();
     this.pollTimer = null;
     this.unsubscribe();
+    this.unsubscribeFlight();
   }
 
   /** One read of the FMS; exposed for tests. */
@@ -179,29 +208,35 @@ export class FlightPlanService {
     }
     if (this.stopped) return;
 
+    const before = this.current();
     if (result.status === 'connected') {
       this.failures = 0;
+      this.fmsAuthoritative = true;
       this.link = { status: 'connected', detail: '' };
       const { input, activeLegIndex } = result.snapshot;
       const signature = JSON.stringify({ ...input, importedAt: 0 });
       if (signature !== this.live?.signature) {
-        const plan = buildFlightPlan(input);
-        const fresh = this.live?.plan.id !== plan.id;
-        this.live = { plan, activeLegIndex, signature };
-        if (fresh) this.progressState = null;
-        this.options.eventBus.publish({ type: 'flightPlan.changed', plan });
+        this.live = { plan: buildFlightPlan(input), activeLegIndex, signature };
       } else if (this.live.activeLegIndex !== activeLegIndex) {
         this.live = { ...this.live, activeLegIndex };
       }
     } else {
       this.link = { status: result.status, detail: result.detail };
-      // An empty FMS plan is definite; connection trouble only counts after a few tries.
-      this.failures = result.status === 'empty' ? DROP_LIVE_AFTER : this.failures + 1;
-      if (this.live && this.failures >= DROP_LIVE_AFTER) {
+      if (result.status === 'empty') {
+        // A definite answer: the aircraft has no plan, so neither has the app.
+        this.failures = 0;
+        this.fmsAuthoritative = true;
         this.live = null;
-        this.progressState = null;
-        this.options.eventBus.publish({ type: 'flightPlan.changed', plan: this.imported });
+      } else if (++this.failures >= DROP_LIVE_AFTER) {
+        // Connection trouble only counts after a few tries (avoids flicker on one bad read).
+        this.fmsAuthoritative = false;
+        this.live = null;
       }
+    }
+    const after = this.current();
+    if (after !== before) {
+      if (after?.id !== before?.id) this.progressState = null; // a new plan sequences afresh
+      this.announce();
     }
 
     const interval =
@@ -242,9 +277,9 @@ export class FlightPlanService {
   private async replaceImported(plan: FlightPlan | null): Promise<void> {
     await this.loaded;
     this.imported = plan;
-    if (!this.live) {
+    if (!this.fmsAuthoritative) {
       this.progressState = null; // a new plan starts sequencing afresh
-      this.options.eventBus.publish({ type: 'flightPlan.changed', plan });
+      this.announce();
     }
     try {
       await this.options.repository.save(plan);

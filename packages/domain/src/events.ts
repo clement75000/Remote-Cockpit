@@ -9,6 +9,12 @@ import type { ConnectionStatus } from './simulator';
  */
 export type DomainEvent =
   | { readonly type: 'simulator.connectionChanged'; readonly status: ConnectionStatus }
+  /**
+   * The simulator loaded a flight: a new flight, a restart or a saved flight. Everything about
+   * the previous flight (plan, sequencing) no longer applies. `flight` is the flight file, if
+   * the simulator gives it.
+   */
+  | { readonly type: 'simulator.flightLoaded'; readonly flight: string | null }
   | { readonly type: 'aircraft.detected'; readonly aircraft: DetectedAircraft }
   | { readonly type: 'aircraft.stateSampled'; readonly state: AircraftState }
   /** The latest picture of the aircraft around the user (replaces the previous one). */
