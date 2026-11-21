@@ -11,13 +11,21 @@ import { useControlStyles } from './control-styles';
 
 const useStyles = makeStyles({
   frequencies: {
+    // Sizes the frequencies to the card: two 7-digit values and the swap key must fit a 300px card.
+    containerType: 'inline-size',
     display: 'grid',
-    gridTemplateColumns: '1fr auto 1fr',
-    alignItems: 'center',
-    gap: tokens.spacingHorizontalM,
+    gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+    alignItems: 'end',
+    gap: tokens.spacingHorizontalS,
   },
-  value: { display: 'flex', flexDirection: 'column' },
-  frequency: { fontSize: tokens.fontSizeHero700, lineHeight: tokens.lineHeightHero700 },
+  value: { display: 'flex', flexDirection: 'column', minWidth: 0 },
+  standby: { alignItems: 'flex-end', textAlign: 'end' },
+  frequency: {
+    // ~7.5% of the row per glyph keeps "121.950" + swap key inside the card; capped at Hero 700.
+    fontSize: `clamp(${tokens.fontSizeBase400}, 7.5cqi, ${tokens.fontSizeHero700})`,
+    lineHeight: tokens.lineHeightHero700,
+    whiteSpace: 'nowrap',
+  },
 });
 
 /** Flight Deck › Radio (FR-FD-07): COM and NAV active/standby with transfer, and the squawk. */
@@ -57,7 +65,7 @@ export function RadiosPage() {
           >
             ⇄
           </button>
-          <div className={styles.value}>
+          <div className={mergeClasses(styles.value, styles.standby)}>
             <span className={control.caption}>STBY</span>
             <output
               className={mergeClasses(control.readout, styles.frequency)}

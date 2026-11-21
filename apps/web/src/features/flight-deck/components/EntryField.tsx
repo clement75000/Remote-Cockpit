@@ -1,10 +1,13 @@
-import { Field, Input, makeStyles, tokens } from '@fluentui/react-components';
+import { Field, Input, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { touchTarget } from '@remote-cockpit/ui';
 import { useState, type SyntheticEvent } from 'react';
 import { useControlStyles } from './control-styles';
 
 const useStyles = makeStyles({
   form: { display: 'flex', gap: touchTarget.gap, alignItems: 'flex-start' },
+  // Lines SET up with the input, not the label above it (Field label line + its row gap); a
+  // validation message below the input then doesn't move the button.
+  submit: { marginTop: `calc(${tokens.lineHeightBase300} + ${tokens.spacingVerticalXXS})` },
   input: {
     minHeight: touchTarget.flightControl,
     fontFamily: tokens.fontFamilyMonospace,
@@ -55,7 +58,11 @@ export function EntryField({ label, placeholder, onSubmit, inputMode }: EntryFie
           }}
         />
       </Field>
-      <button type="submit" className={control.button} aria-label={`Set ${label}`}>
+      <button
+        type="submit"
+        className={mergeClasses(control.button, styles.submit)}
+        aria-label={`Set ${label}`}
+      >
         SET
       </button>
     </form>
