@@ -8,7 +8,17 @@ export const useControlStyles = makeStyles({
     display: 'grid',
     gap: tokens.spacingHorizontalL,
     gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
-    alignItems: 'start',
+    gridAutoFlow: 'row dense',
+    alignItems: 'stretch',
+  },
+  /** Three columns from tablet landscape up, cards of a row the same height. */
+  grid3: {
+    display: 'grid',
+    gap: tokens.spacingHorizontalL,
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
+    gridAutoFlow: 'row dense',
+    alignItems: 'stretch',
+    '@media (min-width: 1024px)': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
   },
   panel: {
     display: 'flex',
@@ -27,6 +37,7 @@ export const useControlStyles = makeStyles({
     alignItems: 'stretch',
   },
   tall: { gridRow: 'span 2' },
+  fill: { width: '100%' },
   panelTitle: {
     margin: 0,
     fontSize: tokens.fontSizeBase300,

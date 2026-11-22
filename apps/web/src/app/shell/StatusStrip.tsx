@@ -7,6 +7,7 @@ import { VatsimIndicator } from '../../features/vatsim';
 import { AircraftIndicator } from './AircraftIndicator';
 import { ConnectionIndicator } from './ConnectionIndicator';
 import { NightToggle } from './NightToggle';
+import { QuickKeys } from './QuickKeys';
 import { SettingsLink } from './SettingsLink';
 import { useUtcClock } from './use-utc-clock';
 
@@ -33,7 +34,7 @@ const useStyles = makeStyles({
 
 /**
  * Persistent status strip: each element opens its page (connection → Diagnostics, phase → Home,
- * alerts → the alert list, COM1 → RADIO, checklist → the checklist due).
+ * alerts → the alert list, MAP / THR quick keys, COM1 → RADIO, checklist → the checklist due).
  */
 export function StatusStrip() {
   const styles = useStyles();
@@ -45,6 +46,7 @@ export function StatusStrip() {
       <PhaseChip />
       <AlertCounter />
       <span className={styles.spacer} />
+      <QuickKeys />
       <ComReadout className={styles.wideOnly} />
       <span className={styles.wideOnly}>
         <VatsimIndicator />

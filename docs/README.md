@@ -1,5 +1,9 @@
 # Remote-Cockpit Documentation
 
+## Getting started
+
+- [Running Remote Cockpit](running.md): prod, dev and mock modes, `start.ps1`, pnpm commands, pairing, recording
+
 ## Reading order
 
 | #   | Document                                                                                   | Deliverables |

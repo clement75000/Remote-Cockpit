@@ -52,6 +52,23 @@ export function formatLever(angle: number): string {
   return option ? option.label : `${(Math.round(angle * 10) / 10).toFixed(1)}°`;
 }
 
+/**
+ * The lever as a share of its travel, as the sim's throttle axis counts it: 0 % at IDLE, 100 % at
+ * TOGA; in reverse, negative down to -100 % at MAX REV. One throttle-increase key press moves it
+ * by about one percent.
+ */
+export function leverPercent(angle: number): number {
+  const span = angle < THRUST_DETENTS.idle ? THRUST_DETENTS.idle - THRUST_DETENTS.maxRev : TOP_SPAN;
+  return Math.round(((angle - THRUST_DETENTS.idle) / span) * 100);
+}
+const TOP_SPAN = THRUST_DETENTS.toga - THRUST_DETENTS.idle;
+
+/** "56%", or "REV 40%" below idle. */
+export function formatLeverPercent(angle: number): string {
+  const value = leverPercent(angle);
+  return value < 0 ? `REV ${String(-value)}%` : `${String(value)}%`;
+}
+
 const SPEEDBRAKE_STEPS = ['0', '25', '50', '75', '100'] as const;
 export type SpeedbrakeStep = (typeof SPEEDBRAKE_STEPS)[number];
 

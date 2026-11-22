@@ -19,7 +19,8 @@ const yOf = (angle: number) => PAD + leverFraction(angle) * (H - 2 * PAD);
 const useStyles = makeStyles({
   svg: {
     width: '100%',
-    maxWidth: '200px',
+    maxWidth: '300px',
+    maxHeight: '52dvh',
     height: 'auto',
     // The finger drags the lever: no page scroll or zoom on the quadrant.
     touchAction: 'none',

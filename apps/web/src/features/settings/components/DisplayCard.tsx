@@ -1,12 +1,4 @@
-import {
-  Body1,
-  Card,
-  Radio,
-  RadioGroup,
-  Switch,
-  makeStyles,
-  tokens,
-} from '@fluentui/react-components';
+import { Body1, Radio, RadioGroup, Switch, makeStyles, tokens } from '@fluentui/react-components';
 import { isDensity, touchTarget, type Density } from '@remote-cockpit/ui';
 import {
   PINNABLE_PAGES,
@@ -14,7 +6,6 @@ import {
   type PinnablePage,
 } from '../../../shared/state/layout-store';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
-import { IconHeading } from '../../../shared/components/IconHeading';
 
 const PIN_LABELS: Readonly<Record<PinnablePage, string>> = {
   '/ops/checklists': 'Checklist',
@@ -40,7 +31,6 @@ const DENSITY_OPTIONS: readonly {
 
 const useStyles = makeStyles({
   card: {
-    padding: tokens.spacingHorizontalL,
     display: 'flex',
     flexDirection: 'column',
     gap: tokens.spacingVerticalM,
@@ -56,10 +46,7 @@ export function DisplayCard() {
   const pinned = useLayoutStore((state) => state.pinned);
   const setPinned = useLayoutStore((state) => state.setPinned);
   return (
-    <Card className={styles.card}>
-      <IconHeading icon="display" as="h3" variant="subtitle">
-        Display and accessibility
-      </IconHeading>
+    <div className={styles.card}>
       <RadioGroup
         aria-label="Touch target size"
         value={prefs.density}
@@ -121,6 +108,6 @@ export function DisplayCard() {
         At night, use the Night theme (moon key in the status strip) and the lowest screen
         brightness.
       </Body1>
-    </Card>
+    </div>
   );
 }

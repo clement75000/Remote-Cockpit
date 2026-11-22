@@ -277,6 +277,7 @@ describe('Settings › Appearance', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeDefined();
     expect(router.state.location.pathname).toBe('/settings/preferences');
 
+    fireEvent.click(screen.getByRole('button', { name: /Appearance/ }));
     fireEvent.click(screen.getByRole('radio', { name: /High contrast/ }));
     expect(usePreferencesStore.getState().theme).toEqual({ kind: 'preset', id: 'high-contrast' });
     expect(document.documentElement.dataset.theme).toBe('high-contrast');
@@ -285,6 +286,7 @@ describe('Settings › Appearance', () => {
 
   it('applies a custom accent and reports its accessibility', async () => {
     renderApp('/settings');
+    fireEvent.click(await screen.findByRole('button', { name: /Appearance/ }));
     fireEvent.input(await screen.findByLabelText('Accent colour'), {
       target: { value: '#ffff00' },
     });

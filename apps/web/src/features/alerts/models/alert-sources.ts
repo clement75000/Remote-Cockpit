@@ -85,8 +85,8 @@ const PAGE_OF_TARGET: readonly (readonly [string, string])[] = [
   ['engine', '/aircraft/engines'],
   ['apu', '/aircraft/engines'],
   ['door', '/airport/services'],
-  ['ground', '/aircraft/brakes'],
-  ['brakes', '/aircraft/brakes'],
+  ['ground', '/aircraft/controls'],
+  ['brakes', '/aircraft/controls'],
 ];
 
 const routeOf = (target: string): string | null =>

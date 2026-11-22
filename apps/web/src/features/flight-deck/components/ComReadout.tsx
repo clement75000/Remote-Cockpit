@@ -7,10 +7,8 @@ import { formatFrequency } from '../models/radio';
 const useStyles = makeStyles({
   link: {
     display: 'inline-flex',
-    alignItems: 'baseline',
-    gap: tokens.spacingHorizontalXS,
+    alignItems: 'center',
     minHeight: touchTarget.minimum,
-    alignContent: 'center',
     paddingInline: tokens.spacingHorizontalS,
     color: tokens.colorNeutralForeground1,
     fontFamily: tokens.fontFamilyMonospace,
@@ -20,6 +18,7 @@ const useStyles = makeStyles({
     textDecorationLine: 'none',
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
   },
+  row: { display: 'inline-flex', alignItems: 'baseline', gap: tokens.spacingHorizontalXS },
   label: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
   value: { color: aviationVars.avNormal },
 });
@@ -37,8 +36,10 @@ export function ComReadout({ className }: { readonly className?: string }) {
       to="/flight/radio"
       aria-label={`COM 1 active ${active}, open radios`}
     >
-      <span className={styles.label}>COM1</span>
-      <span className={styles.value}>{active}</span>
+      <span className={styles.row}>
+        <span className={styles.label}>COM1</span>
+        <span className={styles.value}>{active}</span>
+      </span>
     </Link>
   );
 }

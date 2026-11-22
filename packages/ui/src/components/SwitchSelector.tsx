@@ -24,6 +24,8 @@ export interface SwitchSelectorProps<V extends string> {
   readonly disabled?: boolean;
   /** Hides the visible legend when the enclosing card's title already names the switch. */
   readonly hideLabel?: boolean;
+  /** All positions on one row, sharing the width (e.g. the thrust detents under the quadrant). */
+  readonly stretch?: boolean;
 }
 
 const useStyles = makeStyles({
@@ -35,6 +37,13 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground2,
   },
   options: { display: 'flex', gap: touchTarget.gap, flexWrap: 'wrap' },
+  stretchOptions: { flexWrap: 'nowrap', width: '100%' },
+  stretchOption: {
+    flexGrow: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    paddingInline: tokens.spacingHorizontalXS,
+  },
   option: {
     minWidth: touchTarget.flightControl,
     minHeight: touchTarget.flightControl,
@@ -76,7 +85,7 @@ const DENSE_FROM = 4;
  */
 export function SwitchSelector<V extends string>(props: SwitchSelectorProps<V>) {
   const { label, accessibleLabel = label, options, value, onSelect } = props;
-  const { state = 'idle', disabled = false, hideLabel = false } = props;
+  const { state = 'idle', disabled = false, hideLabel = false, stretch = false } = props;
   const styles = useStyles();
   return (
     <div className={styles.root}>
@@ -89,7 +98,7 @@ export function SwitchSelector<V extends string>(props: SwitchSelectorProps<V>) 
         role="group"
         aria-label={accessibleLabel}
         aria-busy={state === 'pending'}
-        className={styles.options}
+        className={mergeClasses(styles.options, stretch && styles.stretchOptions)}
       >
         {options.map((option) => {
           const selected = option.value === value;
@@ -102,6 +111,7 @@ export function SwitchSelector<V extends string>(props: SwitchSelectorProps<V>) 
               className={mergeClasses(
                 styles.option,
                 options.length >= DENSE_FROM && styles.dense,
+                stretch && styles.stretchOption,
                 selected && styles.selected,
                 selected && state === 'pending' && styles.pending,
                 selected && state === 'failed' && styles.failed,

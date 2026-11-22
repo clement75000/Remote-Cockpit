@@ -38,7 +38,8 @@ describe('legacy redirects', () => {
   it.each([
     ['/flight-deck', '/flight/fcu'],
     ['/flight-deck/radios', '/flight/radio'],
-    ['/flight-deck/ground', '/aircraft/brakes'],
+    ['/flight-deck/ground', '/aircraft/controls'],
+    ['/aircraft/brakes', '/aircraft/controls'],
     ['/flight-deck/status', '/settings/diagnostics'],
     ['/flight-deck/nope', '/flight/fcu'],
     ['/navigation', '/flight/map'],

@@ -15,10 +15,12 @@ export interface ThrustPanelProps {
 }
 
 const useStyles = makeStyles({
-  // The quadrant with its SYNC key beside it, on one row of the card.
+  // The quadrant fills the card, its SYNC key beside it; the detent presets in one row below.
+  body: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM, width: '100%' },
   quadrant: {
     display: 'flex',
     alignItems: 'flex-start',
+    justifyContent: 'center',
     gap: tokens.spacingHorizontalM,
     width: '100%',
   },
@@ -52,25 +54,28 @@ export function ThrustPanel({ levers, commands }: ThrustPanelProps) {
   };
   return (
     <ControlPanel title="THRUST LEVERS" id="thrust-title" tall>
-      <SwitchControl
-        label="DETENT"
-        accessibleLabel="Thrust lever detent"
-        options={THRUST_OPTIONS}
-        value={together}
-        {...(together === null ? { note: shown } : {})}
-        lifecycle={commands.lifecycle(TARGETS)}
-        onSelect={(detent) => {
-          set(leverAngle(THRUST_DETENTS[detent]));
-        }}
-      />
-      <div className={styles.quadrant}>
-        <ThrustQuadrant lever1={lever1} lever2={lever2} sync={sync} onSet={set} />
-        <AnnunciatorButton
-          label="SYNC"
-          accessibleName="Move both thrust levers together"
-          state={sync ? 'on' : 'off'}
-          onPress={() => {
-            setSync(!sync);
+      <div className={styles.body}>
+        <div className={styles.quadrant}>
+          <ThrustQuadrant lever1={lever1} lever2={lever2} sync={sync} onSet={set} />
+          <AnnunciatorButton
+            label="SYNC"
+            accessibleName="Move both thrust levers together"
+            state={sync ? 'on' : 'off'}
+            onPress={() => {
+              setSync(!sync);
+            }}
+          />
+        </div>
+        <SwitchControl
+          label="DETENT"
+          accessibleLabel="Thrust lever detent"
+          options={THRUST_OPTIONS}
+          value={together}
+          stretch
+          {...(together === null ? { note: shown } : {})}
+          lifecycle={commands.lifecycle(TARGETS)}
+          onSelect={(detent) => {
+            set(leverAngle(THRUST_DETENTS[detent]));
           }}
         />
       </div>

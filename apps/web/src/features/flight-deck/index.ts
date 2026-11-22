@@ -1,6 +1,6 @@
 /**
  * Flight Deck controls: the pages of the Flight section (FCU, EFIS, RADIO) and the Aircraft
- * section (OVHD, ENG, F/CTL, BRAKES, LIGHTS, CABIN), plus Airport › SERVICES (doors) and
+ * section (OVHD, ENG, F/CTL, LIGHTS, CABIN), plus Airport › SERVICES (doors) and
  * Settings › Diagnostics (docs/architecture/17-pilot-ux-redesign.md §3).
  */
 export { FcuPage } from './components/FcuPage';

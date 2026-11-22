@@ -1,4 +1,4 @@
-import { useSystems } from '../hooks/use-cockpit';
+import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import {
   ARM_OPTIONS,
@@ -7,6 +7,7 @@ import {
   speedbrakeHandle,
   speedbrakeStep,
 } from '../models/flight-controls';
+import { BrakePanels } from './BrakePanels';
 import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { GuardDialog } from './GuardDialog';
@@ -15,17 +16,21 @@ import { ThrustPanel } from './ThrustPanel';
 import { TrimPanel } from './TrimPanel';
 import { useControlStyles } from './control-styles';
 
-/** Flight Deck › Flight controls: the pedestal — thrust levers, speed brake, flaps and trims. */
+/**
+ * Flight Deck › Flight controls: the pedestal — thrust levers, speed brake, flaps, trims and
+ * brakes, on a three-column grid (the quadrant spans two rows).
+ */
 export function FlightControlsPage() {
   const control = useControlStyles();
   const systems = useSystems().data;
+  const can = useCapability();
   const commands = useFlightDeckCommands();
   if (!systems) return <ControlsUnavailable />;
   const { thrustLevers, speedbrake, flaps, pitchTrim, rudderTrim } = systems.flightControls;
   const handleStep = speedbrakeStep(speedbrake.handle);
 
   return (
-    <div className={control.panels}>
+    <div className={control.grid3}>
       <ThrustPanel levers={thrustLevers} commands={commands} />
       <ControlPanel title="SPEED BRAKE" id="speedbrake-title">
         <SwitchControl
@@ -63,6 +68,7 @@ export function FlightControlsPage() {
         />
       </ControlPanel>
       <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} />
+      {can('brakes') ? <BrakePanels ground={systems.ground} commands={commands} /> : null}
       <GuardDialog
         request={commands.guardRequest}
         onConfirm={commands.confirmGuard}

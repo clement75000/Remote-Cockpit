@@ -14,6 +14,8 @@ export interface SwitchControlProps<V extends string> {
   readonly note?: string;
   /** Hides the legend when the card title already names the switch. */
   readonly hideLabel?: boolean;
+  /** All positions on one row, sharing the width. */
+  readonly stretch?: boolean;
 }
 
 /** An overhead switch with the fate of its last command underneath. */
@@ -21,7 +23,7 @@ export function SwitchControl<V extends string>(props: SwitchControlProps<V>) {
   const { lifecycle, note, ...selector } = props;
   const control = useControlStyles();
   return (
-    <div>
+    <div className={props.stretch ? control.fill : undefined}>
       <SwitchSelector {...selector} state={selectorState(lifecycle)} />
       {note ? (
         <span className={control.caption} aria-live="polite">

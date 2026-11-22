@@ -58,6 +58,8 @@ describe('large text and density', () => {
       </AppProviders>,
     );
     expect(document.documentElement.dataset.density).toBe('comfortable');
+    expect(screen.queryByRole('radio', { name: /Compact/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Display and accessibility/ }));
     fireEvent.click(screen.getByRole('radio', { name: /Compact/ }));
     expect(document.documentElement.dataset.density).toBe('compact');
     fireEvent.click(screen.getByRole('radio', { name: /Comfortable/ }));

@@ -9,6 +9,14 @@ import { useClearanceStore } from '../state/clearance-store';
 import { useOnlineStyles } from './online-styles';
 
 const useStyles = makeStyles({
+  // The clearance beside its checks on a tablet, stacked on a phone.
+  columns: {
+    display: 'grid',
+    gap: tokens.spacingHorizontalL,
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    alignItems: 'stretch',
+    '@media (min-width: 900px)': { gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)' },
+  },
   form: {
     display: 'grid',
     gap: tokens.spacingHorizontalM,
@@ -59,76 +67,84 @@ export function AtcAssistantPage() {
       <Body1>
         Copy the clearance as ATC gives it; the aircraft settings are checked against it.
       </Body1>
-      <form
-        className={local.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-        }}
-      >
-        {FIELDS.map((field) => (
-          <Field
-            key={field.key}
-            label={field.label}
-            className={field.wide ? local.wide : undefined}
-          >
-            <Input
-              className={local.input}
-              value={clearance[field.key]}
-              placeholder={field.placeholder}
-              autoComplete="off"
-              onChange={(_, data) => {
-                setField(field.key, field.key === 'taxi' ? data.value : data.value.toUpperCase());
-              }}
-            />
-          </Field>
-        ))}
-      </form>
-      <div className={local.actions}>
-        {filed ? (
-          <Button
-            onClick={() => {
-              if (filed.arrival) setField('clearedTo', filed.arrival);
-              if (filed.assignedSquawk) setField('squawk', filed.assignedSquawk);
+      <div className={local.columns}>
+        <section className={styles.card} aria-label="Clearance">
+          <h2 className={styles.sectionTitle}>Clearance</h2>
+          <form
+            className={local.form}
+            onSubmit={(event) => {
+              event.preventDefault();
             }}
           >
-            Fill from filed plan
-          </Button>
-        ) : null}
-        <Button appearance="subtle" onClick={clear}>
-          Clear
-        </Button>
-      </div>
-      <section className={styles.card} aria-label="Clearance checks">
-        <h2 className={styles.sectionTitle}>Aircraft against clearance</h2>
-        {checks.length === 0 ? (
-          <Body1 className={styles.muted}>
-            Enter a squawk, an initial climb or a departure frequency to check them.
-          </Body1>
-        ) : (
-          <ul className={styles.list}>
-            {checks.map((check) => (
-              <li key={check.id}>
-                <StatusLight
-                  tone={
-                    check.status === 'ok'
-                      ? 'normal'
-                      : check.status === 'mismatch'
-                        ? 'caution'
-                        : 'neutral'
-                  }
-                  label={`${check.label}: ${check.expected}${
-                    check.status === 'ok'
-                      ? ' set'
-                      : check.status === 'mismatch'
-                        ? `, aircraft shows ${check.actual ?? '—'}`
-                        : ', aircraft not read back'
-                  }`}
+            {FIELDS.map((field) => (
+              <Field
+                key={field.key}
+                label={field.label}
+                className={field.wide ? local.wide : undefined}
+              >
+                <Input
+                  className={local.input}
+                  value={clearance[field.key]}
+                  placeholder={field.placeholder}
+                  autoComplete="off"
+                  onChange={(_, data) => {
+                    setField(
+                      field.key,
+                      field.key === 'taxi' ? data.value : data.value.toUpperCase(),
+                    );
+                  }}
                 />
-              </li>
+              </Field>
             ))}
-          </ul>
-        )}
-      </section>
+          </form>
+          <div className={local.actions}>
+            {filed ? (
+              <Button
+                onClick={() => {
+                  if (filed.arrival) setField('clearedTo', filed.arrival);
+                  if (filed.assignedSquawk) setField('squawk', filed.assignedSquawk);
+                }}
+              >
+                Fill from filed plan
+              </Button>
+            ) : null}
+            <Button appearance="subtle" onClick={clear}>
+              Clear
+            </Button>
+          </div>
+        </section>
+        <section className={styles.card} aria-label="Clearance checks">
+          <h2 className={styles.sectionTitle}>Aircraft against clearance</h2>
+          {checks.length === 0 ? (
+            <Body1 className={styles.muted}>
+              Enter a squawk, an initial climb or a departure frequency to check them.
+            </Body1>
+          ) : (
+            <ul className={styles.list}>
+              {checks.map((check) => (
+                <li key={check.id}>
+                  <StatusLight
+                    tone={
+                      check.status === 'ok'
+                        ? 'normal'
+                        : check.status === 'mismatch'
+                          ? 'caution'
+                          : 'neutral'
+                    }
+                    label={`${check.label}: ${check.expected}${
+                      check.status === 'ok'
+                        ? ' set'
+                        : check.status === 'mismatch'
+                          ? `, aircraft shows ${check.actual ?? '—'}`
+                          : ', aircraft not read back'
+                    }`}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

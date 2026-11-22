@@ -12,7 +12,7 @@ const FLIGHT_DECK: Readonly<Record<string, string>> = {
   engines: '/aircraft/engines',
   lighting: '/aircraft/lighting',
   cabin: '/aircraft/cabin',
-  ground: '/aircraft/brakes',
+  ground: '/aircraft/controls',
   status: '/settings/diagnostics',
 };
 
@@ -37,6 +37,9 @@ export function legacyRedirect(pathname: string): string | null {
     }
     case 'settings':
       return page === '' ? '/settings/preferences' : null;
+    case 'aircraft':
+      // The brakes have their cards on the flight controls page.
+      return page === 'brakes' ? '/aircraft/controls' : null;
     default:
       return null;
   }

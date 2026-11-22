@@ -15,7 +15,7 @@ export const useOnlineStyles = makeStyles({
     display: 'grid',
     gap: tokens.spacingHorizontalM,
     gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))',
-    alignItems: 'start',
+    alignItems: 'stretch',
   },
   card: {
     display: 'flex',

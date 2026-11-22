@@ -168,7 +168,7 @@ describe('Flight Deck › guarded actions', () => {
             },
             { status: 422 },
           );
-    renderPage('/aircraft/brakes');
+    renderPage('/aircraft/controls');
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Parking brake' })).getByRole('button', {
         name: 'ON',
@@ -183,7 +183,7 @@ describe('Flight Deck › guarded actions', () => {
   });
 
   it('guards the parking brake while moving', async () => {
-    renderPage('/aircraft/brakes', { groundSpeed: 20 });
+    renderPage('/aircraft/controls', { groundSpeed: 20 });
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Parking brake' })).getByRole('button', {
         name: 'ON',
@@ -358,7 +358,7 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
   });
 
   it('arms the autobrake from the Ground page', async () => {
-    renderPage('/aircraft/brakes');
+    renderPage('/aircraft/controls');
     const autobrake = screen.getByRole('group', { name: 'Autobrake' });
     fireEvent.click(within(autobrake).getByRole('button', { name: 'MAX' }));
     await waitFor(() => {
@@ -387,6 +387,13 @@ describe('Flight Deck › flight controls', () => {
     });
   });
 
+  it('shows the brakes as three cards on the flight controls page', () => {
+    renderPage('/aircraft/controls');
+    expect(screen.getByRole('region', { name: 'PARKING BRAKE' })).toBeDefined();
+    expect(screen.getByRole('region', { name: 'AUTO BRK' })).toBeDefined();
+    expect(screen.getByRole('region', { name: 'A/SKID & N/W STRG' })).toBeDefined();
+  });
+
   it('moves both levers from one by default (SYNC), and one alone with SYNC off', async () => {
     usePreferencesStore.setState({ thrustLeverSync: true });
     renderPage('/aircraft/controls');
@@ -400,7 +407,7 @@ describe('Flight Deck › flight controls', () => {
     fireEvent.click(sync);
     expect(usePreferencesStore.getState().thrustLeverSync).toBe(false);
     const lever2 = screen.getByRole('slider', { name: 'Thrust lever 2' });
-    expect(lever2.getAttribute('aria-valuetext')).toBe('CL');
+    expect(lever2.getAttribute('aria-valuetext')).toBe('CL, 56%');
     fireEvent.keyDown(lever2, { key: 'PageUp' });
     fireEvent.keyDown(lever2, { key: 'ArrowDown' });
     const lever1 = screen.getByRole('slider', { name: 'Thrust lever 1' });

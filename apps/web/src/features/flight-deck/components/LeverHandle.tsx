@@ -2,7 +2,13 @@ import { tokens } from '@fluentui/react-components';
 import { THRUST_DETENTS, type LeverAngle } from '@remote-cockpit/domain';
 import { aviationVars } from '@remote-cockpit/ui';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { THRUST_STEP, formatLever, nextDetent, nudgedAngle } from '../models/flight-controls';
+import {
+  THRUST_STEP,
+  formatLever,
+  formatLeverPercent,
+  nextDetent,
+  nudgedAngle,
+} from '../models/flight-controls';
 
 export interface LeverHandleProps {
   readonly lever: 1 | 2;
@@ -33,7 +39,8 @@ export function LeverHandle({ lever, x, y, angle, active, onGrab, onMove }: Leve
       PageUp: () => nextDetent(angle, 1),
       PageDown: () => nextDetent(angle, -1),
     };
-    const move = moves[event.key];
+    // Alt+arrows are the page shortcuts (pages, thrust detents), not a lever nudge.
+    const move = event.altKey ? undefined : moves[event.key];
     if (!move) return;
     event.preventDefault();
     onMove(move());
@@ -47,7 +54,7 @@ export function LeverHandle({ lever, x, y, angle, active, onGrab, onMove }: Leve
       aria-valuemin={THRUST_DETENTS.maxRev}
       aria-valuemax={THRUST_DETENTS.toga}
       aria-valuenow={Math.round(angle * 10) / 10}
-      aria-valuetext={formatLever(angle)}
+      aria-valuetext={`${formatLever(angle)}, ${formatLeverPercent(angle)}`}
       onPointerDown={onGrab}
       onKeyDown={onKeyDown}
       style={{ cursor: 'grab', outline: 'none' }}
@@ -62,14 +69,18 @@ export function LeverHandle({ lever, x, y, angle, active, onGrab, onMove }: Leve
         stroke={active ? aviationVars.avSelected : tokens.colorNeutralStroke1}
         strokeWidth={active ? 3 : 2}
       />
-      <line
-        x1={x - HANDLE.width / 2 + 6}
-        x2={x + HANDLE.width / 2 - 6}
-        y1={y}
-        y2={y}
-        stroke={tokens.colorNeutralForeground3}
-        strokeWidth={2}
-      />
+      {/* The lever's travel, read back live: follows the sim's throttle keys and axes. */}
+      <text
+        x={x}
+        y={y + 4.5}
+        textAnchor="middle"
+        fontSize={12}
+        fontWeight={700}
+        fontFamily={tokens.fontFamilyMonospace}
+        fill={tokens.colorNeutralForeground1}
+      >
+        {formatLeverPercent(angle)}
+      </text>
       <text
         x={x}
         y={y - HANDLE.height / 2 - 6}

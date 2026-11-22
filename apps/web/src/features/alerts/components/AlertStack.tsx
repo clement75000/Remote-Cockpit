@@ -1,4 +1,4 @@
-import { Button, makeStyles, tokens } from '@fluentui/react-components';
+import { Button, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { useLocation } from 'react-router';
 import { useNow } from '../../../shared/hooks/use-now';
 import { recentAlerts, shownAlerts, type AlertEntry } from '../models/alert-log';
@@ -6,25 +6,37 @@ import { useAlertStore } from '../state/alert-store';
 import { AlertRow } from './AlertRow';
 import { IconHeading } from '../../../shared/components/IconHeading';
 
+/** Rail from landscape tablets up (as the shell): no bottom bar to clear. */
+const RAIL = '@media (min-width: 1024px) and (orientation: landscape), (min-width: 1280px)';
+
 const useStyles = makeStyles({
-  root: {
+  root: { display: 'contents' },
+  // Live alerts sit in the bottom-right corner, out of the way of the instruments, above the
+  // bottom bar on phones and portrait tablets. The strip counter keeps the count in view.
+  toasts: {
     position: 'fixed',
     zIndex: 10,
-    // Below the strip and the page-key row: alerts never cover navigation (strip 56 + keys 56 +
-    // gaps).
-    top: 'calc(136px + env(safe-area-inset-top))',
-    left: '50%',
-    transform: 'translateX(-50%)',
-    width: 'min(560px, calc(100vw - 32px))',
+    right: `max(${tokens.spacingHorizontalL}, env(safe-area-inset-right))`,
+    bottom: 'calc(88px + env(safe-area-inset-bottom))',
+    width: 'min(380px, calc(100vw - 32px))',
     display: 'flex',
-    flexDirection: 'column',
+    flexDirection: 'column-reverse',
     gap: tokens.spacingVerticalXS,
     pointerEvents: 'none',
+    [RAIL]: { bottom: `calc(${tokens.spacingVerticalL} + env(safe-area-inset-bottom))` },
   },
-  live: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
+  // The full list drops from the strip counter, top right, below the strip.
+  panel: {
+    position: 'fixed',
+    zIndex: 11,
+    top: 'calc(64px + env(safe-area-inset-top))',
+    right: `max(${tokens.spacingHorizontalL}, env(safe-area-inset-right))`,
+    width: 'min(480px, calc(100vw - 32px))',
+  },
+  live: { display: 'flex', flexDirection: 'column-reverse', gap: tokens.spacingVerticalXS },
   item: {
     pointerEvents: 'auto',
-    boxShadow: tokens.shadow16,
+    boxShadow: tokens.shadow8,
     borderRadius: tokens.borderRadiusMedium,
   },
   list: {
@@ -79,8 +91,9 @@ function LiveAlerts({
 }
 
 /**
- * Global alert overlay (docs/architecture/17 §10.4), in one fixed place on every page: active
- * conditions and recent events, most severe first, at most three. Warnings use an assertive live
+ * Global alert overlay (docs/architecture/17 §10.4), in one fixed place on every page — the
+ * bottom-right corner, compact, so it never covers the instruments: active conditions and recent
+ * events, most severe first (nearest the corner), at most three. Warnings use an assertive live
  * region, cautions and advisories a polite one. The strip counter opens the full list.
  */
 export function AlertStack() {
@@ -101,10 +114,15 @@ export function AlertStack() {
 
   return (
     <div className={styles.root}>
-      <LiveAlerts role="alert" alerts={shown.filter((alert) => alert.severity === 'warning')} />
-      <LiveAlerts role="status" alerts={shown.filter((alert) => alert.severity !== 'warning')} />
+      <div className={styles.toasts}>
+        <LiveAlerts role="alert" alerts={shown.filter((alert) => alert.severity === 'warning')} />
+        <LiveAlerts role="status" alerts={shown.filter((alert) => alert.severity !== 'warning')} />
+      </div>
       {listOpen ? (
-        <section className={styles.list} aria-labelledby="alert-list-title">
+        <section
+          className={mergeClasses(styles.panel, styles.list)}
+          aria-labelledby="alert-list-title"
+        >
           <div className={styles.header}>
             <IconHeading icon="alerts" id="alert-list-title" className={styles.heading}>
               ALL ALERTS

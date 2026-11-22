@@ -20,6 +20,8 @@ import {
   nextDetent,
   snapLever,
   formatLever,
+  formatLeverPercent,
+  leverPercent,
   formatPitchTrim,
   formatRudderTrim,
   nudgedAngle,
@@ -276,12 +278,9 @@ describe('guards, availability and pages', () => {
   it('hides pages the aircraft cannot use', () => {
     const only = (caps: readonly Capability[]) => (c: Capability) => caps.includes(c);
     expect(visiblePages(only(['radios'])).map((p) => p.label)).toEqual(['RADIO']);
-    expect(visiblePages(() => true)).toHaveLength(10);
+    expect(visiblePages(() => true)).toHaveLength(9);
     expect(visiblePages(only(['fuelSystem'])).map((p) => p.label)).toEqual(['OVHD']);
-    expect(visiblePages(only(['brakes', 'doors'])).map((p) => p.label)).toEqual([
-      'BRAKES',
-      'SERVICES',
-    ]);
+    expect(visiblePages(only(['brakes', 'doors'])).map((p) => p.label)).toEqual(['SERVICES']);
     expect(lightOptions('nose').map((o) => o.label)).toEqual(['OFF', 'TAXI', 'T.O.']);
     expect(lightOptions('navLogo').map((o) => o.label)).toEqual(['OFF', '1', '2']);
   });
@@ -373,5 +372,16 @@ describe('thrust quadrant', () => {
     expect(nextDetent(12, -1)).toBe(0);
     expect(nextDetent(45, 1)).toBe(45);
     expect(nextDetent(-20, -1)).toBe(-20);
+  });
+});
+
+describe('lever percent', () => {
+  it('counts the forward travel from idle to TOGA, and reverse as negative', () => {
+    expect(leverPercent(0)).toBe(0);
+    expect(leverPercent(45)).toBe(100);
+    expect(leverPercent(0.45)).toBe(1);
+    expect(leverPercent(-20)).toBe(-100);
+    expect(formatLeverPercent(22.5)).toBe('50%');
+    expect(formatLeverPercent(-10)).toBe('REV 50%');
   });
 });

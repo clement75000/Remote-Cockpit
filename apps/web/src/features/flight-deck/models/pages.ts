@@ -55,15 +55,8 @@ export const FLIGHT_DECK_PAGES: readonly FlightDeckPage[] = [
     section: 'aircraft',
     path: 'controls',
     label: 'F/CTL',
-    title: 'Thrust levers, speed brake, flaps and trims',
+    title: 'Thrust levers, speed brake, flaps, trims and brakes',
     needs: ['flightControls'],
-  },
-  {
-    section: 'aircraft',
-    path: 'brakes',
-    label: 'BRAKES',
-    title: 'Parking brake, autobrake and anti-skid',
-    needs: ['brakes'],
   },
   {
     section: 'aircraft',

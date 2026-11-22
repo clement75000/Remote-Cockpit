@@ -53,7 +53,6 @@ const DECK_ICONS: Readonly<Record<string, IconName>> = {
   overhead: 'overhead',
   engines: 'engines',
   controls: 'flightControls',
-  brakes: 'brakes',
   lighting: 'lighting',
   cabin: 'cabin',
   services: 'services',
@@ -120,7 +119,6 @@ export const SECTIONS: readonly SectionDef[] = [
       deckPage('overhead', <OverheadPage />),
       deckPage('engines', <EnginesPage />),
       deckPage('controls', <FlightControlsPage />),
-      deckPage('brakes', <GroundPage part="brakes" />),
       deckPage('lighting', <LightingPage />),
       deckPage('cabin', <CabinPage />),
     ],
@@ -133,7 +131,7 @@ export const SECTIONS: readonly SectionDef[] = [
     pages: [
       page('taxi', 'TAXI', 'Taxi: airport map and clearance', 'taxi', <TaxiPage />),
       page('info', 'INFO', 'Airport, runways and facts', 'airport', <AirportInfoPage />),
-      deckPage('services', <GroundPage part="doors" />),
+      deckPage('services', <GroundPage />),
     ],
   },
   {

@@ -18,7 +18,7 @@ export const SHORTCUT_TARGETS = {
   overhead: { label: 'OVHD', to: '/aircraft/overhead' },
   engines: { label: 'ENG', to: '/aircraft/engines' },
   controls: { label: 'F/CTL', to: '/aircraft/controls' },
-  brakes: { label: 'BRAKES', to: '/aircraft/brakes' },
+  brakes: { label: 'BRAKES', to: '/aircraft/controls' },
   lighting: { label: 'LIGHTS', to: '/aircraft/lighting' },
   taxi: { label: 'TAXI', to: '/airport/taxi' },
   services: { label: 'SERVICES', to: '/airport/services' },
