@@ -1,0 +1,139 @@
+import { assertNever } from '@remote-cockpit/shared';
+import {
+  CAMERA_MODES,
+  CAMERA_VIEW_TYPES,
+  cameraViewMode,
+  type AircraftCommand,
+  type CameraMode,
+  type CameraState,
+  type CameraViewType,
+  type SelectableCameraMode,
+} from '@remote-cockpit/domain';
+import type { SimVarDefinition, SimVarValue } from '../session';
+import type { CockpitMapping, SimAction } from './aircraft-profile';
+
+/**
+ * Simulator cameras, the same in every aircraft (MSFS SDK, Camera Variables). Read with the
+ * flight deck so camera commands get read-back, and composed into any profile's mapping.
+ */
+const number = (name: string): SimVarDefinition => ({ name, unit: 'number', type: 'float64' });
+
+const STATE = 'CAMERA STATE';
+const VIEW_TYPE = 'CAMERA VIEW TYPE AND INDEX:0';
+const VIEW_INDEX = 'CAMERA VIEW TYPE AND INDEX:1';
+const REQUEST_ACTION = 'CAMERA REQUEST ACTION';
+/** `CAMERA REQUEST ACTION`: 1 = reset the active camera. */
+const RESET_ACTIVE_CAMERA = 1;
+
+/** `CAMERA STATE` values. */
+export const CAMERA_STATE_VALUES = {
+  cockpit: 2,
+  external: 3,
+  drone: 4,
+  fixed: 5,
+  environment: 6,
+  showcase: 9,
+} as const satisfies Readonly<Record<SelectableCameraMode, number>>;
+
+/** `CAMERA VIEW TYPE AND INDEX:0` values (0 = none, 5 = showcase views). */
+export const CAMERA_VIEW_TYPE_VALUES = {
+  pilot: 1,
+  instrument: 2,
+  quickview: 3,
+  externalQuickview: 4,
+} as const satisfies Readonly<Record<CameraViewType, number>>;
+
+export const CAMERA_SIMVARS: readonly SimVarDefinition[] = [
+  number(STATE),
+  number(VIEW_TYPE),
+  number(VIEW_INDEX),
+  ...CAMERA_VIEW_TYPES.map((type) =>
+    number(`CAMERA VIEW TYPE AND INDEX MAX:${String(CAMERA_VIEW_TYPE_VALUES[type])}`),
+  ),
+];
+
+const modeOf = (value: number): CameraMode =>
+  CAMERA_MODES.find((mode) => CAMERA_STATE_VALUES[mode] === Math.round(value)) ?? 'other';
+const viewTypeOf = (value: number | undefined): CameraViewType | null =>
+  value === undefined
+    ? null
+    : (CAMERA_VIEW_TYPES.find((type) => CAMERA_VIEW_TYPE_VALUES[type] === Math.round(value)) ??
+      null);
+
+const count = (value: number | undefined): number =>
+  value !== undefined && Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
+
+/** Raw camera values (in `CAMERA_SIMVARS` order) → domain state; `null` if malformed. */
+export function toCameraState(values: readonly SimVarValue[]): CameraState | null {
+  const numbers = values.map((value) => (typeof value === 'number' ? value : Number.NaN));
+  const [state, viewType, viewIndex, ...maxima] = numbers;
+  if (state === undefined || !Number.isFinite(state)) return null;
+  const mode = modeOf(state);
+  const type = viewTypeOf(viewType);
+  const index = viewIndex !== undefined && Number.isFinite(viewIndex) ? Math.round(viewIndex) : 0;
+  return {
+    mode,
+    view:
+      type !== null && mode === cameraViewMode(type) ? { type, index: Math.max(0, index) } : null,
+    // In `CAMERA_SIMVARS` order: pilot, instrument, quickview, external quickview.
+    viewCounts: {
+      pilot: count(maxima[0]),
+      instrument: count(maxima[1]),
+      quickview: count(maxima[2]),
+      externalQuickview: count(maxima[3]),
+    },
+  };
+}
+
+type CameraCommand = Extract<AircraftCommand, { type: `camera.${string}` }>;
+
+const isCameraCommand = (command: AircraftCommand): command is CameraCommand =>
+  command.type.startsWith('camera.');
+
+const write = (name: string, value: number): SimAction => ({
+  kind: 'setSimVar',
+  name,
+  unit: 'number',
+  value,
+});
+
+export function translateCameraCommand(
+  command: CameraCommand,
+  current: CameraState | null,
+): readonly SimAction[] {
+  switch (command.type) {
+    case 'camera.setMode':
+      return [write(STATE, CAMERA_STATE_VALUES[command.mode])];
+    case 'camera.selectView': {
+      const mode = cameraViewMode(command.view);
+      return [
+        ...(current?.mode === mode ? [] : [write(STATE, CAMERA_STATE_VALUES[mode])]),
+        write(VIEW_TYPE, CAMERA_VIEW_TYPE_VALUES[command.view]),
+        write(VIEW_INDEX, command.index),
+      ];
+    }
+    case 'camera.reset':
+      return [write(REQUEST_ACTION, RESET_ACTIVE_CAMERA)];
+    default:
+      return assertNever(command);
+  }
+}
+
+/**
+ * Adds the simulator cameras to an aircraft's flight deck mapping: the camera variables are read
+ * after the aircraft's, and camera commands never reach the aircraft translation.
+ */
+export function withCamera(mapping: CockpitMapping): CockpitMapping {
+  const own = mapping.variables.length;
+  return {
+    variables: [...mapping.variables, ...CAMERA_SIMVARS],
+    toCockpitState: (values, sampledAt) => {
+      const state = mapping.toCockpitState(values.slice(0, own), sampledAt);
+      return state && { ...state, camera: toCameraState(values.slice(own)) };
+    },
+    translate: (command, current, raw) =>
+      isCameraCommand(command)
+        ? translateCameraCommand(command, current.camera)
+        : mapping.translate(command, current, raw.slice(0, own)),
+  };
+}

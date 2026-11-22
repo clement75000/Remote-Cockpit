@@ -20,3 +20,4 @@ export * from './fms/coherent-debugger';
 export * from './fms/a32nx-fms-reader';
 export * from './json-file-checklist-session-repository';
 export * from './mock-network/mock-network';
+export * from './json-file-camera-shortcuts-repository';

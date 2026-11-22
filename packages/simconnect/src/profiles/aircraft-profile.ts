@@ -19,6 +19,13 @@ export type SimAction =
   | { readonly kind: 'sendEvent'; readonly name: string; readonly value: number }
   /** A K-event with several parameters (`SimConnect_TransmitClientEvent_EX1`), in order. */
   | { readonly kind: 'sendEventEx'; readonly name: string; readonly values: readonly number[] }
+  /** A settable simulator variable (`CAMERA STATE`), in its unit. */
+  | {
+      readonly kind: 'setSimVar';
+      readonly name: string;
+      readonly unit: string;
+      readonly value: number;
+    }
   /** An `L:` variable (unit `number`). */
   | { readonly kind: 'setLVar'; readonly name: string; readonly value: number }
   /**

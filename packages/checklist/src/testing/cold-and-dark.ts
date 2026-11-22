@@ -12,6 +12,7 @@ import {
   trimAngle,
   type CockpitState,
   type PositionState,
+  GEAR_DOWN_LOCKED,
 } from '@remote-cockpit/domain';
 import type { SensingState } from '../predicate';
 
@@ -132,10 +133,17 @@ export function coldAndDarkCockpit(): CockpitState {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
       speedbrake: { handle: percent(0), groundSpoilersArmed: false },
       flaps: '0',
+      flapsSurface: percent(0),
       pitchTrim: trimAngle(0),
       rudderTrim: trimAngle(0),
+      landingGear: GEAR_DOWN_LOCKED,
     },
     loading: null,
+    camera: {
+      mode: 'cockpit',
+      view: { type: 'pilot', index: 2 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+    },
   };
 }
 

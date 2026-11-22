@@ -11,6 +11,7 @@ import {
   type AircraftCapabilities,
   type CockpitState,
   type DetectedAircraft,
+  GEAR_DOWN_LOCKED,
 } from '@remote-cockpit/domain';
 
 type CockpitOverrides = { readonly sampledAt?: number } & Partial<Omit<CockpitState, 'sampledAt'>>;
@@ -133,8 +134,10 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
       speedbrake: { handle: percent(0), groundSpoilersArmed: false },
       flaps: '0',
+      flapsSurface: percent(0),
       pitchTrim: trimAngle(0),
       rudderTrim: trimAngle(0),
+      landingGear: GEAR_DOWN_LOCKED,
     },
     // Boarded and fuelled for the flight; nothing loading.
     loading: {
@@ -145,6 +148,11 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       targetPassengers: [31, 36, 42, 41],
       targetCargo: [1_660, 1_420, 1_235, 876].map(kilograms),
       targetFuel: kilograms(9_800),
+    },
+    camera: {
+      mode: 'cockpit',
+      view: { type: 'pilot', index: 2 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
     },
     ...groups,
   };

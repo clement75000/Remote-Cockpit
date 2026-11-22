@@ -163,8 +163,13 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   speedbrakeHandle: 0,
   spoilersArmed: 0,
   flapsHandle: 0,
+  flapsSurface: 0,
   trimWheel: 22.857, // 0° THS
   rudderTrim: 0,
+  gearHandle: 1,
+  gearNose: 1,
+  gearLeft: 1,
+  gearRight: 1,
   // FlyByWire's default throttle calibration, reverse and TO/GA on the axis.
   thr1RevOnAxis: 1,
   thr1TogaOnAxis: 1,

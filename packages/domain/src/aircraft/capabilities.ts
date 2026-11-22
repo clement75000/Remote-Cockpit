@@ -30,7 +30,9 @@ export type Capability =
   /** EFIS control panels (baro, LS, ND mode) and display brightness. */
   | 'efis'
   /** Thrust levers, speed brake, flaps and trims. */
-  | 'flightControls';
+  | 'flightControls'
+  /** Simulator camera views (cockpit seats, instruments, quickviews, external, drone). */
+  | 'camera';
 
 export interface AircraftCapabilities {
   readonly aircraftType: AircraftTypeId;

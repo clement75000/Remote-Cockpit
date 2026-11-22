@@ -47,6 +47,8 @@ export type DomainEvent =
    * session itself is read from the checklist service (its types live in `packages/checklist`).
    */
   | { readonly type: 'checklist.sessionChanged'; readonly flightId: string }
+  /** Camera views saved on cards changed for an aircraft's set (`FBW_A32NX@msfs2024`). */
+  | { readonly type: 'camera.shortcutsChanged'; readonly aircraft: string }
   /**
    * The online network picture or its availability changed (Phase 9). The data is read from the
    * network service; `updatedAt` is the time of the latest picture, `null` when there is none.

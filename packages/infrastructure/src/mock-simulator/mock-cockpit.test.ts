@@ -194,6 +194,13 @@ describe('applyMockCommand', () => {
     ).toBe(false);
   });
 
+  it('moves the gear lever at once, the legs later', () => {
+    const up = applyAll([{ type: 'gear.lever', down: false }]);
+    expect(up.flightControls.landingGear.leverDown).toBe(false);
+    expect(up.flightControls.landingGear.legs.nose).toBe('down');
+    expect(applyMockCommand(start, { type: 'gear.lever', down: true }, flight)).toBe(start);
+  });
+
   it('ignores an APU start without the master, and a unit switch to the same unit', () => {
     expect(applyMockCommand(start, { type: 'apu.start' }, flight)).toBe(start);
     expect(applyMockCommand(start, { type: 'fcu.setSpeedUnit', unit: 'kt' }, flight)).toBe(start);
@@ -241,6 +248,29 @@ describe('MockSimulatorProvider commands', () => {
     expect(latest().engines.engine2.state).toBe('running');
     scheduler.advance(15_000);
     expect(latest().apu).toMatchObject({ available: true, startPushed: false });
+  });
+
+  it('moves the flaps and the gear legs live, step by step', async () => {
+    const { provider, scheduler, latest } = await connected();
+    await provider.execute({ type: 'flaps.set', position: '3' });
+    await provider.execute({ type: 'gear.lever', down: false });
+    scheduler.advance(100);
+    expect(latest().flightControls).toMatchObject({ flaps: '3', flapsSurface: 25 });
+    scheduler.advance(1_000);
+    const surface = latest().flightControls.flapsSurface;
+    expect(surface).toBeGreaterThan(25);
+    expect(surface).toBeLessThan(50);
+    expect(latest().flightControls.landingGear.legs.left).toBe('transit');
+    expect(latest().flightControls.landingGear.extension.nose).toBeLessThan(
+      latest().flightControls.landingGear.extension.left,
+    );
+    scheduler.advance(8_000);
+    expect(latest().flightControls.flapsSurface).toBe(50);
+    expect(latest().flightControls.landingGear.legs).toEqual({
+      nose: 'up',
+      left: 'up',
+      right: 'up',
+    });
   });
 
   it('releases a CALLS pushbutton after a moment', async () => {
@@ -312,4 +342,24 @@ describe('command round trip against the Mock (real time)', () => {
       `Command round trip vs Mock: p50 ${String(latency.p50)} ms, p95 ${String(latency.p95)} ms, max ${String(latency.max)} ms (${String(latency.samples)} commands)`,
     );
   }, 15_000);
+});
+
+describe('mock cameras', () => {
+  it('switches modes and views, with read-back', () => {
+    const state = applyAll([
+      { type: 'camera.setMode', mode: 'drone' },
+      { type: 'camera.selectView', view: 'instrument', index: 3 },
+      { type: 'camera.reset' },
+      { type: 'camera.selectView', view: 'externalQuickview', index: 1 },
+      { type: 'camera.setMode', mode: 'cockpit' },
+    ]);
+    expect(state.camera?.view).toEqual({ type: 'pilot', index: 2 });
+    const unread = { ...start, camera: null };
+    expect(applyMockCommand(unread, { type: 'camera.setMode', mode: 'drone' }, flight)).toBe(
+      unread,
+    );
+    expect(
+      applyMockCommand(unread, { type: 'camera.selectView', view: 'pilot', index: 1 }, flight),
+    ).toBe(unread);
+  });
 });

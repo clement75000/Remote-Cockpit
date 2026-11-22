@@ -9,6 +9,7 @@ import {
   mach,
   percent,
   trimAngle,
+  landingGear,
   PITCH_TRIM_RANGE,
   RUDDER_TRIM_LIMIT,
   type AdirsMode,
@@ -386,8 +387,14 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['speedbrakeHandle', lvar('A32NX_SPOILERS_HANDLE_POSITION')],
   ['spoilersArmed', lvar('A32NX_SPOILERS_ARMED')],
   ['flapsHandle', lvar('A32NX_FLAPS_HANDLE_INDEX')],
+  ['flapsSurface', lvar('A32NX_LEFT_FLAPS_POSITION_PERCENT')],
   ['trimWheel', lvar('A32NX_HYD_TRIM_WHEEL_PERCENT')],
   ['rudderTrim', simvar('RUDDER TRIM PCT', 'percent over 100')],
+  // Landing gear: lever, and each leg's extension (0 = up and locked, 1 = down and locked)
+  ['gearHandle', simvar('GEAR HANDLE POSITION', 'bool')],
+  ['gearNose', simvar('GEAR CENTER POSITION', 'percent over 100')],
+  ['gearLeft', simvar('GEAR LEFT POSITION', 'percent over 100')],
+  ['gearRight', simvar('GEAR RIGHT POSITION', 'percent over 100')],
   // Throttle calibration (flyPad › Settings › Throttle), per lever: detents as axis values -1…1.
   // Not flight deck state: the command translation reads it to put the levers in a detent.
   ['thr1RevOnAxis', lvar('A32NX_THROTTLE_MAPPING_USE_REVERSE_ON_AXIS:1')],
@@ -641,13 +648,20 @@ export function toA32nxCockpitState(
         groundSpoilersArmed: on('spoilersArmed'),
       },
       flaps,
+      flapsSurface: percent(v('flapsSurface')),
       pitchTrim: trimAngle(
         PITCH_TRIM_RANGE.min +
           (v('trimWheel') / 100) * (PITCH_TRIM_RANGE.max - PITCH_TRIM_RANGE.min),
       ),
       rudderTrim: trimAngle(v('rudderTrim') * RUDDER_TRIM_LIMIT),
+      landingGear: landingGear(on('gearHandle'), {
+        nose: v('gearNose') * 100,
+        left: v('gearLeft') * 100,
+        right: v('gearRight') * 100,
+      }),
     },
     loading: toA32nxLoadingState(v),
+    camera: null, // simulator cameras: added by `withCamera`
   };
 }
 

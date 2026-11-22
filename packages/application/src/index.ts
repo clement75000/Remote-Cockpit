@@ -12,5 +12,6 @@ export * from './use-cases/resolve-taxi-route';
 export * from './services/vnav-service';
 export * from './services/flight-phase-service';
 export * from './services/checklist-service';
+export * from './services/camera-shortcuts-service';
 export * from './services/online-network-service';
 export * from './services/weather-service';

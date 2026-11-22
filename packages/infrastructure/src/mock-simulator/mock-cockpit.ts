@@ -9,6 +9,7 @@ import {
   mach,
   percent,
   trimAngle,
+  cameraViewMode,
   type AircraftCommand,
   type CockpitState,
   type EfisSide,
@@ -16,6 +17,7 @@ import {
   type EngineState,
   type PositionState,
   type Timestamp,
+  GEAR_DOWN_LOCKED,
 } from '@remote-cockpit/domain';
 import { assertNever } from '@remote-cockpit/shared';
 import { initialMockLoading } from './mock-load';
@@ -137,10 +139,17 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
       speedbrake: { handle: percent(0), groundSpoilersArmed: false },
       flaps: '1',
+      flapsSurface: percent(25),
       pitchTrim: trimAngle(2.5),
       rudderTrim: trimAngle(0),
+      landingGear: GEAR_DOWN_LOCKED,
     },
     loading: initialMockLoading(),
+    camera: {
+      mode: 'cockpit',
+      view: { type: 'pilot', index: 2 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+    },
   };
 }
 
@@ -411,10 +420,40 @@ export function applyMockCommand(
       });
     case 'flaps.set':
       return controls({ flaps: command.position });
+    case 'gear.lever':
+      // The legs travel; the provider locks them after the travel time.
+      return fc.landingGear.leverDown === command.down
+        ? state
+        : controls({
+            // The lever moves at once; the provider then drives each leg's extension.
+            landingGear: { ...fc.landingGear, leverDown: command.down },
+          });
     case 'trim.pitch':
       return controls({ pitchTrim: command.angle });
     case 'trim.rudder':
       return controls({ rudderTrim: command.angle });
+    case 'camera.setMode':
+      return state.camera
+        ? with_({
+            camera: {
+              ...state.camera,
+              mode: command.mode,
+              view: command.mode === 'cockpit' ? { type: 'pilot', index: 2 } : null,
+            },
+          })
+        : state;
+    case 'camera.selectView':
+      return state.camera
+        ? with_({
+            camera: {
+              ...state.camera,
+              mode: cameraViewMode(command.view),
+              view: { type: command.view, index: command.index },
+            },
+          })
+        : state;
+    case 'camera.reset':
+      return state;
     case 'loading.loadsheet':
       // The provider then boards and refuels at the aircraft's rates.
       return with_({

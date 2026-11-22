@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import {
   adirsIdSchema,
+  cameraModeSchema,
+  cameraViewTypeSchema,
   adirsModeSchema,
   antiIceIdSchema,
   autobrakeModeSchema,
@@ -134,9 +136,17 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('speedbrake.set'), handle: finite }),
   z.object({ type: z.literal('speedbrake.arm'), armed: z.boolean() }),
   z.object({ type: z.literal('flaps.set'), position: flapsPositionSchema }),
+  z.object({ type: z.literal('gear.lever'), down: z.boolean() }),
   /** Degrees. */
   z.object({ type: z.literal('trim.pitch'), angle: finite }),
   z.object({ type: z.literal('trim.rudder'), angle: finite }),
+  z.object({ type: z.literal('camera.setMode'), mode: cameraModeSchema }),
+  z.object({
+    type: z.literal('camera.selectView'),
+    view: cameraViewTypeSchema,
+    index: z.number().int().nonnegative(),
+  }),
+  z.object({ type: z.literal('camera.reset') }),
   /** Masses in kg; stations in the aircraft's W&B order (Phase 10). */
   z.object({
     type: z.literal('loading.loadsheet'),

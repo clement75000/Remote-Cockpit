@@ -48,6 +48,7 @@ import type {
   TransponderMode,
   TransponderSystem,
 } from './cockpit-state';
+import type { CameraViewType, SelectableCameraMode } from './camera';
 
 export type FcuKnob = 'speed' | 'heading' | 'altitude' | 'verticalSpeed';
 export type AutoflightButton = 'ap1' | 'ap2' | 'athr' | 'loc' | 'appr' | 'exped' | 'fd';
@@ -142,8 +143,14 @@ export type AircraftCommand =
   | { readonly type: 'speedbrake.set'; readonly handle: Percent }
   | { readonly type: 'speedbrake.arm'; readonly armed: boolean }
   | { readonly type: 'flaps.set'; readonly position: FlapsPosition }
+  | { readonly type: 'gear.lever'; readonly down: boolean }
   | { readonly type: 'trim.pitch'; readonly angle: TrimAngle }
   | { readonly type: 'trim.rudder'; readonly angle: TrimAngle }
+  // Simulator cameras
+  | { readonly type: 'camera.setMode'; readonly mode: SelectableCameraMode }
+  | { readonly type: 'camera.selectView'; readonly view: CameraViewType; readonly index: number }
+  /** Recentres the active camera (`CAMERA REQUEST ACTION` 1). */
+  | { readonly type: 'camera.reset' }
   /**
    * Phase 10 (FR-OPS-03): loads a loadsheet. Boards the passengers and the hold loads (baggage
    * included) station by station, in the W&B definition's order, and refuels to `fuel`. Replaces
@@ -281,12 +288,19 @@ export function commandTarget(command: AircraftCommand): string {
       return 'speedbrake.arm';
     case 'flaps.set':
       return 'flaps';
+    case 'gear.lever':
+      return 'gear.lever';
     case 'trim.pitch':
       return 'trim.pitch';
     case 'trim.rudder':
       return 'trim.rudder';
     case 'loading.loadsheet':
       return 'loading.loadsheet';
+    case 'camera.setMode':
+    case 'camera.selectView':
+      return 'camera.view';
+    case 'camera.reset':
+      return 'camera.reset';
     default:
       return assertNever(command);
   }
@@ -375,11 +389,16 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'speedbrake.set':
     case 'speedbrake.arm':
     case 'flaps.set':
+    case 'gear.lever':
     case 'trim.pitch':
     case 'trim.rudder':
       return 'flightControls';
     case 'loading.loadsheet':
       return 'boarding';
+    case 'camera.setMode':
+    case 'camera.selectView':
+    case 'camera.reset':
+      return 'camera';
     default:
       return assertNever(command);
   }

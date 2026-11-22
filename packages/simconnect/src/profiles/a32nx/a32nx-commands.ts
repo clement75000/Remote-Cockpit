@@ -513,6 +513,8 @@ export function translateA32nxCommand(
       return [event('SPOILERS_ARM_SET', flag(command.armed))];
     case 'flaps.set':
       return [lvar('A32NX_FLAPS_HANDLE_INDEX', FLAPS_HANDLE.indexOf(command.position))];
+    case 'gear.lever':
+      return [event(command.down ? 'GEAR_DOWN' : 'GEAR_UP')];
     case 'trim.pitch':
       return [pitchTrim(command.angle)];
     case 'trim.rudder':
@@ -527,6 +529,10 @@ export function translateA32nxCommand(
       ];
     case 'loading.loadsheet':
       return loadsheetActions(command, (key) => a32nxRawValue(raw, key));
+    case 'camera.setMode':
+    case 'camera.selectView':
+    case 'camera.reset':
+      return []; // simulator cameras: `withCamera` translates them
     default:
       return assertNever(command);
   }

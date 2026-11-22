@@ -33,6 +33,7 @@ export const capabilitySchema = z.enum([
   'overhead',
   'efis',
   'flightControls',
+  'camera',
 ]);
 
 /** `GET /api/v1/aircraft` and the `aircraft.identity` WS channel. `null` = no aircraft detected. */

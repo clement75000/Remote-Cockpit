@@ -128,15 +128,15 @@ describe('state predicates', () => {
   });
 
   it('cannot tell a value the aircraft does not provide', () => {
-    expect(evaluatePredicate(equals('cockpit.gear.down', true), state)).toBeNull();
-    expect(evaluatePredicate(oneOf('cockpit.gear.down', [true]), state)).toBeNull();
+    expect(evaluatePredicate(equals('cockpit.hydraulics.green', true), state)).toBeNull();
+    expect(evaluatePredicate(oneOf('cockpit.hydraulics.green', [true]), state)).toBeNull();
     expect(evaluatePredicate(between('cockpit.lighting.beacon', 0, 1), state)).toBeNull();
   });
 
   it('combines with all and any, unknown parts included', () => {
     const yes = equals('cockpit.lighting.beacon', 'off');
     const no = equals('cockpit.lighting.beacon', 'on');
-    const unknown = equals('cockpit.gear.down', true);
+    const unknown = equals('cockpit.hydraulics.green', true);
     expect(evaluatePredicate(all(yes, yes), state)).toBe(true);
     expect(evaluatePredicate(all(yes, no), state)).toBe(false);
     expect(evaluatePredicate(all(unknown, no), state)).toBe(false);
@@ -147,7 +147,7 @@ describe('state predicates', () => {
     expect(predicatePaths(all(yes, any(no, unknown)))).toEqual([
       'cockpit.lighting.beacon',
       'cockpit.lighting.beacon',
-      'cockpit.gear.down',
+      'cockpit.hydraulics.green',
     ]);
   });
 });

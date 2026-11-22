@@ -10,7 +10,11 @@ import type {
   Unsubscribe,
 } from '@remote-cockpit/application';
 import {
+  FLAPS_SURFACE,
+  GEAR_LEG_IDS,
+  landingGear,
   degreesTrue,
+  percent,
   feet,
   feetPerMinute,
   kilograms,
@@ -52,6 +56,16 @@ export interface MockSimulatorOptions {
 const ENGINE_START_MS = 3_000;
 const APU_START_MS = 15_000;
 const DOOR_TRAVEL_MS = 5_000;
+/** Landing gear extension or retraction, about as long as the A320's. */
+const GEAR_TRAVEL_MS = 8_000;
+/** Flaps from retracted to FULL. */
+const FLAPS_FULL_TRAVEL_MS = 16_000;
+/** Moving surfaces are re-sampled at the rate the systems channel delivers them (4 Hz). */
+const TRAVEL_STEP_MS = 250;
+
+/** One step from `from` towards `to`, never past it. */
+const towards = (from: number, to: number, step: number): number =>
+  Math.abs(to - from) <= step ? to : from + Math.sign(to - from) * step;
 /** How long a CALLS pushbutton stays held. */
 const CALL_HOLD_MS = 500;
 /** IDENT squawks for about 18 s, then resets by itself. */
@@ -76,6 +90,7 @@ const MOCK_CAPABILITIES: AircraftCapabilities = {
     'efis',
     'flightControls',
     'boarding',
+    'camera',
   ]),
 };
 
@@ -193,6 +208,35 @@ export class MockSimulatorProvider implements ISimulatorProvider {
       this.after(IDENT_MS, () => {
         update((s) => ({ ...s, radios: { ...s.radios, atc: { ...s.radios.atc, ident: false } } }));
       });
+    } else if (command.type === 'flaps.set') {
+      // The surface travels to the lever's position (1+F for CONF 1), sample by sample.
+      const target = FLAPS_SURFACE[command.position].at(-1) ?? 0;
+      this.travel((s) => {
+        if (s.flightControls.flaps !== command.position) return null;
+        const now = s.flightControls.flapsSurface;
+        const next = towards(now, target, (100 * TRAVEL_STEP_MS) / FLAPS_FULL_TRAVEL_MS);
+        return next === now
+          ? null
+          : { ...s, flightControls: { ...s.flightControls, flapsSurface: percent(next) } };
+      });
+    } else if (command.type === 'gear.lever') {
+      // Each leg swings on its own; the nose gear is a little quicker than the mains.
+      const target = command.down ? 100 : 0;
+      this.travel((s) => {
+        const gear = s.flightControls.landingGear;
+        if (gear.leverDown !== command.down) return null;
+        const step = (100 * TRAVEL_STEP_MS) / GEAR_TRAVEL_MS;
+        const next = {
+          nose: towards(gear.extension.nose, target, step * 1.15),
+          left: towards(gear.extension.left, target, step),
+          right: towards(gear.extension.right, target, step),
+        };
+        if (GEAR_LEG_IDS.every((leg) => next[leg] === gear.extension[leg])) return null;
+        return {
+          ...s,
+          flightControls: { ...s.flightControls, landingGear: landingGear(command.down, next) },
+        };
+      });
     } else if (command.type === 'door.set') {
       const position = command.open ? 'open' : 'closed';
       this.after(DOOR_TRAVEL_MS, () => {
@@ -202,6 +246,20 @@ export class MockSimulatorProvider implements ISimulatorProvider {
         }));
       });
     }
+  }
+
+  /**
+   * A slow movement, sampled like the simulator streams it: `step` gives the next state, or
+   * `null` once arrived (or overtaken by another command), every TRAVEL_STEP_MS.
+   */
+  private travel(step: (state: CockpitState) => CockpitState | null): void {
+    this.after(TRAVEL_STEP_MS, () => {
+      const next = step(this.cockpit);
+      if (!next) return;
+      this.cockpit = next;
+      this.publishCockpit();
+      this.travel(step);
+    });
   }
 
   private after(delayMs: number, callback: () => void): void {

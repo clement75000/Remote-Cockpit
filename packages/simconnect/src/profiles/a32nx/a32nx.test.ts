@@ -553,7 +553,7 @@ describe('SimConnectTransport flight deck', () => {
     session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues());
     session.quit();
     expect((await transport.execute({ type: 'apu.start' })).ok).toBe(false);
-    expect(a32nxProfile.version).toBe(5);
+    expect(a32nxProfile.version).toBe(6);
   });
 
   it('sends multi-parameter events and holds momentary pushbuttons', async () => {
@@ -599,7 +599,7 @@ describe('A32NX flight controls', () => {
     value,
   });
 
-  it('reads lever angles, speed brake, flaps and trims', () => {
+  it('reads lever angles, speed brake, flaps, trims and landing gear', () => {
     const read = toA32nxCockpitState(
       a32nxCockpitValues({
         tla1: 25,
@@ -607,8 +607,13 @@ describe('A32NX flight controls', () => {
         speedbrakeHandle: 0.5,
         spoilersArmed: 1,
         flapsHandle: 4,
+        flapsSurface: 62,
         trimWheel: 100,
         rudderTrim: -0.1,
+        gearHandle: 0,
+        gearNose: 0,
+        gearLeft: 0.4,
+        gearRight: 0.995,
       }),
       at,
     );
@@ -616,8 +621,14 @@ describe('A32NX flight controls', () => {
       thrustLevers: { lever1: 25, lever2: 24.8 },
       speedbrake: { handle: 50, groundSpoilersArmed: true },
       flaps: 'full',
+      flapsSurface: 62,
       pitchTrim: 13.5,
       rudderTrim: -2,
+      landingGear: {
+        leverDown: false,
+        legs: { nose: 'up', left: 'transit', right: 'down' },
+        extension: { nose: 0, left: 40, right: 99.5 },
+      },
     });
     expect(parked().flightControls.pitchTrim).toBeCloseTo(0, 2);
     expect(toA32nxCockpitState(a32nxCockpitValues({ flapsHandle: 6 }), at)).toBeNull();
@@ -673,6 +684,12 @@ describe('A32NX flight controls', () => {
     ]);
     expect(actions({ type: 'flaps.set', position: '3' })).toEqual([
       { kind: 'setLVar', name: 'A32NX_FLAPS_HANDLE_INDEX', value: 3 },
+    ]);
+    expect(actions({ type: 'gear.lever', down: false })).toEqual([
+      { kind: 'sendEvent', name: 'GEAR_UP', value: 0 },
+    ]);
+    expect(actions({ type: 'gear.lever', down: true })).toEqual([
+      { kind: 'sendEvent', name: 'GEAR_DOWN', value: 0 },
     ]);
   });
 

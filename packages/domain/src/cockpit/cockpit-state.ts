@@ -1,3 +1,4 @@
+import type { CameraState } from './camera';
 import type { Brand } from '@remote-cockpit/shared';
 import type {
   DegreesMagnetic,
@@ -288,20 +289,101 @@ export type ThrustDetent = keyof typeof THRUST_DETENTS;
 export const FLAPS_POSITIONS = ['0', '1', '2', '3', 'full'] as const;
 export type FlapsPosition = (typeof FLAPS_POSITIONS)[number];
 
+/**
+ * Flap surface of each lever position, % of full travel (A320: 0°, 1+F 10°, 15°, 20°, 40°).
+ * CONF 1 is clean flaps (1) or 10° (1+F, the aircraft's choice): both are in position.
+ */
+export const FLAPS_SURFACE: Readonly<Record<FlapsPosition, readonly number[]>> = {
+  '0': [0],
+  '1': [0, 25],
+  '2': [37.5],
+  '3': [50],
+  full: [100],
+};
+const FLAPS_SURFACE_TOLERANCE = 2;
+
+/** The flaps are travelling: the surface has not reached what the lever selects. */
+export function flapsInTransit(controls: {
+  readonly flaps: FlapsPosition;
+  readonly flapsSurface: number;
+}): boolean {
+  return !FLAPS_SURFACE[controls.flaps].some(
+    (target) => Math.abs(controls.flapsSurface - target) <= FLAPS_SURFACE_TOLERANCE,
+  );
+}
+
 /** THS travel: 4° nose down to 13.5° nose up (positive = nose up). */
 export const PITCH_TRIM_RANGE = { min: -4, max: 13.5 } as const;
 /** Rudder trim travel: 20° each side (negative = nose left). */
 export const RUDDER_TRIM_LIMIT = 20;
 
+/** Landing gear legs, and where each one is. `transit` = neither up and locked nor down and locked. */
+export const GEAR_LEG_IDS = ['nose', 'left', 'right'] as const;
+export type GearLegId = (typeof GEAR_LEG_IDS)[number];
+export type GearLegPosition = 'up' | 'transit' | 'down';
+
+export interface LandingGearState {
+  /** Gear lever in the DOWN position. */
+  readonly leverDown: boolean;
+  readonly legs: Readonly<Record<GearLegId, GearLegPosition>>;
+  /** How far each leg is extended, live: 0 = up and locked … 100 = down and locked. */
+  readonly extension: Readonly<Record<GearLegId, Percent>>;
+}
+
+/** Gear from each leg's extension (%): positions and extension agree by construction. */
+export function landingGear(
+  leverDown: boolean,
+  extension: Readonly<Record<GearLegId, number>>,
+): LandingGearState {
+  const ext = (leg: GearLegId) => percent(Math.min(100, Math.max(0, extension[leg])));
+  return {
+    leverDown,
+    legs: {
+      nose: gearLegPosition(ext('nose') / 100),
+      left: gearLegPosition(ext('left') / 100),
+      right: gearLegPosition(ext('right') / 100),
+    },
+    extension: { nose: ext('nose'), left: ext('left'), right: ext('right') },
+  };
+}
+
+/** Lever down, three greens: the gear of an aircraft on the ground. */
+export const GEAR_DOWN_LOCKED: LandingGearState = landingGear(true, {
+  nose: 100,
+  left: 100,
+  right: 100,
+});
+
+/** The whole gear at a glance: all legs down and locked, all up and locked, or anything else. */
+export type GearStatus = 'down' | 'up' | 'transit';
+
+export function gearStatus(gear: Pick<LandingGearState, 'legs'>): GearStatus {
+  const legs = GEAR_LEG_IDS.map((leg) => gear.legs[leg]);
+  if (legs.every((leg) => leg === 'down')) return 'down';
+  if (legs.every((leg) => leg === 'up')) return 'up';
+  return 'transit';
+}
+
+/** Leg extension (0 = up, 1 = down) to a position; between the locks is in transit. */
+export function gearLegPosition(extension: number): GearLegPosition {
+  if (extension >= 0.99) return 'down';
+  if (extension <= 0.01) return 'up';
+  return 'transit';
+}
+
 export interface FlightControlsState {
   readonly thrustLevers: { readonly lever1: LeverAngle; readonly lever2: LeverAngle };
   /** Speed brake handle, 0 = RET … 100 = FULL; ground spoilers armed (handle pulled up). */
   readonly speedbrake: { readonly handle: Percent; readonly groundSpoilersArmed: boolean };
+  /** FLAPS lever. */
   readonly flaps: FlapsPosition;
+  /** Where the flaps actually are: 0 = retracted … 100 = FULL (40°). */
+  readonly flapsSurface: Percent;
   /** THS position, degrees, positive = nose up. */
   readonly pitchTrim: TrimAngle;
   /** Rudder trim, degrees, negative = nose left. */
   readonly rudderTrim: TrimAngle;
+  readonly landingGear: LandingGearState;
 }
 
 // ── EFIS control panels and display brightness ──────────────────────────────
@@ -406,4 +488,6 @@ export interface CockpitState {
   readonly flightControls: FlightControlsState;
   /** `null` when the aircraft has no boarding it can be asked for. */
   readonly loading: LoadingState | null;
+  /** Simulator cameras; `null` when they are not read. */
+  readonly camera: CameraState | null;
 }

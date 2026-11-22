@@ -237,6 +237,12 @@ export class SimConnectTransport implements StateTransport {
         case 'sendEventEx':
           session.transmitEventEx(action.name, action.values);
           break;
+        case 'setSimVar':
+          session.setVariable(
+            { name: action.name, unit: action.unit, type: 'float64' },
+            action.value,
+          );
+          break;
         case 'setLVar':
           session.setVariable(lvar(action.name), action.value);
           break;

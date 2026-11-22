@@ -52,7 +52,22 @@ export const ndModeSchema = z.enum(['roseLs', 'roseVor', 'roseNav', 'arc', 'plan
 export const ndFilterSchema = z.enum(['none', 'cstr', 'wpt', 'vord', 'ndb']);
 export const radarSysSchema = z.enum(['sys1', 'off', 'sys2']);
 export const radarModeSchema = z.enum(['wx', 'wxT', 'turb', 'map']);
+export const cameraModeSchema = z.enum([
+  'cockpit',
+  'external',
+  'drone',
+  'fixed',
+  'environment',
+  'showcase',
+]);
+export const cameraViewTypeSchema = z.enum([
+  'pilot',
+  'instrument',
+  'quickview',
+  'externalQuickview',
+]);
 export const flapsPositionSchema = z.enum(['0', '1', '2', '3', 'full']);
+export const gearLegPositionSchema = z.enum(['up', 'transit', 'down']);
 export const displayIdSchema = z.enum([
   'captPfd',
   'captNd',
@@ -196,10 +211,22 @@ export const systemsDtoSchema = z
       /** Handle 0 (RET) … 100 % (FULL). */
       speedbrake: z.object({ handle: z.number(), groundSpoilersArmed: z.boolean() }),
       flaps: flapsPositionSchema,
+      /** Flap surface, % of full travel (0 retracted … 100 FULL). */
+      flapsSurface: z.number(),
       /** Degrees, positive = nose up. */
       pitchTrim: z.number(),
       /** Degrees, negative = nose left. */
       rudderTrim: z.number(),
+      landingGear: z.object({
+        leverDown: z.boolean(),
+        legs: z.object({
+          nose: gearLegPositionSchema,
+          left: gearLegPositionSchema,
+          right: gearLegPositionSchema,
+        }),
+        /** Extension of each leg, % (0 up … 100 down), live. */
+        extension: z.object({ nose: z.number(), left: z.number(), right: z.number() }),
+      }),
     }),
     /** Loadsheet targets (kg), stations in the W&B order; `null`: no boarding (Phase 10). */
     loading: z
@@ -211,6 +238,16 @@ export const systemsDtoSchema = z
         targetPassengers: z.array(z.number().int().nonnegative()),
         targetCargo: z.array(z.number()),
         targetFuel: z.number(),
+      })
+      .nullable(),
+    /** Simulator cameras; `null` when they are not read. */
+    camera: z
+      .object({
+        mode: z.union([cameraModeSchema, z.literal('other')]),
+        view: z
+          .object({ type: cameraViewTypeSchema, index: z.number().int().nonnegative() })
+          .nullable(),
+        viewCounts: z.record(cameraViewTypeSchema, z.number().int().nonnegative()),
       })
       .nullable(),
   })

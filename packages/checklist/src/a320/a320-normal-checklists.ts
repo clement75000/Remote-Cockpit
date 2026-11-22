@@ -25,6 +25,14 @@ const enginesRunning = all(
   equals(c('engines.engine2.state'), 'running'),
 );
 const flapsUp = equals(c('flightControls.flaps'), '0');
+/** Lever and every leg in the position: up and locked, or down and locked (3 green). */
+const gear = (down: boolean): StatePredicate =>
+  all(
+    equals(c('flightControls.landingGear.leverDown'), down),
+    ...['nose', 'left', 'right'].map((leg) =>
+      equals(c(`flightControls.landingGear.legs.${leg}`), down ? 'down' : 'up'),
+    ),
+  );
 const spoilersArmed = (armed: boolean) =>
   equals(c('flightControls.speedbrake.groundSpoilersArmed'), armed);
 
@@ -292,7 +300,7 @@ const AFTER_TAKEOFF: ChecklistDefinition = {
   title: 'AFTER TAKEOFF / CLIMB',
   phase: 'climb',
   items: [
-    { id: 'gear', challenge: 'LANDING GEAR', response: 'UP' },
+    { id: 'gear', challenge: 'LANDING GEAR', response: 'UP', sensor: gear(false) },
     { id: 'flaps', challenge: 'FLAPS', response: 'RETRACTED', sensor: flapsUp },
     {
       id: 'ground-spoilers',
@@ -388,7 +396,7 @@ const LANDING: ChecklistDefinition = {
   title: 'LANDING',
   phase: 'landing',
   items: [
-    { id: 'gear', challenge: 'LANDING GEAR', response: 'DOWN (3 GREEN)' },
+    { id: 'gear', challenge: 'LANDING GEAR', response: 'DOWN (3 GREEN)', sensor: gear(true) },
     {
       id: 'flaps',
       challenge: 'FLAPS',

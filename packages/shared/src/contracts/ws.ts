@@ -22,6 +22,7 @@ export const channelSchema = z.enum([
   'traffic',
   'checklist',
   'network',
+  'cameraShortcuts',
 ]);
 export type Channel = z.infer<typeof channelSchema>;
 

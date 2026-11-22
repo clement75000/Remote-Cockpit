@@ -19,7 +19,7 @@ Phase 8 delivers the 15 A320 normal checklists (FR-OPS-07), auto-sensed items (F
 - `packages/checklist` (pure) holds `ChecklistDefinition { id, title, phase, items }` and items `{ id, challenge, response, sensor? }`. The A320 set is a plain data module (`a320-normal-checklists.ts`); a new aircraft adds a set, with no change in the core (NFR-13).
 - A sensor is a serialisable `StatePredicate`, never code: `equals`, `oneOf`, `between` on a dotted path into `{ cockpit: CockpitState, position }`, combined with `all` / `any`. Example: `{ kind: 'equals', path: 'cockpit.lighting.beacon', value: 'on' }`.
 - Paths follow own properties only (no prototype access). A path the state does not provide evaluates to "unknown", and the item is then simply checked by hand. A unit test walks every sensor of every checklist against the state model, so a typo or a renamed field fails CI instead of silently never ticking.
-- Items without a readable state (landing gear, briefings, cabin) have no sensor. 68 of the 102 A320 items (two thirds) sense.
+- Items without a readable state (briefings, clearances, cabin) have no sensor. 70 of the 102 A320 items (about two thirds) sense; the landing gear lines sense since the gear read-back was added.
 
 ### Only the **due** checklist senses
 

@@ -132,6 +132,7 @@ type Channel =
   | 'vnav.status'
   | 'traffic'
   | 'checklist'
+  | 'cameraShortcuts'
   | 'network';
 ```
 
@@ -151,6 +152,7 @@ type Channel =
 | `vnav.status`          | 1 Hz               | deviation, distances to TOC/TOD/BOD, required V/S, advice        |
 | `traffic`              | 1 Hz               | aircraft around the user                                         |
 | `checklist`            | on change          | whole checklist session: progress, flight phase, due checklist   |
+| `cameraShortcuts`      | on change          | card camera views of the aircraft flown now (ADR-0021)           |
 | `network`              | on change (≤ 15 s) | feed status + picture time; clients refetch network data (REST)  |
 
 **Mechanics:**

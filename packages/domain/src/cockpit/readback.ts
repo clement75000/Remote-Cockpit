@@ -1,6 +1,7 @@
 import { assertNever } from '@remote-cockpit/shared';
 import type { CockpitState } from './cockpit-state';
 import type { AircraftCommand, AutoflightButton } from './commands';
+import { cameraViewMode, sameCameraView } from './camera';
 
 /** True once the aircraft shows the state a command asked for. */
 export type ReadbackPredicate = (state: CockpitState) => boolean;
@@ -101,6 +102,7 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'speedbrake.set':
     case 'speedbrake.arm':
     case 'flaps.set':
+    case 'gear.lever':
     case 'trim.rudder':
     case 'brakes.antiskid':
     case 'fuel.pump':
@@ -137,6 +139,10 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'press.manVs':
     case 'press.ditching':
       return null;
+    case 'camera.setMode':
+    case 'camera.selectView':
+    case 'camera.reset':
+      return 'Cameras do not switch while a menu, the pause screen or the replay is shown.';
     case 'transponder.ident':
       return 'IDENT needs the selected transponder system powered.';
     default:
@@ -330,6 +336,9 @@ export function expectedReadback(
       return (state) => state.flightControls.speedbrake.groundSpoilersArmed === command.armed;
     case 'flaps.set':
       return (state) => state.flightControls.flaps === command.position;
+    case 'gear.lever':
+      // The lever moves at once; the legs take seconds and are shown, not awaited.
+      return (state) => state.flightControls.landingGear.leverDown === command.down;
     case 'trim.pitch': {
       const reached = towards(command.angle, baseline.flightControls.pitchTrim);
       return (state) => reached(state.flightControls.pitchTrim);
@@ -338,6 +347,16 @@ export function expectedReadback(
       const reached = towards(command.angle, baseline.flightControls.rudderTrim);
       return (state) => reached(state.flightControls.rudderTrim);
     }
+    case 'camera.setMode':
+      return ({ camera }) => camera?.mode === command.mode;
+    case 'camera.selectView':
+      return ({ camera }) =>
+        camera !== null &&
+        camera.mode === cameraViewMode(command.view) &&
+        sameCameraView(camera.view, { type: command.view, index: command.index });
+    case 'camera.reset':
+      // Recentring changes nothing the state shows: done once the simulator took it.
+      return () => true;
     case 'loading.loadsheet':
       return ({ loading }) =>
         loading !== null &&

@@ -27,3 +27,4 @@ export type * from './fms';
 export type * from './checklist';
 export type * from './online-network';
 export type * from './weather';
+export type * from './camera-shortcuts';

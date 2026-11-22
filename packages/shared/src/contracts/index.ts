@@ -10,6 +10,7 @@ export * from './vnav';
 export * from './cockpit';
 export * from './commands';
 export * from './checklist';
+export * from './camera';
 export * from './network';
 export * from './weather';
 export * from './weight-balance';

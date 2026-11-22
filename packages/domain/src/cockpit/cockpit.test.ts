@@ -12,6 +12,9 @@ import {
   commandGuard,
   commandTarget,
   expectedReadback,
+  flapsInTransit,
+  gearLegPosition,
+  gearStatus,
   isValidFrequency,
   kilohertz,
   mach,
@@ -27,7 +30,11 @@ import {
   validateCommand,
   type AircraftCommand,
   type CockpitState,
+  type GearLegId,
+  type GearLegPosition,
   type OperationalContext,
+  GEAR_DOWN_LOCKED,
+  landingGear,
 } from './index';
 
 const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
@@ -145,10 +152,17 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
     speedbrake: { handle: percent(0), groundSpoilersArmed: false },
     flaps: '0',
+    flapsSurface: percent(0),
     pitchTrim: trimAngle(0),
     rudderTrim: trimAngle(0),
+    landingGear: GEAR_DOWN_LOCKED,
   },
   loading: null,
+  camera: {
+    mode: 'cockpit',
+    view: { type: 'pilot', index: 2 },
+    viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+  },
   ...overrides,
 });
 
@@ -213,6 +227,43 @@ describe('readbackHint', () => {
     expect(readbackHint({ type: 'fcu.setAltitude', altitude: feet(2100) })).toContain('1000');
     expect(readbackHint({ type: 'fcu.push', knob: 'verticalSpeed' })).toBeNull();
     expect(readbackHint({ type: 'apu.start' })).toBeNull();
+  });
+});
+
+describe('landing gear', () => {
+  const gear = (legs: Readonly<Record<GearLegId, GearLegPosition>>) => ({ leverDown: true, legs });
+
+  it('sums the legs up: all down, all up, or in transit', () => {
+    expect(gearStatus(gear({ nose: 'down', left: 'down', right: 'down' }))).toBe('down');
+    expect(gearStatus(gear({ nose: 'up', left: 'up', right: 'up' }))).toBe('up');
+    expect(gearStatus(gear({ nose: 'down', left: 'transit', right: 'down' }))).toBe('transit');
+    expect(gearStatus(gear({ nose: 'up', left: 'down', right: 'up' }))).toBe('transit');
+  });
+
+  it('tells flaps travelling from flaps in position (CONF 1 with or without slats-only)', () => {
+    expect(flapsInTransit({ flaps: '0', flapsSurface: 0 })).toBe(false);
+    expect(flapsInTransit({ flaps: '1', flapsSurface: 0 })).toBe(false);
+    expect(flapsInTransit({ flaps: '1', flapsSurface: 25 })).toBe(false);
+    expect(flapsInTransit({ flaps: '2', flapsSurface: 30 })).toBe(true);
+    expect(flapsInTransit({ flaps: 'full', flapsSurface: 99 })).toBe(false);
+  });
+
+  it('reads a leg extension as locked only at its ends', () => {
+    expect(gearLegPosition(1)).toBe('down');
+    expect(gearLegPosition(0)).toBe('up');
+    expect(gearLegPosition(0.5)).toBe('transit');
+  });
+
+  it('refuses to raise the gear on the ground, and confirms the lever', () => {
+    const up: AircraftCommand = { type: 'gear.lever', down: false };
+    const parked = onGround({ cockpit: cockpit({}) });
+    expect(operationalRejection(up, parked)?.code).toBe('NOT_AVAILABLE_ON_GROUND');
+    expect(operationalRejection(up, { ...parked, onGround: false })).toBeNull();
+    expect(operationalRejection({ ...up, down: true }, parked)).toBeNull();
+    expect(validateCommand(up)).toBeNull();
+    expect(commandGuard(up, parked)).toBeNull();
+    expect(commandTarget(up)).toBe('gear.lever');
+    expect(requiredCapability(up)).toBe('flightControls');
   });
 });
 
@@ -702,6 +753,11 @@ describe('flight controls', () => {
       true,
     );
     expect(holds({ type: 'flaps.set', position: '2' }, base)).toBe(false);
+    const gearUp = withControls({
+      landingGear: landingGear(false, { nose: 50, left: 50, right: 50 }),
+    });
+    expect(holds({ type: 'gear.lever', down: false }, gearUp)).toBe(true);
+    expect(holds({ type: 'gear.lever', down: false }, base)).toBe(false);
   });
 
   it('confirms a trim once it moves towards the target', () => {
@@ -904,5 +960,62 @@ describe('fuel crossfeed', () => {
     expect(commandTarget(command)).toBe('fuel.crossfeed');
     expect(requiredCapability(command)).toBe('fuelSystem');
     expect(validateCommand(command)).toBeNull();
+  });
+});
+
+describe('camera commands', () => {
+  const external = cockpit({
+    camera: {
+      mode: 'external',
+      view: { type: 'externalQuickview', index: 3 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+    },
+  });
+
+  it('reads back the mode and the view, in the mode the view lives in', () => {
+    const base = cockpit();
+    const toExternal: AircraftCommand = { type: 'camera.setMode', mode: 'external' };
+    expect(expectedReadback(toExternal, base)(external)).toBe(true);
+    expect(expectedReadback(toExternal, base)(base)).toBe(false);
+    const view: AircraftCommand = {
+      type: 'camera.selectView',
+      view: 'externalQuickview',
+      index: 3,
+    };
+    expect(expectedReadback(view, base)(external)).toBe(true);
+    expect(expectedReadback({ ...view, index: 2 }, base)(external)).toBe(false);
+    expect(expectedReadback({ type: 'camera.reset' }, base)(base)).toBe(true);
+    expect(expectedReadback(toExternal, base)(cockpit({ camera: null }))).toBe(false);
+  });
+
+  it('validates the view index and needs the camera capability', () => {
+    expect(validateCommand({ type: 'camera.selectView', view: 'pilot', index: 1.5 })?.code).toBe(
+      'CAMERA_VIEW_OUT_OF_RANGE',
+    );
+    expect(validateCommand({ type: 'camera.selectView', view: 'pilot', index: -1 })?.code).toBe(
+      'CAMERA_VIEW_OUT_OF_RANGE',
+    );
+    expect(validateCommand({ type: 'camera.selectView', view: 'instrument', index: 4 })).toBeNull();
+    expect(validateCommand({ type: 'camera.setMode', mode: 'drone' })).toBeNull();
+    expect(requiredCapability({ type: 'camera.reset' })).toBe('camera');
+    expect(commandTarget({ type: 'camera.setMode', mode: 'drone' })).toBe('camera.view');
+    expect(commandTarget({ type: 'camera.selectView', view: 'pilot', index: 1 })).toBe(
+      'camera.view',
+    );
+    expect(commandTarget({ type: 'camera.reset' })).toBe('camera.reset');
+    expect(readbackHint({ type: 'camera.reset' })).toMatch(/menu/);
+    expect(commandGuard({ type: 'camera.reset' }, onGround())).toBeNull();
+  });
+
+  it('refuses views the aircraft does not have, and cameras not read yet', () => {
+    const view: AircraftCommand = { type: 'camera.selectView', view: 'instrument', index: 9 };
+    expect(operationalRejection(view, onGround())?.code).toBe('CAMERA_VIEW_OUT_OF_RANGE');
+    expect(operationalRejection({ ...view, index: 8 }, onGround())).toBeNull();
+    const unread = onGround({ cockpit: cockpit({ camera: null }) });
+    expect(operationalRejection(view, unread)?.code).toBe('CAMERA_NOT_AVAILABLE');
+    expect(operationalRejection({ type: 'camera.reset' }, unread)?.code).toBe(
+      'CAMERA_NOT_AVAILABLE',
+    );
+    expect(operationalRejection({ type: 'camera.setMode', mode: 'drone' }, onGround())).toBeNull();
   });
 });

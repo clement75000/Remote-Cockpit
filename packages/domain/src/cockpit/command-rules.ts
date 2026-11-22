@@ -9,6 +9,7 @@ import {
   THRUST_DETENTS,
 } from './cockpit-state';
 import type { AircraftCommand, AutoflightButton } from './commands';
+import { MAX_CAMERA_VIEW_INDEX } from './camera';
 
 /** Why a command was refused before reaching the aircraft. */
 export type RejectionCode =
@@ -37,6 +38,8 @@ export type RejectionCode =
   | 'REVERSE_IN_FLIGHT'
   | 'REVERSE_BOTH_LEVERS'
   | 'LOAD_OUT_OF_RANGE'
+  | 'CAMERA_VIEW_OUT_OF_RANGE'
+  | 'CAMERA_NOT_AVAILABLE'
   | 'GUARD_CONFIRMATION_REQUIRED'
   | 'NOT_CONNECTED'
   | 'NO_AIRCRAFT'
@@ -176,6 +179,15 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
             'Landing elevation is AUTO, or -2000 to 14000 ft in 100 ft steps.',
           );
     }
+    case 'camera.selectView':
+      return Number.isInteger(command.index) &&
+        command.index >= 0 &&
+        command.index <= MAX_CAMERA_VIEW_INDEX
+        ? null
+        : reject('CAMERA_VIEW_OUT_OF_RANGE', 'A camera view is a whole number from 0.');
+    case 'camera.setMode':
+    case 'camera.reset':
+      return null;
     case 'loading.loadsheet':
       return validLoadsheet(command)
         ? null
@@ -213,6 +225,7 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'aircond.pack':
     case 'speedbrake.arm':
     case 'flaps.set':
+    case 'gear.lever':
     case 'efis.baroMode':
     case 'efis.baroUnit':
     case 'efis.ls':
@@ -318,6 +331,19 @@ export function operationalRejection(
         ? reject('NO_ENGINE_RUNNING', 'A/THR needs at least one engine running.')
         : null;
     }
+    case 'camera.selectView': {
+      const camera = cockpit.camera;
+      if (!camera) return reject('CAMERA_NOT_AVAILABLE', 'The simulator cameras are not read yet.');
+      const count = camera.viewCounts[command.view];
+      return command.index <= count
+        ? null
+        : reject('CAMERA_VIEW_OUT_OF_RANGE', 'This aircraft has no such camera view.');
+    }
+    case 'camera.setMode':
+    case 'camera.reset':
+      return cockpit.camera
+        ? null
+        : reject('CAMERA_NOT_AVAILABLE', 'The simulator cameras are not read yet.');
     case 'loading.loadsheet':
       return context.onGround && context.groundSpeed < STOPPED_BELOW_KT
         ? null
@@ -328,6 +354,10 @@ export function operationalRejection(
     case 'efis.setBaro':
       return cockpit.efis[command.side].baroMode === 'std'
         ? reject('BARO_STD', 'The altimeter is on STD: push the baro knob (QNH) first.')
+        : null;
+    case 'gear.lever':
+      return !command.down && context.onGround
+        ? reject('NOT_AVAILABLE_ON_GROUND', 'The landing gear cannot be raised on the ground.')
         : null;
     case 'thrust.set':
       return command.angle < THRUST_DETENTS.idle && !context.onGround
@@ -540,6 +570,7 @@ export function commandGuard(
     case 'speedbrake.set':
     case 'speedbrake.arm':
     case 'flaps.set':
+    case 'gear.lever':
     case 'trim.pitch':
     case 'trim.rudder':
     case 'brakes.autobrake':
@@ -576,6 +607,9 @@ export function commandGuard(
     case 'press.manVs':
     case 'press.ditching':
     case 'press.landingElevation':
+    case 'camera.setMode':
+    case 'camera.selectView':
+    case 'camera.reset':
     case 'panelLight.brightness':
       return null;
     default:
