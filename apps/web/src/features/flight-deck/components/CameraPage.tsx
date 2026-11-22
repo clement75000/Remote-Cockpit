@@ -1,4 +1,4 @@
-import { Button } from '@fluentui/react-components';
+import { Button, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { ArrowCounterclockwise20Regular, ArrowUndo20Regular } from '@fluentui/react-icons';
 import type { CameraViewType } from '@remote-cockpit/domain';
 import type { IconName } from '../../../shared/icons';
@@ -18,10 +18,23 @@ const VIEW_PANELS: readonly {
   readonly icon: IconName;
 }[] = [
   { type: 'pilot', title: 'COCKPIT SEATS', icon: 'cameraSeats' },
-  { type: 'instrument', title: 'INSTRUMENTS', icon: 'cameraInstruments' },
   { type: 'quickview', title: 'QUICKVIEWS', icon: 'cameraQuickviews' },
+  { type: 'instrument', title: 'INSTRUMENTS', icon: 'cameraInstruments' },
   { type: 'externalQuickview', title: 'EXTERNAL VIEWS', icon: 'cameraExternal' },
 ];
+
+const useStyles = makeStyles({
+  // Cards in a row share one height, so rows line up. From 1024px a fixed grid: mode, seats
+  // and quickviews on top; the instruments (the most keys) across two columns, then external.
+  grid: {
+    alignItems: 'stretch',
+    '@media (min-width: 1024px)': {
+      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+      '& > :nth-child(4)': { gridColumn: 'span 2' },
+    },
+    gap: tokens.spacingHorizontalL,
+  },
+});
 
 /**
  * CAM › VIEWS: every simulator camera one touch away (mode, seats, instrument close-ups and
@@ -29,6 +42,7 @@ const VIEW_PANELS: readonly {
  */
 export function CameraPage() {
   const control = useControlStyles();
+  const styles = useStyles();
   const commands = useFlightDeckCommands();
   const { jump, back } = useCameraJump(commands);
   const camera = useCamera();
@@ -39,7 +53,7 @@ export function CameraPage() {
   };
 
   return (
-    <div className={control.panels}>
+    <div className={mergeClasses(control.panels, styles.grid)}>
       <ControlPanel title="CAMERA" id="camera-mode-title" icon="cameraMode" camera={false}>
         <SwitchControl
           label="MODE"
