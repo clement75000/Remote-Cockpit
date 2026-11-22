@@ -104,6 +104,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
         ls: false,
         ndMode: 'arc',
         ndFilter: 'none',
+        arpt: false,
         terrOnNd: false,
       },
       fo: {
@@ -113,6 +114,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
         ls: false,
         ndMode: 'arc',
         ndFilter: 'none',
+        arpt: false,
         terrOnNd: false,
       },
     },
@@ -382,6 +384,8 @@ export function applyMockCommand(
       return efis(command.side, { ndMode: command.mode });
     case 'efis.ndFilter':
       return efis(command.side, { ndFilter: command.filter });
+    case 'efis.arpt':
+      return efis(command.side, { arpt: command.on });
     case 'efis.terrOnNd':
       return efis(command.side, { terrOnNd: command.on });
     case 'thrust.set':

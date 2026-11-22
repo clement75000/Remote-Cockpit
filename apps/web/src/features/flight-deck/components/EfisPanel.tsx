@@ -33,7 +33,13 @@ export function EfisPanel({ side, title, owner, efis, commands }: EfisPanelProps
   const target = (name: string) => `efis.${side}.${name}`;
   return (
     <ControlPanel title={title} id={`efis-${side}-title`}>
-      <NdFilterButtons side={side} owner={owner} filter={efis.ndFilter} commands={commands} />
+      <NdFilterButtons
+        side={side}
+        owner={owner}
+        filter={efis.ndFilter}
+        arpt={efis.arpt}
+        commands={commands}
+      />
       <div>
         <span className={control.caption}>BARO</span>
         <output className={control.readout} aria-label={`${owner} baro ${baroShown}`}>

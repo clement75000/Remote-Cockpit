@@ -91,6 +91,7 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
       ls: true,
       ndMode: 'arc',
       ndFilter: 'none',
+      arpt: false,
       terrOnNd: false,
     },
     fo: {
@@ -100,6 +101,7 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
       ls: false,
       ndMode: 'roseNav',
       ndFilter: 'none',
+      arpt: false,
       terrOnNd: false,
     },
   },

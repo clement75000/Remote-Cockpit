@@ -115,6 +115,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
       ls: false,
       ndMode: 'arc',
       ndFilter: 'none',
+      arpt: false,
       terrOnNd: false,
     });
     expect(state.displays.ecamLower).toBe(100);
@@ -157,6 +158,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
       ls: true,
       ndMode: 'plan',
       ndFilter: 'none',
+      arpt: false,
       terrOnNd: false,
     });
     expect(state?.displays.foNd).toBe(43);
@@ -441,12 +443,13 @@ describe('A32NX command translation', () => {
     [{ type: 'efis.ls', side: 'capt', on: true }, [ev('A32NX.FCU_EFIS_L_LS_PUSH')]],
     [{ type: 'efis.ls', side: 'fo', on: false }, []],
     [{ type: 'efis.ndMode', side: 'fo', mode: 'roseNav' }, [lv('A32NX_FCU_EFIS_R_EFIS_MODE', 2)]],
-    [{ type: 'efis.ndFilter', side: 'capt', filter: 'arpt' }, [lv('A32NX_EFIS_L_OPTION', 5)]],
+    [{ type: 'efis.ndFilter', side: 'capt', filter: 'wpt' }, [ev('A32NX.FCU_EFIS_L_WPT_PUSH')]],
+    [{ type: 'efis.arpt', side: 'fo', on: true }, [ev('A32NX.FCU_EFIS_R_ARPT_PUSH')]],
     [{ type: 'efis.terrOnNd', side: 'fo', on: true }, [lv('A32NX_EFIS_TERR_R_ACTIVE', 1)]],
     [{ type: 'radar.mode', mode: 'map' }, [lv('XMLVAR_A320_WEATHERRADAR_MODE', 3)]],
     [{ type: 'radar.sys', sys: 'sys2' }, [lv('XMLVAR_A320_WEATHERRADAR_SYS', 2)]],
     [{ type: 'radar.pws', auto: false }, [lv('A32NX_SWITCH_RADAR_PWS_POSITION', 0)]],
-    [{ type: 'efis.ndFilter', side: 'fo', filter: 'none' }, [lv('A32NX_EFIS_R_OPTION', 0)]],
+    [{ type: 'efis.ndFilter', side: 'fo', filter: 'none' }, []],
     [
       { type: 'display.brightness', display: 'ecamUpper', brightness: percent(60) },
       [evx('LIGHT_POTENTIOMETER_SET', 92, 60)],
@@ -812,5 +815,16 @@ describe('A32NX fuel crossfeed', () => {
     const values = [...a32nxCockpitValues()];
     values[A32NX_COCKPIT_SIMVARS.findIndex(({ name }) => name === 'FUELSYSTEM VALVE SWITCH:3')] = 1;
     expect(toA32nxCockpitState(values, at)?.overhead.fuelCrossfeed).toBe(true);
+  });
+});
+
+describe('A32NX EFIS ARPT read-back', () => {
+  it('reads ARPT from its light or from the airports flag of the EFIS option', () => {
+    const efis = (overrides: Parameters<typeof a32nxCockpitValues>[0]) =>
+      toA32nxCockpitState(a32nxCockpitValues(overrides), at)?.efis.capt.arpt;
+    expect(efis({})).toBe(false);
+    expect(efis({ efisLArpt: 1 })).toBe(true);
+    expect(efis({ efisLOption: 16 + 4 })).toBe(true);
+    expect(efis({ efisLOption: 4 })).toBe(false);
   });
 });

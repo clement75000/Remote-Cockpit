@@ -162,6 +162,7 @@ describe('applyMockCommand', () => {
       { type: 'efis.ls', side: 'capt', on: true },
       { type: 'efis.ndMode', side: 'fo', mode: 'plan' },
       { type: 'efis.ndFilter', side: 'capt', filter: 'vord' },
+      { type: 'efis.arpt', side: 'capt', on: true },
       { type: 'efis.terrOnNd', side: 'fo', on: true },
       { type: 'radar.mode', mode: 'turb' },
       { type: 'radar.pws', auto: false },

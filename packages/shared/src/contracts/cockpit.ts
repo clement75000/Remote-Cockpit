@@ -49,7 +49,7 @@ export const wiperSpeedSchema = z.enum(['off', 'slow', 'fast']);
 export const efisSideSchema = z.enum(['capt', 'fo']);
 export const baroUnitSchema = z.enum(['hPa', 'inHg']);
 export const ndModeSchema = z.enum(['roseLs', 'roseVor', 'roseNav', 'arc', 'plan']);
-export const ndFilterSchema = z.enum(['none', 'cstr', 'wpt', 'vord', 'ndb', 'arpt']);
+export const ndFilterSchema = z.enum(['none', 'cstr', 'wpt', 'vord', 'ndb']);
 export const radarSysSchema = z.enum(['sys1', 'off', 'sys2']);
 export const radarModeSchema = z.enum(['wx', 'wxT', 'turb', 'map']);
 export const flapsPositionSchema = z.enum(['0', '1', '2', '3', 'full']);
@@ -115,6 +115,7 @@ const efisDtoSchema = z.object({
   ls: z.boolean(),
   ndMode: ndModeSchema,
   ndFilter: ndFilterSchema,
+  arpt: z.boolean(),
   terrOnNd: z.boolean(),
 });
 

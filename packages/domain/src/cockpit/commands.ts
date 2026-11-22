@@ -120,6 +120,7 @@ export type AircraftCommand =
   | { readonly type: 'efis.ls'; readonly side: EfisSide; readonly on: boolean }
   | { readonly type: 'efis.ndMode'; readonly side: EfisSide; readonly mode: NdMode }
   | { readonly type: 'efis.ndFilter'; readonly side: EfisSide; readonly filter: NdFilter }
+  | { readonly type: 'efis.arpt'; readonly side: EfisSide; readonly on: boolean }
   | { readonly type: 'efis.terrOnNd'; readonly side: EfisSide; readonly on: boolean }
   // Weather radar panel on the pedestal
   | { readonly type: 'radar.sys'; readonly sys: RadarSys }
@@ -261,6 +262,8 @@ export function commandTarget(command: AircraftCommand): string {
       return `efis.${command.side}.ndMode`;
     case 'efis.ndFilter':
       return `efis.${command.side}.ndFilter`;
+    case 'efis.arpt':
+      return `efis.${command.side}.arpt`;
     case 'efis.terrOnNd':
       return `efis.${command.side}.terrOnNd`;
     case 'radar.sys':
@@ -360,6 +363,7 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'efis.ls':
     case 'efis.ndMode':
     case 'efis.ndFilter':
+    case 'efis.arpt':
     case 'efis.terrOnNd':
     case 'radar.sys':
     case 'radar.mode':

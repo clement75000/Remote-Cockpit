@@ -108,6 +108,7 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'efis.ls':
     case 'efis.ndMode':
     case 'efis.ndFilter':
+    case 'efis.arpt':
     case 'efis.terrOnNd':
     case 'radar.sys':
     case 'radar.mode':

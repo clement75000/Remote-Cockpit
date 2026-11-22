@@ -312,8 +312,8 @@ export type BaroUnit = 'hPa' | 'inHg';
 export type NdMode = 'roseLs' | 'roseVor' | 'roseNav' | 'arc' | 'plan';
 /** Selector positions, left to right as on the EFIS control panel. */
 export const ND_MODES: readonly NdMode[] = ['roseLs', 'roseVor', 'roseNav', 'arc', 'plan'];
-/** ND overlay pushbuttons on the EFIS panel; one lit at a time, `none` = all off. */
-export type NdFilter = 'none' | 'cstr' | 'wpt' | 'vord' | 'ndb' | 'arpt';
+/** CSTR / WPT / VOR.D / NDB on the EFIS panel: one lit at a time, `none` = all off. */
+export type NdFilter = 'none' | 'cstr' | 'wpt' | 'vord' | 'ndb';
 
 export interface EfisState {
   readonly baroMode: BaroMode;
@@ -323,8 +323,10 @@ export interface EfisState {
   /** LS pushbutton: ILS scales on the PFD. */
   readonly ls: boolean;
   readonly ndMode: NdMode;
-  /** CSTR / WPT / VOR.D / NDB / ARPT pushbutton lit on the panel. */
+  /** CSTR / WPT / VOR.D / NDB pushbutton lit on the panel. */
   readonly ndFilter: NdFilter;
+  /** ARPT pushbutton, independent of the other overlays. */
+  readonly arpt: boolean;
   /** TERR ON ND pushbutton: terrain shown on that side's ND. */
   readonly terrOnNd: boolean;
 }

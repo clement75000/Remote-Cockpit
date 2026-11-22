@@ -111,6 +111,7 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('efis.ls'), side: efisSideSchema, on: z.boolean() }),
   z.object({ type: z.literal('efis.ndMode'), side: efisSideSchema, mode: ndModeSchema }),
   z.object({ type: z.literal('efis.ndFilter'), side: efisSideSchema, filter: ndFilterSchema }),
+  z.object({ type: z.literal('efis.arpt'), side: efisSideSchema, on: z.boolean() }),
   z.object({ type: z.literal('efis.terrOnNd'), side: efisSideSchema, on: z.boolean() }),
   z.object({ type: z.literal('radar.sys'), sys: radarSysSchema }),
   z.object({ type: z.literal('radar.mode'), mode: radarModeSchema }),

@@ -32,7 +32,7 @@ import {
   FUEL_CROSSFEED_VALVE,
   FUEL_TANK_PUMPS,
   ND_MODE_POSITIONS,
-  ND_FILTER_POSITIONS,
+  ND_FILTER_BUTTONS,
   RADAR_MODE_POSITIONS,
   RADAR_SYS_POSITIONS,
   WIPER_CIRCUITS,
@@ -493,13 +493,18 @@ export function translateA32nxCommand(
       return [lvar('A32NX_SWITCH_RADAR_PWS_POSITION', flag(command.auto))];
     case 'efis.terrOnNd':
       return [lvar(`A32NX_EFIS_TERR_${EFIS[command.side]}_ACTIVE`, flag(command.on))];
-    case 'efis.ndFilter':
-      return [
-        lvar(
-          `A32NX_EFIS_${EFIS[command.side]}_OPTION`,
-          ND_FILTER_POSITIONS.indexOf(command.filter),
-        ),
-      ];
+    case 'efis.ndFilter': {
+      // The FCU keeps one of the four lit: pushing another swaps, pushing the lit one clears.
+      const lit = current.efis[command.side].ndFilter;
+      if (lit === command.filter) return [];
+      const pushed = command.filter === 'none' ? lit : command.filter;
+      if (pushed === 'none') return [];
+      return [event(`A32NX.FCU_EFIS_${EFIS[command.side]}_${ND_FILTER_BUTTONS[pushed]}_PUSH`)];
+    }
+    case 'efis.arpt':
+      return current.efis[command.side].arpt === command.on
+        ? []
+        : [event(`A32NX.FCU_EFIS_${EFIS[command.side]}_ARPT_PUSH`)];
     case 'thrust.set':
       return thrustActions(command.angle, current, raw, command.lever);
     case 'speedbrake.set':

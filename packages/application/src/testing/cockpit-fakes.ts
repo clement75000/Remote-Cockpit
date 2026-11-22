@@ -100,6 +100,7 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
         ls: false,
         ndMode: 'arc',
         ndFilter: 'none',
+        arpt: false,
         terrOnNd: false,
       },
       fo: {
@@ -109,6 +110,7 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
         ls: false,
         ndMode: 'arc',
         ndFilter: 'none',
+        arpt: false,
         terrOnNd: false,
       },
     },

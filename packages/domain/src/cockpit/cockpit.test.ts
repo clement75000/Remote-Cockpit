@@ -112,6 +112,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
       ls: false,
       ndMode: 'arc',
       ndFilter: 'none',
+      arpt: false,
       terrOnNd: false,
     },
     fo: {
@@ -121,6 +122,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
       ls: false,
       ndMode: 'arc',
       ndFilter: 'none',
+      arpt: false,
       terrOnNd: false,
     },
   },
@@ -583,6 +585,7 @@ describe('overhead, EFIS and brake commands', () => {
     expect(holds({ type: 'efis.ndMode', side: 'fo', mode: 'plan' }, base)).toBe(false);
     expect(holds({ type: 'efis.ndFilter', side: 'fo', filter: 'none' }, base)).toBe(true);
     expect(holds({ type: 'efis.ndFilter', side: 'fo', filter: 'wpt' }, base)).toBe(false);
+    expect(holds({ type: 'efis.arpt', side: 'fo', on: false }, base)).toBe(true);
     expect(holds({ type: 'efis.terrOnNd', side: 'fo', on: false }, base)).toBe(true);
     expect(holds({ type: 'radar.mode', mode: 'wx' }, base)).toBe(true);
     expect(holds({ type: 'radar.gcs', auto: false }, base)).toBe(false);

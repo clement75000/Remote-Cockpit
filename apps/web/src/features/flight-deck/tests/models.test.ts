@@ -403,6 +403,6 @@ describe('ndFilterAfter', () => {
   it('toggles the lit overlay off and replaces another one', () => {
     expect(ndFilterAfter('none', 'wpt')).toBe('wpt');
     expect(ndFilterAfter('wpt', 'wpt')).toBe('none');
-    expect(ndFilterAfter('wpt', 'arpt')).toBe('arpt');
+    expect(ndFilterAfter('wpt', 'ndb')).toBe('ndb');
   });
 });

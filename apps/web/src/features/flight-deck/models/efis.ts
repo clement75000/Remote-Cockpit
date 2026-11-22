@@ -99,13 +99,12 @@ export const BRIGHTNESS_STEP = 10;
 export const brightnessAfter = (currentPercent: number, delta: number): Percent =>
   percent(Math.min(100, Math.max(0, Math.round(currentPercent) + delta)));
 
-/** ND overlay pushbuttons, left to right as on the EFIS control panel. */
+/** ND overlay pushbuttons left of ARPT, as on the EFIS control panel; at most one lit. */
 export const ND_FILTER_BUTTONS: readonly Labelled<Exclude<NdFilter, 'none'>>[] = [
   { id: 'cstr', label: 'CSTR', name: 'constraints' },
   { id: 'wpt', label: 'WPT', name: 'waypoints' },
   { id: 'vord', label: 'VOR.D', name: 'VOR/DME stations' },
   { id: 'ndb', label: 'NDB', name: 'NDB stations' },
-  { id: 'arpt', label: 'ARPT', name: 'airports' },
 ];
 
 /** Pressing the lit button turns it off; pressing another one replaces it. */

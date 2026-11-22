@@ -99,6 +99,7 @@ export function coldAndDarkCockpit(): CockpitState {
         ls: false,
         ndMode: 'arc',
         ndFilter: 'none',
+        arpt: false,
         terrOnNd: false,
       },
       fo: {
@@ -108,6 +109,7 @@ export function coldAndDarkCockpit(): CockpitState {
         ls: false,
         ndMode: 'arc',
         ndFilter: 'none',
+        arpt: false,
         terrOnNd: false,
       },
     },

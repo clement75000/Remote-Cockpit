@@ -14,13 +14,15 @@ export interface NdFilterButtonsProps {
   /** "Captain" or "First officer", for spoken names. */
   readonly owner: string;
   readonly filter: NdFilter;
+  readonly arpt: boolean;
   readonly commands: FlightDeckCommands;
 }
 
-/** CSTR / WPT / VOR.D / NDB / ARPT: ND overlay pushbuttons, at most one lit. */
-export function NdFilterButtons({ side, owner, filter, commands }: NdFilterButtonsProps) {
+/** CSTR / WPT / VOR.D / NDB (at most one lit) and ARPT (on its own): ND overlay pushbuttons. */
+export function NdFilterButtons({ side, owner, filter, arpt, commands }: NdFilterButtonsProps) {
   const styles = useStyles();
   const lifecycle = commands.lifecycle([`efis.${side}.ndFilter`]);
+  const airports = annunciator(arpt, commands.lifecycle([`efis.${side}.arpt`]));
   return (
     <div className={styles.row} role="group" aria-label={`${owner} ND overlays`}>
       {ND_FILTER_BUTTONS.map(({ id, label, name }) => {
@@ -38,6 +40,15 @@ export function NdFilterButtons({ side, owner, filter, commands }: NdFilterButto
           />
         );
       })}
+      <AnnunciatorButton
+        label="ARPT"
+        accessibleName={`${owner} ND airports`}
+        state={airports.state}
+        lit={airports.lit}
+        onPress={() => {
+          commands.send({ type: 'efis.arpt', side, on: !arpt });
+        }}
+      />
     </div>
   );
 }

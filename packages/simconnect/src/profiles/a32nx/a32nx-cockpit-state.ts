@@ -128,15 +128,13 @@ export const RADAR_MODE_POSITIONS = [
   'turb',
   'map',
 ] as const satisfies readonly RadarMode[];
-/** `A32NX_EFIS_x_OPTION`: 0 = none, 1 = CSTR, 2 = VOR.D, 3 = WPT, 4 = NDB, 5 = ARPT. */
-export const ND_FILTER_POSITIONS = [
-  'none',
-  'cstr',
-  'vord',
-  'wpt',
-  'ndb',
-  'arpt',
-] as const satisfies readonly NdFilter[];
+/** CSTR / WPT / VOR.D / NDB with the FCU's button name (`A32NX_FCU_EFIS_x_<NAME>_LIGHT_ON`, `A32NX.FCU_EFIS_x_<NAME>_PUSH`). */
+export const ND_FILTER_BUTTONS = {
+  cstr: 'CSTR',
+  wpt: 'WPT',
+  vord: 'VORD',
+  ndb: 'NDB',
+} as const satisfies Readonly<Record<Exclude<NdFilter, 'none'>, string>>;
 /** `A32NX_FCU_EFIS_x_DISPLAY_BARO_MODE`. */
 const BARO_MODES = ['std', 'qnh', 'qfe'] as const satisfies readonly BaroMode[];
 /** `A32NX_FCU_EFIS_x_DISPLAY_BARO_VALUE_MODE`: what the baro window shows (1 = hPa). */
@@ -345,6 +343,11 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['efisLInHg', lvar('A32NX_FCU_EFIS_L_BARO_IS_INHG')],
   ['efisLLs', lvar('A32NX_FCU_EFIS_L_LS_LIGHT_ON')],
   ['efisLNdMode', lvar('A32NX_FCU_EFIS_L_EFIS_MODE')],
+  ['efisLCstr', lvar('A32NX_FCU_EFIS_L_CSTR_LIGHT_ON')],
+  ['efisLWpt', lvar('A32NX_FCU_EFIS_L_WPT_LIGHT_ON')],
+  ['efisLVord', lvar('A32NX_FCU_EFIS_L_VORD_LIGHT_ON')],
+  ['efisLNdb', lvar('A32NX_FCU_EFIS_L_NDB_LIGHT_ON')],
+  ['efisLArpt', lvar('A32NX_FCU_EFIS_L_ARPT_LIGHT_ON')],
   ['efisLOption', lvar('A32NX_EFIS_L_OPTION')],
   ['efisLTerr', lvar('A32NX_EFIS_TERR_L_ACTIVE')],
   ['efisRBaroMode', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_MODE')],
@@ -353,6 +356,11 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['efisRInHg', lvar('A32NX_FCU_EFIS_R_BARO_IS_INHG')],
   ['efisRLs', lvar('A32NX_FCU_EFIS_R_LS_LIGHT_ON')],
   ['efisRNdMode', lvar('A32NX_FCU_EFIS_R_EFIS_MODE')],
+  ['efisRCstr', lvar('A32NX_FCU_EFIS_R_CSTR_LIGHT_ON')],
+  ['efisRWpt', lvar('A32NX_FCU_EFIS_R_WPT_LIGHT_ON')],
+  ['efisRVord', lvar('A32NX_FCU_EFIS_R_VORD_LIGHT_ON')],
+  ['efisRNdb', lvar('A32NX_FCU_EFIS_R_NDB_LIGHT_ON')],
+  ['efisRArpt', lvar('A32NX_FCU_EFIS_R_ARPT_LIGHT_ON')],
   ['efisROption', lvar('A32NX_EFIS_R_OPTION')],
   ['efisRTerr', lvar('A32NX_EFIS_TERR_R_ACTIVE')],
   // Weather radar panel
@@ -660,7 +668,10 @@ interface EfisKeys {
   readonly inHg: VariableKey;
   readonly ls: VariableKey;
   readonly ndMode: VariableKey;
-  readonly ndFilter: VariableKey;
+  readonly filters: Readonly<Record<Exclude<NdFilter, 'none'>, VariableKey>>;
+  readonly arpt: VariableKey;
+  /** Deprecated `A32NX_EFIS_x_OPTION` flags; 16 = airports. */
+  readonly option: VariableKey;
   readonly terr: VariableKey;
 }
 
@@ -672,7 +683,14 @@ const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
     inHg: 'efisLInHg',
     ls: 'efisLLs',
     ndMode: 'efisLNdMode',
-    ndFilter: 'efisLOption',
+    filters: {
+      cstr: 'efisLCstr',
+      wpt: 'efisLWpt',
+      vord: 'efisLVord',
+      ndb: 'efisLNdb',
+    },
+    arpt: 'efisLArpt',
+    option: 'efisLOption',
     terr: 'efisLTerr',
   },
   R: {
@@ -682,10 +700,23 @@ const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
     inHg: 'efisRInHg',
     ls: 'efisRLs',
     ndMode: 'efisRNdMode',
-    ndFilter: 'efisROption',
+    filters: {
+      cstr: 'efisRCstr',
+      wpt: 'efisRWpt',
+      vord: 'efisRVord',
+      ndb: 'efisRNdb',
+    },
+    arpt: 'efisRArpt',
+    option: 'efisROption',
     terr: 'efisRTerr',
   },
 };
+
+const OPTION_AIRPORTS = 16;
+const hasFlag = (value: number, flag: number): boolean =>
+  Number.isFinite(value) && Math.floor(value / flag) % 2 === 1;
+
+const FILTERS = ['cstr', 'wpt', 'vord', 'ndb'] as const satisfies readonly NdFilter[];
 
 /** One EFIS control panel. The baro window shows hPa or inHg; the domain keeps hPa. */
 function efisPanel(v: (key: VariableKey) => number, keys: EfisKeys): EfisState | null {
@@ -703,7 +734,8 @@ function efisPanel(v: (key: VariableKey) => number, keys: EfisKeys): EfisState |
         : hectopascals(valueMode === BARO_VALUE_INHG ? value * HPA_PER_INHG : value),
     ls: v(keys.ls) > 0.5,
     ndMode,
-    ndFilter: pick(ND_FILTER_POSITIONS, v(keys.ndFilter)) ?? 'none',
+    ndFilter: FILTERS.find((filter) => v(keys.filters[filter]) > 0.5) ?? 'none',
+    arpt: v(keys.arpt) > 0.5 || hasFlag(v(keys.option), OPTION_AIRPORTS),
     terrOnNd: v(keys.terr) > 0.5,
   };
 }

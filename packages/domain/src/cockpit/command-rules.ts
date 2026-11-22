@@ -218,6 +218,7 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'efis.ls':
     case 'efis.ndMode':
     case 'efis.ndFilter':
+    case 'efis.arpt':
     case 'efis.terrOnNd':
     case 'radar.sys':
     case 'radar.mode':
@@ -376,6 +377,7 @@ export function operationalRejection(
     case 'efis.ls':
     case 'efis.ndMode':
     case 'efis.ndFilter':
+    case 'efis.arpt':
     case 'efis.terrOnNd':
     case 'radar.sys':
     case 'radar.mode':
@@ -557,6 +559,7 @@ export function commandGuard(
     case 'efis.ls':
     case 'efis.ndMode':
     case 'efis.ndFilter':
+    case 'efis.arpt':
     case 'efis.terrOnNd':
     case 'radar.sys':
     case 'radar.mode':

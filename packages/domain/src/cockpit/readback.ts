@@ -119,6 +119,7 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'efis.ls':
     case 'efis.ndMode':
     case 'efis.ndFilter':
+    case 'efis.arpt':
     case 'efis.terrOnNd':
     case 'radar.sys':
     case 'radar.mode':
@@ -300,6 +301,8 @@ export function expectedReadback(
       return (state) => state.efis[command.side].ndMode === command.mode;
     case 'efis.ndFilter':
       return (state) => state.efis[command.side].ndFilter === command.filter;
+    case 'efis.arpt':
+      return (state) => state.efis[command.side].arpt === command.on;
     case 'efis.terrOnNd':
       return (state) => state.efis[command.side].terrOnNd === command.on;
     case 'radar.sys':
