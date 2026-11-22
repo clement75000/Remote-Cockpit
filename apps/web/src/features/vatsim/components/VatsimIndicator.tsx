@@ -13,7 +13,6 @@ const useStyles = makeStyles({
     textDecorationLine: 'none',
     whiteSpace: 'nowrap',
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
-    '@media (max-width: 599px)': { display: 'none' },
   },
 });
 

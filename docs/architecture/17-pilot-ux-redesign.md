@@ -322,9 +322,9 @@ Mobile first. **Container queries** handle components (an FCU window adapts to i
 
 | Class | Width     | Shell                                        | Content grid                           | Notes                                                  |
 | ----- | --------- | -------------------------------------------- | -------------------------------------- | ------------------------------------------------------ |
-| `xs`  | 360–599   | Strip (compact) · page keys · **bottom bar** | 1 column                               | Strip shows phase, link, alerts and checklist due only |
+| `xs`  | 360–599   | Strip (2 rows) · **narrow rail** · page keys | 1 column                               | Strip's second row scrolls: quick keys, COM, checklist |
 | `sm`  | 600–767   | Same                                         | 1–2 columns                            | Large phones landscape, small tablets                  |
-| `md`  | 768–1023  | Strip · page keys · bottom bar               | 2 columns (8-col grid)                 | iPad portrait                                          |
+| `md`  | 768–1023  | Strip · **left rail** · page keys            | 2 columns (8-col grid)                 | iPad portrait                                          |
 | `lg`  | 1024–1279 | Strip · **left rail** · page keys            | 12-col grid                            | iPad landscape, Surface                                |
 | `xl`  | 1280–1919 | Same                                         | 12-col; Home gets 3 columns            | Desktop, laptop                                        |
 | `xxl` | ≥ 1920    | Same + optional **secondary pane** (Split)   | Primary 8 col + pane 4 col, or 3 panes | Ultrawide, second monitor                              |
@@ -332,8 +332,10 @@ Mobile first. **Container queries** handle components (an FCU window adapts to i
 **Rules:**
 
 - **The shell is a fixed-height grid** (`100dvh`). `main` never scrolls; each page declares its scroll regions (fixes A13). The `dvh` unit avoids the iOS address-bar jump.
-- **No horizontal scroll at any width.** Every grid uses `minmax(0, 1fr)`, and a test at 360 px checks `scrollWidth === clientWidth` on every route (Playwright).
-- **Orientation:** a portrait tablet keeps the bottom bar (thumb reach). Landscape uses the rail.
+- **No horizontal scroll at any width.** Every grid uses `minmax(0, 1fr)`, and `e2e/mobile-layout.spec.ts` checks every route at 360 × 740 and 800 × 375: nothing crosses `main`'s edge outside a deliberate sideways scroller.
+- **Section rail everywhere:** the section keys are a left rail at every size and orientation (56 px wide on phones and screens under 500 px tall, 80 px above). A bottom bar took a landscape phone's height, so it was dropped. The strip's menu key hides the rail; the choice persists (`navHidden`).
+- **Strip:** the link, phase, alerts, Night and Settings never leave the screen; the middle group (quick keys, COM, VATSIM, checklist, clock) scrolls sideways, and takes its own row below 600 px.
+- **Short screens (< 500 px tall):** page-key icons, map keys and readouts shrink; the taxi page puts its panel beside the map.
 - **Safe areas:** `env(safe-area-inset-*)` padding on the bar and the strip for iPads and notched phones.
 - **Wake lock:** the Screen Wake Lock API, on while the link is up. This is a preference, on by default. A tablet that sleeps during approach is a real workload problem.
 

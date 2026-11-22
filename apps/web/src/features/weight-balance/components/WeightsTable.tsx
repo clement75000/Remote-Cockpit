@@ -14,10 +14,16 @@ import { formatMassValue } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
-  table: { borderCollapse: 'collapse', width: '100%', fontSize: tokens.fontSizeBase400 },
+  table: {
+    borderCollapse: 'collapse',
+    width: '100%',
+    fontSize: tokens.fontSizeBase400,
+    '@media (max-width: 599px)': { fontSize: tokens.fontSizeBase300 },
+  },
   cell: {
     textAlign: 'right',
     padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
+    '@media (max-width: 599px)': { paddingInline: tokens.spacingHorizontalXS },
     borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
   },
   head: {

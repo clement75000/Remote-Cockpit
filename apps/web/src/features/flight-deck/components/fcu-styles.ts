@@ -53,7 +53,15 @@ export const useFcuStyles = makeStyles({
     color: tokens.colorNeutralForeground1,
     whiteSpace: 'nowrap',
   },
-  readoutCompact: { fontSize: tokens.fontSizeHero700, lineHeight: tokens.lineHeightHero700 },
+  readoutCompact: {
+    fontSize: tokens.fontSizeHero700,
+    lineHeight: tokens.lineHeightHero700,
+    // Four tiles on a 360 px phone beside the rail: five digits must fit a quarter of it.
+    '@media (max-width: 419px)': {
+      fontSize: tokens.fontSizeBase600,
+      lineHeight: tokens.lineHeightBase600,
+    },
+  },
   /** Selected target: cyan digits, as on the PFD. Managed: dashes and the magenta dot. */
   selected: { color: aviationVars.avSelected },
   dot: {

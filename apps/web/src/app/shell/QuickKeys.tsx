@@ -23,8 +23,13 @@ const useStyles = makeStyles({
     alignItems: 'center',
     justifyContent: 'center',
     gap: tokens.spacingHorizontalXS,
+    flexShrink: 0,
     minWidth: touchTarget.standard,
     minHeight: touchTarget.standard,
+    ['@media (max-width: 767px), (max-height: 499px)']: {
+      minWidth: touchTarget.minimum,
+      minHeight: touchTarget.minimum,
+    },
     paddingInline: tokens.spacingHorizontalS,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
     borderRadius: tokens.borderRadiusMedium,
@@ -41,8 +46,8 @@ const useStyles = makeStyles({
       color: tokens.colorNeutralForeground1,
     },
   },
-  // Phones keep the icon only; the accessible name stays.
-  label: { '@media (max-width: 767px)': { display: 'none' } },
+  // Below desktop width the icon only; the accessible name stays.
+  label: { '@media (max-width: 1023px), (max-height: 499px)': { display: 'none' } },
 });
 
 /** Status strip › quick keys: FCU, moving map, thrust levers and taxi map, one tap from anywhere. */

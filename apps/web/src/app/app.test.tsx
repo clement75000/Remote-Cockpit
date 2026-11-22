@@ -80,7 +80,12 @@ beforeEach(() => {
   };
   stubFetch();
   usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' } });
-  useLayoutStore.setState({ lastPageBySection: {}, lastPage: null, pinned: null });
+  useLayoutStore.setState({
+    lastPageBySection: {},
+    lastPage: null,
+    pinned: null,
+    navHidden: false,
+  });
   useAlertStore.setState({ entries: [], listOpen: false });
   usePairingStore.setState({ token: 'device-token', deviceId: 'd1' });
 });
@@ -150,6 +155,21 @@ describe('AppShell', () => {
     expect(within(nav).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe(
       'page',
     );
+  });
+
+  it('hides and shows the section rail from the strip menu key, and remembers it', async () => {
+    renderApp();
+    const menu = await screen.findByRole('button', { name: 'Section menu' });
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(menu);
+    await waitFor(() => {
+      expect(screen.queryByRole('navigation', { name: 'Sections' })).toBeNull();
+    });
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(useLayoutStore.getState().navHidden).toBe(true);
+    fireEvent.click(menu);
+    expect(await screen.findByRole('navigation', { name: 'Sections' })).toBeDefined();
+    expect(useLayoutStore.getState().navHidden).toBe(false);
   });
 
   it('reopens the page the pilot left in a section, its first page when shown again', async () => {

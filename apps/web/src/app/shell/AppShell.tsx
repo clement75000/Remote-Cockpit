@@ -9,26 +9,20 @@ import { SecondaryPane } from './SecondaryPane';
 import { SectionNav } from './SectionNav';
 import { StatusStrip } from './StatusStrip';
 
-/** Rail from landscape tablets up, bottom bar below (docs/architecture/17-pilot-ux-redesign.md §7). */
-const RAIL = '@media (min-width: 1024px) and (orientation: landscape), (min-width: 1280px)';
-
 const useStyles = makeStyles({
-  // A fixed-height frame: the strip, the section keys and the page keys never scroll away; each
-  // page owns its scroll regions (docs §7). `dvh` avoids the iOS address-bar jump.
+  // A fixed-height frame: the strip, the section rail and the page keys never scroll away; each
+  // page owns its scroll regions (docs §7). `dvh` avoids the iOS address-bar jump. The rail is
+  // on the left at every size (a bottom bar ate a phone's height in landscape) and can be hidden.
   root: {
     display: 'grid',
     height: '100dvh',
-    gridTemplateRows: 'auto minmax(0, 1fr) auto auto',
-    gridTemplateColumns: 'minmax(0, 1fr)',
-    gridTemplateAreas: '"status" "main" "nav" "bar"',
+    width: '100%',
+    gridTemplateRows: 'auto minmax(0, 1fr) auto',
+    gridTemplateColumns: 'auto minmax(0, 1fr)',
+    gridTemplateAreas: '"status status" "nav main" "bar bar"',
     backgroundColor: tokens.colorNeutralBackground1,
     color: tokens.colorNeutralForeground1,
     overflow: 'hidden',
-    [RAIL]: {
-      gridTemplateRows: 'auto minmax(0, 1fr) auto',
-      gridTemplateColumns: 'auto minmax(0, 1fr)',
-      gridTemplateAreas: '"status status" "nav main" "bar bar"',
-    },
   },
   main: {
     gridArea: 'main',
@@ -37,9 +31,12 @@ const useStyles = makeStyles({
     minWidth: 0,
     minHeight: 0,
     overflow: 'hidden',
-    padding: tokens.spacingHorizontalM,
-    paddingRight: `max(${tokens.spacingHorizontalM}, env(safe-area-inset-right))`,
-    '@media (min-width: 768px)': { padding: tokens.spacingHorizontalL },
+    padding: tokens.spacingHorizontalS,
+    paddingRight: `max(${tokens.spacingHorizontalS}, env(safe-area-inset-right))`,
+    '@media (min-width: 768px) and (min-height: 500px)': {
+      padding: tokens.spacingHorizontalL,
+      paddingRight: `max(${tokens.spacingHorizontalL}, env(safe-area-inset-right))`,
+    },
   },
   primary: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 0 },
 });

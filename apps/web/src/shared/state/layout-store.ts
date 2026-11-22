@@ -23,8 +23,11 @@ interface LayoutState {
   readonly lastPage: string | null;
   /** Page pinned in the secondary pane on ultrawide screens; `null` = no pane. */
   readonly pinned: PinnablePage | null;
+  /** The section rail is hidden (the pilot folded it away for room, e.g. on a phone). */
+  readonly navHidden: boolean;
   rememberPage: (section: SectionId, path: string) => void;
   setPinned: (page: PinnablePage | null) => void;
+  toggleNav: () => void;
 }
 
 /** A remembered page must stay inside its section (a stale or hand-edited value is dropped). */
@@ -37,6 +40,7 @@ export const useLayoutStore = create<LayoutState>()(
       lastPageBySection: {},
       lastPage: null,
       pinned: null,
+      navHidden: false,
       rememberPage: (section, path) => {
         set((state) =>
           state.lastPageBySection[section] === path && state.lastPage === path
@@ -50,6 +54,9 @@ export const useLayoutStore = create<LayoutState>()(
       setPinned: (pinned) => {
         set({ pinned });
       },
+      toggleNav: () => {
+        set((state) => ({ navHidden: !state.navHidden }));
+      },
     }),
     {
       name: 'rc.layout',
@@ -60,11 +67,18 @@ export const useLayoutStore = create<LayoutState>()(
         lastPageBySection: state.lastPageBySection,
         lastPage: state.lastPage,
         pinned: state.pinned,
+        navHidden: state.navHidden,
       }),
       migrate: (persisted) => persisted,
       merge: (persisted, current) => {
         const stored = persisted as
-          { lastPageBySection?: unknown; lastPage?: unknown; pinned?: unknown } | undefined;
+          | {
+              lastPageBySection?: unknown;
+              lastPage?: unknown;
+              pinned?: unknown;
+              navHidden?: unknown;
+            }
+          | undefined;
         const pages: Partial<Record<SectionId, string>> = {};
         const raw = stored?.lastPageBySection;
         if (typeof raw === 'object' && raw !== null)
@@ -80,6 +94,7 @@ export const useLayoutStore = create<LayoutState>()(
           lastPageBySection: pages,
           lastPage,
           pinned: isPinnable(stored?.pinned) ? stored.pinned : null,
+          navHidden: stored?.navHidden === true,
         };
       },
     },

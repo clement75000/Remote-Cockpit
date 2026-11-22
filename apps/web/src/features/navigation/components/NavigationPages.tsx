@@ -15,16 +15,23 @@ import { TaxiPanel } from './TaxiPanel';
  */
 const useStyles = makeStyles({
   /** Map page: the map fills the page. */
-  fill: { height: '100%', minHeight: '320px' },
+  // A landscape phone leaves ~230 px under the strip: the floor stays below that.
+  fill: { height: '100%', minHeight: '200px' },
   /** Taxi page: controls beside the map on landscape, below a large map on portrait. */
   taxi: {
     display: 'grid',
     gap: tokens.spacingHorizontalM,
     height: '100%',
-    gridTemplateRows: 'minmax(320px, 58vh) auto',
+    gridTemplateRows: 'minmax(240px, 58dvh) auto',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     '@media (min-width: 1100px)': {
       gridTemplateRows: '100%',
       gridTemplateColumns: 'minmax(320px, 400px) minmax(0, 1fr)',
+    },
+    // Landscape phones: side by side, the map keeps the full (short) height.
+    '@media (max-height: 499px) and (orientation: landscape)': {
+      gridTemplateRows: '100%',
+      gridTemplateColumns: 'minmax(240px, 300px) minmax(0, 1fr)',
     },
   },
   taxiSide: {
@@ -33,7 +40,7 @@ const useStyles = makeStyles({
     gap: tokens.spacingVerticalM,
     minHeight: 0,
     overflowY: 'auto',
-    '@media (min-width: 1100px)': { order: -1 },
+    '@media (min-width: 1100px), (max-height: 499px) and (orientation: landscape)': { order: -1 },
   },
   info: { maxWidth: '720px' },
   // The sheet's peek row is 96 px: the map keys sit above it.

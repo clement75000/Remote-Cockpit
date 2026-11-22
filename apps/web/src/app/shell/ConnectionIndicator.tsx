@@ -14,6 +14,21 @@ const useStyles = makeStyles({
     textDecorationLine: 'none',
     whiteSpace: 'nowrap',
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
+    '@media (max-width: 767px), (max-height: 499px)': {
+      minWidth: touchTarget.minimum,
+      justifyContent: 'center',
+    },
+  },
+  // Phones show the light only; the label stays in the accessibility tree and the tooltip.
+  label: {
+    '@media (max-width: 767px), (max-height: 499px)': {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      overflow: 'hidden',
+      clipPath: 'inset(50%)',
+      whiteSpace: 'nowrap',
+    },
   },
 });
 
@@ -30,7 +45,7 @@ export function ConnectionIndicator() {
   return (
     <Tooltip content={detail} relationship="description">
       <Link className={styles.link} to="/settings/diagnostics">
-        <StatusLight tone={tone} label={label} />
+        <StatusLight tone={tone} label={label} labelClassName={styles.label} />
       </Link>
     </Tooltip>
   );

@@ -1,39 +1,41 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { Link, useLocation } from 'react-router';
-import { aviationVars } from '@remote-cockpit/ui';
+import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { useChecklistSession } from '../../features/checklist';
 import { sectionBase, sectionOf, type SectionId } from '../../shared/sections';
 import { useLayoutStore } from '../../shared/state/layout-store';
 import { SECTIONS } from '../navigation/sections';
 
+/** Phones and short (landscape phone) screens: a narrow rail of small keys. */
+const SMALL = '@media (max-width: 767px), (max-height: 499px)';
+
+/** The rail's id, for the menu key's `aria-controls`. */
+export const SECTION_NAV_ID = 'section-nav';
+
 const useStyles = makeStyles({
   root: {
     gridArea: 'nav',
-    display: 'grid',
-    gridAutoFlow: 'column',
-    gridAutoColumns: 'minmax(0, 1fr)',
-    // The instrument bar below owns the bottom safe area.
+    display: 'flex',
+    flexDirection: 'column',
+    minHeight: 0,
+    paddingLeft: 'env(safe-area-inset-left)',
+    // Seven keys do not fit a landscape phone's height: the rail scrolls, the page does not.
+    overflowY: 'auto',
+    overflowX: 'hidden',
+    scrollbarWidth: 'none',
     backgroundColor: tokens.colorNeutralBackground2,
-    borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
-    '@media (min-width: 1024px) and (orientation: landscape), (min-width: 1280px)': {
-      gridAutoFlow: 'row',
-      gridAutoRows: 'max-content',
-      gridAutoColumns: 'auto',
-      paddingBottom: 0,
-      paddingLeft: 'env(safe-area-inset-left)',
-      borderTop: 'none',
-      borderRight: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
-    },
+    borderRight: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
   },
   key: {
     position: 'relative',
     display: 'flex',
     flexDirection: 'column',
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
     gap: tokens.spacingVerticalXXS,
-    minWidth: 0,
-    minHeight: '64px',
+    width: '80px',
+    minHeight: '72px',
     color: tokens.colorNeutralForeground2,
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase200,
@@ -41,29 +43,26 @@ const useStyles = makeStyles({
     letterSpacing: '0.06em',
     textDecorationLine: 'none',
     touchAction: 'manipulation',
-    borderTop: '3px solid transparent',
+    borderLeft: '3px solid transparent',
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '-3px' },
-    '@media (min-width: 1024px) and (orientation: landscape), (min-width: 1280px)': {
-      width: '80px',
-      minHeight: '72px',
-      borderTop: 'none',
-      borderLeft: '3px solid transparent',
+    [SMALL]: {
+      width: '56px',
+      minHeight: touchTarget.standard,
+      fontSize: tokens.fontSizeBase100,
+      letterSpacing: '0.02em',
     },
   },
   // Two cues: the raised fill and the cyan edge bar.
   active: {
     color: tokens.colorNeutralForeground1,
     backgroundColor: tokens.colorNeutralBackground4,
-    borderTopColor: aviationVars.avSelected,
-    '@media (min-width: 1024px) and (orientation: landscape), (min-width: 1280px)': {
-      borderLeftColor: aviationVars.avSelected,
-    },
+    borderLeftColor: aviationVars.avSelected,
   },
   // Something is due in the section: a diamond, so it is a shape and not only a colour.
   badge: {
     position: 'absolute',
-    top: '8px',
-    right: 'calc(50% - 22px)',
+    top: '6px',
+    right: '8px',
     width: '9px',
     height: '9px',
     transform: 'rotate(45deg)',
@@ -72,8 +71,8 @@ const useStyles = makeStyles({
 });
 
 /**
- * Section keys (docs/architecture/17-pilot-ux-redesign.md §4.1): a bottom bar on phones and
- * portrait tablets (thumb reach), a left rail on landscape tablets and desktops. A key reopens
+ * Section keys (docs/architecture/17-pilot-ux-redesign.md §4.1): a left rail at every size,
+ * narrower on phones, hidden with the strip's menu key (`NavToggle`). A key reopens
  * the page the pilot left in its section; the key of the section already shown goes to its
  * first page, like the MCDU page keys.
  */
@@ -82,11 +81,13 @@ export function SectionNav() {
   const { pathname } = useLocation();
   const lastPage = useLayoutStore((state) => state.lastPageBySection);
   const due = useChecklistSession().data?.due ?? null;
+  const hidden = useLayoutStore((state) => state.navHidden);
   const current = sectionOf(pathname);
   const badges: Partial<Record<SectionId, string>> = due ? { ops: 'checklist due' } : {};
 
+  if (hidden) return null;
   return (
-    <nav className={styles.root} aria-label="Sections">
+    <nav id={SECTION_NAV_ID} className={styles.root} aria-label="Sections">
       {SECTIONS.map((section) => {
         const id = section.id === 'settings' ? 'home' : section.id;
         const active = current === id;

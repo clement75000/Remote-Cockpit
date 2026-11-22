@@ -49,8 +49,14 @@ const useStyles = makeStyles({
     touchAction: 'manipulation',
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
     '@media (min-width: 600px)': { fontSize: tokens.fontSizeBase400 },
+    '@media (max-width: 599px), (max-height: 499px)': {
+      minHeight: touchTarget.minimum,
+      fontSize: tokens.fontSizeBase200,
+      letterSpacing: 0,
+    },
   },
-  icon: { display: 'flex', flexShrink: 0 },
+  // Short screens: the legend alone, the page gets the height.
+  icon: { display: 'flex', flexShrink: 0, '@media (max-height: 499px)': { display: 'none' } },
   label: { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' },
   // Two cues: a raised fill and the cyan underline.
   active: {

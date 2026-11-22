@@ -20,10 +20,20 @@ const useStyles = makeStyles({
     gridTemplateColumns: 'minmax(96px, 1fr) auto minmax(80px, 120px) auto auto',
     alignItems: 'center',
     gap: touchTarget.gap,
+    // Phones: the label above, the stepper below across the full width.
+    '@media (max-width: 599px)': {
+      gridTemplateColumns: 'auto minmax(0, 1fr) auto auto',
+      rowGap: tokens.spacingVerticalXXS,
+    },
   },
-  label: { fontWeight: tokens.fontWeightSemibold, letterSpacing: '0.04em' },
+  label: {
+    fontWeight: tokens.fontWeightSemibold,
+    letterSpacing: '0.04em',
+    '@media (max-width: 599px)': { gridColumn: '1 / -1' },
+  },
   step: { minWidth: touchTarget.standard, minHeight: touchTarget.standard },
   input: {
+    minWidth: 0,
     minHeight: touchTarget.standard,
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase400,

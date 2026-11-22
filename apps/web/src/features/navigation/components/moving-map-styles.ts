@@ -1,9 +1,10 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
+import { touchTarget } from '@remote-cockpit/ui';
 
 export const useMovingMapStyles = makeStyles({
   frame: {
     position: 'relative',
-    height: 'clamp(320px, 62vh, 900px)',
+    height: 'clamp(200px, 62dvh, 900px)',
     boxSizing: 'border-box',
     borderRadius: tokens.borderRadiusLarge,
     overflow: 'hidden',
@@ -16,6 +17,15 @@ export const useMovingMapStyles = makeStyles({
     right: tokens.spacingHorizontalM,
     top: tokens.spacingVerticalM,
     maxWidth: `min(50%, calc(100% - 2 * ${tokens.spacingHorizontalM}))`,
+    // Small screens: left of the map keys' column, never over it.
+    '@media (max-width: 767px), (max-height: 499px)': {
+      right: `calc(2 * ${tokens.spacingHorizontalS} + ${touchTarget.minimum})`,
+      top: tokens.spacingVerticalS,
+      maxWidth: `calc(100% - 3 * ${tokens.spacingHorizontalS} - ${touchTarget.minimum})`,
+      columnGap: tokens.spacingHorizontalM,
+      rowGap: tokens.spacingVerticalXXS,
+      padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS}`,
+    },
     display: 'flex',
     flexWrap: 'wrap',
     columnGap: tokens.spacingHorizontalL,

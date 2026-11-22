@@ -7,7 +7,7 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightSemibold,
     letterSpacing: '0.04em',
     whiteSpace: 'nowrap',
-    '@media (max-width: 599px)': { display: 'none' },
+    '@media (max-width: 599px), (max-height: 499px)': { display: 'none' },
   },
 });
 

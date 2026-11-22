@@ -24,6 +24,9 @@ import {
   type MapLayerVisibility,
 } from '../models/map-layers';
 
+/** Phones and landscape phones: 44 px keys hugging the edge, so the map stays visible. */
+const SMALL = '@media (max-width: 767px), (max-height: 499px)';
+
 const useStyles = makeStyles({
   // Lower right edge: the thumb of a hand holding the tablet (docs/architecture/17 §8.4.1).
   root: {
@@ -34,6 +37,15 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     gap: tokens.spacingVerticalS,
+    [SMALL]: {
+      right: tokens.spacingHorizontalS,
+      bottom: `var(--rc-map-bottom, ${tokens.spacingVerticalS})`,
+      gap: tokens.spacingVerticalXS,
+      // A short map: the column scrolls rather than running off the top.
+      maxHeight: `calc(100% - 2 * ${tokens.spacingVerticalS})`,
+      overflowY: 'auto',
+      scrollbarWidth: 'none',
+    },
   },
   presets: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
   layerItem: { minHeight: touchTarget.standard },
@@ -43,6 +55,11 @@ const useStyles = makeStyles({
     boxShadow: tokens.shadow8,
     fontFamily: tokens.fontFamilyMonospace,
     fontWeight: tokens.fontWeightBold,
+    [SMALL]: {
+      minWidth: touchTarget.minimum,
+      minHeight: touchTarget.minimum,
+      paddingInline: tokens.spacingHorizontalXS,
+    },
   },
   // After a pan: a large pill at the lower left, away from the zoom keys.
   recenter: {
@@ -53,6 +70,11 @@ const useStyles = makeStyles({
     minHeight: touchTarget.standard,
     paddingInline: tokens.spacingHorizontalL,
     borderRadius: tokens.borderRadiusCircular,
+    [SMALL]: {
+      left: tokens.spacingHorizontalS,
+      bottom: `var(--rc-map-bottom, ${tokens.spacingVerticalS})`,
+      minHeight: touchTarget.minimum,
+    },
     boxShadow: tokens.shadow16,
     fontFamily: tokens.fontFamilyMonospace,
     fontWeight: tokens.fontWeightBold,

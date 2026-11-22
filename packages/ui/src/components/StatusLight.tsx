@@ -7,6 +7,8 @@ export interface StatusLightProps {
   readonly tone: StatusTone;
   /** Always shown next to the light: colour is never the only signal. */
   readonly label: string;
+  /** Styles the label text, e.g. to hide it visually on a phone (it stays spoken). */
+  readonly labelClassName?: string;
 }
 
 const TONE_COLOR: Readonly<Record<StatusTone, string>> = {
@@ -29,7 +31,7 @@ const useStyles = makeStyles({
   dot: { width: '10px', height: '10px', borderRadius: tokens.borderRadiusCircular },
 });
 
-export function StatusLight({ tone, label }: StatusLightProps) {
+export function StatusLight({ tone, label, labelClassName }: StatusLightProps) {
   const styles = useStyles();
   return (
     <span className={styles.root} role="status" data-tone={tone}>
@@ -38,7 +40,7 @@ export function StatusLight({ tone, label }: StatusLightProps) {
         style={{ backgroundColor: TONE_COLOR[tone] }}
         aria-hidden="true"
       />
-      {label}
+      {labelClassName === undefined ? label : <span className={labelClassName}>{label}</span>}
     </span>
   );
 }

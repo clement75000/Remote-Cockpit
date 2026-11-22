@@ -5,7 +5,14 @@ import { touchTarget, type ThemeSelection } from '@remote-cockpit/ui';
 import { usePreferencesStore } from '../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
-  button: { minWidth: touchTarget.standard, minHeight: touchTarget.standard },
+  button: {
+    minWidth: touchTarget.standard,
+    minHeight: touchTarget.standard,
+    ['@media (max-width: 767px), (max-height: 499px)']: {
+      minWidth: touchTarget.minimum,
+      minHeight: touchTarget.minimum,
+    },
+  },
 });
 
 const NIGHT: ThemeSelection = { kind: 'preset', id: 'night' };

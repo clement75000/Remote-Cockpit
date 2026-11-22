@@ -9,7 +9,7 @@ const useStyles = makeStyles({
     display: 'inline-flex',
     alignItems: 'center',
     gap: tokens.spacingHorizontalXS,
-    minHeight: touchTarget.standard,
+    minHeight: touchTarget.minimum,
     paddingInline: tokens.spacingHorizontalS,
     color: tokens.colorNeutralForeground1,
     fontFamily: tokens.fontFamilyMonospace,

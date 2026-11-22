@@ -31,6 +31,10 @@ const useStyles = makeStyles({
     lineHeight: tokens.lineHeightHero700,
     fontVariantNumeric: 'tabular-nums',
     whiteSpace: 'nowrap',
+    '@media (max-width: 599px), (max-height: 499px)': {
+      fontSize: tokens.fontSizeBase600,
+      lineHeight: tokens.lineHeightBase600,
+    },
   },
   invalid: { color: aviationVars.avCaution },
   unit: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase300 },

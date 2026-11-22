@@ -10,6 +10,10 @@ const useStyles = makeStyles({
     justifyContent: 'center',
     minWidth: touchTarget.standard,
     minHeight: touchTarget.standard,
+    ['@media (max-width: 767px), (max-height: 499px)']: {
+      minWidth: touchTarget.minimum,
+      minHeight: touchTarget.minimum,
+    },
     borderRadius: tokens.borderRadiusMedium,
     color: tokens.colorNeutralForeground2,
     ':hover': { backgroundColor: tokens.colorNeutralBackground3 },
