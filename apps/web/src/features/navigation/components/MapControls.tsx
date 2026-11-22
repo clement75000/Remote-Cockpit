@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import {
   Button,
   Menu,
@@ -10,7 +11,16 @@ import {
 } from '@fluentui/react-components';
 import {
   Add24Regular,
+  Airplane20Regular,
+  ArrowUpRight20Regular,
+  Branch20Regular,
+  Building20Regular,
   CompassNorthwest24Regular,
+  Flowchart20Regular,
+  Map20Regular,
+  PeopleCommunity20Regular,
+  Radar20Regular,
+  Tag20Regular,
   Layer24Regular,
   Navigation24Regular,
   Subtract24Regular,
@@ -23,6 +33,18 @@ import {
   type MapLayerGroup,
   type MapLayerVisibility,
 } from '../models/map-layers';
+
+const LAYER_ICONS: Readonly<Record<MapLayerGroup, ReactElement>> = {
+  basemap: <Map20Regular />,
+  airport: <Building20Regular />,
+  airportLabels: <Tag20Regular />,
+  flightPlan: <Flowchart20Regular />,
+  taxiRoute: <Branch20Regular />,
+  traffic: <Airplane20Regular />,
+  networkTraffic: <PeopleCommunity20Regular />,
+  atcCoverage: <Radar20Regular />,
+  trackVector: <ArrowUpRight20Regular />,
+};
 
 /** Phones and landscape phones: 44 px keys hugging the edge, so the map stays visible. */
 const SMALL = '@media (max-width: 767px), (max-height: 499px)';
@@ -48,7 +70,15 @@ const useStyles = makeStyles({
     },
   },
   presets: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
-  layerItem: { minHeight: touchTarget.standard },
+  layerPopover: { padding: tokens.spacingVerticalXXS, minWidth: '200px' },
+  // Compact rows that still meet the minimum touch target, with a larger, bolder label.
+  layerItem: {
+    minHeight: touchTarget.minimum,
+    paddingBlock: 0,
+    gap: tokens.spacingHorizontalS,
+    fontSize: tokens.fontSizeBase400,
+    fontWeight: tokens.fontWeightSemibold,
+  },
   button: {
     minWidth: touchTarget.standard,
     minHeight: touchTarget.standard,
@@ -169,12 +199,13 @@ export function MapControls(props: MapControlsProps) {
           <MenuTrigger disableButtonEnhancement>
             <Button className={styles.button} icon={<Layer24Regular />} aria-label="Map layers" />
           </MenuTrigger>
-          <MenuPopover>
+          <MenuPopover className={styles.layerPopover}>
             <MenuList aria-label="Map layers">
               {MAP_LAYER_GROUPS.map((group) => (
                 <MenuItemCheckbox
                   key={group.id}
                   className={styles.layerItem}
+                  icon={LAYER_ICONS[group.id]}
                   name="layers"
                   value={group.id}
                 >
