@@ -92,6 +92,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
   },
   overhead: {
     fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
+    fuelCrossfeed: false,
     adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
     batteries: { bat1: true, bat2: true },
     externalPower: { available: false, on: false },
@@ -887,5 +888,18 @@ describe('ATC, TCAS, CABIN PRESS and panel lighting commands', () => {
       }),
     ).toBe('lighting');
     expect(LIGHT_POSITIONS.annunciator).toEqual(['dim', 'brt', 'test']);
+  });
+});
+
+describe('fuel crossfeed', () => {
+  it('reads back X FEED and needs the fuel system', () => {
+    const base = cockpit();
+    const open = cockpit({ overhead: { ...base.overhead, fuelCrossfeed: true } });
+    const command: AircraftCommand = { type: 'fuel.crossfeed', on: true };
+    expect(expectedReadback(command, base)(open)).toBe(true);
+    expect(expectedReadback(command, base)(base)).toBe(false);
+    expect(commandTarget(command)).toBe('fuel.crossfeed');
+    expect(requiredCapability(command)).toBe('fuelSystem');
+    expect(validateCommand(command)).toBeNull();
   });
 });

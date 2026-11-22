@@ -163,7 +163,11 @@ export function OverheadPage() {
         </ControlPanel>
       ) : null}
       {can('overhead') ? (
-        <CabinPressPanel pressure={overhead.cabinPressure} commands={commands} />
+        <CabinPressPanel
+          pressure={overhead.cabinPressure}
+          crossfeed={overhead.fuelCrossfeed}
+          commands={commands}
+        />
       ) : null}
       {can('lighting') ? <IntLightsPanel systems={systems} commands={commands} /> : null}
       {can('overhead') ? (

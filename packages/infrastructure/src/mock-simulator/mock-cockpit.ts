@@ -84,6 +84,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
     },
     overhead: {
       fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
+      fuelCrossfeed: false,
       adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
       batteries: { bat1: true, bat2: true },
       externalPower: { available: false, on: false },
@@ -344,6 +345,8 @@ export function applyMockCommand(
       return with_({ ground: { ...state.ground, antiskid: command.on } });
     case 'fuel.pump':
       return ovhd({ fuelPumps: { ...o.fuelPumps, [command.pump]: command.on } });
+    case 'fuel.crossfeed':
+      return ovhd({ fuelCrossfeed: command.on });
     case 'adirs.mode':
       return ovhd({ adirs: { ...o.adirs, [command.adirs]: command.mode } });
     case 'elec.battery':

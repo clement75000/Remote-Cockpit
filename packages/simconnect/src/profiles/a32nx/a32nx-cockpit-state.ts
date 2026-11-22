@@ -147,6 +147,8 @@ export const HPA_PER_INHG = 33.8639;
 /** FUEL panel: tank pumps are `FUELSYSTEM PUMP SWITCH:n`, the centre tank transfer valves `VALVE`. */
 export const FUEL_TANK_PUMPS = { l1: 2, l2: 5, r1: 3, r2: 6 } as const;
 export const FUEL_CENTRE_VALVES = { c1: 9, c2: 10 } as const;
+/** FUEL X FEED: `FUELSYSTEM VALVE:3` (A32NX_Interior_Misc.xml, FBW_Airbus_Fuel_Crossfeed). */
+export const FUEL_CROSSFEED_VALVE = 3;
 /** Wiper selectors are electrical circuits; the power setting is the speed (75 = SLOW). */
 export const WIPER_CIRCUITS = { left: 77, right: 80 } as const;
 export const WIPER_POWER = { slow: 75, fast: 100 } as const;
@@ -307,6 +309,7 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['fuelC2', simvar(`FUELSYSTEM VALVE SWITCH:${String(FUEL_CENTRE_VALVES.c2)}`, 'bool')],
   ['fuelR1', simvar(`FUELSYSTEM PUMP SWITCH:${String(FUEL_TANK_PUMPS.r1)}`, 'number')],
   ['fuelR2', simvar(`FUELSYSTEM PUMP SWITCH:${String(FUEL_TANK_PUMPS.r2)}`, 'number')],
+  ['fuelXfeed', simvar(`FUELSYSTEM VALVE SWITCH:${String(FUEL_CROSSFEED_VALVE)}`, 'bool')],
   ['adirs1', lvar('A32NX_OVHD_ADIRS_IR_1_MODE_SELECTOR_KNOB')],
   ['adirs2', lvar('A32NX_OVHD_ADIRS_IR_2_MODE_SELECTOR_KNOB')],
   ['adirs3', lvar('A32NX_OVHD_ADIRS_IR_3_MODE_SELECTOR_KNOB')],
@@ -579,6 +582,7 @@ export function toA32nxCockpitState(
         r1: on('fuelR1'),
         r2: on('fuelR2'),
       },
+      fuelCrossfeed: on('fuelXfeed'),
       adirs: { ir1: adirs1, ir2: adirs2, ir3: adirs3 },
       batteries: { bat1: on('bat1'), bat2: on('bat2') },
       externalPower: { available: on('extPwrAvailable'), on: on('extPwrOn') },

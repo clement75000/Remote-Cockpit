@@ -104,6 +104,7 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'trim.rudder':
     case 'brakes.antiskid':
     case 'fuel.pump':
+    case 'fuel.crossfeed':
     case 'adirs.mode':
     case 'elec.battery':
     case 'elec.externalPower':
@@ -263,6 +264,8 @@ export function expectedReadback(
       return (state) => state.ground.antiskid === command.on;
     case 'fuel.pump':
       return (state) => state.overhead.fuelPumps[command.pump] === command.on;
+    case 'fuel.crossfeed':
+      return (state) => state.overhead.fuelCrossfeed === command.on;
     case 'adirs.mode':
       return (state) => state.overhead.adirs[command.adirs] === command.mode;
     case 'elec.battery':

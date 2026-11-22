@@ -91,6 +91,7 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   fuelC2: 1,
   fuelR1: 1,
   fuelR2: 1,
+  fuelXfeed: 0,
   adirs1: 1,
   adirs2: 1,
   adirs3: 1,

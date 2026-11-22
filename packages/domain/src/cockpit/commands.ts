@@ -94,6 +94,7 @@ export type AircraftCommand =
   | { readonly type: 'brakes.antiskid'; readonly on: boolean }
   // Overhead panel
   | { readonly type: 'fuel.pump'; readonly pump: FuelPumpId; readonly on: boolean }
+  | { readonly type: 'fuel.crossfeed'; readonly on: boolean }
   | { readonly type: 'adirs.mode'; readonly adirs: AdirsId; readonly mode: AdirsMode }
   | { readonly type: 'elec.battery'; readonly battery: BatteryId; readonly on: boolean }
   | { readonly type: 'elec.externalPower'; readonly on: boolean }
@@ -228,6 +229,8 @@ export function commandTarget(command: AircraftCommand): string {
       return 'brakes.antiskid';
     case 'fuel.pump':
       return `fuel.${command.pump}`;
+    case 'fuel.crossfeed':
+      return 'fuel.crossfeed';
     case 'adirs.mode':
       return `adirs.${command.adirs}`;
     case 'elec.battery':
@@ -337,6 +340,7 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'door.set':
       return 'doors';
     case 'fuel.pump':
+    case 'fuel.crossfeed':
       return 'fuelSystem';
     case 'elec.battery':
     case 'elec.externalPower':

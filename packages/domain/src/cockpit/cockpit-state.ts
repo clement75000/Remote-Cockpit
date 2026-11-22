@@ -252,6 +252,8 @@ export interface CabinPressureState {
 export interface OverheadState {
   /** Pushbutton in (pump or transfer valve selected on). */
   readonly fuelPumps: Readonly<Record<FuelPumpId, boolean>>;
+  /** FUEL X FEED pushbutton ON (crossfeed valve selected open). */
+  readonly fuelCrossfeed: boolean;
   readonly adirs: Readonly<Record<AdirsId, AdirsMode>>;
   /** BAT pushbutton AUTO (in). */
   readonly batteries: Readonly<Record<BatteryId, boolean>>;

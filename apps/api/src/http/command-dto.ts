@@ -93,6 +93,7 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'brakes.autobrake':
     case 'brakes.antiskid':
     case 'fuel.pump':
+    case 'fuel.crossfeed':
     case 'adirs.mode':
     case 'elec.battery':
     case 'elec.externalPower':

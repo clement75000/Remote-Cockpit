@@ -96,6 +96,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
     });
     expect(state.overhead).toEqual({
       fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
+      fuelCrossfeed: false,
       adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
       batteries: { bat1: true, bat2: true },
       externalPower: { available: false, on: false },
@@ -797,5 +798,19 @@ describe('A32NX ATC, TCAS, CABIN PRESS and panel lighting', () => {
     expect(read?.overhead.cabinPressure.manVs).toBe('up');
     expect(read?.lighting.dome).toBe('brt');
     expect(read?.radios.atc.system).toBe(2);
+  });
+});
+
+describe('A32NX fuel crossfeed', () => {
+  it('opens and closes valve 3, and reads its switch', () => {
+    const state = parked();
+    const send = (on: boolean) =>
+      translateA32nxCommand({ type: 'fuel.crossfeed', on }, state, a32nxCockpitValues());
+    expect(send(true)).toEqual([{ kind: 'sendEvent', name: 'FUELSYSTEM_VALVE_OPEN', value: 3 }]);
+    expect(send(false)).toEqual([{ kind: 'sendEvent', name: 'FUELSYSTEM_VALVE_CLOSE', value: 3 }]);
+    expect(state.overhead.fuelCrossfeed).toBe(false);
+    const values = [...a32nxCockpitValues()];
+    values[A32NX_COCKPIT_SIMVARS.findIndex(({ name }) => name === 'FUELSYSTEM VALVE SWITCH:3')] = 1;
+    expect(toA32nxCockpitState(values, at)?.overhead.fuelCrossfeed).toBe(true);
   });
 });

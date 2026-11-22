@@ -85,6 +85,7 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('brakes.autobrake'), mode: autobrakeModeSchema }),
   z.object({ type: z.literal('brakes.antiskid'), on: z.boolean() }),
   z.object({ type: z.literal('fuel.pump'), pump: fuelPumpIdSchema, on: z.boolean() }),
+  z.object({ type: z.literal('fuel.crossfeed'), on: z.boolean() }),
   z.object({ type: z.literal('adirs.mode'), adirs: adirsIdSchema, mode: adirsModeSchema }),
   z.object({ type: z.literal('elec.battery'), battery: batteryIdSchema, on: z.boolean() }),
   z.object({ type: z.literal('elec.externalPower'), on: z.boolean() }),

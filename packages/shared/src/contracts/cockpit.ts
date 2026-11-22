@@ -160,6 +160,7 @@ export const systemsDtoSchema = z
     }),
     overhead: z.object({
       fuelPumps: z.record(fuelPumpIdSchema, z.boolean()),
+      fuelCrossfeed: z.boolean(),
       adirs: z.record(adirsIdSchema, adirsModeSchema),
       batteries: z.record(batteryIdSchema, z.boolean()),
       externalPower: z.object({ available: z.boolean(), on: z.boolean() }),

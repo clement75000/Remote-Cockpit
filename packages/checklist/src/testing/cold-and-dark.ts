@@ -79,6 +79,7 @@ export function coldAndDarkCockpit(): CockpitState {
     },
     overhead: {
       fuelPumps: { l1: false, l2: false, c1: false, c2: false, r1: false, r2: false },
+      fuelCrossfeed: false,
       adirs: { ir1: 'off', ir2: 'off', ir3: 'off' },
       batteries: { bat1: false, bat2: false },
       externalPower: { available: true, on: false },

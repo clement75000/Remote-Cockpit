@@ -36,7 +36,10 @@ export const useControlStyles = makeStyles({
     gap: tokens.spacingHorizontalL,
     // 260px keeps three positions (RETRACT / OFF / ON) on one row.
     gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
-    alignItems: 'start',
+    // One-switch cards all the same height, whichever row they are on and whether or not
+    // a command status shows under the switch.
+    gridAutoRows: '1fr',
+    alignItems: 'stretch',
   },
   /** EFIS page: one row of columns, all as tall as the tallest, from tablet landscape up. */
   efisRow: {

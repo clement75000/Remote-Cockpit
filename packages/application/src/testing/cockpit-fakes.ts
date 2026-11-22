@@ -80,6 +80,7 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
     },
     overhead: {
       fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
+      fuelCrossfeed: false,
       adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
       batteries: { bat1: true, bat2: true },
       externalPower: { available: false, on: false },

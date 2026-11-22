@@ -201,6 +201,7 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'brakes.autobrake':
     case 'brakes.antiskid':
     case 'fuel.pump':
+    case 'fuel.crossfeed':
     case 'adirs.mode':
     case 'elec.battery':
     case 'elec.externalPower':
@@ -361,6 +362,7 @@ export function operationalRejection(
     case 'brakes.autobrake':
     case 'brakes.antiskid':
     case 'fuel.pump':
+    case 'fuel.crossfeed':
     case 'adirs.mode':
     case 'elec.battery':
     case 'oxygen.crewSupply':
@@ -541,6 +543,7 @@ export function commandGuard(
     case 'brakes.autobrake':
     case 'brakes.antiskid':
     case 'fuel.pump':
+    case 'fuel.crossfeed':
     case 'elec.externalPower':
     case 'oxygen.crewSupply':
     case 'calls.press':

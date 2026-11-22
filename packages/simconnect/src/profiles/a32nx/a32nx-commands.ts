@@ -29,6 +29,7 @@ import {
   DISPLAY_POTENTIOMETERS,
   DOOR_EXITS,
   FUEL_CENTRE_VALVES,
+  FUEL_CROSSFEED_VALVE,
   FUEL_TANK_PUMPS,
   ND_MODE_POSITIONS,
   ND_FILTER_POSITIONS,
@@ -426,6 +427,13 @@ export function translateA32nxCommand(
       return current.ground.antiskid === command.on ? [] : [event('ANTISKID_BRAKES_TOGGLE')];
     case 'fuel.pump':
       return fuelPump(command.pump, command.on, current);
+    case 'fuel.crossfeed':
+      return [
+        event(
+          command.on ? 'FUELSYSTEM_VALVE_OPEN' : 'FUELSYSTEM_VALVE_CLOSE',
+          FUEL_CROSSFEED_VALVE,
+        ),
+      ];
     case 'adirs.mode':
       return [
         lvar(
