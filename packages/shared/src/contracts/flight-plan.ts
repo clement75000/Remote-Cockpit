@@ -26,6 +26,51 @@ const airportSchema = z.object({
   elevationFt: z.number().nullable(),
 });
 
+const kg = z.number().nullable();
+const transitionSchema = z.object({
+  altitudeFt: z.number().nullable(),
+  levelFt: z.number().nullable(),
+});
+const weatherTextSchema = z.object({ metar: z.string().nullable(), taf: z.string().nullable() });
+
+/** OFP figures (Phase 12): masses in kg, times in ms since epoch; `null` when the OFP omits one. */
+export const ofpDtoSchema = z.object({
+  aircraftIcao: z.string().nullable(),
+  registration: z.string().nullable(),
+  costIndex: z.number().nullable(),
+  avgWindComponentKt: z.number().nullable(),
+  airDistanceNm: z.number().nullable(),
+  enrouteTimeMin: z.number().nullable(),
+  scheduledOut: z.number().nullable(),
+  scheduledIn: z.number().nullable(),
+  fuel: z.object({
+    blockKg: kg,
+    taxiKg: kg,
+    tripKg: kg,
+    contingencyKg: kg,
+    alternateKg: kg,
+    finalReserveKg: kg,
+    extraKg: kg,
+    minTakeoffKg: kg,
+    takeoffKg: kg,
+    landingKg: kg,
+  }),
+  weights: z.object({
+    zeroFuelKg: kg,
+    maxZeroFuelKg: kg,
+    takeoffKg: kg,
+    maxTakeoffKg: kg,
+    landingKg: kg,
+    maxLandingKg: kg,
+  }),
+  originTransition: transitionSchema,
+  destinationTransition: transitionSchema,
+  originWeather: weatherTextSchema,
+  destinationWeather: weatherTextSchema,
+  alternateWeather: weatherTextSchema,
+});
+export type OfpDto = z.infer<typeof ofpDtoSchema>;
+
 export const flightPlanDtoSchema = z.object({
   id: z.string(),
   source: z.enum(['simbrief', 'planFile', 'fms']),
@@ -80,6 +125,8 @@ export const flightPlanDtoSchema = z.object({
     })
     .nullable()
     .default(null),
+  /** OFP figures (Phase 12, SimBrief only); absent in plans saved before it. */
+  ofp: ofpDtoSchema.nullable().default(null),
 });
 export type FlightPlanDto = z.infer<typeof flightPlanDtoSchema>;
 

@@ -45,5 +45,6 @@
 | [0017](adr/0017-weight-and-balance-loadsheet.md)           | W&B: aircraft data, pure loadsheet, loading by read-back   |
 | [0018](adr/0018-clean-room-takeoff-landing-performance.md) | Clean-room takeoff/landing model, flyPad references        |
 | [0019](adr/0019-pilot-first-navigation-and-home.md)        | Pilot-first navigation: six sections, Home, section table  |
+| [0020](adr/0020-briefings-from-ofp-and-weather.md)         | Briefings from the OFP and the METARs, on the client       |
 
 To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.
