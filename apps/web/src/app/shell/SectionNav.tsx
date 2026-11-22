@@ -12,7 +12,7 @@ const useStyles = makeStyles({
     display: 'grid',
     gridAutoFlow: 'column',
     gridAutoColumns: 'minmax(0, 1fr)',
-    paddingBottom: 'env(safe-area-inset-bottom)',
+    // The instrument bar below owns the bottom safe area.
     backgroundColor: tokens.colorNeutralBackground2,
     borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
     '@media (min-width: 1024px) and (orientation: landscape), (min-width: 1280px)': {

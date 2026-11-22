@@ -1,0 +1,139 @@
+import type { AircraftStateDto, SystemsDto } from '@remote-cockpit/shared';
+import {
+  formatAltitude,
+  formatHeading,
+  formatSpeed,
+  formatVerticalSpeed,
+} from '../../shared/format/aviation-format';
+
+/**
+ * Pure view model of the bottom instrument bar: the few indications a pilot must see on every
+ * page. Severity carries meaning (aviation status colours) and is never decorative.
+ */
+export type IndicatorSeverity = 'normal' | 'caution' | 'warning' | 'neutral';
+
+export interface BarIndicator {
+  readonly id: string;
+  readonly label: string;
+  readonly accessibleLabel: string;
+  /** `null` = no valid data, shown as amber dashes. */
+  readonly value: string | null;
+  readonly severity: IndicatorSeverity;
+}
+
+type State = NonNullable<AircraftStateDto>;
+type Systems = NonNullable<SystemsDto>;
+
+const FLAPS_LABELS: Readonly<Record<Systems['flightControls']['flaps'], string>> = {
+  '0': '0',
+  '1': '1',
+  '2': '2',
+  '3': '3',
+  full: 'FULL',
+};
+
+/** Flight readouts: IAS, ALT, V/S, HDG, GS. Stale or missing data gives `null` values. */
+export function flightIndicators(state: State | null): readonly BarIndicator[] {
+  const p = state?.position ?? null;
+  const ind = (id: string, label: string, name: string, value: string | null): BarIndicator => ({
+    id,
+    label,
+    accessibleLabel: name,
+    value,
+    severity: 'neutral',
+  });
+  return [
+    ind('ias', 'IAS', 'Indicated airspeed, knots', p ? formatSpeed(p.indicatedAirspeed) : null),
+    ind('alt', 'ALT', 'Altitude, feet', p ? formatAltitude(p.altitudeMsl) : null),
+    ind(
+      'vs',
+      'V/S',
+      'Vertical speed, feet per minute',
+      p ? formatVerticalSpeed(p.verticalSpeed) : null,
+    ),
+    ind('hdg', 'HDG', 'Heading', p ? formatHeading(p.heading) : null),
+    ind('gs', 'GS', 'Ground speed, knots', p ? formatSpeed(p.groundSpeed) : null),
+  ];
+}
+
+/** Configuration and alerts: fire, parking brake, flaps, spoilers, autobrake, engines. */
+export function systemIndicators(
+  systems: Systems | null,
+  onGround: boolean | null,
+): readonly BarIndicator[] {
+  if (!systems) {
+    return ['FLAPS', 'SPLR', 'BRK', 'A/BRK', 'ENG'].map((label) => ({
+      id: label.toLowerCase(),
+      label,
+      accessibleLabel: label,
+      value: null,
+      severity: 'neutral',
+    }));
+  }
+  const { flightControls, ground, engines, fire } = systems;
+  const fires = Object.entries(fire)
+    .filter(([, on]) => on)
+    .map(([zone]) => zone.toUpperCase());
+  const running = [engines.engine1, engines.engine2].filter((e) => e.state === 'running').length;
+  const spoilers = flightControls.speedbrake;
+  const indicators: BarIndicator[] = [];
+  if (fires.length > 0) {
+    indicators.push({
+      id: 'fire',
+      label: 'FIRE',
+      accessibleLabel: `Fire warning: ${fires.join(', ')}`,
+      value: fires.join(' '),
+      severity: 'warning',
+    });
+  }
+  indicators.push(
+    {
+      id: 'flaps',
+      label: 'FLAPS',
+      accessibleLabel: 'Flaps',
+      value: FLAPS_LABELS[flightControls.flaps],
+      severity: 'neutral',
+    },
+    {
+      id: 'splr',
+      label: 'SPLR',
+      accessibleLabel: 'Speedbrake and ground spoilers',
+      value:
+        spoilers.handle > 0
+          ? `${Math.round(spoilers.handle)}%`
+          : spoilers.groundSpoilersArmed
+            ? 'ARM'
+            : 'RET',
+      // Speedbrake out in the air is worth a glance; armed is the expected landing state.
+      severity:
+        spoilers.handle > 0 && onGround === false
+          ? 'caution'
+          : spoilers.groundSpoilersArmed
+            ? 'normal'
+            : 'neutral',
+    },
+    {
+      id: 'brk',
+      label: 'BRK',
+      accessibleLabel: 'Parking brake',
+      value: ground.parkingBrake ? 'SET' : 'REL',
+      // Parking brake set while airborne is abnormal.
+      severity: ground.parkingBrake ? (onGround === false ? 'warning' : 'caution') : 'neutral',
+    },
+    {
+      id: 'a/brk',
+      label: 'A/BRK',
+      accessibleLabel: 'Autobrake',
+      value: ground.autobrake.toUpperCase(),
+      severity: ground.autobrake === 'off' ? 'neutral' : 'normal',
+    },
+    {
+      id: 'eng',
+      label: 'ENG',
+      accessibleLabel: 'Engines running',
+      value: `${running}/2`,
+      severity: running === 2 ? 'normal' : onGround === false ? 'warning' : 'neutral',
+    },
+  );
+  return indicators;
+}

@@ -14,7 +14,7 @@ test.describe('startup and shell', () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 
-    await page.getByTitle('Flight').click();
+    await page.getByTitle('Flight', { exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Flight' })).toBeVisible();
     await page.getByRole('navigation', { name: 'Flight pages' }).getByText('VNAV').click();
     await page.getByTitle('Operations').click();
@@ -26,7 +26,7 @@ test.describe('startup and shell', () => {
     // After a reload Home comes first; the Flight key reopens the page left there.
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
-    await page.getByTitle('Flight').click();
+    await page.getByTitle('Flight', { exact: true }).click();
     await expect(page).toHaveURL(/\/flight\/vnav$/);
   });
 

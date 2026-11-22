@@ -8,7 +8,7 @@ import { pairDevice } from './fixtures';
  */
 test('sends an FCU command and shows its read-back confirmation', async ({ page }) => {
   await pairDevice(page);
-  await page.getByTitle('Flight').click();
+  await page.getByTitle('Flight', { exact: true }).click();
   await expect(page).toHaveURL(/\/flight$/);
 
   const altitude = page.getByLabel(/^Selected altitude: \d+ feet$/);

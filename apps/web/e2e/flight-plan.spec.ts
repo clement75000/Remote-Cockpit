@@ -15,7 +15,7 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
   // run clear the plan under the other. The panel layout is covered by component tests.
   test.skip(testInfo.project.name !== 'tablet-landscape', 'server-wide plan: one layout only');
   await pairDevice(page);
-  await page.getByTitle('Flight').click();
+  await page.getByTitle('Flight', { exact: true }).click();
   await page
     .getByRole('navigation', { name: 'Flight pages' })
     .getByRole('link', { name: 'F-PLN' })

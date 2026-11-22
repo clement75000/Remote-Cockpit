@@ -3,7 +3,7 @@ import { pairDevice } from './fixtures';
 
 test('moving map follows the aircraft, breaks follow on pan, and recenters', async ({ page }) => {
   await pairDevice(page);
-  await page.getByTitle('Flight').click();
+  await page.getByTitle('Flight', { exact: true }).click();
   await page.getByRole('navigation', { name: 'Flight pages' }).getByText('MAP').click();
 
   const map = page.getByRole('region', { name: 'Moving map' });

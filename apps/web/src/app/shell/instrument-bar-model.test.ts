@@ -1,0 +1,93 @@
+import type { SystemsDto } from '@remote-cockpit/shared';
+import { describe, expect, it } from 'vitest';
+import { SYSTEMS } from '../../features/flight-deck/tests/fixtures';
+import { flightIndicators, systemIndicators } from './instrument-bar-model';
+
+type Systems = NonNullable<SystemsDto>;
+
+const systems = (patch: {
+  fire?: Partial<Systems['fire']>;
+  parkingBrake?: boolean;
+  handle?: number;
+  armed?: boolean;
+  running?: number;
+}): Systems => {
+  const eng = (on: boolean) => ({
+    master: on,
+    state: on ? ('running' as const) : ('off' as const),
+  });
+  const running = patch.running ?? 2;
+  return {
+    ...SYSTEMS,
+    flightControls: {
+      ...SYSTEMS.flightControls,
+      speedbrake: { handle: patch.handle ?? 0, groundSpoilersArmed: patch.armed ?? false },
+    },
+    ground: { ...SYSTEMS.ground, parkingBrake: patch.parkingBrake ?? false },
+    engines: { ...SYSTEMS.engines, engine1: eng(running >= 1), engine2: eng(running >= 2) },
+    fire: { eng1: false, eng2: false, apu: false, ...patch.fire },
+  };
+};
+
+const value = (list: ReturnType<typeof systemIndicators>, id: string) =>
+  list.find((i) => i.id === id);
+
+describe('instrument bar model', () => {
+  it('shows dashes without data', () => {
+    expect(flightIndicators(null).every((i) => i.value === null)).toBe(true);
+    expect(systemIndicators(null, null).every((i) => i.value === null)).toBe(true);
+  });
+
+  it('formats the flight readouts', () => {
+    const list = flightIndicators({
+      sampledAt: 0,
+      position: {
+        lat: 0,
+        lon: 0,
+        altitudeMsl: 12_000,
+        heading: 90,
+        track: 90,
+        groundSpeed: 300,
+        indicatedAirspeed: 250.4,
+        verticalSpeed: -1000,
+        onGround: false,
+      },
+    });
+    expect(list.map((i) => i.label)).toEqual(['IAS', 'ALT', 'V/S', 'HDG', 'GS']);
+    expect(list[0]?.value).toBe('250');
+  });
+
+  it('puts a fire warning first', () => {
+    const list = systemIndicators(systems({ fire: { eng2: true } }), false);
+    expect(list[0]).toMatchObject({ id: 'fire', value: 'ENG2', severity: 'warning' });
+  });
+
+  it('warns on parking brake set in flight, cautions on ground', () => {
+    expect(value(systemIndicators(systems({ parkingBrake: true }), false), 'brk')?.severity).toBe(
+      'warning',
+    );
+    expect(value(systemIndicators(systems({ parkingBrake: true }), true), 'brk')?.severity).toBe(
+      'caution',
+    );
+  });
+
+  it('shows spoilers armed, extended, retracted', () => {
+    expect(value(systemIndicators(systems({ armed: true }), false), 'splr')).toMatchObject({
+      value: 'ARM',
+      severity: 'normal',
+    });
+    expect(value(systemIndicators(systems({ handle: 50 }), false), 'splr')).toMatchObject({
+      value: '50%',
+      severity: 'caution',
+    });
+    expect(value(systemIndicators(systems({}), true), 'splr')?.value).toBe('RET');
+  });
+
+  it('warns on an engine out in flight only', () => {
+    expect(value(systemIndicators(systems({ running: 1 }), false), 'eng')).toMatchObject({
+      value: '1/2',
+      severity: 'warning',
+    });
+    expect(value(systemIndicators(systems({ running: 0 }), true), 'eng')?.severity).toBe('neutral');
+  });
+});
