@@ -24,6 +24,8 @@ import { LoadEntryPanel } from './LoadEntryPanel';
 import { WeightsTable } from './WeightsTable';
 import { useWeightBalanceStyles } from './styles';
 import { IconHeading } from '../../../shared/components/IconHeading';
+import { UnitSwitch } from '../../../shared/components/UnitSwitch';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
   root: {
@@ -64,6 +66,7 @@ export function WeightBalancePage() {
     [definition, draft],
   );
   const actual = definition && load ? aircraftLoadView(definition, load) : null;
+  const massUnit = usePreferencesStore((state) => state.massUnit);
   const geometry = useMemo(
     () =>
       definition && view
@@ -71,9 +74,10 @@ export function WeightBalancePage() {
             definition,
             view.sheet,
             actual ? { weight: actual.grossWeight, cg: actual.grossWeightCg.computed } : null,
+            massUnit,
           )
         : null,
-    [definition, view, actual],
+    [definition, view, actual, massUnit],
   );
 
   if (!definition || !draft || !view || !geometry)
@@ -107,9 +111,12 @@ export function WeightBalancePage() {
       </div>
       <div className={styles.column}>
         <section className={wb.panel} aria-label="CG envelope">
-          <IconHeading icon="envelope" className={wb.panelTitle}>
-            CG ENVELOPE
-          </IconHeading>
+          <div className={wb.header}>
+            <IconHeading icon="envelope" className={wb.panelTitle}>
+              CG ENVELOPE
+            </IconHeading>
+            <UnitSwitch kind="mass" />
+          </div>
           <CgEnvelopeChart view={view} geometry={geometry} />
         </section>
         <AircraftLoadPanel

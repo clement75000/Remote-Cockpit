@@ -9,6 +9,7 @@ import type {
   FlightPlanInput,
   FlightPlanWaypointInput,
   LegSegment,
+  Ofp,
   PlannedLoad,
   WaypointKind,
 } from '@remote-cockpit/domain';
@@ -39,6 +40,21 @@ const text = z.union([z.string(), z.number()]).transform(String);
 const optionalText = optional(text);
 const number = z.union([z.string(), z.number()]).transform(Number).pipe(z.number());
 const optionalNumber = optional(number);
+/**
+ * OFP figures shown for information only (Phase 12): an unreadable value (`""`, `N/A`, a nested
+ * element) is treated as absent rather than failing the whole import.
+ */
+const readableNumber = (value: unknown): number | undefined => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== 'string' || value.trim() === '') return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+const infoNumber = z.preprocess(readableNumber, z.number().optional());
+const infoText = z.preprocess(
+  (value) => (typeof value === 'string' || typeof value === 'number' ? String(value) : undefined),
+  z.string().optional(),
+);
 /** A list, which XML→JSON turns into a bare object when it has a single element. */
 const listOf = <T extends z.ZodType>(item: T) =>
   z.preprocess((value): unknown => (Array.isArray(value) ? value : [value]), z.array(item));
@@ -50,6 +66,8 @@ const airportSchema = z.object({
   pos_long: number,
   plan_rwy: optionalText,
   elevation: optionalNumber,
+  trans_alt: infoNumber,
+  trans_level: infoNumber,
 });
 
 const fixSchema = z.object({
@@ -75,11 +93,28 @@ const ofpSchema = z.object({
       pax_weight: optionalNumber,
       bag_weight: optionalNumber,
       cargo: optionalNumber,
+      est_zfw: infoNumber,
+      max_zfw: infoNumber,
+      est_tow: infoNumber,
+      max_tow: infoNumber,
+      est_ldw: infoNumber,
+      max_ldw: infoNumber,
     })
     .partial()
     .optional(),
   fuel: z
-    .object({ plan_ramp: optionalNumber, taxi: optionalNumber, enroute_burn: optionalNumber })
+    .object({
+      plan_ramp: optionalNumber,
+      taxi: optionalNumber,
+      enroute_burn: optionalNumber,
+      contingency: infoNumber,
+      alternate_burn: infoNumber,
+      reserve: infoNumber,
+      extra: infoNumber,
+      min_takeoff: infoNumber,
+      plan_takeoff: infoNumber,
+      plan_landing: infoNumber,
+    })
     .partial()
     .optional(),
   general: z
@@ -88,6 +123,29 @@ const ofpSchema = z.object({
       flight_number: optionalText,
       route: optionalText,
       initial_altitude: optionalNumber,
+      costindex: infoNumber,
+      avg_wind_comp: infoNumber,
+      air_distance: infoNumber,
+    })
+    .partial()
+    .optional(),
+  aircraft: z.object({ icaocode: infoText, reg: infoText }).partial().optional(),
+  times: z
+    .object({
+      est_time_enroute: infoNumber,
+      sched_out: infoNumber,
+      sched_in: infoNumber,
+    })
+    .partial()
+    .optional(),
+  weather: z
+    .object({
+      orig_metar: infoText,
+      orig_taf: infoText,
+      dest_metar: infoText,
+      dest_taf: infoText,
+      altn_metar: infoText,
+      altn_taf: infoText,
     })
     .partial()
     .optional(),
@@ -110,7 +168,7 @@ function describeIssue(error: z.ZodError): string {
   const path = issue.path.map(String).join('.');
   return `unexpected SimBrief OFP format at ${path || '(root)'}: ${issue.message}`;
 }
-type Ofp = z.infer<typeof ofpSchema>;
+type SimBriefOfp = z.infer<typeof ofpSchema>;
 type Fix = z.infer<typeof fixSchema>;
 
 const clean = (value: string | undefined): string | null => {
@@ -148,11 +206,69 @@ const isMarker = (fix: Fix): boolean => fix.ident === 'TOC' || fix.ident === 'TO
 
 const KG_PER_LB = 0.45359237;
 
+const massToKg = (ofp: SimBriefOfp) => {
+  const factor = /lb/i.test(ofp.params?.units ?? 'kgs') ? KG_PER_LB : 1;
+  return (value: number | undefined): number | null =>
+    value === undefined || !Number.isFinite(value) ? null : Math.round(value * factor);
+};
+const finite = (value: number | undefined): number | null =>
+  value === undefined || !Number.isFinite(value) ? null : value;
+
+/** The OFP figures the viewer and the briefings use (masses in kg, times in ms). */
+export function ofpOf(ofp: SimBriefOfp): Ofp {
+  const kg = massToKg(ofp);
+  const { fuel, weights, general, times, weather } = ofp;
+  const epoch = (seconds: number | undefined) =>
+    finite(seconds) === null ? null : (seconds ?? 0) * 1000;
+  const enroute = finite(times?.est_time_enroute);
+  return {
+    aircraftIcao: clean(ofp.aircraft?.icaocode),
+    registration: clean(ofp.aircraft?.reg),
+    costIndex: finite(general?.costindex),
+    avgWindComponentKt: finite(general?.avg_wind_comp),
+    airDistanceNm: finite(general?.air_distance),
+    enrouteTimeMin: enroute === null ? null : Math.round(enroute / 60),
+    scheduledOut: epoch(times?.sched_out),
+    scheduledIn: epoch(times?.sched_in),
+    fuel: {
+      blockKg: kg(fuel?.plan_ramp),
+      taxiKg: kg(fuel?.taxi),
+      tripKg: kg(fuel?.enroute_burn),
+      contingencyKg: kg(fuel?.contingency),
+      alternateKg: kg(fuel?.alternate_burn),
+      finalReserveKg: kg(fuel?.reserve),
+      extraKg: kg(fuel?.extra),
+      minTakeoffKg: kg(fuel?.min_takeoff),
+      takeoffKg: kg(fuel?.plan_takeoff),
+      landingKg: kg(fuel?.plan_landing),
+    },
+    weights: {
+      zeroFuelKg: kg(weights?.est_zfw),
+      maxZeroFuelKg: kg(weights?.max_zfw),
+      takeoffKg: kg(weights?.est_tow),
+      maxTakeoffKg: kg(weights?.max_tow),
+      landingKg: kg(weights?.est_ldw),
+      maxLandingKg: kg(weights?.max_ldw),
+    },
+    originTransition: {
+      altitudeFt: finite(ofp.origin.trans_alt),
+      levelFt: finite(ofp.origin.trans_level),
+    },
+    destinationTransition: {
+      altitudeFt: finite(ofp.destination.trans_alt),
+      levelFt: finite(ofp.destination.trans_level),
+    },
+    originWeather: { metar: clean(weather?.orig_metar), taf: clean(weather?.orig_taf) },
+    destinationWeather: { metar: clean(weather?.dest_metar), taf: clean(weather?.dest_taf) },
+    alternateWeather: { metar: clean(weather?.altn_metar), taf: clean(weather?.altn_taf) },
+  };
+}
+
 /**
  * The OFP's load figures in kg (`params.units` is `kgs` or `lbs`). SimBrief's passenger weight
  * includes the baggage; the loadsheet loads the baggage in the holds, so it is split off.
  */
-export function plannedLoadOf(ofp: Ofp): PlannedLoad | null {
+export function plannedLoadOf(ofp: SimBriefOfp): PlannedLoad | null {
   const { weights, fuel } = ofp;
   const pax = weights?.pax_count;
   const block = fuel?.plan_ramp;
@@ -172,7 +288,7 @@ export function plannedLoadOf(ofp: Ofp): PlannedLoad | null {
 }
 
 /** OFP → plan input. SID/STAR fixes are flagged `is_sid_star`; which one depends on position. */
-export function mapOfp(ofp: Ofp, now: number): FlightPlanInput {
+export function mapOfp(ofp: SimBriefOfp, now: number): FlightPlanInput {
   const origin = airport(ofp.origin);
   const destination = airport(ofp.destination);
   const fixes = ofp.navlog?.fix ?? [];
@@ -232,6 +348,7 @@ export function mapOfp(ofp: Ofp, now: number): FlightPlanInput {
       position: { lat: fix.pos_lat, lon: fix.pos_long },
     })),
     plannedLoad: plannedLoadOf(ofp),
+    ofp: ofpOf(ofp),
   };
 }
 

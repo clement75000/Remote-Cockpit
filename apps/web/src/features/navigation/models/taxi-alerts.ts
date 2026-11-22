@@ -1,3 +1,5 @@
+import { formatLength } from '../../../shared/format/units';
+import type { LengthUnit } from '../../../shared/state/preferences-store';
 import type { TaxiAlert, TaxiAlertSeverity } from '@remote-cockpit/maps';
 
 export interface TaxiAlertView {
@@ -9,10 +11,10 @@ export interface TaxiAlertView {
   readonly detail: string | null;
 }
 
-const metres = (value: number): string => `${String(Math.round(value))} m`;
+const distance = (value: number, unit: LengthUnit): string => formatLength(value, unit);
 
 /** Flight-deck style wording: upper-case titles, red for warnings, amber for cautions. */
-export function describeTaxiAlert(alert: TaxiAlert): TaxiAlertView {
+export function describeTaxiAlert(alert: TaxiAlert, unit: LengthUnit = 'm'): TaxiAlertView {
   switch (alert.kind) {
     case 'limitPassed':
       return {
@@ -35,14 +37,14 @@ export function describeTaxiAlert(alert: TaxiAlert): TaxiAlertView {
         key: `${alert.kind}-${alert.runway}`,
         severity: alert.severity,
         title: `RWY ${alert.runway} AHEAD${alert.cleared ? '' : ': NOT CLEARED'}`,
-        detail: `${metres(alert.distanceM)}${alert.cleared ? ', crossing cleared' : ''}`,
+        detail: `${distance(alert.distanceM, unit)}${alert.cleared ? ', crossing cleared' : ''}`,
       };
     case 'offRoute':
       return {
         key: alert.kind,
         severity: alert.severity,
         title: 'OFF ROUTE',
-        detail: `${metres(alert.crossTrackM)} from the cleared route`,
+        detail: `${distance(alert.crossTrackM, unit)} from the cleared route`,
       };
     case 'wrongTaxiway':
       return {
@@ -56,7 +58,7 @@ export function describeTaxiAlert(alert: TaxiAlert): TaxiAlertView {
         key: alert.kind,
         severity: alert.severity,
         title: `${alert.limit} AHEAD`,
-        detail: metres(alert.distanceM),
+        detail: distance(alert.distanceM, unit),
       };
     case 'limitReached':
       return { key: alert.kind, severity: alert.severity, title: alert.limit, detail: 'Reached' };

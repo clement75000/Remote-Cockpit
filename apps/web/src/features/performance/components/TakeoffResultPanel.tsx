@@ -11,6 +11,9 @@ import {
 import { Facts, PrimaryReadouts, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
 import { IconHeading } from '../../../shared/components/IconHeading';
+import { UnitSwitch } from '../../../shared/components/UnitSwitch';
+import { formatMass, lengthFromM } from '../../../shared/format/units';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
 export interface TakeoffResultPanelProps {
   readonly computation: Computation<TakeoffResultDto>;
@@ -20,24 +23,33 @@ export interface TakeoffResultPanelProps {
 /** FLEX, V-speeds and distances of the entries (FR-OPS-04/06). Presentational. */
 export function TakeoffResultPanel({ computation, draft }: TakeoffResultPanelProps) {
   const perf = usePerformanceStyles();
+  const lengthUnit = usePreferencesStore((state) => state.lengthUnit);
   return (
     <section className={perf.panel} aria-label="Takeoff performance">
-      <IconHeading icon="takeoff" className={perf.panelTitle}>
-        TAKEOFF · CONF {draft.conf}
-      </IconHeading>
+      <div className={perf.header}>
+        <IconHeading icon="takeoff" className={perf.panelTitle}>
+          TAKEOFF · CONF {draft.conf}
+        </IconHeading>
+        <div className={perf.switches}>
+          <UnitSwitch kind="mass" />
+          <UnitSwitch kind="length" />
+        </div>
+      </div>
       <p className={perf.simOnly} role="note">
         SIMULATION USE ONLY · ADVISORY
       </p>
       {computation.kind === 'invalid' && <p className={perf.caution}>{computation.message}</p>}
       {computation.kind === 'noData' && <p>No takeoff performance data for this aircraft.</p>}
       {computation.kind === 'result' && <TakeoffResult result={computation.result} />}
-      <p className={perf.muted}>Computed for: {inputsLine(draft)}</p>
+      <p className={perf.muted}>Computed for: {inputsLine(draft, lengthUnit)}</p>
     </section>
   );
 }
 
 function TakeoffResult({ result }: { readonly result: TakeoffResultDto }) {
   const perf = usePerformanceStyles();
+  const massUnit = usePreferencesStore((state) => state.massUnit);
+  const unit = usePreferencesStore((state) => state.lengthUnit);
   return (
     <>
       <p
@@ -59,10 +71,10 @@ function TakeoffResult({ result }: { readonly result: TakeoffResultDto }) {
         items={[
           {
             label: 'TODR',
-            value: `${formatMeters(result.todrM)} / TORA ${String(result.inputs.runway.lengthM)} m`,
+            value: `${formatMeters(result.todrM, unit)} / TORA ${formatMeters(result.inputs.runway.lengthM, unit)}`,
           },
-          { label: 'ASDR', value: formatMeters(result.asdrM) },
-          { label: 'MARGIN', value: formatSigned(result.marginM, 'm') },
+          { label: 'ASDR', value: formatMeters(result.asdrM, unit) },
+          { label: 'MARGIN', value: formatSigned(lengthFromM(result.marginM, unit), unit) },
           {
             label: 'THRUST',
             value:
@@ -78,7 +90,7 @@ function TakeoffResult({ result }: { readonly result: TakeoffResultDto }) {
             ? [
                 {
                   label: 'LIMIT TOW',
-                  value: `${(result.limitWeightKg / 1000).toFixed(1)} t (TOGA)`,
+                  value: `${formatMass(result.limitWeightKg, massUnit)} (TOGA)`,
                 },
               ]
             : []),

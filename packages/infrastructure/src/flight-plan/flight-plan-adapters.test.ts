@@ -182,6 +182,73 @@ describe('SimBriefClient', () => {
     expect(none.ok && buildFlightPlan(none.value).plannedLoad).toBeNull();
   });
 
+  it('reads the OFP figures: fuel, weights, times, transitions and weather texts', async () => {
+    const full = {
+      ...OFP,
+      params: { ...OFP.params, units: 'lbs' },
+      origin: { ...OFP.origin, trans_alt: '5000', trans_level: '7000' },
+      destination: { ...OFP.destination, trans_alt: '6000', trans_level: {} },
+      general: { ...OFP.general, costindex: '30', avg_wind_comp: '-12', air_distance: '230' },
+      aircraft: { icaocode: 'A20N', reg: 'F-HBNA' },
+      times: { est_time_enroute: '3300', sched_out: '1795000000', sched_in: {} },
+      fuel: { plan_ramp: '10000', plan_takeoff: '9500', plan_landing: '4000', reserve: '2400' },
+      weights: { est_zfw: '130000', max_zfw: '141757' },
+      weather: { orig_metar: ' LFPG 221100Z 27010KT CAVOK 15/08 Q1015 ', dest_taf: {} },
+    };
+    const client = new SimBriefClient({ now: () => 0, fetch: () => jsonResponse(200, full) });
+    const result = await client.fetchLatest({ userId: '123456' });
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    const plan = buildFlightPlan(result.value);
+    expect(plan.ofp).toMatchObject({
+      aircraftIcao: 'A20N',
+      registration: 'F-HBNA',
+      costIndex: 30,
+      avgWindComponentKt: -12,
+      airDistanceNm: 230,
+      enrouteTimeMin: 55,
+      scheduledOut: 1_795_000_000_000,
+      scheduledIn: null,
+      fuel: {
+        blockKg: 4_536,
+        takeoffKg: 4_309,
+        landingKg: 1_814,
+        finalReserveKg: 1_089,
+        taxiKg: null,
+      },
+      weights: { zeroFuelKg: 58_967, maxZeroFuelKg: 64_300, takeoffKg: null },
+      originTransition: { altitudeFt: 5000, levelFt: 7000 },
+      destinationTransition: { altitudeFt: 6000, levelFt: null },
+      originWeather: { metar: 'LFPG 221100Z 27010KT CAVOK 15/08 Q1015', taf: null },
+      destinationWeather: { metar: null, taf: null },
+    });
+    expect(flightPlanDtoSchema.safeParse(plan).success).toBe(true);
+  });
+
+  it('ignores unreadable OFP figures instead of failing the import', async () => {
+    const odd = {
+      ...OFP,
+      times: { est_time_enroute: 'N/A', sched_out: '', sched_in: ['1', '2'] },
+      fuel: { plan_ramp: '6000', contingency: 'abc' },
+      weights: { est_zfw: { value: '1' } },
+      aircraft: { icaocode: ['A20N'], reg: 'F-HBNA' },
+      weather: { orig_metar: ['LFPG 1', 'LFPG 2'], dest_metar: 'EGLL' },
+    };
+    const client = new SimBriefClient({ now: () => 0, fetch: () => jsonResponse(200, odd) });
+    const result = await client.fetchLatest({ userId: '123456' });
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    expect(buildFlightPlan(result.value).ofp).toMatchObject({
+      enrouteTimeMin: null,
+      scheduledOut: null,
+      scheduledIn: null,
+      aircraftIcao: null,
+      registration: 'F-HBNA',
+      fuel: { blockKg: 6000, contingencyKg: null },
+      weights: { zeroFuelKg: null },
+      originWeather: { metar: null },
+      destinationWeather: { metar: 'EGLL' },
+    });
+  });
+
   it('accepts a single fix as an object and appends a missing destination', async () => {
     const single = { ...OFP, navlog: { fix: OFP.navlog.fix[3] } };
     const client = new SimBriefClient({

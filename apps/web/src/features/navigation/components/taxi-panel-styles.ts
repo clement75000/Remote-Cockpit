@@ -3,6 +3,7 @@ import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 
 export const useTaxiPanelStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
+  header: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS },
   form: {
     display: 'flex',
     flexWrap: 'wrap',

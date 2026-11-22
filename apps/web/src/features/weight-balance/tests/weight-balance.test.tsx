@@ -173,7 +173,7 @@ function renderPage(options: { readonly plannedLoad?: boolean } = {}) {
 
 beforeEach(() => {
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
-  usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' } });
+  usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' }, massUnit: 'kg' });
   useLoadsheetStore.setState({ draft: null });
   fetchMock = vi.fn<Fetch>((url, init) =>
     url === '/api/v1/commands' && init?.method === 'POST'
@@ -201,6 +201,20 @@ describe('Operations › Weight & Balance', () => {
     expect(screen.getByRole('img', { name: /CG envelope chart/ })).toBeDefined();
     // The aircraft's own CG beside the app's.
     expect(screen.getByText(/27\.4 \(app/)).toBeDefined();
+  });
+
+  it('shows, types and steps weights in lb while the loadsheet stays in kg', () => {
+    renderPage();
+    const [load] = screen.getAllByRole('group', { name: 'Weight unit' });
+    fireEvent.click(within(load!).getByRole('button', { name: 'lb' }));
+    fireEvent.change(screen.getByLabelText('BLOCK FUEL'), { target: { value: '2205' } });
+    expect(useLoadsheetStore.getState().draft?.blockFuel).toBe(1000);
+    expect(screen.getByLabelText<HTMLInputElement>('BLOCK FUEL').value).toBe('2205');
+    fireEvent.click(screen.getByRole('button', { name: 'BLOCK FUEL plus 100' }));
+    expect(useLoadsheetStore.getState().draft?.blockFuel).toBe(1046);
+    expect(
+      within(screen.getByRole('table')).getByRole('columnheader', { name: 'lb' }),
+    ).toBeDefined();
   });
 
   it('prefills from the OFP and refuses to send a loadsheet beyond the limits', () => {

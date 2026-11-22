@@ -1,3 +1,5 @@
+import { ftToM, lengthFromM } from '../../../shared/format/units';
+import type { LengthUnit } from '../../../shared/state/preferences-store';
 import type { AircraftTypeId } from '@remote-cockpit/domain';
 import {
   computeLandingDto,
@@ -82,8 +84,8 @@ export const BRAKING_LABELS: Readonly<Record<LandingBraking, string>> = {
   MAX: 'MAX MAN',
 };
 
-export const formatMeters = (value: number): string =>
-  value >= 99_999 ? '—' : `${String(Math.round(value))} m`;
+export const formatMeters = (value: number, unit: LengthUnit = 'm'): string =>
+  value >= 99_999 ? '—' : `${String(lengthFromM(value, unit))} ${unit}`;
 
 export const formatSigned = (value: number, unit: string): string =>
   `${value > 0 ? '+' : value < 0 ? '−' : ''}${String(Math.abs(Math.round(value)))} ${unit}`;
@@ -96,9 +98,10 @@ export function formatWind(headwindKt: number, crosswindKt: number): string {
 }
 
 /** Inputs as a one-line record, for the "computed for" line (FR-OPS-06). */
-export function inputsLine(draft: TakeoffDraft | LandingDraft): string {
+export function inputsLine(draft: TakeoffDraft | LandingDraft, unit: LengthUnit = 'm'): string {
+  const elevation = unit === 'm' ? Math.round(ftToM(draft.elevationFt)) : draft.elevationFt;
   const where = draft.place ? `${draft.place} · ` : '';
-  return `${where}${String(draft.lengthM)} m · HDG ${String(draft.headingTrue)}°T · ${String(draft.elevationFt)} ft · SLOPE ${String(draft.slopePercent)} % · ${RUNWAY_CONDITION_LABELS[draft.condition]} · WIND ${String(draft.windDirectionTrue)}°/${String(draft.windSpeedKt)} kt · OAT ${String(draft.oatC)} °C · QNH ${String(draft.qnhHpa)}`;
+  return `${where}${formatMeters(draft.lengthM, unit)} · HDG ${String(draft.headingTrue)}°T · ${String(elevation)} ${unit} · SLOPE ${String(draft.slopePercent)} % · ${RUNWAY_CONDITION_LABELS[draft.condition]} · WIND ${String(draft.windDirectionTrue)}°/${String(draft.windSpeedKt)} kt · OAT ${String(draft.oatC)} °C · QNH ${String(draft.qnhHpa)}`;
 }
 
 /** Two-position switches (PACKS, REVERSERS) as selector options. */

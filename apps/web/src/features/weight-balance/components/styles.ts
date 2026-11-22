@@ -20,6 +20,8 @@ export const useWeightBalanceStyles = makeStyles({
     letterSpacing: '0.08em',
     color: tokens.colorNeutralForeground2,
   },
+  /** Panel title with its unit switch on the right. */
+  header: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS },
   mono: { fontFamily: tokens.fontFamilyMonospace, fontVariantNumeric: 'tabular-nums' },
   /** Within limits: the status is also written ("OK"), never colour alone. */
   ok: { color: aviationVars.avNormal, fontWeight: tokens.fontWeightBold },

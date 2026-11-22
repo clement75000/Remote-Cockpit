@@ -36,11 +36,13 @@ The **MVP is Phases 0–4**: a tablet companion that connects to the A32NX, show
 | **9 VATSIM** ✅            | Feed adapter, controllers/frequencies/ATIS, coverage, traffic, OAuth, ATC assistant                                                                     | Correct facility grouping for 10 sample snapshots                            |
 | **10 Weight & Balance** ✅ | Loadsheet, CG envelope, limits, optional boarding push                                                                                                  | Matches reference loadsheets within 0.1% MAC                                 |
 | **11 Performance** 🚧      | Licensing ADR; clean-room takeoff/landing model; warnings                                                                                               | Within published tolerance on reference cases; "sim only" label              |
-| **12 Enhanced EFB**        | Weather, SimBrief OFP viewer, departure/arrival briefings                                                                                               | Briefings generated from OFP + weather                                       |
+| **12 Enhanced EFB** ✅     | Weather, SimBrief OFP viewer, departure/arrival briefings                                                                                               | Briefings generated from OFP + weather                                       |
 
 **Pilot-first UX track** (between Phases 11 and 12): UX-0 to UX-9 of [17-pilot-ux-redesign](17-pilot-ux-redesign.md) are delivered. They cover six sections and Home, the global alerts, FCU v2, checklist v2 with focus mode, taxi v2 with touch clearance entry, display preferences, and the TRK-FPA, ALT increment and pushback read-back. Their decision is [ADR-0019](../adr/0019-pilot-first-navigation-and-home.md).
 
 Phase 11 status: the licensing ADR ([ADR-0018](../adr/0018-clean-room-takeoff-landing-performance.md)), the model, the warnings, the label and the Operations › PERF pages are delivered. The exit criterion is open until the flyPad reference cases in `packages/performance/src/takeoff-landing/reference-cases.ts` are recorded and met.
+
+Phase 12 status: Operations › OFP (fuel, weights, times, planned METAR/TAF) and Operations › BRIEF (departure and arrival briefings with threats) are delivered. The briefings are generated from the SimBrief OFP and the live METARs, falling back to the OFP's ([ADR-0020](../adr/0020-briefings-from-ofp-and-weather.md)). TAF decoding and winds aloft (the rest of FR-OPS-10) are future work.
 
 **Cadence:** each phase closes with an architecture review ("did this phase add debt?"), a docs update and a tagged release (`v0.<phase>.0`).
 

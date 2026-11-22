@@ -12,6 +12,8 @@ export interface SwitchControlProps<V extends string> {
   readonly onSelect: (value: V) => void;
   /** Extra state text next to the switch, e.g. "RUNNING". */
   readonly note?: string;
+  /** Hides the legend when the card title already names the switch. */
+  readonly hideLabel?: boolean;
 }
 
 /** An overhead switch with the fate of its last command underneath. */

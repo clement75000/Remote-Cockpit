@@ -9,3 +9,4 @@ export * from './vnav';
 export * from './cockpit';
 export * from './network';
 export * from './weather';
+export * from './briefing';

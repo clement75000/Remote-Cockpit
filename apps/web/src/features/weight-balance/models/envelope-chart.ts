@@ -1,3 +1,5 @@
+import { massFromKg } from '../../../shared/format/units';
+import type { MassUnit } from '../../../shared/state/preferences-store';
 import type {
   CgEnvelope,
   LoadCondition,
@@ -57,6 +59,8 @@ export function envelopeChart(
   definition: WeightBalanceDefinition,
   sheet: Loadsheet,
   aircraft: { readonly weight: number; readonly cg: number } | null,
+  /** Unit of the weight axis labels (gridlines stay at round kg values). */
+  unit: MassUnit = 'kg',
 ): EnvelopeChartGeometry {
   const c = ENVELOPE_CHART;
   const b = bounds(definition);
@@ -77,7 +81,7 @@ export function envelopeChart(
     xTicks.push({ x: x(cg), label: String(cg) });
   const yTicks = [];
   for (let w = b.minWeight; w <= b.maxWeight; w += 5_000)
-    yTicks.push({ y: y(w), label: String(w / 1_000) });
+    yTicks.push({ y: y(w), label: String(Math.round(massFromKg(w, unit) / 1_000)) });
 
   const points = (['zeroFuel', 'takeoff', 'landing'] as const).map((condition): ChartPoint => ({
     condition,

@@ -7,9 +7,12 @@ import { useTaxiRouteStore } from '../state/taxi-route-store';
 import { ClearancePad } from './ClearancePad';
 import { useTaxiPanelStyles } from './taxi-panel-styles';
 import { IconHeading } from '../../../shared/components/IconHeading';
+import { UnitSwitch } from '../../../shared/components/UnitSwitch';
+import { formatLength } from '../../../shared/format/units';
+import { usePreferencesStore, type LengthUnit } from '../../../shared/state/preferences-store';
 
-const formatLength = (metres: number): string =>
-  metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${String(Math.round(metres))} m`;
+const routeLength = (metres: number, unit: LengthUnit): string =>
+  unit === 'm' && metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : formatLength(metres, unit);
 
 /**
  * Taxi assistant input (FR-NAV-05/06): the pilot types the ATC clearance, the app reads it back
@@ -25,6 +28,7 @@ export function TaxiPanel() {
   const clearRoute = useTaxiRouteStore((s) => s.clearRoute);
   const clearance = useTaxiClearance();
   const [draft, setDraft] = useState('');
+  const lengthUnit = usePreferencesStore((s) => s.lengthUnit);
   // Touch entry by default: the virtual keyboard would cover the map (docs/architecture/17 §8.4.2).
   const [typing, setTyping] = useState(false);
 
@@ -44,9 +48,12 @@ export function TaxiPanel() {
   const route = active?.icao === icao ? active.route : null;
   return (
     <Card className={styles.root} aria-labelledby="taxi-panel-title">
-      <IconHeading icon="taxi" id="taxi-panel-title" variant="subtitle">
-        Taxi clearance
-      </IconHeading>
+      <div className={styles.header}>
+        <IconHeading icon="taxi" id="taxi-panel-title" variant="subtitle">
+          Taxi clearance
+        </IconHeading>
+        <UnitSwitch kind="length" />
+      </div>
       {!typing ? (
         <ClearancePad
           airport={airportMap.airport}
@@ -132,12 +139,12 @@ export function TaxiPanel() {
           <ul className={styles.legs} aria-label="Route legs">
             {route.legs.map((leg, i) => (
               <li key={`${String(i)}-${leg.name ?? ''}`} className={styles.leg}>
-                {leg.name ?? 'link'} {formatLength(leg.lengthM)}
+                {leg.name ?? 'link'} {routeLength(leg.lengthM, lengthUnit)}
               </li>
             ))}
           </ul>
           <Caption1 block>
-            {formatLength(route.lengthM)} to {route.limit.label}
+            {routeLength(route.lengthM, lengthUnit)} to {route.limit.label}
             {route.limit.estimated ? ' (estimated position)' : ''}
           </Caption1>
           {route.runwayCrossings.map((crossing) => (
@@ -146,7 +153,7 @@ export function TaxiPanel() {
               key={`${crossing.runway}-${String(crossing.alongM)}`}
               className={crossing.cleared ? styles.caution : styles.warning}
             >
-              Crosses RWY {crossing.runway} after {formatLength(crossing.alongM)}:{' '}
+              Crosses RWY {crossing.runway} after {routeLength(crossing.alongM, lengthUnit)}:{' '}
               {crossing.cleared ? 'crossing cleared' : 'NOT cleared, ask ATC'}
             </Caption1>
           ))}

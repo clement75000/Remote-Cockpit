@@ -10,7 +10,7 @@ import {
 import type { ReactElement } from 'react';
 import { ChecklistsPage } from '../../features/checklist';
 import { DashboardPage } from '../../features/dashboard';
-import { FlightWeatherPage } from '../../features/efb';
+import { BriefingPage, FlightWeatherPage, OfpPage } from '../../features/efb';
 import {
   CabinPage,
   EfisPage,
@@ -163,6 +163,8 @@ export const SECTIONS: readonly SectionDef[] = [
         'weightBalance',
         <WeightBalancePage />,
       ),
+      page('ofp', 'OFP', 'SimBrief operational flight plan', 'ofp', <OfpPage />),
+      page('briefing', 'BRIEF', 'Departure and arrival briefings', 'briefing', <BriefingPage />),
       page('weather', 'WX', 'Live METARs of the flight', 'weather', <FlightWeatherPage />),
     ],
   },

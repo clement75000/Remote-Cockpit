@@ -6,9 +6,12 @@ import {
   tokens,
 } from '@fluentui/react-components';
 import { useId } from 'react';
-import { formatCg, formatKg, type LoadsheetView } from '../models/loadsheet-view';
+import { formatCg, type LoadsheetView } from '../models/loadsheet-view';
 import { useWeightBalanceStyles } from './styles';
 import { IconHeading } from '../../../shared/components/IconHeading';
+import { UnitSwitch } from '../../../shared/components/UnitSwitch';
+import { formatMassValue } from '../../../shared/format/units';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
   table: { borderCollapse: 'collapse', width: '100%', fontSize: tokens.fontSizeBase400 },
@@ -36,16 +39,21 @@ export function WeightsTable({ view }: WeightsTableProps) {
   const wb = useWeightBalanceStyles();
   const id = useId();
   const { sheet } = view;
+  const unit = usePreferencesStore((state) => state.massUnit);
+  const kg = (value: number) => formatMassValue(value, unit);
   return (
     <section className={wb.panel} aria-labelledby={`${id}-title`}>
-      <IconHeading icon="weights" id={`${id}-title`} className={wb.panelTitle}>
-        LOADSHEET
-      </IconHeading>
+      <div className={wb.header}>
+        <IconHeading icon="weights" id={`${id}-title`} className={wb.panelTitle}>
+          LOADSHEET
+        </IconHeading>
+        <UnitSwitch kind="mass" />
+      </div>
       <table className={mergeClasses(styles.table, wb.mono)}>
         <thead>
           <tr>
             <th scope="col" className={mergeClasses(styles.head, styles.first)}>
-              <span className={wb.muted}>kg</span>
+              <span className={wb.muted}>{unit}</span>
             </th>
             <th scope="col" className={styles.head}>
               Actual
@@ -72,8 +80,8 @@ export function WeightsTable({ view }: WeightsTableProps) {
                 <th scope="row" className={mergeClasses(styles.cell, styles.first)}>
                   {row.label}
                 </th>
-                <td className={styles.cell}>{formatKg(row.weight)}</td>
-                <td className={mergeClasses(styles.cell, wb.muted)}>{formatKg(row.limit)}</td>
+                <td className={styles.cell}>{kg(row.weight)}</td>
+                <td className={mergeClasses(styles.cell, wb.muted)}>{kg(row.limit)}</td>
                 <td
                   className={mergeClasses(styles.cell, row.cgOutOfLimits ? wb.exceeded : undefined)}
                 >
@@ -89,10 +97,14 @@ export function WeightsTable({ view }: WeightsTableProps) {
       </table>
       <div className={mergeClasses(styles.summary, wb.mono)}>
         <span>PAX {sheet.passengers}</span>
-        <span>PAYLOAD {formatKg(sheet.payload)}</span>
-        <span>TOF {formatKg(sheet.takeoffFuel)}</span>
+        <span>
+          PAYLOAD {kg(sheet.payload)} {unit}
+        </span>
+        <span>
+          TOF {kg(sheet.takeoffFuel)} {unit}
+        </span>
         <span className={sheet.underload < 0 ? wb.exceeded : undefined}>
-          UNDERLOAD {formatKg(sheet.underload)} (
+          UNDERLOAD {kg(sheet.underload)} {unit} (
           {view.rows.find((r) => r.condition === sheet.limitedBy)?.limitLabel})
         </span>
       </div>

@@ -1,4 +1,5 @@
 import { distanceBetween, initialBearing, trackPosition, type GeoPoint } from '../geo';
+import type { Ofp } from './ofp';
 
 /**
  * Flight plan (docs/architecture/04-domain-model.md §6.6, FR-NAV-09). Part of the shared kernel:
@@ -123,6 +124,8 @@ export interface FlightPlan {
   readonly pendingRevision: boolean;
   /** `null` when the source has no load figures. */
   readonly plannedLoad: PlannedLoad | null;
+  /** OFP figures for the viewer and briefings (SimBrief only); `null` otherwise. */
+  readonly ofp: Ofp | null;
 }
 
 export interface FlightPlanWaypointInput extends FlightPlanWaypoint {
@@ -154,6 +157,7 @@ export interface FlightPlanInput {
   readonly markers?: readonly { readonly kind: 'toc' | 'tod'; readonly position: GeoPoint }[];
   readonly pendingRevision?: boolean;
   readonly plannedLoad?: PlannedLoad | null;
+  readonly ofp?: Ofp | null;
 }
 
 const METERS_PER_NM = 1852;
@@ -232,6 +236,7 @@ export function buildFlightPlan(input: FlightPlanInput): FlightPlan {
     markers,
     pendingRevision: input.pendingRevision ?? false,
     plannedLoad: input.plannedLoad ?? null,
+    ofp: input.ofp ?? null,
   };
 }
 

@@ -9,6 +9,9 @@ import {
 } from '../models/loadsheet-view';
 import { useWeightBalanceStyles } from './styles';
 import { IconHeading } from '../../../shared/components/IconHeading';
+import { UnitSwitch } from '../../../shared/components/UnitSwitch';
+import { massFromKg, massToKg } from '../../../shared/format/units';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
   grid: { display: 'grid', gap: tokens.spacingVerticalS },
@@ -49,15 +52,24 @@ export function LoadEntryPanel({
   const styles = useStyles();
   const wb = useWeightBalanceStyles();
   const id = useId();
+  const massUnit = usePreferencesStore((state) => state.massUnit);
   return (
     <section className={wb.panel} aria-labelledby={`${id}-title`}>
-      <IconHeading icon="entries" id={`${id}-title`} className={wb.panelTitle}>
-        LOAD
-      </IconHeading>
+      <div className={wb.header}>
+        <IconHeading icon="entries" id={`${id}-title`} className={wb.panelTitle}>
+          LOAD
+        </IconHeading>
+        <UnitSwitch kind="mass" />
+      </div>
       <div className={styles.grid}>
         {DRAFT_FIELDS.map(({ field, label, unit, step }) => {
           const inputId = `${id}-${field}`;
-          const value = draft[field];
+          // Draft values are kg; masses are shown, typed and stepped in the pilot's unit.
+          const mass = unit === 'kg';
+          const value = mass ? massFromKg(draft[field], massUnit) : draft[field];
+          const set = (shown: number) => {
+            onChange(field, mass ? Math.round(massToKg(Math.max(0, shown), massUnit)) : shown);
+          };
           return (
             <div key={field} className={styles.row}>
               <Label htmlFor={inputId} className={styles.label}>
@@ -68,7 +80,7 @@ export function LoadEntryPanel({
                 aria-label={`${label} minus ${String(step)}`}
                 disabled={value <= 0}
                 onClick={() => {
-                  onChange(field, value - step);
+                  set(value - step);
                 }}
               >
                 −
@@ -81,20 +93,20 @@ export function LoadEntryPanel({
                 value={String(value)}
                 onChange={(_event, data) => {
                   const parsed = data.value.trim() === '' ? 0 : parseEntry(data.value);
-                  if (parsed !== null) onChange(field, parsed);
+                  if (parsed !== null) set(parsed);
                 }}
               />
               <Button
                 className={styles.step}
                 aria-label={`${label} plus ${String(step)}`}
                 onClick={() => {
-                  onChange(field, value + step);
+                  set(value + step);
                 }}
               >
                 +
               </Button>
               <span className={styles.unit}>
-                {field === 'passengers' ? `/${String(seats)}` : unit}
+                {field === 'passengers' ? `/${String(seats)}` : mass ? massUnit : unit}
               </span>
             </div>
           );

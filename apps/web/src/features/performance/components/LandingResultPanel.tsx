@@ -14,6 +14,9 @@ import {
 import { Facts, PrimaryReadouts, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
 import { IconHeading } from '../../../shared/components/IconHeading';
+import { UnitSwitch } from '../../../shared/components/UnitSwitch';
+import { lengthFromM } from '../../../shared/format/units';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
   table: { borderCollapse: 'collapse', width: '100%' },
@@ -35,18 +38,25 @@ export interface LandingResultPanelProps {
 /** VLS, VAPP and the landing distance for every flap and braking (FR-OPS-05/06). */
 export function LandingResultPanel({ computation, draft }: LandingResultPanelProps) {
   const perf = usePerformanceStyles();
+  const lengthUnit = usePreferencesStore((state) => state.lengthUnit);
   return (
     <section className={perf.panel} aria-label="Landing performance">
-      <IconHeading icon="landing" className={perf.panelTitle}>
-        LANDING · CONF {draft.conf} · {BRAKING_LABELS[draft.braking]}
-      </IconHeading>
+      <div className={perf.header}>
+        <IconHeading icon="landing" className={perf.panelTitle}>
+          LANDING · CONF {draft.conf} · {BRAKING_LABELS[draft.braking]}
+        </IconHeading>
+        <div className={perf.switches}>
+          <UnitSwitch kind="mass" />
+          <UnitSwitch kind="length" />
+        </div>
+      </div>
       <p className={perf.simOnly} role="note">
         SIMULATION USE ONLY · ADVISORY
       </p>
       {computation.kind === 'invalid' && <p className={perf.caution}>{computation.message}</p>}
       {computation.kind === 'noData' && <p>No landing performance data for this aircraft.</p>}
       {computation.kind === 'result' && <LandingResult result={computation.result} />}
-      <p className={perf.muted}>Computed for: {inputsLine(draft)}</p>
+      <p className={perf.muted}>Computed for: {inputsLine(draft, lengthUnit)}</p>
     </section>
   );
 }
@@ -54,6 +64,7 @@ export function LandingResultPanel({ computation, draft }: LandingResultPanelPro
 function LandingResult({ result }: { readonly result: LandingResultDto }) {
   const styles = useStyles();
   const perf = usePerformanceStyles();
+  const unit = usePreferencesStore((state) => state.lengthUnit);
   const { selected } = result;
   const lda = result.inputs.runway.lengthM;
   return (
@@ -69,14 +80,17 @@ function LandingResult({ result }: { readonly result: LandingResultDto }) {
         items={[
           { label: 'VLS', value: String(selected.vlsKt) },
           { label: 'VAPP', value: String(selected.vappKt) },
-          { label: 'LDR', value: String(selected.requiredM) },
+          { label: `LDR ${unit}`, value: String(lengthFromM(selected.requiredM, unit)) },
         ]}
       />
       <Facts
         items={[
-          { label: 'LDR', value: `${formatMeters(selected.requiredM)} / LDA ${String(lda)} m` },
-          { label: 'ACTUAL', value: `${formatMeters(selected.distanceM)} (unfactored)` },
-          { label: 'MARGIN', value: formatSigned(result.marginM, 'm') },
+          {
+            label: 'LDR',
+            value: `${formatMeters(selected.requiredM, unit)} / LDA ${formatMeters(lda, unit)}`,
+          },
+          { label: 'ACTUAL', value: `${formatMeters(selected.distanceM, unit)} (unfactored)` },
+          { label: 'MARGIN', value: formatSigned(lengthFromM(result.marginM, unit), unit) },
           { label: 'WIND', value: formatWind(result.headwindKt, result.crosswindKt) },
           {
             label: 'PRESS ALT',
@@ -115,7 +129,7 @@ function LandingResult({ result }: { readonly result: LandingResultDto }) {
                     className={mergeClasses(styles.cell, perf.mono, isSelected && styles.selected)}
                     aria-current={isSelected ? 'true' : undefined}
                   >
-                    {row ? formatMeters(row.requiredM) : '—'}{' '}
+                    {row ? formatMeters(row.requiredM, unit) : '—'}{' '}
                     <span className={row?.fits ? perf.ok : perf.exceeded}>
                       {row?.fits ? 'OK' : 'LONG'}
                     </span>
