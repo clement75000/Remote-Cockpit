@@ -6,7 +6,13 @@ import { annunciator } from '../models/command-lifecycle';
 import { ND_FILTER_BUTTONS, ndFilterAfter } from '../models/efis';
 
 const useStyles = makeStyles({
-  row: { display: 'flex', flexWrap: 'wrap', gap: touchTarget.gap },
+  // Five equal columns so CSTR … ARPT stay on one line; buttons shrink below their default minimum.
+  row: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+    gap: touchTarget.gap,
+    '& > *': { minWidth: 0 },
+  },
 });
 
 export interface NdFilterButtonsProps {

@@ -12,11 +12,12 @@ import { StepControl } from './StepControl';
 import { CommandStatus } from './CommandStatus';
 import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
+import { BaroPanel } from './BaroPanel';
 import { EfisPanel } from './EfisPanel';
 import { RadarPanel } from './RadarPanel';
 import { useControlStyles } from './control-styles';
 
-/** Flight Deck › EFIS: both EFIS control panels, weather radar, display brightness and panel lighting knobs. */
+/** Flight Deck › EFIS: both EFIS control panels with their baro cards, weather radar, display brightness and panel lighting knobs. */
 export function EfisPage() {
   const control = useControlStyles();
   const systems = useSystems().data;
@@ -26,14 +27,22 @@ export function EfisPage() {
   return (
     <div className={control.efisRow}>
       {EFIS_SIDES.map(({ id, label, name }) => (
-        <EfisPanel
-          key={id}
-          side={id}
-          title={label}
-          owner={name}
-          efis={systems.efis[id]}
-          commands={commands}
-        />
+        <div key={id} className={control.columnStack}>
+          <EfisPanel
+            side={id}
+            title={label}
+            owner={name}
+            efis={systems.efis[id]}
+            commands={commands}
+          />
+          <BaroPanel
+            side={id}
+            title={`${label} BARO`}
+            owner={name}
+            efis={systems.efis[id]}
+            commands={commands}
+          />
+        </div>
       ))}
       <div className={control.columnStack}>
         <RadarPanel radar={systems.radar} commands={commands} />
