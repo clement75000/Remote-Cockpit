@@ -20,7 +20,12 @@ const useStyles = makeStyles({
 export function SettingsLink() {
   const styles = useStyles();
   return (
-    <NavLink to="/settings" className={styles.link} aria-label="Settings" title="Settings">
+    <NavLink
+      to="/settings/preferences"
+      className={styles.link}
+      aria-label="Settings"
+      title="Settings"
+    >
       <Settings24Regular />
     </NavLink>
   );

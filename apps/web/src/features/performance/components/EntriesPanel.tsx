@@ -12,6 +12,7 @@ import {
 import { RUNWAY_CONDITION_LABELS } from '../models/performance-view';
 import { NumberEntry } from './NumberEntry';
 import { usePerformanceStyles } from './styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   fields: {
@@ -69,10 +70,10 @@ export function EntriesPanel(props: EntriesPanelProps) {
   );
   return (
     <section className={perf.panel} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className={perf.panelTitle}>
+      <IconHeading icon="entries" id={`${id}-title`} className={perf.panelTitle}>
         {props.title}
         {draft.place ? ` · ${draft.place}` : ''}
-      </h2>
+      </IconHeading>
       <div className={styles.actions}>
         {props.onFromFlight && (
           <Button size="large" appearance="primary" onClick={props.onFromFlight}>

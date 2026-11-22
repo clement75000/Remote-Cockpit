@@ -9,5 +9,5 @@ export async function pairDevice(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Pair this device' })).toBeVisible();
   await page.getByPlaceholder('000000').fill(DEV_PAIRING_CODE);
   await page.getByRole('button', { name: 'Pair device' }).click();
-  await expect(page.getByRole('navigation', { name: 'Workspaces' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
 }

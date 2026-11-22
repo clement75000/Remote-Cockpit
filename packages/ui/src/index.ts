@@ -4,3 +4,6 @@ export * from './components/AnnunciatorButton';
 export * from './components/StatusLight';
 export * from './components/ValueReadout';
 export * from './components/SwitchSelector';
+export * from './components/ProgressSegments';
+export * from './components/StepKey';
+export * from './components/BottomSheet';

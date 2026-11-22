@@ -80,6 +80,14 @@ describe('applyMockCommand', () => {
     });
   });
 
+  it('switches HDG-V/S / TRK-FPA and the ALT increment', () => {
+    const state = applyAll([
+      { type: 'fcu.setTrkFpa', on: true },
+      { type: 'fcu.setAltitudeIncrement', increment: 100 },
+    ]);
+    expect(state.autoflight).toMatchObject({ trkFpa: true, altitudeIncrement: 100 });
+  });
+
   it('takes the current flight values when a knob is pulled from managed', () => {
     const pulled = applyAll([
       { type: 'fcu.pull', knob: 'speed' },

@@ -25,6 +25,8 @@ export const AUTOFLIGHT: NonNullable<AutoflightDto> = {
   appr: false,
   exped: false,
   flightDirector: true,
+  trkFpa: false,
+  altitudeIncrement: 1000,
 };
 
 export const SYSTEMS: NonNullable<SystemsDto> = {
@@ -60,6 +62,7 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     doors: { main: 'closed', catering: 'moving', cargo: 'open' },
     autobrake: 'off',
     antiskid: true,
+    pushback: false,
   },
   overhead: {
     fuelPumps: { l1: true, l2: true, c1: false, c2: false, r1: true, r2: true },

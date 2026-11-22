@@ -286,6 +286,14 @@ export function translateA32nxCommand(
       return current.autoflight.speedUnit === command.unit
         ? []
         : [event('A32NX.FCU_SPD_MACH_TOGGLE_PUSH')];
+    case 'fcu.setTrkFpa':
+      return current.autoflight.trkFpa === command.on
+        ? []
+        : [event('A32NX.FCU_TRK_FPA_TOGGLE_PUSH')];
+    case 'fcu.setAltitudeIncrement':
+      return current.autoflight.altitudeIncrement === command.increment
+        ? []
+        : [event('A32NX.FCU_ALT_INCREMENT_SET', command.increment)];
     case 'fcu.setHeading':
       return [event('A32NX.FCU_HDG_SET', command.heading)];
     case 'fcu.setAltitude':

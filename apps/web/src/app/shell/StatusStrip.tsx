@@ -1,10 +1,13 @@
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { AlertCounter } from '../../features/alerts';
 import { NextChecklistIndicator } from '../../features/checklist';
+import { ComReadout } from '../../features/flight-deck';
+import { PhaseChip } from '../../features/phase';
 import { VatsimIndicator } from '../../features/vatsim';
 import { AircraftIndicator } from './AircraftIndicator';
 import { ConnectionIndicator } from './ConnectionIndicator';
+import { NightToggle } from './NightToggle';
 import { SettingsLink } from './SettingsLink';
-import { ThemeSwitcher } from './ThemeSwitcher';
 import { useUtcClock } from './use-utc-clock';
 
 const useStyles = makeStyles({
@@ -12,38 +15,45 @@ const useStyles = makeStyles({
     gridArea: 'status',
     display: 'flex',
     alignItems: 'center',
-    gap: tokens.spacingHorizontalM,
-    minHeight: '48px',
-    paddingInline: tokens.spacingHorizontalM,
+    gap: tokens.spacingHorizontalS,
+    minHeight: '56px',
+    minWidth: 0,
+    paddingInline: `max(${tokens.spacingHorizontalM}, env(safe-area-inset-left))`,
+    paddingTop: 'env(safe-area-inset-top)',
     borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
     backgroundColor: tokens.colorNeutralBackground2,
-  },
-  brand: {
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.08em',
-    whiteSpace: 'nowrap',
-    '@media (max-width: 767px)': { display: 'none' },
+    overflow: 'hidden',
+    '@media (min-width: 768px)': { gap: tokens.spacingHorizontalM },
   },
   clock: { fontFamily: tokens.fontFamilyMonospace, fontVariantNumeric: 'tabular-nums' },
   spacer: { flexGrow: 1 },
+  /** Below 768 px the strip keeps link, phase, alerts and checklist (docs/architecture/17 §8.1.1). */
+  wideOnly: { '@media (max-width: 767px)': { display: 'none' } },
 });
 
-/** Persistent status strip (docs/architecture/06-information-architecture.md §8). */
+/**
+ * Persistent status strip: each element opens its page (connection → Diagnostics, phase → Home,
+ * alerts → the alert list, COM1 → RADIO, checklist → the checklist due).
+ */
 export function StatusStrip() {
   const styles = useStyles();
   const utc = useUtcClock();
   return (
     <header className={styles.root}>
-      <span className={styles.brand}>REMOTE COCKPIT</span>
       <ConnectionIndicator />
       <AircraftIndicator />
+      <PhaseChip />
+      <AlertCounter />
       <span className={styles.spacer} />
-      <VatsimIndicator />
+      <ComReadout className={styles.wideOnly} />
+      <span className={styles.wideOnly}>
+        <VatsimIndicator />
+      </span>
       <NextChecklistIndicator />
-      <time className={styles.clock} aria-label="UTC time">
+      <time className={mergeClasses(styles.clock, styles.wideOnly)} aria-label="UTC time">
         {utc}
       </time>
-      <ThemeSwitcher />
+      <NightToggle />
       <SettingsLink />
     </header>
   );

@@ -9,6 +9,7 @@ import { ControlsUnavailable } from './ControlsUnavailable';
 import { GuardDialog } from './GuardDialog';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const FIRE_BUTTONS: readonly { zone: FireZone; label: string; name: string }[] = [
   { zone: 'eng1', label: 'ENG 1 FIRE', name: 'Engine 1 fire pushbutton' },
@@ -66,9 +67,9 @@ export function EnginesPage() {
     <div className={control.panels}>
       {can('engines') ? (
         <section className={control.panel} aria-labelledby="eng-title">
-          <h2 id="eng-title" className={control.panelTitle}>
+          <IconHeading icon="engines" id="eng-title" className={control.panelTitle}>
             ENGINES
-          </h2>
+          </IconHeading>
           <div className={control.switches}>
             <SwitchControl
               label="ENG MODE"
@@ -87,9 +88,9 @@ export function EnginesPage() {
       ) : null}
       {can('apu') ? (
         <section className={control.panel} aria-labelledby="apu-title">
-          <h2 id="apu-title" className={control.panelTitle}>
+          <IconHeading icon="apu" id="apu-title" className={control.panelTitle}>
             APU
-          </h2>
+          </IconHeading>
           <div className={control.row}>
             {pushbutton('apu.master', 'MASTER SW', 'APU master switch', apu.master, () => {
               commands.send({ type: 'apu.master', on: !apu.master });
@@ -114,9 +115,9 @@ export function EnginesPage() {
         </section>
       ) : null}
       <section className={control.panel} aria-labelledby="fire-title">
-        <h2 id="fire-title" className={control.panelTitle}>
+        <IconHeading icon="fire" id="fire-title" className={control.panelTitle}>
           FIRE
-        </h2>
+        </IconHeading>
         <div className={control.row}>
           {FIRE_BUTTONS.filter(({ zone }) => can(zone === 'apu' ? 'apu' : 'engines')).map(
             ({ zone, label, name }) =>

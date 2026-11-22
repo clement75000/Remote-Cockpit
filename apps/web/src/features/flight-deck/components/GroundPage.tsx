@@ -8,8 +8,12 @@ import { GuardDialog } from './GuardDialog';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
-/** Flight Deck › Ground (FR-FD-08): brakes (parking, autobrake, anti-skid) and doors. */
-export function GroundPage() {
+/**
+ * Brakes (parking, autobrake, anti-skid: Aircraft › BRAKES) or doors (Airport › SERVICES), FR-FD-08.
+ * One component, two pages: the parking brake belongs with the aircraft, the doors with the
+ * ground services (docs/architecture/17 §3.2).
+ */
+export function GroundPage({ part }: { readonly part: 'brakes' | 'doors' }) {
   const control = useControlStyles();
   const systems = useSystems().data;
   const can = useCapability();
@@ -19,7 +23,7 @@ export function GroundPage() {
 
   return (
     <div className={control.panels}>
-      {can('brakes') ? (
+      {part === 'brakes' && can('brakes') ? (
         <ControlPanel title="BRAKES" id="brakes-title">
           <SwitchControl
             label="PARKING BRAKE"
@@ -53,7 +57,7 @@ export function GroundPage() {
           />
         </ControlPanel>
       ) : null}
-      {can('doors') ? (
+      {part === 'doors' && can('doors') ? (
         <ControlPanel title="DOORS" id="doors-title">
           <p className={control.notice}>Doors operate only when stopped on the ground.</p>
           {DOORS.map(({ door, label, name }) => {

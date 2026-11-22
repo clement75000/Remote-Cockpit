@@ -1,0 +1,140 @@
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { StepKey } from '@remote-cockpit/ui';
+import type { FcuKnob } from '@remote-cockpit/domain';
+import type { ControlLifecycle } from '../models/command-lifecycle';
+import type { FcuWindowView } from '../models/fcu';
+import { lifecycleBorder } from './FcuWindow';
+import { useFcuStyles } from './fcu-styles';
+
+const useStyles = makeStyles({
+  strip: {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr)',
+    gap: tokens.spacingHorizontalXS,
+  },
+  label: {
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightBold,
+    color: tokens.colorNeutralForeground2,
+  },
+  value: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalXXS },
+  smallDot: { width: '10px', height: '10px' },
+  panelHead: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' },
+});
+
+export interface FcuKnobPanelProps {
+  readonly views: readonly FcuWindowView[];
+  readonly selected: FcuKnob;
+  readonly onSelect: (knob: FcuKnob) => void;
+  readonly lifecycle: (view: FcuWindowView) => ControlLifecycle;
+  readonly onStep: (view: FcuWindowView, delta: number, accelerated: boolean) => void;
+  readonly onPush: (view: FcuWindowView) => void;
+  readonly onPull: (view: FcuWindowView) => void;
+  readonly haptics: boolean;
+}
+
+/**
+ * Phones (docs/architecture/17 §8.2.2): the four windows stay live in a compact strip, and the
+ * one the pilot taps gets the large knob below, so the FCU fits the screen without a scroll.
+ */
+export function FcuKnobPanel(props: FcuKnobPanelProps) {
+  const styles = useStyles();
+  const fcu = useFcuStyles();
+  const view = props.views.find((candidate) => candidate.knob === props.selected);
+  return (
+    <>
+      <div className={styles.strip} role="group" aria-label="FCU windows">
+        {props.views.map((candidate) => (
+          <button
+            key={candidate.knob}
+            type="button"
+            aria-pressed={candidate.knob === props.selected}
+            aria-label={`${candidate.accessibleLabel}: ${candidate.accessibleValue}, show its knob`}
+            className={mergeClasses(
+              fcu.compact,
+              candidate.knob === props.selected && fcu.compactActive,
+              lifecycleBorder(fcu, props.lifecycle(candidate)),
+            )}
+            onClick={() => {
+              props.onSelect(candidate.knob);
+            }}
+          >
+            <span className={styles.label}>{candidate.label}</span>
+            <span className={styles.value}>
+              <span
+                className={mergeClasses(
+                  fcu.readout,
+                  fcu.readoutCompact,
+                  candidate.selected && fcu.selected,
+                )}
+              >
+                {candidate.display}
+              </span>
+              {candidate.managed ? (
+                <span className={mergeClasses(fcu.dot, styles.smallDot)} aria-hidden="true" />
+              ) : null}
+            </span>
+          </button>
+        ))}
+      </div>
+      {view ? (
+        <div
+          role="group"
+          aria-label={`${view.label} knob`}
+          className={mergeClasses(fcu.window, lifecycleBorder(fcu, props.lifecycle(view)))}
+        >
+          <div className={styles.panelHead}>
+            <output
+              className={mergeClasses(
+                fcu.readout,
+                fcu.readoutCompact,
+                view.selected && fcu.selected,
+              )}
+              aria-label={`${view.accessibleLabel}: ${view.accessibleValue}`}
+            >
+              {view.label} {view.display}
+            </output>
+            <span className={fcu.actual}>{view.actual ? `actual ${view.actual}` : ''}</span>
+          </div>
+          <div className={fcu.stepRow}>
+            {view.steps.map((step) => (
+              <StepKey
+                key={step.label}
+                accessibleLabel={`${view.accessibleLabel}: ${step.accessibleLabel}`}
+                haptics={props.haptics}
+                onStep={(accelerated) => {
+                  props.onStep(view, step.delta, accelerated);
+                }}
+              >
+                {step.label}
+              </StepKey>
+            ))}
+          </div>
+          <div className={fcu.stepRow}>
+            <button
+              type="button"
+              className={fcu.knob}
+              aria-label={`Push ${view.label} knob`}
+              onClick={() => {
+                props.onPush(view);
+              }}
+            >
+              PUSH<span className={fcu.hint}>{view.pushHint}</span>
+            </button>
+            <button
+              type="button"
+              className={fcu.knob}
+              aria-label={`Pull ${view.label} knob`}
+              onClick={() => {
+                props.onPull(view);
+              }}
+            >
+              PULL<span className={fcu.hint}>{view.pullHint}</span>
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}

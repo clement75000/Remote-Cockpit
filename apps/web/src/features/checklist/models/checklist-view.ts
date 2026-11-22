@@ -149,4 +149,50 @@ export function withChecklistReset(
 }
 
 export const checklistUrl = (checklistId: string): string =>
-  `/operations/checklists/${encodeURIComponent(checklistId)}`;
+  `/ops/checklists/${encodeURIComponent(checklistId)}`;
+
+/** The checklist before this one in reading order, or `null` before the first. */
+export function previousChecklist(
+  set: ChecklistSetDto,
+  checklistId: string,
+): ChecklistDefinitionDto | null {
+  const index = set.checklists.findIndex((definition) => definition.id === checklistId);
+  return index <= 0 ? null : (set.checklists[index - 1] ?? null);
+}
+
+/** One progress segment per item: done (checked or auto), skipped, the next one, pending. */
+export function itemSegments(
+  definition: ChecklistDefinitionDto,
+  session: ChecklistSessionDto | null,
+): readonly ('done' | 'pending' | 'skipped' | 'current')[] {
+  const next = nextPendingItem(definition, session);
+  return definition.items.map((item) => {
+    const status = statusOf(session, definition.id, item.id);
+    if (status === 'skipped') return 'skipped';
+    if (isDone(status)) return 'done';
+    return item.id === next?.id ? 'current' : 'pending';
+  });
+}
+
+/** Done items out of all, and the rounded percentage. */
+export function checklistProgress(
+  definition: ChecklistDefinitionDto,
+  session: ChecklistSessionDto | null,
+): { readonly done: number; readonly total: number; readonly percent: number } {
+  const total = definition.items.length;
+  const done = definition.items.filter((item) =>
+    isDone(statusOf(session, definition.id, item.id)),
+  ).length;
+  return { done, total, percent: total === 0 ? 100 : Math.round((done / total) * 100) };
+}
+
+/** Checklists completed in the flight, out of all. */
+export function flightProgress(
+  set: ChecklistSetDto,
+  session: ChecklistSessionDto | null,
+): { readonly done: number; readonly total: number; readonly percent: number } {
+  const entries = checklistEntries(set, session);
+  const done = entries.filter((entry) => entry.state === 'complete').length;
+  const total = entries.length;
+  return { done, total, percent: total === 0 ? 100 : Math.round((done / total) * 100) };
+}

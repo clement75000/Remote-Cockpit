@@ -41,6 +41,8 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       appr: false,
       exped: false,
       flightDirector: true,
+      trkFpa: false,
+      altitudeIncrement: 1000,
     },
     lighting: {
       beacon: 'on',
@@ -73,6 +75,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
       autobrake: 'max',
       antiskid: true,
+      pushback: false,
     },
     overhead: {
       fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
@@ -160,6 +163,10 @@ export function applyMockCommand(
             selectedSpeed: command.unit === 'kt' && !a.speedManaged ? knots(280) : null,
             selectedMach: command.unit === 'mach' && !a.speedManaged ? mach(0.78) : null,
           });
+    case 'fcu.setTrkFpa':
+      return fcu({ trkFpa: command.on });
+    case 'fcu.setAltitudeIncrement':
+      return fcu({ altitudeIncrement: command.increment });
     case 'fcu.setHeading':
       return fcu({ selectedHeading: command.heading });
     case 'fcu.setAltitude':

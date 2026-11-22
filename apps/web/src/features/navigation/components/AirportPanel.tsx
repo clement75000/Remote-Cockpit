@@ -6,7 +6,6 @@ import {
   Field,
   Input,
   Spinner,
-  Subtitle2,
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
@@ -16,6 +15,7 @@ import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useAirportMap } from '../hooks/use-airport-map';
 import { useAirportSelectionStore } from '../state/airport-selection-store';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
@@ -68,9 +68,9 @@ export function AirportPanel() {
   const { airport } = map;
   return (
     <Card className={styles.root} aria-labelledby="airport-panel-title">
-      <Subtitle2 as="h2" id="airport-panel-title">
+      <IconHeading icon="airport" id="airport-panel-title" variant="subtitle">
         Airport
-      </Subtitle2>
+      </IconHeading>
       <form className={styles.form} onSubmit={submit} aria-label="Choose airport">
         <Field
           label="ICAO code"

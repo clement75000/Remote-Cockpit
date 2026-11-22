@@ -3,7 +3,7 @@ import { pairDevice } from './fixtures';
 
 test('streams live aircraft data from the simulator (mock A32NX)', async ({ page }) => {
   await pairDevice(page);
-  await page.getByRole('navigation', { name: 'Flight Deck pages' }).getByText('STATUS').click();
+  await page.goto('/settings/diagnostics');
   await expect(page.getByText('Sim connected (mock)')).toBeVisible();
   await expect(page.getByText('A32NX', { exact: true })).toBeVisible();
 

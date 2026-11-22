@@ -293,6 +293,12 @@ importers:
       '@fluentui/react-icons':
         specifier: 2.0.347
         version: 2.0.347(react@19.3.1)
+      '@fontsource/b612':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/b612-mono':
+        specifier: 5.3.0
+        version: 5.3.0
       '@remote-cockpit/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -1484,6 +1490,12 @@ packages:
 
   '@fluentui/tokens@1.0.0-alpha.24':
     resolution: {integrity: sha512-YrjGQfnxBR+9o8wXyTflON3Ohsv7OrZWYLVRU+7RaiFO1gcu36iDm3WjudlVmYuWRLDO0Gmxotm6RQNhbZuEQQ==}
+
+  '@fontsource/b612-mono@5.3.0':
+    resolution: {integrity: sha512-G0Ihm+ekqqP5PZJ1zrx6GbeS2q4GDmYnM01zrNrPARRg64GoG0D2pTf+FsbDWvbg/9tVWFRmFIz8xYLjgFrUpg==}
+
+  '@fontsource/b612@5.3.0':
+    resolution: {integrity: sha512-2AQPrSFDI9K00w/lPlgfcqve+ZPdRSCttvVUxcmv+UrnwwaKLMym+/uXmM7+dgPCVBIV9omoXUabFoyBFpc1Vg==}
 
   '@griffel/core@1.21.4':
     resolution: {integrity: sha512-Pt6tjaBCOYYC76L7U5yl3r+UqOGXEbeskvYuqUsUzaVQR2ueoMErA2+bRjvVPFr8NvvhPVU+QNBqd9Deg5st2A==}
@@ -4959,6 +4971,10 @@ snapshots:
   '@fluentui/tokens@1.0.0-alpha.24':
     dependencies:
       '@swc/helpers': 0.5.24
+
+  '@fontsource/b612-mono@5.3.0': {}
+
+  '@fontsource/b612@5.3.0': {}
 
   '@griffel/core@1.21.4':
     dependencies:

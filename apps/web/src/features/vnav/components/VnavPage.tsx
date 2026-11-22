@@ -1,18 +1,11 @@
-import {
-  Badge,
-  Body1,
-  Caption1,
-  Subtitle2,
-  makeStyles,
-  shorthands,
-  tokens,
-} from '@fluentui/react-components';
+import { Badge, Body1, Caption1, makeStyles, shorthands, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
 import { useVnav } from '../hooks/use-vnav';
 import { NO_PROFILE_TEXT, referenceSummary } from '../models/vnav-view';
 import { ConstraintTable } from './ConstraintTable';
 import { VerticalProfileChart } from './VerticalProfileChart';
 import { VnavReadouts } from './VnavReadouts';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 export interface VnavPageProps {
   /** Whether the active flight plan exists (the profile is derived from it). */
@@ -57,9 +50,9 @@ export function VnavPage({ hasPlan }: VnavPageProps) {
   return (
     <section className={styles.root} aria-labelledby="vnav-title">
       <div className={styles.header}>
-        <Subtitle2 as="h2" id="vnav-title">
+        <IconHeading icon="vnav" id="vnav-title" variant="subtitle">
           Vertical profile
-        </Subtitle2>
+        </IconHeading>
         <Badge appearance="outline" className={styles.advisory}>
           ADVISORY
         </Badge>

@@ -1,1 +1,2 @@
-export { SettingsPage } from './components/SettingsPage';
+export { PreferencesPage } from './components/PreferencesPage';
+export { ConnectionsPage } from './components/ConnectionsPage';

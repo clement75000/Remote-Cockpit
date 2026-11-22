@@ -67,6 +67,8 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
         fuel: kilograms(dto.fuel),
       };
     case 'fcu.setSpeedUnit':
+    case 'fcu.setTrkFpa':
+    case 'fcu.setAltitudeIncrement':
     case 'fcu.push':
     case 'fcu.pull':
     case 'autoflight.set':

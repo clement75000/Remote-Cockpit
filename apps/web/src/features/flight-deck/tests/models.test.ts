@@ -90,7 +90,13 @@ describe('FCU model', () => {
   it('shows the windows like the glareshield', () => {
     const [spd, hdg, alt, vs] = fcuWindows(AUTOFLIGHT, p);
     expect(spd).toMatchObject({ label: 'SPD', display: '---', managed: true, actual: 'IAS 251' });
-    expect(hdg).toMatchObject({ label: 'HDG', display: '270', managed: false, actual: null });
+    expect(hdg).toMatchObject({ label: 'HDG', display: '270', managed: false, selected: true });
+    expect(hdg?.actual).toMatch(/^HDG \d{3}$/);
+    expect(spd?.legends).toEqual([
+      { label: 'SPD', active: true },
+      { label: 'MACH', active: false },
+    ]);
+    expect([spd?.pushHint, spd?.pullHint]).toEqual(['MNGD', 'SEL']);
     expect(alt).toMatchObject({
       display: '5000',
       accessibleValue: '5000 feet',
@@ -267,11 +273,15 @@ describe('guards, availability and pages', () => {
     expect(controlsNotice(connected, IDENTITY)).toMatch(/flight deck state/);
   });
 
-  it('hides pages the aircraft cannot use, keeps STATUS', () => {
+  it('hides pages the aircraft cannot use', () => {
     const only = (caps: readonly Capability[]) => (c: Capability) => caps.includes(c);
-    expect(visiblePages(only(['radios'])).map((p) => p.label)).toEqual(['RADIO', 'STATUS']);
+    expect(visiblePages(only(['radios'])).map((p) => p.label)).toEqual(['RADIO']);
     expect(visiblePages(() => true)).toHaveLength(10);
-    expect(visiblePages(only(['fuelSystem'])).map((p) => p.label)).toEqual(['OVHD', 'STATUS']);
+    expect(visiblePages(only(['fuelSystem'])).map((p) => p.label)).toEqual(['OVHD']);
+    expect(visiblePages(only(['brakes', 'doors'])).map((p) => p.label)).toEqual([
+      'BRAKES',
+      'SERVICES',
+    ]);
     expect(lightOptions('nose').map((o) => o.label)).toEqual(['OFF', 'TAXI', 'T.O.']);
     expect(lightOptions('navLogo').map((o) => o.label)).toEqual(['OFF', '1', '2']);
   });

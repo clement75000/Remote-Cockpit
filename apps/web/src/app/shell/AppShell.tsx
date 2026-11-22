@@ -1,49 +1,65 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
-import { useEffect } from 'react';
-import { Outlet, useLocation } from 'react-router';
-import { useLayoutStore } from '../../shared/state/layout-store';
-import { isWorkspaceId } from '../../shared/workspaces';
+import { Outlet } from 'react-router';
+import { AlertStack, useAlertSources } from '../../features/alerts';
+import { useCheckNextShortcut } from '../../features/checklist';
+import { useWakeLock } from '../../shared/hooks/use-wake-lock';
+import { useGlobalShortcuts } from './use-global-shortcuts';
+import { SecondaryPane } from './SecondaryPane';
+import { SectionNav } from './SectionNav';
 import { StatusStrip } from './StatusStrip';
-import { WorkspaceNav } from './WorkspaceNav';
+
+/** Rail from landscape tablets up, bottom bar below (docs/architecture/17-pilot-ux-redesign.md §7). */
+const RAIL = '@media (min-width: 1024px) and (orientation: landscape), (min-width: 1280px)';
 
 const useStyles = makeStyles({
+  // A fixed-height frame: the strip, the section keys and the page keys never scroll away; each
+  // page owns its scroll regions (docs §7). `dvh` avoids the iOS address-bar jump.
   root: {
     display: 'grid',
-    height: '100%',
-    gridTemplateRows: 'auto 1fr auto',
-    gridTemplateColumns: '1fr',
+    height: '100dvh',
+    gridTemplateRows: 'auto minmax(0, 1fr) auto',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gridTemplateAreas: '"status" "main" "nav"',
     backgroundColor: tokens.colorNeutralBackground1,
     color: tokens.colorNeutralForeground1,
-    '@media (min-width: 1024px)': {
-      gridTemplateRows: 'auto 1fr',
-      gridTemplateColumns: 'auto 1fr',
+    overflow: 'hidden',
+    [RAIL]: {
+      gridTemplateRows: 'auto minmax(0, 1fr)',
+      gridTemplateColumns: 'auto minmax(0, 1fr)',
       gridTemplateAreas: '"status status" "nav main"',
     },
   },
-  main: { gridArea: 'main', overflow: 'auto', padding: tokens.spacingHorizontalL, minWidth: 0 },
+  main: {
+    gridArea: 'main',
+    display: 'flex',
+    gap: tokens.spacingHorizontalL,
+    minWidth: 0,
+    minHeight: 0,
+    overflow: 'hidden',
+    padding: tokens.spacingHorizontalM,
+    paddingRight: `max(${tokens.spacingHorizontalM}, env(safe-area-inset-right))`,
+    '@media (min-width: 768px)': { padding: tokens.spacingHorizontalL },
+  },
+  primary: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 0 },
 });
-
-/** Remembers the active workspace so the app reopens where the pilot left it. */
-function useRememberWorkspace(): void {
-  const { pathname } = useLocation();
-  const setLastWorkspace = useLayoutStore((state) => state.setLastWorkspace);
-  useEffect(() => {
-    const segment = pathname.split('/')[1];
-    if (isWorkspaceId(segment)) setLastWorkspace(segment);
-  }, [pathname, setLastWorkspace]);
-}
 
 export function AppShell() {
   const styles = useStyles();
-  useRememberWorkspace();
+  useAlertSources();
+  useGlobalShortcuts();
+  useCheckNextShortcut();
+  useWakeLock();
   return (
     <div className={styles.root}>
       <StatusStrip />
-      <WorkspaceNav />
+      <SectionNav />
       <main className={styles.main}>
-        <Outlet />
+        <div className={styles.primary}>
+          <Outlet />
+        </div>
+        <SecondaryPane />
       </main>
+      <AlertStack />
     </div>
   );
 }

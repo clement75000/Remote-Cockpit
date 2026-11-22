@@ -49,6 +49,8 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     appr: false,
     exped: false,
     flightDirector: true,
+    trkFpa: false,
+    altitudeIncrement: 1000,
   },
   lighting: {
     beacon: 'on',
@@ -81,6 +83,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
     autobrake: 'off',
     antiskid: true,
+    pushback: false,
   },
   overhead: {
     fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
@@ -322,6 +325,10 @@ describe('expectedReadback', () => {
     expect(holds({ type: 'fcu.setMach', mach: mach(0.78) }, machWindow)).toBe(true);
     expect(holds({ type: 'fcu.setMach', mach: mach(0.78) }, base)).toBe(false);
     expect(holds({ type: 'fcu.setSpeedUnit', unit: 'mach' }, machWindow)).toBe(true);
+    expect(holds({ type: 'fcu.setTrkFpa', on: false }, base)).toBe(true);
+    expect(holds({ type: 'fcu.setTrkFpa', on: true }, base)).toBe(false);
+    expect(holds({ type: 'fcu.setAltitudeIncrement', increment: 1000 }, base)).toBe(true);
+    expect(holds({ type: 'fcu.setAltitudeIncrement', increment: 100 }, base)).toBe(false);
     expect(holds({ type: 'fcu.setHeading', heading: degreesMagnetic(270) }, base)).toBe(true);
     expect(holds({ type: 'fcu.push', knob: 'speed' }, base)).toBe(true);
     expect(holds({ type: 'fcu.pull', knob: 'speed' }, base)).toBe(false);

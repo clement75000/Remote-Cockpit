@@ -1,6 +1,45 @@
 import { mergeClasses } from '@fluentui/react-components';
 import type { ReactNode } from 'react';
+import { IconHeading } from '../../../shared/components/IconHeading';
+import type { IconName } from '../../../shared/icons';
 import { useControlStyles } from './control-styles';
+
+/** The icon of each panel legend, so panels are told apart at a glance (docs/architecture/17 §6). */
+export const PANEL_ICONS: Readonly<Record<string, IconName>> = {
+  ADIRS: 'adirs',
+  ELEC: 'electrical',
+  FUEL: 'fuel',
+  'AIR COND': 'airCond',
+  'ANTI ICE': 'antiIce',
+  WIPERS: 'wipers',
+  ENGINES: 'engines',
+  APU: 'apu',
+  FIRE: 'fire',
+  'THRUST LEVERS': 'flightControls',
+  'SPEED BRAKE': 'speedBrake',
+  FLAPS: 'flaps',
+  'PITCH TRIM': 'pitchTrim',
+  'RUDDER TRIM': 'rudderTrim',
+  BRAKES: 'brakes',
+  DOORS: 'services',
+  'EXT LT': 'lighting',
+  'SIGNS · INT LT': 'signs',
+  CALLS: 'calls',
+  OXYGEN: 'oxygen',
+  'DISPLAY BRIGHTNESS': 'brightness',
+  'ATC · XPDR': 'transponder',
+  'COMMAND ROUND TRIP': 'roundTrip',
+};
+
+/** The icon of a panel: its own, else by legend (EFIS, COM and NAV panels by their prefix). */
+export function panelIcon(title: string): IconName {
+  const known = PANEL_ICONS[title];
+  if (known) return known;
+  if (title.startsWith('EFIS')) return 'efis';
+  if (title.startsWith('COM')) return 'radio';
+  if (title.startsWith('NAV')) return 'adirs';
+  return 'overhead';
+}
 
 export interface ControlPanelProps {
   /** Panel legend, e.g. "ADIRS". */
@@ -17,9 +56,9 @@ export function ControlPanel({ title, id, children, tall = false }: ControlPanel
   const control = useControlStyles();
   return (
     <section className={mergeClasses(control.panel, tall && control.tall)} aria-labelledby={id}>
-      <h2 id={id} className={control.panelTitle}>
+      <IconHeading icon={panelIcon(title)} id={id} className={control.panelTitle}>
         {title}
-      </h2>
+      </IconHeading>
       <div className={control.switches}>{children}</div>
     </section>
   );

@@ -3,6 +3,7 @@ import type { AirportStationsDto } from '@remote-cockpit/shared';
 import { formatDistanceNm } from '../models/network-view';
 import { useOnlineStyles } from './online-styles';
 import { StationRow, type StationRowProps } from './StationRow';
+import { IconTile } from '../../../shared/components/IconHeading';
 
 export interface AirportStationsCardProps {
   readonly airport: AirportStationsDto;
@@ -23,6 +24,7 @@ export function AirportStationsCard({
   return (
     <article className={styles.card} aria-label={`ATC at ${airport.icao}`}>
       <div className={styles.cardHeader}>
+        <IconTile icon="atc" />
         <span className={styles.code}>{airport.icao}</span>
         {roles.map((role) => (
           <Badge key={role} appearance="outline" size="small">

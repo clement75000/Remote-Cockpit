@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Routes } from 'react-router';
 import type { AircraftIdentityDto, CommandLogDto, SystemsDto } from '@remote-cockpit/shared';
 import { AppProviders } from '../../../app/AppProviders';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { usePairingStore } from '../../../shared/state/pairing-store';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { applyServerMessage } from '../../../shared/telemetry/bridge';
-import { FlightDeckWorkspace } from '../components/FlightDeckWorkspace';
+import { sectionRoutes } from '../../../test-utils/section-routes';
 import { AUTOFLIGHT, IDENTITY, SYSTEMS, execution, log, position } from './fixtures';
 
 const bodyOf = (init: RequestInit | undefined): unknown =>
@@ -53,9 +53,7 @@ function renderPage(
   render(
     <AppProviders queryClient={queryClient}>
       <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/flight-deck/*" element={<FlightDeckWorkspace />} />
-        </Routes>
+        <Routes>{sectionRoutes()}</Routes>
       </MemoryRouter>
     </AppProviders>,
   );
@@ -92,7 +90,7 @@ afterEach(() => {
 
 describe('Flight Deck › FCU', () => {
   it('shows the FCU read-back and sends knob turns, then follows the lifecycle', async () => {
-    const { push } = renderPage('/flight-deck/fcu');
+    const { push } = renderPage('/flight/fcu');
     expect(screen.getByLabelText('Selected altitude: 5000 feet')).toBeDefined();
     expect(screen.getByLabelText('Selected speed: managed, dashes')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Selected altitude: increase by 1000' }));
@@ -118,7 +116,7 @@ describe('Flight Deck › FCU', () => {
   });
 
   it('pushes and pulls knobs and toggles autoflight pushbuttons from their read-back', async () => {
-    renderPage('/flight-deck/fcu');
+    renderPage('/flight/fcu');
     fireEvent.click(screen.getByRole('button', { name: 'Pull HDG knob' }));
     fireEvent.click(screen.getByRole('button', { name: 'Autopilot 1, engaged' }));
     fireEvent.click(screen.getByRole('button', { name: 'Speed or Mach, now knots, off' }));
@@ -134,7 +132,7 @@ describe('Flight Deck › FCU', () => {
 
 describe('Flight Deck › guarded actions', () => {
   it('asks before an engine master command and sends it only when confirmed', async () => {
-    renderPage('/flight-deck/engines');
+    renderPage('/aircraft/engines');
     const master = screen.getByRole('group', { name: 'Engine 1 master' });
     fireEvent.click(within(master).getByRole('button', { name: 'OFF' }));
     const dialog = await screen.findByRole('alertdialog');
@@ -170,7 +168,7 @@ describe('Flight Deck › guarded actions', () => {
             },
             { status: 422 },
           );
-    renderPage('/flight-deck/ground');
+    renderPage('/aircraft/brakes');
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Parking brake' })).getByRole('button', {
         name: 'ON',
@@ -185,7 +183,7 @@ describe('Flight Deck › guarded actions', () => {
   });
 
   it('guards the parking brake while moving', async () => {
-    renderPage('/flight-deck/ground', { groundSpeed: 20 });
+    renderPage('/aircraft/brakes', { groundSpeed: 20 });
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Parking brake' })).getByRole('button', {
         name: 'ON',
@@ -199,7 +197,7 @@ describe('Flight Deck › guarded actions', () => {
 
 describe('Flight Deck › systems pages', () => {
   it('sets lights from overhead-style switches', async () => {
-    renderPage('/flight-deck/lighting');
+    renderPage('/aircraft/lighting');
     const strobe = screen.getByRole('group', { name: 'Strobe lights' });
     expect(within(strobe).getByRole('button', { name: 'AUTO' }).getAttribute('aria-pressed')).toBe(
       'true',
@@ -216,7 +214,7 @@ describe('Flight Deck › systems pages', () => {
   });
 
   it('works the APU and shows engine states', async () => {
-    renderPage('/flight-deck/engines');
+    renderPage('/aircraft/engines');
     expect(screen.getByText('ENG 2 STARTING')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'APU bleed, off' }));
     fireEvent.click(screen.getByRole('button', { name: 'APU fire pushbutton, off' }));
@@ -229,7 +227,7 @@ describe('Flight Deck › systems pages', () => {
   });
 
   it('tunes radios and the transponder, refusing what is not a channel', async () => {
-    renderPage('/flight-deck/radios');
+    renderPage('/flight/radio');
     expect(screen.getByLabelText('COM 1 active 121.805')).toBeDefined();
     fireEvent.change(screen.getByLabelText('COM 1 STBY'), { target: { value: '140.000' } });
     fireEvent.click(screen.getByRole('button', { name: 'Set COM 1 STBY' }));
@@ -251,7 +249,7 @@ describe('Flight Deck › systems pages', () => {
   });
 
   it('shows moving doors and the refusal reason from the server', () => {
-    renderPage('/flight-deck/ground', {
+    renderPage('/airport/services', {
       log: log(
         execution({
           target: 'door.cargo',
@@ -273,19 +271,23 @@ describe('Flight Deck › systems pages', () => {
   });
 
   it('explains missing data, hides unsupported pages and shows the command round trip', () => {
-    renderPage('/flight-deck/radios', {
+    renderPage('/flight/radio', {
       systems: null,
       identity: { ...IDENTITY, capabilities: ['radios'] },
       log: { recent: [], latency: { samples: 12, p50Ms: 61, p95Ms: 118, maxMs: 131 } },
     });
     expect(screen.getByText('Waiting for the flight deck state of the aircraft…')).toBeDefined();
-    const pages = screen.getByRole('navigation', { name: 'Flight Deck pages' });
+    // With one page left, the Flight section shows its F-PLN/VNAV/MAP keys beside RADIO.
+    const pages = screen.getByRole('navigation', { name: 'Flight pages' });
     expect(
       within(pages)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['RADIO', 'STATUS']);
-    fireEvent.click(within(pages).getByText('STATUS'));
+    ).toEqual(['RADIO', 'F-PLN', 'VNAV', 'MAP']);
+    cleanup();
+    renderPage('/settings/diagnostics', {
+      log: { recent: [], latency: { samples: 12, p50Ms: 61, p95Ms: 118, maxMs: 131 } },
+    });
     expect(
       screen.getByRole('group', { name: '95th percentile round trip, 118 milliseconds' }),
     ).toBeDefined();
@@ -294,7 +296,7 @@ describe('Flight Deck › systems pages', () => {
 
 describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
   it('works the overhead panels from their read-back', async () => {
-    renderPage('/flight-deck/overhead');
+    renderPage('/aircraft/overhead');
     const ir3 = screen.getByRole('group', { name: 'ADIRS 3 mode selector' });
     expect(within(ir3).getByRole('button', { name: 'ATT' }).getAttribute('aria-pressed')).toBe(
       'true',
@@ -315,7 +317,7 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
   });
 
   it('calls the cabin and sets the signs from the Cabin page', async () => {
-    renderPage('/flight-deck/cabin');
+    renderPage('/aircraft/cabin');
     fireEvent.click(screen.getByRole('button', { name: 'Call the mechanic, off' }));
     const belts = screen.getByRole('group', { name: 'Seat belt signs' });
     fireEvent.click(within(belts).getByRole('button', { name: 'OFF' }));
@@ -331,7 +333,7 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
   });
 
   it('sets QNH in the unit shown, and the ND mode, LS and brightness', async () => {
-    renderPage('/flight-deck/efis');
+    renderPage('/flight/efis');
     expect(screen.getByRole('status', { name: 'Captain baro 1018' })).toBeDefined();
     expect(screen.getByLabelText('First officer baro STD')).toBeDefined();
     fireEvent.change(screen.getByLabelText('QNH (hPa)'), { target: { value: '1009' } });
@@ -356,7 +358,7 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
   });
 
   it('arms the autobrake from the Ground page', async () => {
-    renderPage('/flight-deck/ground');
+    renderPage('/aircraft/brakes');
     const autobrake = screen.getByRole('group', { name: 'Autobrake' });
     fireEvent.click(within(autobrake).getByRole('button', { name: 'MAX' }));
     await waitFor(() => {
@@ -369,7 +371,7 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
 
 describe('Flight Deck › flight controls', () => {
   it('moves the levers to a detent at once, without asking', async () => {
-    renderPage('/flight-deck/controls');
+    renderPage('/aircraft/controls');
     const detent = screen.getByRole('group', { name: 'Thrust lever detent' });
     expect(within(detent).getByRole('button', { name: 'CL' }).getAttribute('aria-pressed')).toBe(
       'true',
@@ -387,7 +389,7 @@ describe('Flight Deck › flight controls', () => {
 
   it('moves both levers from one by default (SYNC), and one alone with SYNC off', async () => {
     usePreferencesStore.setState({ thrustLeverSync: true });
-    renderPage('/flight-deck/controls');
+    renderPage('/aircraft/controls');
     const sync = screen.getByRole('button', { name: /Move both thrust levers together/ });
     fireEvent.keyDown(screen.getByRole('slider', { name: 'Thrust lever 1' }), { key: 'PageUp' });
     await waitFor(() => {
@@ -414,7 +416,7 @@ describe('Flight Deck › flight controls', () => {
 
   it('drags a lever and drops it into the detent it is near', async () => {
     usePreferencesStore.setState({ thrustLeverSync: false });
-    renderPage('/flight-deck/controls');
+    renderPage('/aircraft/controls');
     const quadrant = screen.getByTitle('Thrust levers').closest('svg');
     if (!quadrant) throw new Error('quadrant expected');
     // Drawn 340 units tall at 340 px: the track runs from y 26 (TOGA) to 314 (MAX REV).
@@ -435,7 +437,7 @@ describe('Flight Deck › flight controls', () => {
   });
 
   it('sets the speed brake, flaps and trims', async () => {
-    renderPage('/flight-deck/controls');
+    renderPage('/aircraft/controls');
     expect(screen.getByLabelText('Pitch trim 1.2 UP')).toBeDefined();
     expect(screen.getByLabelText('Rudder trim L 0.5')).toBeDefined();
     const handle = screen.getByRole('group', { name: 'Speed brake handle' });
@@ -456,14 +458,15 @@ describe('Flight Deck › flight controls', () => {
   });
 });
 
-describe('Flight Deck workspace', () => {
-  it('lands on the FCU at the workspace root, without a redirect', () => {
-    renderPage('/flight-deck');
+describe('Flight section', () => {
+  it('lands on the FCU at the section root, without a redirect', () => {
+    renderPage('/flight');
     expect(screen.getByLabelText('Selected altitude: 5000 feet')).toBeDefined();
-    const pages = screen.getByRole('navigation', { name: 'Flight Deck pages' });
-    expect(within(pages).getByText('FCU').getAttribute('aria-current')).toBeNull();
-    expect(within(pages).getByText('FCU').className).not.toBe(
-      within(pages).getByText('ENG').className,
-    );
+    const pages = screen.getByRole('navigation', { name: 'Flight pages' });
+    const fcu = within(pages).getByRole('link', { name: 'FCU' });
+    expect(fcu.getAttribute('aria-current')).toBeNull();
+    expect(fcu.className).not.toBe(within(pages).getByRole('link', { name: 'EFIS' }).className);
+    // Each page key carries its icon above the legend.
+    expect(fcu.querySelector('svg')).not.toBeNull();
   });
 });

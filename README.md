@@ -34,7 +34,7 @@ Start with [docs/README.md](docs/README.md). It covers the 21 architecture deliv
 | Path         | Contents                                                                               |
 | ------------ | -------------------------------------------------------------------------------------- |
 | `apps/api`   | Fastify backend: the composition root and the only process that talks to the simulator |
-| `apps/web`   | React + Fluent UI web app, organised by pilot workspace                                |
+| `apps/web`   | React + Fluent UI web app, organised in six pilot sections                             |
 | `packages/*` | `domain`, `application`, the pure bounded contexts, the adapters, `ui` and `shared`    |
 
 _For simulation use only._

@@ -8,7 +8,7 @@ import { pairDevice } from './fixtures';
  */
 test('tracks the VATSIM CID and shows the ATC and ATIS of the flight', async ({ page }) => {
   await pairDevice(page);
-  await page.getByTitle('Online Flying').click();
+  await page.getByTitle('Online').click();
 
   await page.getByRole('textbox', { name: /VATSIM CID/ }).fill('1000001');
   await page.getByRole('button', { name: 'Track' }).click();

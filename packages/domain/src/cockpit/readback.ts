@@ -78,6 +78,8 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'fcu.setSpeed':
     case 'fcu.setMach':
     case 'fcu.setSpeedUnit':
+    case 'fcu.setTrkFpa':
+    case 'fcu.setAltitudeIncrement':
     case 'fcu.setHeading':
     case 'fcu.setVerticalSpeed':
     case 'fcu.pull':
@@ -140,6 +142,10 @@ export function expectedReadback(
         Math.abs(a.selectedMach - command.mach) < MACH_TOLERANCE;
     case 'fcu.setSpeedUnit':
       return ({ autoflight: a }) => a.speedUnit === command.unit;
+    case 'fcu.setTrkFpa':
+      return ({ autoflight: a }) => a.trkFpa === command.on;
+    case 'fcu.setAltitudeIncrement':
+      return ({ autoflight: a }) => a.altitudeIncrement === command.increment;
     case 'fcu.setHeading':
       return ({ autoflight: a }) => a.selectedHeading === command.heading;
     case 'fcu.setAltitude':

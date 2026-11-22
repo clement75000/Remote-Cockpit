@@ -1,31 +1,32 @@
-import { Navigate, type RouteObject } from 'react-router';
-import { FlightDeckWorkspace } from '../features/flight-deck';
-import { NavigationWorkspace } from '../features/navigation';
-import { OperationsWorkspace } from '../features/efb';
-import { OnlineWorkspace } from '../features/vatsim';
-import { SettingsPage } from '../features/settings';
-import { useLayoutStore } from '../shared/state/layout-store';
+import { Navigate, useLocation, type RouteObject } from 'react-router';
+import { DashboardPage } from '../features/dashboard';
+import { legacyRedirect } from './navigation/legacy-redirects';
+import { SECTIONS, SETTINGS } from './navigation/sections';
 import { AppShell } from './shell/AppShell';
+import { SectionLayout } from './shell/SectionLayout';
 
-/** Reopens the workspace the pilot used last. */
-function LastWorkspaceRedirect() {
-  const lastWorkspace = useLayoutStore((state) => state.lastWorkspace);
-  return <Navigate to={`/${lastWorkspace}`} replace />;
+/** Old workspace URLs go to their new page; anything else to Home. */
+function LegacyOrHome() {
+  const { pathname } = useLocation();
+  return <Navigate to={legacyRedirect(pathname) ?? '/'} replace />;
 }
 
-/** Route table (docs/architecture/06-information-architecture.md §9). */
+/**
+ * Route table (docs/architecture/17-pilot-ux-redesign.md §3.3). Home is the landing page: after a
+ * reload in flight the pilot needs the situation first, and RESUME is one touch away on it.
+ */
 export const routes: RouteObject[] = [
   {
     path: '/',
     element: <AppShell />,
     children: [
-      { index: true, element: <LastWorkspaceRedirect /> },
-      { path: 'flight-deck/*', element: <FlightDeckWorkspace /> },
-      { path: 'navigation/*', element: <NavigationWorkspace /> },
-      { path: 'operations/*', element: <OperationsWorkspace /> },
-      { path: 'online/*', element: <OnlineWorkspace /> },
-      { path: 'settings', element: <SettingsPage /> },
-      { path: '*', element: <LastWorkspaceRedirect /> },
+      { index: true, element: <DashboardPage /> },
+      ...SECTIONS.filter((section) => section.id !== 'home').map((section) => ({
+        path: `${section.id}/*`,
+        element: <SectionLayout section={section} />,
+      })),
+      { path: 'settings/*', element: <SectionLayout section={SETTINGS} /> },
+      { path: '*', element: <LegacyOrHome /> },
     ],
   },
 ];

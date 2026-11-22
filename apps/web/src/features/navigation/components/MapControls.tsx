@@ -17,7 +17,7 @@ import {
   Target24Regular,
 } from '@fluentui/react-icons';
 import { touchTarget } from '@remote-cockpit/ui';
-import type { MapOrientation } from '../models/map-camera';
+import { ZOOM_PRESETS, type MapOrientation } from '../models/map-camera';
 import {
   MAP_LAYER_GROUPS,
   type MapLayerGroup,
@@ -25,20 +25,37 @@ import {
 } from '../models/map-layers';
 
 const useStyles = makeStyles({
+  // Lower right edge: the thumb of a hand holding the tablet (docs/architecture/17 §8.4.1).
   root: {
     position: 'absolute',
-    top: tokens.spacingVerticalM,
     right: tokens.spacingHorizontalM,
+    // A bottom sheet over the map (phones) sets how much room it takes.
+    bottom: `var(--rc-map-bottom, ${tokens.spacingVerticalXXL})`,
     display: 'flex',
     flexDirection: 'column',
     gap: tokens.spacingVerticalS,
   },
-  /** Touch-friendly menu rows. */
+  presets: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
   layerItem: { minHeight: touchTarget.standard },
   button: {
     minWidth: touchTarget.standard,
     minHeight: touchTarget.standard,
     boxShadow: tokens.shadow8,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontWeight: tokens.fontWeightBold,
+  },
+  // After a pan: a large pill at the lower left, away from the zoom keys.
+  recenter: {
+    position: 'absolute',
+    left: tokens.spacingHorizontalM,
+    // A bottom sheet over the map (phones) sets how much room it takes.
+    bottom: `var(--rc-map-bottom, ${tokens.spacingVerticalXXL})`,
+    minHeight: touchTarget.standard,
+    paddingInline: tokens.spacingHorizontalL,
+    borderRadius: tokens.borderRadiusCircular,
+    boxShadow: tokens.shadow16,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontWeight: tokens.fontWeightBold,
   },
 });
 
@@ -49,80 +66,103 @@ export interface MapControlsProps {
   readonly onRecenter: () => void;
   readonly onZoomIn: () => void;
   readonly onZoomOut: () => void;
+  readonly onZoomTo: (zoom: number) => void;
+  /** GATE / TAXI / RWY presets: on the airport diagram only. */
+  readonly presets: boolean;
   readonly layers: MapLayerVisibility;
   readonly onLayerChange: (group: MapLayerGroup, visible: boolean) => void;
 }
 
-/** Large, always-reachable map controls (NFR-05). */
+/** Large, always-reachable map controls (NFR-05), with one-touch zoom presets. */
 export function MapControls(props: MapControlsProps) {
   const styles = useStyles();
   const trackUp = props.orientation === 'trackUp';
   return (
-    <div
-      className={styles.root}
-      role="toolbar"
-      aria-label="Map controls"
-      aria-orientation="vertical"
-    >
-      <Button
-        className={styles.button}
-        icon={trackUp ? <Navigation24Regular /> : <CompassNorthwest24Regular />}
-        aria-label={trackUp ? 'Track up, switch to north up' : 'North up, switch to track up'}
-        title={trackUp ? 'TRK UP' : 'N UP'}
-        onClick={props.onToggleOrientation}
-      >
-        {trackUp ? 'TRK' : 'N'}
-      </Button>
+    <>
       {props.follow ? null : (
         <Button
-          className={styles.button}
+          className={styles.recenter}
           appearance="primary"
           icon={<Target24Regular />}
           aria-label="Recenter on aircraft"
           onClick={props.onRecenter}
-        />
+        >
+          RECENTER
+        </Button>
       )}
-      <Menu
-        checkedValues={{
-          layers: MAP_LAYER_GROUPS.filter((g) => props.layers[g.id]).map((g) => g.id),
-        }}
-        onCheckedValueChange={(_, data) => {
-          for (const group of MAP_LAYER_GROUPS) {
-            const visible = data.checkedItems.includes(group.id);
-            if (visible !== props.layers[group.id]) props.onLayerChange(group.id, visible);
-          }
-        }}
+      <div
+        className={styles.root}
+        role="toolbar"
+        aria-label="Map controls"
+        aria-orientation="vertical"
       >
-        <MenuTrigger disableButtonEnhancement>
-          <Button className={styles.button} icon={<Layer24Regular />} aria-label="Map layers" />
-        </MenuTrigger>
-        <MenuPopover>
-          <MenuList aria-label="Map layers">
-            {MAP_LAYER_GROUPS.map((group) => (
-              <MenuItemCheckbox
-                key={group.id}
-                className={styles.layerItem}
-                name="layers"
-                value={group.id}
+        {props.presets ? (
+          <div className={styles.presets}>
+            {ZOOM_PRESETS.map((preset) => (
+              <Button
+                key={preset.id}
+                className={styles.button}
+                aria-label={preset.name}
+                onClick={() => {
+                  props.onZoomTo(preset.zoom);
+                }}
               >
-                {group.label}
-              </MenuItemCheckbox>
+                {preset.label}
+              </Button>
             ))}
-          </MenuList>
-        </MenuPopover>
-      </Menu>
-      <Button
-        className={styles.button}
-        icon={<Add24Regular />}
-        aria-label="Zoom in"
-        onClick={props.onZoomIn}
-      />
-      <Button
-        className={styles.button}
-        icon={<Subtract24Regular />}
-        aria-label="Zoom out"
-        onClick={props.onZoomOut}
-      />
-    </div>
+          </div>
+        ) : null}
+        <Button
+          className={styles.button}
+          icon={<Add24Regular />}
+          aria-label="Zoom in"
+          onClick={props.onZoomIn}
+        />
+        <Button
+          className={styles.button}
+          icon={<Subtract24Regular />}
+          aria-label="Zoom out"
+          onClick={props.onZoomOut}
+        />
+        <Button
+          className={styles.button}
+          icon={trackUp ? <Navigation24Regular /> : <CompassNorthwest24Regular />}
+          aria-label={trackUp ? 'Track up, switch to north up' : 'North up, switch to track up'}
+          title={trackUp ? 'TRK UP' : 'N UP'}
+          onClick={props.onToggleOrientation}
+        >
+          {trackUp ? 'TRK' : 'N'}
+        </Button>
+        <Menu
+          checkedValues={{
+            layers: MAP_LAYER_GROUPS.filter((g) => props.layers[g.id]).map((g) => g.id),
+          }}
+          onCheckedValueChange={(_, data) => {
+            for (const group of MAP_LAYER_GROUPS) {
+              const visible = data.checkedItems.includes(group.id);
+              if (visible !== props.layers[group.id]) props.onLayerChange(group.id, visible);
+            }
+          }}
+        >
+          <MenuTrigger disableButtonEnhancement>
+            <Button className={styles.button} icon={<Layer24Regular />} aria-label="Map layers" />
+          </MenuTrigger>
+          <MenuPopover>
+            <MenuList aria-label="Map layers">
+              {MAP_LAYER_GROUPS.map((group) => (
+                <MenuItemCheckbox
+                  key={group.id}
+                  className={styles.layerItem}
+                  name="layers"
+                  value={group.id}
+                >
+                  {group.label}
+                </MenuItemCheckbox>
+              ))}
+            </MenuList>
+          </MenuPopover>
+        </Menu>
+      </div>
+    </>
   );
 }

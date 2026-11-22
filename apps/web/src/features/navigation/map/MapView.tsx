@@ -36,6 +36,8 @@ export interface MapSample {
 export interface MapViewHandle {
   zoomIn(): void;
   zoomOut(): void;
+  /** One-touch zoom presets (GATE / TAXI / RWY, docs/architecture/17 §8.4.1). */
+  zoomTo(zoom: number): void;
 }
 
 export interface MapViewProps {
@@ -129,6 +131,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
     // Instant steps: an animated zoom would be cancelled by the follow loop's per-frame jumpTo,
     // so while following a moving aircraft the buttons would hardly change the zoom.
     zoomIn: () => mapRef.current?.setZoom(mapRef.current.getZoom() + 1),
+    zoomTo: (zoom: number) => mapRef.current?.setZoom(zoom),
     zoomOut: () => mapRef.current?.setZoom(mapRef.current.getZoom() - 1),
   }));
 

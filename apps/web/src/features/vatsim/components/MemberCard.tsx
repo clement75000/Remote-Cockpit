@@ -4,6 +4,7 @@ import type { NetworkMemberDto } from '@remote-cockpit/shared';
 import { formatAltitude, formatHeading, formatSpeed } from '../../../shared/format/aviation-format';
 import { connectedFor, sessionSummary, squawkCheck } from '../models/network-view';
 import { useOnlineStyles } from './online-styles';
+import { IconTile } from '../../../shared/components/IconHeading';
 
 export interface MemberCardProps {
   readonly member: NetworkMemberDto;
@@ -53,6 +54,7 @@ export function MemberCard({ member, aircraftTransponder, now }: MemberCardProps
   return (
     <article className={styles.card} aria-label="Your VATSIM connection">
       <div className={styles.cardHeader}>
+        <IconTile icon="pilot" />
         <StatusLight tone={TONE[summary.tone]} label={summary.label} />
         {summary.callsign ? <span className={styles.code}>{summary.callsign}</span> : null}
         <Caption1 className={styles.push}>CID {member.cid}</Caption1>

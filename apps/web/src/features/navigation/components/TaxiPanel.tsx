@@ -1,50 +1,12 @@
-import {
-  Body1,
-  Button,
-  Caption1,
-  Card,
-  Field,
-  Input,
-  Subtitle2,
-  makeStyles,
-  tokens,
-} from '@fluentui/react-components';
+import { Body1, Button, Caption1, Card, Field, Input } from '@fluentui/react-components';
 import { useState, type SyntheticEvent } from 'react';
-import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useAirportMap } from '../hooks/use-airport-map';
 import { useTaxiClearance } from '../hooks/use-taxi-clearance';
 import { useTaxiRouteStore } from '../state/taxi-route-store';
-
-const useStyles = makeStyles({
-  root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
-  form: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'flex-end',
-    gap: tokens.spacingHorizontalS,
-  },
-  field: { flexGrow: 1, minWidth: '16em' },
-  button: { minHeight: touchTarget.standard },
-  readback: { fontFamily: tokens.fontFamilyMonospace, fontWeight: tokens.fontWeightSemibold },
-  legs: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: tokens.spacingHorizontalS,
-    margin: 0,
-    padding: 0,
-    listStyleType: 'none',
-  },
-  leg: {
-    fontFamily: tokens.fontFamilyMonospace,
-    padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS}`,
-    borderRadius: tokens.borderRadiusMedium,
-    border: `${tokens.strokeWidthThin} solid ${aviationVars.avManaged}`,
-  },
-  muted: { color: tokens.colorNeutralForeground3 },
-  caution: { color: aviationVars.avCaution },
-  warning: { color: aviationVars.avWarning },
-});
+import { ClearancePad } from './ClearancePad';
+import { useTaxiPanelStyles } from './taxi-panel-styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const formatLength = (metres: number): string =>
   metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${String(Math.round(metres))} m`;
@@ -54,7 +16,7 @@ const formatLength = (metres: number): string =>
  * and draws the route. The read-back lets the pilot catch a misunderstanding before moving.
  */
 export function TaxiPanel() {
-  const styles = useStyles();
+  const styles = useTaxiPanelStyles();
   const state = useAircraftState();
   const p = state.data?.position;
   const fix = p ? { lat: p.lat, lon: p.lon, onGround: p.onGround } : null;
@@ -63,6 +25,8 @@ export function TaxiPanel() {
   const clearRoute = useTaxiRouteStore((s) => s.clearRoute);
   const clearance = useTaxiClearance();
   const [draft, setDraft] = useState('');
+  // Touch entry by default: the virtual keyboard would cover the map (docs/architecture/17 §8.4.2).
+  const [typing, setTyping] = useState(false);
 
   const icao = airportMap.airport?.icao ?? null;
   const unavailable = !icao
@@ -80,48 +44,84 @@ export function TaxiPanel() {
   const route = active?.icao === icao ? active.route : null;
   return (
     <Card className={styles.root} aria-labelledby="taxi-panel-title">
-      <Subtitle2 as="h2" id="taxi-panel-title">
+      <IconHeading icon="taxi" id="taxi-panel-title" variant="subtitle">
         Taxi clearance
-      </Subtitle2>
-      <form className={styles.form} onSubmit={submit} aria-label="Enter taxi clearance">
-        <Field
-          className={styles.field}
-          label="ATC clearance"
-          hint="e.g. TAXI VIA A A3 B HOLD SHORT 26L"
-          validationState={clearance.isError ? 'error' : 'none'}
-          validationMessage={clearance.isError ? clearance.error.message : null}
-        >
-          <Input
-            value={draft}
-            maxLength={200}
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(_, data) => {
-              setDraft(data.value.toUpperCase());
-            }}
-          />
-        </Field>
-        <Button
-          className={styles.button}
-          type="submit"
-          appearance="primary"
-          disabled={unavailable !== null || draft.trim() === '' || clearance.isPending}
-        >
-          {clearance.isPending ? 'Resolving…' : 'Show route'}
-        </Button>
-        {route ? (
+      </IconHeading>
+      {!typing ? (
+        <ClearancePad
+          airport={airportMap.airport}
+          disabled={unavailable !== null}
+          pending={clearance.isPending}
+          onSet={(text) => {
+            if (!icao || !p) return;
+            clearance.mutate({ icao, clearance: text, from: { lat: p.lat, lon: p.lon } });
+          }}
+        />
+      ) : null}
+      <Button
+        className={styles.button}
+        appearance="subtle"
+        onClick={() => {
+          setTyping(!typing);
+        }}
+      >
+        {typing ? 'Enter by touch instead' : '⌨ Type instead'}
+      </Button>
+      {typing ? (
+        <form className={styles.form} onSubmit={submit} aria-label="Enter taxi clearance">
+          <Field
+            className={styles.field}
+            label="ATC clearance"
+            hint="e.g. TAXI VIA A A3 B HOLD SHORT 26L"
+            validationState={clearance.isError ? 'error' : 'none'}
+            validationMessage={clearance.isError ? clearance.error.message : null}
+          >
+            <Input
+              value={draft}
+              maxLength={200}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(_, data) => {
+                setDraft(data.value.toUpperCase());
+              }}
+            />
+          </Field>
           <Button
             className={styles.button}
-            onClick={() => {
-              clearRoute();
-              clearance.reset();
-            }}
+            type="submit"
+            appearance="primary"
+            disabled={unavailable !== null || draft.trim() === '' || clearance.isPending}
           >
-            Clear route
+            {clearance.isPending ? 'Resolving…' : 'Show route'}
           </Button>
-        ) : null}
-      </form>
+          {route ? (
+            <Button
+              className={styles.button}
+              onClick={() => {
+                clearRoute();
+                clearance.reset();
+              }}
+            >
+              Clear route
+            </Button>
+          ) : null}
+        </form>
+      ) : null}
+      {route && !typing ? (
+        <Button
+          className={styles.button}
+          onClick={() => {
+            clearRoute();
+            clearance.reset();
+          }}
+        >
+          Clear route
+        </Button>
+      ) : null}
+      {clearance.isError && !typing ? (
+        <Caption1 className={styles.warning}>{clearance.error.message}</Caption1>
+      ) : null}
       {unavailable ? <Caption1 className={styles.muted}>{unavailable}</Caption1> : null}
 
       {route ? (

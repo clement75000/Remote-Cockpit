@@ -12,6 +12,8 @@ export interface ValueReadoutProps {
   readonly accessibleUnit?: string;
   /** Data older than the staleness threshold (NFR-04): shown as amber dashes. */
   readonly stale?: boolean;
+  /** A valid value beyond an advisory limit (e.g. taxi too fast): amber, and said so. */
+  readonly caution?: boolean;
 }
 
 const useStyles = makeStyles({
@@ -41,25 +43,27 @@ const INVALID = '---';
  * stale data never shows a last-known number: it shows amber dashes, as on the flight deck.
  */
 export function ValueReadout(props: ValueReadoutProps) {
-  const { label, value, unit, stale = false } = props;
+  const { label, value, unit, stale = false, caution = false } = props;
   const styles = useStyles();
   const valid = value !== null && !stale;
   const spokenValue = valid
     ? [value, props.accessibleUnit ?? unit].filter(Boolean).join(' ')
     : 'not available';
+  const spoken = valid && caution ? `${spokenValue}, caution` : spokenValue;
 
   return (
     <div
       className={styles.root}
       role="group"
-      aria-label={`${props.accessibleLabel ?? label}, ${spokenValue}`}
+      aria-label={`${props.accessibleLabel ?? label}, ${spoken}`}
     >
       <span className={styles.label} aria-hidden="true">
         {label}
       </span>
       <span className={styles.valueRow} aria-hidden="true">
-        <span className={mergeClasses(styles.value, !valid && styles.invalid)}>
+        <span className={mergeClasses(styles.value, (!valid || caution) && styles.invalid)}>
           {valid ? value : INVALID}
+          {valid && caution ? ' ⚠' : ''}
         </span>
         {unit && valid ? <span className={styles.unit}>{unit}</span> : null}
       </span>

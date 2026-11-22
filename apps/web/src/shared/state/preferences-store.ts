@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { isHexColor, isPresetId, type ThemeSelection } from '@remote-cockpit/ui';
+import {
+  isDensity,
+  isHexColor,
+  isPresetId,
+  type Density,
+  type ThemeSelection,
+} from '@remote-cockpit/ui';
 import {
   ALL_LAYERS_VISIBLE,
   isMapLayerGroup,
@@ -25,6 +31,14 @@ interface PreferencesState {
   readonly vatsimCid: string;
   /** METAR stations the pilot added, beside the flight plan airports (Phase 9). */
   readonly weatherStations: readonly string[];
+  /** Touch target sizes (docs/architecture/17 §6.4): comfortable, compact (mouse), cockpit. */
+  readonly density: Density;
+  /** Large text mode: type ramp ×1.25, and cockpit-size targets so nothing overflows. */
+  readonly largeText: boolean;
+  /** Keep the screen awake while the simulator link is up (Screen Wake Lock API). */
+  readonly wakeLock: boolean;
+  /** A short vibration on a confirmed press, where the device supports it. */
+  readonly haptics: boolean;
   setTheme: (theme: ThemeSelection) => void;
   setMapOrientation: (orientation: MapOrientationPreference) => void;
   setSimBriefPilot: (pilot: string) => void;
@@ -32,6 +46,10 @@ interface PreferencesState {
   setThrustLeverSync: (sync: boolean) => void;
   setVatsimCid: (cid: string) => void;
   setWeatherStations: (stations: readonly string[]) => void;
+  setDensity: (density: Density) => void;
+  setLargeText: (on: boolean) => void;
+  setWakeLock: (on: boolean) => void;
+  setHaptics: (on: boolean) => void;
 }
 
 export const DEFAULT_THEME: ThemeSelection = { kind: 'preset', id: 'dark' };
@@ -74,6 +92,10 @@ export const usePreferencesStore = create<PreferencesState>()(
       thrustLeverSync: true,
       vatsimCid: '',
       weatherStations: [],
+      density: 'comfortable',
+      largeText: false,
+      wakeLock: true,
+      haptics: false,
       setTheme: (theme) => {
         set({ theme });
       },
@@ -95,6 +117,18 @@ export const usePreferencesStore = create<PreferencesState>()(
       setWeatherStations: (weatherStations) => {
         set({ weatherStations });
       },
+      setDensity: (density) => {
+        set({ density });
+      },
+      setLargeText: (largeText) => {
+        set({ largeText });
+      },
+      setWakeLock: (wakeLock) => {
+        set({ wakeLock });
+      },
+      setHaptics: (haptics) => {
+        set({ haptics });
+      },
     }),
     {
       name: 'rc.preferences',
@@ -108,6 +142,10 @@ export const usePreferencesStore = create<PreferencesState>()(
         thrustLeverSync: state.thrustLeverSync,
         vatsimCid: state.vatsimCid,
         weatherStations: state.weatherStations,
+        density: state.density,
+        largeText: state.largeText,
+        wakeLock: state.wakeLock,
+        haptics: state.haptics,
       }),
       // v1 stored `theme: 'day' | 'dark' | 'night'`; parseThemeSelection reads both shapes.
       migrate: (persisted) => persisted,
@@ -121,6 +159,10 @@ export const usePreferencesStore = create<PreferencesState>()(
               thrustLeverSync?: unknown;
               vatsimCid?: unknown;
               weatherStations?: unknown;
+              density?: unknown;
+              largeText?: unknown;
+              wakeLock?: unknown;
+              haptics?: unknown;
             }
           | undefined;
         const theme = parseThemeSelection(stored?.theme) ?? current.theme;
@@ -147,6 +189,10 @@ export const usePreferencesStore = create<PreferencesState>()(
           weatherStations: Array.isArray(stored?.weatherStations)
             ? stored.weatherStations.filter((s): s is string => typeof s === 'string').slice(0, 8)
             : current.weatherStations,
+          density: isDensity(stored?.density) ? stored.density : current.density,
+          largeText: typeof stored?.largeText === 'boolean' ? stored.largeText : current.largeText,
+          wakeLock: typeof stored?.wakeLock === 'boolean' ? stored.wakeLock : current.wakeLock,
+          haptics: typeof stored?.haptics === 'boolean' ? stored.haptics : current.haptics,
         };
       },
     },

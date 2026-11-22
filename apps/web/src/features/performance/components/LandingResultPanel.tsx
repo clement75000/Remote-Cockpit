@@ -13,6 +13,7 @@ import {
 } from '../models/performance-view';
 import { Facts, PrimaryReadouts, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   table: { borderCollapse: 'collapse', width: '100%' },
@@ -36,9 +37,9 @@ export function LandingResultPanel({ computation, draft }: LandingResultPanelPro
   const perf = usePerformanceStyles();
   return (
     <section className={perf.panel} aria-label="Landing performance">
-      <h2 className={perf.panelTitle}>
+      <IconHeading icon="landing" className={perf.panelTitle}>
         LANDING · CONF {draft.conf} · {BRAKING_LABELS[draft.braking]}
-      </h2>
+      </IconHeading>
       <p className={perf.simOnly} role="note">
         SIMULATION USE ONLY · ADVISORY
       </p>

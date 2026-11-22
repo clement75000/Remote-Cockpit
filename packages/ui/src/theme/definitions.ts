@@ -50,7 +50,7 @@ export interface ThemeDefinition {
   readonly map?: MapRasterTuning;
 }
 
-export type PresetId = 'day' | 'dark' | 'night' | 'glass' | 'high-contrast';
+export type PresetId = 'day' | 'dark' | 'night' | 'glass' | 'high-contrast' | 'cvd';
 
 export const PRESETS: Readonly<Record<PresetId, ThemeDefinition>> = {
   day: {
@@ -64,10 +64,22 @@ export const PRESETS: Readonly<Record<PresetId, ThemeDefinition>> = {
   dark: {
     id: 'dark',
     name: 'Dark',
-    description: 'Default flight-deck look for dim rooms.',
+    description: 'Default flight-deck look for dim rooms: no pure black, no pure white.',
     mode: 'dark',
     accent: '#1A5EAF',
     aviation: AVIATION_PALETTES.dark,
+    // docs/architecture/17 §6.2: surfaces step up in lightness (elevation without shadows) and
+    // the foreground stays below white to cut glare.
+    neutrals: {
+      colorNeutralBackground1: '#12161A',
+      colorNeutralBackground2: '#191E23',
+      colorNeutralBackground3: '#222930',
+      colorNeutralBackground4: '#2C343C',
+      colorNeutralForeground1: '#E2E7EB',
+      colorNeutralForeground2: '#C3CBD2',
+      colorNeutralForeground3: '#A9B3BC',
+      colorNeutralStroke1: '#4A5562',
+    },
   },
   night: {
     id: 'night',
@@ -100,6 +112,25 @@ export const PRESETS: Readonly<Record<PresetId, ThemeDefinition>> = {
       colorNeutralBackground2: '#0A111B',
       colorNeutralBackground3: '#111A26',
       colorNeutralBackground4: '#182332',
+    },
+  },
+  cvd: {
+    id: 'cvd',
+    name: 'Colour-blind safe',
+    description:
+      'Dark, with aviation colours from the Okabe-Ito palette: told apart with red-green colour blindness.',
+    mode: 'dark',
+    accent: '#1A5EAF',
+    aviation: AVIATION_PALETTES.cvd,
+    neutrals: {
+      colorNeutralBackground1: '#12161A',
+      colorNeutralBackground2: '#191E23',
+      colorNeutralBackground3: '#222930',
+      colorNeutralBackground4: '#2C343C',
+      colorNeutralForeground1: '#E2E7EB',
+      colorNeutralForeground2: '#C3CBD2',
+      colorNeutralForeground3: '#A9B3BC',
+      colorNeutralStroke1: '#4A5562',
     },
   },
   'high-contrast': {

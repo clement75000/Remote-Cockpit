@@ -8,6 +8,7 @@ import {
   type LoadsheetDraft,
 } from '../models/loadsheet-view';
 import { useWeightBalanceStyles } from './styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   grid: { display: 'grid', gap: tokens.spacingVerticalS },
@@ -50,9 +51,9 @@ export function LoadEntryPanel({
   const id = useId();
   return (
     <section className={wb.panel} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className={wb.panelTitle}>
+      <IconHeading icon="entries" id={`${id}-title`} className={wb.panelTitle}>
         LOAD
-      </h2>
+      </IconHeading>
       <div className={styles.grid}>
         {DRAFT_FIELDS.map(({ field, label, unit, step }) => {
           const inputId = `${id}-${field}`;
