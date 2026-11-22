@@ -5,6 +5,7 @@ import { accessibilitySummary } from '../models/appearance';
 import { CustomThemeEditor } from './CustomThemeEditor';
 import { DisplayCard } from './DisplayCard';
 import { ThemePresetPicker } from './ThemePresetPicker';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   root: {
@@ -34,7 +35,9 @@ export function PreferencesPage() {
         Preferences
       </Title2>
       <Card className={styles.card}>
-        <Subtitle2 as="h3">Appearance</Subtitle2>
+        <IconHeading icon="appearance" as="h3" variant="subtitle">
+          Appearance
+        </IconHeading>
         <Body1 as="p">
           Every theme is checked against WCAG AA contrast. Warning, caution and status colours keep
           their meaning in every theme.

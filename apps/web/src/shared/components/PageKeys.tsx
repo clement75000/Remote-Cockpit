@@ -1,6 +1,7 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { NavLink, useLocation } from 'react-router';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
+import { ICONS, type IconName } from '../icons';
 
 export interface PageKey {
   /** Absolute URL: sections are mounted under splat routes, where relative links nest. */
@@ -9,6 +10,8 @@ export interface PageKey {
   readonly title: string;
   /** Other exact paths showing this page, e.g. the section root for its landing page. */
   readonly alsoActiveAt?: readonly string[];
+  /** Shown above the legend: the same icon as the page's cards (docs/architecture/17 §6). */
+  readonly icon?: IconName;
 }
 
 const useStyles = makeStyles({
@@ -22,8 +25,11 @@ const useStyles = makeStyles({
     flexShrink: 0,
   },
   key: {
-    display: 'grid',
-    placeItems: 'center',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '2px',
     minWidth: 0,
     minHeight: touchTarget.standard,
     paddingInline: tokens.spacingHorizontalXS,
@@ -44,6 +50,8 @@ const useStyles = makeStyles({
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
     '@media (min-width: 600px)': { fontSize: tokens.fontSizeBase400 },
   },
+  icon: { display: 'flex', flexShrink: 0 },
+  label: { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' },
   // Two cues: a raised fill and the cyan underline.
   active: {
     color: tokens.colorNeutralForeground1,
@@ -51,6 +59,15 @@ const useStyles = makeStyles({
     borderBottomColor: aviationVars.avSelected,
   },
 });
+
+function KeyIcon({ name, className }: { readonly name: IconName; readonly className: string }) {
+  const Icon = ICONS[name];
+  return (
+    <span className={className} aria-hidden="true">
+      <Icon />
+    </span>
+  );
+}
 
 /** One-touch page keys inside a section (MCDU-style). */
 export function PageKeys({
@@ -76,7 +93,8 @@ export function PageKeys({
             )
           }
         >
-          {key.label}
+          {key.icon ? <KeyIcon name={key.icon} className={styles.icon} /> : null}
+          <span className={styles.label}>{key.label}</span>
         </NavLink>
       ))}
     </nav>

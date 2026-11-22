@@ -4,12 +4,15 @@ import { useNow } from '../../../shared/hooks/use-now';
 import { recentAlerts, shownAlerts, type AlertEntry } from '../models/alert-log';
 import { useAlertStore } from '../state/alert-store';
 import { AlertRow } from './AlertRow';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   root: {
     position: 'fixed',
     zIndex: 10,
-    top: 'calc(64px + env(safe-area-inset-top))',
+    // Below the strip and the page-key row: alerts never cover navigation (strip 56 + keys 56 +
+    // gaps).
+    top: 'calc(136px + env(safe-area-inset-top))',
     left: '50%',
     transform: 'translateX(-50%)',
     width: 'min(560px, calc(100vw - 32px))',
@@ -103,9 +106,9 @@ export function AlertStack() {
       {listOpen ? (
         <section className={styles.list} aria-labelledby="alert-list-title">
           <div className={styles.header}>
-            <h2 id="alert-list-title" className={styles.heading}>
+            <IconHeading icon="alerts" id="alert-list-title" className={styles.heading}>
               ALL ALERTS
-            </h2>
+            </IconHeading>
             <Button appearance="subtle" size="large" onClick={close}>
               Close
             </Button>

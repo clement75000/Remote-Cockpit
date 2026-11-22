@@ -18,6 +18,7 @@ import {
   formatWind,
   metarAge,
 } from '../models/metar-view';
+import { IconTile } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   card: {
@@ -89,6 +90,7 @@ export function MetarCard({ report, now, roles = [], actions }: MetarCardProps) 
   return (
     <article className={styles.card} aria-label={`METAR ${report.station}`}>
       <div className={styles.header}>
+        <IconTile icon="weather" />
         <span className={styles.station}>{report.station}</span>
         {roles.map((role) => (
           <Badge key={role} appearance="outline" size="small">

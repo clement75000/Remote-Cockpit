@@ -8,6 +8,7 @@ import {
 import { useId } from 'react';
 import { formatCg, formatKg, type LoadsheetView } from '../models/loadsheet-view';
 import { useWeightBalanceStyles } from './styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   table: { borderCollapse: 'collapse', width: '100%', fontSize: tokens.fontSizeBase400 },
@@ -37,9 +38,9 @@ export function WeightsTable({ view }: WeightsTableProps) {
   const { sheet } = view;
   return (
     <section className={wb.panel} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className={wb.panelTitle}>
+      <IconHeading icon="weights" id={`${id}-title`} className={wb.panelTitle}>
         LOADSHEET
-      </h2>
+      </IconHeading>
       <table className={mergeClasses(styles.table, wb.mono)}>
         <thead>
           <tr>

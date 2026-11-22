@@ -26,6 +26,7 @@ export const useChecklistViewStyles = makeStyles({
   },
   nextLink: { justifySelf: 'end' },
   title: {
+    justifyContent: 'center',
     margin: 0,
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase500,

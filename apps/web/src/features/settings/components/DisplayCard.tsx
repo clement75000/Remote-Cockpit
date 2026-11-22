@@ -3,7 +3,6 @@ import {
   Card,
   Radio,
   RadioGroup,
-  Subtitle2,
   Switch,
   makeStyles,
   tokens,
@@ -15,6 +14,7 @@ import {
   type PinnablePage,
 } from '../../../shared/state/layout-store';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const PIN_LABELS: Readonly<Record<PinnablePage, string>> = {
   '/ops/checklists': 'Checklist',
@@ -57,7 +57,9 @@ export function DisplayCard() {
   const setPinned = useLayoutStore((state) => state.setPinned);
   return (
     <Card className={styles.card}>
-      <Subtitle2 as="h3">Display and accessibility</Subtitle2>
+      <IconHeading icon="display" as="h3" variant="subtitle">
+        Display and accessibility
+      </IconHeading>
       <RadioGroup
         aria-label="Touch target size"
         value={prefs.density}

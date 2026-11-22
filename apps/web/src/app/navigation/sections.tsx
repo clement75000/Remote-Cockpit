@@ -41,29 +41,51 @@ import {
   PilotPage,
 } from '../../features/vatsim';
 import { WeightBalancePage } from '../../features/weight-balance';
+import type { IconName } from '../../shared/icons';
 import type { PageDef, SectionDef } from './section-model';
 
 /** A flight deck control page, with its legend, title and capability gating from the feature. */
+/** Icon of each flight deck page, by path. */
+const DECK_ICONS: Readonly<Record<string, IconName>> = {
+  fcu: 'fcu',
+  efis: 'efis',
+  radio: 'radio',
+  overhead: 'overhead',
+  engines: 'engines',
+  controls: 'flightControls',
+  brakes: 'brakes',
+  lighting: 'lighting',
+  cabin: 'cabin',
+  services: 'services',
+};
+
 function deckPage(path: string, element: ReactElement): PageDef {
   const page = FLIGHT_DECK_PAGES.find((candidate) => candidate.path === path);
   if (!page) throw new Error(`No flight deck page ${path}`);
-  return { path, key: page.label, title: page.title, needs: page.needs, element };
+  return {
+    path,
+    key: page.label,
+    title: page.title,
+    needs: page.needs,
+    element,
+    icon: DECK_ICONS[path] ?? 'overhead',
+  };
 }
 
-const page = (path: string, key: string, title: string, element: ReactElement): PageDef => ({
-  path,
-  key,
-  title,
-  needs: [],
-  element,
-});
+const page = (
+  path: string,
+  key: string,
+  title: string,
+  icon: IconName,
+  element: ReactElement,
+): PageDef => ({ path, key, title, needs: [], element, icon });
 
 export const HOME: SectionDef = {
   id: 'home',
   key: 'HOME',
   label: 'Home',
   icon: <Home24Regular />,
-  pages: [page('', 'HOME', 'Dashboard', <DashboardPage />)],
+  pages: [page('', 'HOME', 'Dashboard', 'home', <DashboardPage />)],
 };
 
 /** The section keys, in rail order. Home's single page is the dashboard at `/`. */
@@ -78,9 +100,15 @@ export const SECTIONS: readonly SectionDef[] = [
       deckPage('fcu', <FcuPage />),
       deckPage('efis', <EfisPage />),
       deckPage('radio', <RadiosPage />),
-      page('plan', 'F-PLN', 'Flight plan', <PlanPage />),
-      page('vnav', 'VNAV', 'Vertical profile and descent advisor (advisory)', <VnavRoutePage />),
-      page('map', 'MAP', 'Moving map', <MapPage />),
+      page('plan', 'F-PLN', 'Flight plan', 'flightPlan', <PlanPage />),
+      page(
+        'vnav',
+        'VNAV',
+        'Vertical profile and descent advisor (advisory)',
+        'vnav',
+        <VnavRoutePage />,
+      ),
+      page('map', 'MAP', 'Moving map', 'map', <MapPage />),
     ],
   },
   {
@@ -103,8 +131,8 @@ export const SECTIONS: readonly SectionDef[] = [
     label: 'Airport',
     icon: <Map24Regular />,
     pages: [
-      page('taxi', 'TAXI', 'Taxi: airport map and clearance', <TaxiPage />),
-      page('info', 'INFO', 'Airport, runways and facts', <AirportInfoPage />),
+      page('taxi', 'TAXI', 'Taxi: airport map and clearance', 'taxi', <TaxiPage />),
+      page('info', 'INFO', 'Airport, runways and facts', 'airport', <AirportInfoPage />),
       deckPage('services', <GroundPage part="doors" />),
     ],
   },
@@ -115,15 +143,27 @@ export const SECTIONS: readonly SectionDef[] = [
     icon: <ClipboardTaskListLtr24Regular />,
     pages: [
       {
-        ...page('checklists', 'CHECKLIST', 'Normal checklists', <ChecklistsPage />),
+        ...page('checklists', 'CHECKLIST', 'Normal checklists', 'checklist', <ChecklistsPage />),
         alsoMatches: ['checklists/:checklistId'],
       },
       {
-        ...page('performance', 'PERF', 'Takeoff and landing performance', <PerformancePage />),
+        ...page(
+          'performance',
+          'PERF',
+          'Takeoff and landing performance',
+          'performance',
+          <PerformancePage />,
+        ),
         alsoMatches: ['performance/*'],
       },
-      page('weight-balance', 'W&B', 'Loadsheet and CG envelope', <WeightBalancePage />),
-      page('weather', 'WX', 'Live METARs of the flight', <FlightWeatherPage />),
+      page(
+        'weight-balance',
+        'W&B',
+        'Loadsheet and CG envelope',
+        'weightBalance',
+        <WeightBalancePage />,
+      ),
+      page('weather', 'WX', 'Live METARs of the flight', 'weather', <FlightWeatherPage />),
     ],
   },
   {
@@ -132,11 +172,17 @@ export const SECTIONS: readonly SectionDef[] = [
     label: 'Online',
     icon: <Globe24Regular />,
     pages: [
-      page('pilot', 'PILOT', 'Your VATSIM connection', <PilotPage />),
-      page('controllers', 'ATC', 'Online controllers and frequencies', <ControllersPage />),
-      page('atis', 'ATIS', 'ATIS and METAR of your airports', <AtisPage />),
-      page('traffic', 'TRAFFIC', 'Network traffic nearby', <NetworkTrafficPage />),
-      page('atc-assistant', 'ASSIST', 'ATC assistant: your clearance', <AtcAssistantPage />),
+      page('pilot', 'PILOT', 'Your VATSIM connection', 'pilot', <PilotPage />),
+      page('controllers', 'ATC', 'Online controllers and frequencies', 'atc', <ControllersPage />),
+      page('atis', 'ATIS', 'ATIS and METAR of your airports', 'atis', <AtisPage />),
+      page('traffic', 'TRAFFIC', 'Network traffic nearby', 'traffic', <NetworkTrafficPage />),
+      page(
+        'atc-assistant',
+        'ASSIST',
+        'ATC assistant: your clearance',
+        'clearance',
+        <AtcAssistantPage />,
+      ),
     ],
   },
 ];
@@ -148,8 +194,26 @@ export const SETTINGS: SectionDef = {
   label: 'Settings',
   icon: <Settings24Regular />,
   pages: [
-    page('preferences', 'PREFS', 'Appearance, display and accessibility', <PreferencesPage />),
-    page('connections', 'LINK', 'Simulator link and this device', <ConnectionsPage />),
-    page('diagnostics', 'DIAG', 'Aircraft status and command round trip', <StatusPage />),
+    page(
+      'preferences',
+      'PREFS',
+      'Appearance, display and accessibility',
+      'appearance',
+      <PreferencesPage />,
+    ),
+    page(
+      'connections',
+      'LINK',
+      'Simulator link and this device',
+      'connections',
+      <ConnectionsPage />,
+    ),
+    page(
+      'diagnostics',
+      'DIAG',
+      'Aircraft status and command round trip',
+      'diagnostics',
+      <StatusPage />,
+    ),
   ],
 };

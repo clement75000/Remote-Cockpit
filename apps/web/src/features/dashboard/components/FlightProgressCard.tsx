@@ -7,6 +7,7 @@ import { useFlightPlan, useFlightPlanProgress } from '../../navigation';
 import { PhaseTimeline, type OperationalPhase } from '../../phase';
 import { progressView } from '../models/dashboard-view';
 import { useCardStyles } from './dashboard-styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   route: {
@@ -76,9 +77,9 @@ export function FlightProgressCard({ phase }: { readonly phase: OperationalPhase
   const percent = `${String(Math.round((view?.fraction ?? 0) * 100))}%`;
   return (
     <section className={card.card} aria-labelledby="home-progress-title">
-      <h2 id="home-progress-title" className={card.title}>
+      <IconHeading icon="progress" id="home-progress-title" className={card.title}>
         FLIGHT PROGRESS
-      </h2>
+      </IconHeading>
       {view ? (
         <>
           <div className={styles.route}>

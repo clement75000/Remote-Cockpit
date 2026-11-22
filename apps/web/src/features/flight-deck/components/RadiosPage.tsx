@@ -8,6 +8,7 @@ import { ControlsUnavailable } from './ControlsUnavailable';
 import { EntryField } from './EntryField';
 import { GuardDialog } from './GuardDialog';
 import { useControlStyles } from './control-styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   frequencies: {
@@ -42,9 +43,13 @@ export function RadiosPage() {
     const titleId = `radio-${radio}-title`;
     return (
       <section key={radio} className={control.panel} aria-labelledby={titleId}>
-        <h2 id={titleId} className={control.panelTitle}>
+        <IconHeading
+          icon={radio.startsWith('com') ? 'radio' : 'adirs'}
+          id={titleId}
+          className={control.panelTitle}
+        >
           {label}
-        </h2>
+        </IconHeading>
         <div className={styles.frequencies}>
           <div className={styles.value}>
             <span className={control.caption}>ACTIVE</span>
@@ -98,9 +103,9 @@ export function RadiosPage() {
     <div className={control.panels}>
       {RADIOS.map(({ id, label }) => radioPanel(id, label))}
       <section className={control.panel} aria-labelledby="xpdr-title">
-        <h2 id="xpdr-title" className={control.panelTitle}>
+        <IconHeading icon="transponder" id="xpdr-title" className={control.panelTitle}>
           ATC · XPDR
-        </h2>
+        </IconHeading>
         <output className={control.readout} aria-label={`Squawk ${radios.transponderCode}`}>
           {radios.transponderCode}
         </output>

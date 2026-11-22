@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import type { Capability } from '@remote-cockpit/domain';
+import type { IconName } from '../../shared/icons';
 import type { SectionId } from '../../shared/sections';
 
 /** One page of a section (docs/architecture/17-pilot-ux-redesign.md §10.1): data, not JSX routes. */
@@ -12,6 +13,8 @@ export interface PageDef {
   /** Shown when the aircraft has any of these (FR-PLT-03); empty = always. */
   readonly needs: readonly Capability[];
   readonly element: ReactElement;
+  /** Icon of the page key, shared with the page's cards. */
+  readonly icon: IconName;
   /** Extra route patterns rendering the same page, e.g. `checklists/:checklistId`. */
   readonly alsoMatches?: readonly string[];
 }

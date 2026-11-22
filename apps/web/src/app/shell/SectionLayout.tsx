@@ -62,6 +62,7 @@ export function SectionLayout({ section }: { readonly section: SectionDef }) {
             to: pageUrl(section, page),
             label: page.key,
             title: page.title,
+            icon: page.icon,
             ...(page === first ? { alsoActiveAt: [base, `${base}/`] } : {}),
           }))}
         />

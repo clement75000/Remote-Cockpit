@@ -2,6 +2,7 @@ import { Badge, Caption1 } from '@fluentui/react-components';
 import type { NetworkFlightPlanDto } from '@remote-cockpit/shared';
 import { cruiseLevel, hhmm } from '../models/network-view';
 import { useOnlineStyles } from './online-styles';
+import { IconTile } from '../../../shared/components/IconHeading';
 
 /** The flight plan filed on the network, as ATC sees it. */
 export function FiledPlanCard({ plan }: { readonly plan: NetworkFlightPlanDto }) {
@@ -26,6 +27,7 @@ export function FiledPlanCard({ plan }: { readonly plan: NetworkFlightPlanDto })
   return (
     <article className={styles.card} aria-label="Filed flight plan">
       <div className={styles.cardHeader}>
+        <IconTile icon="filedPlan" />
         <span className={styles.code}>
           {plan.departure ?? '????'} → {plan.arrival ?? '????'}
         </span>

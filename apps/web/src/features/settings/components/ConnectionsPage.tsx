@@ -8,7 +8,6 @@ import {
   DialogContent,
   DialogSurface,
   DialogTitle,
-  Subtitle2,
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
@@ -16,6 +15,7 @@ import { useState } from 'react';
 import { StatusLight, touchTarget } from '@remote-cockpit/ui';
 import { useSimulatorConnection } from '../../../shared/api/use-telemetry-queries';
 import { usePairingStore } from '../../../shared/state/pairing-store';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   root: {
@@ -55,7 +55,9 @@ export function ConnectionsPage() {
     <section className={styles.root} aria-labelledby="connections-title">
       <h2 id="connections-title">Connections</h2>
       <Card className={styles.card}>
-        <Subtitle2 as="h3">Simulator</Subtitle2>
+        <IconHeading icon="connections" as="h3" variant="subtitle">
+          Simulator
+        </IconHeading>
         {connection.isError ? (
           <StatusLight tone="warning" label="Server offline" />
         ) : simulator ? (
@@ -78,7 +80,9 @@ export function ConnectionsPage() {
         )}
       </Card>
       <Card className={styles.card}>
-        <Subtitle2 as="h3">This device</Subtitle2>
+        <IconHeading icon="device" as="h3" variant="subtitle">
+          This device
+        </IconHeading>
         <dl className={styles.facts}>
           <dt className={styles.term}>Device id</dt>
           <dd className={styles.value}>{deviceId ?? 'not paired'}</dd>

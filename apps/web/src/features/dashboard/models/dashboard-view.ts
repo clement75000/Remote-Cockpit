@@ -9,7 +9,8 @@ import {
   formatSpeed,
   formatVerticalSpeed,
 } from '../../../shared/format/aviation-format';
-import { SHORTCUT_TARGETS, type PhaseProfile } from '../../phase';
+import type { IconName } from '../../../shared/icons';
+import { SHORTCUT_TARGETS, type PhaseProfile, type ShortcutId } from '../../phase';
 
 /**
  * Pure view models of the Home dashboard (docs/architecture/17-pilot-ux-redesign.md §8.1): what
@@ -186,7 +187,30 @@ const zulu = (at: number): string => {
 export interface ShortcutKeyView {
   readonly label: string;
   readonly to: string;
+  readonly icon: IconName;
 }
+
+/** The icon of each shortcut target: the same as on its page key and cards. */
+export const SHORTCUT_ICONS: Readonly<Record<ShortcutId, IconName>> = {
+  fcu: 'fcu',
+  efis: 'efis',
+  radio: 'radio',
+  plan: 'flightPlan',
+  vnav: 'vnav',
+  map: 'map',
+  overhead: 'overhead',
+  engines: 'engines',
+  controls: 'flightControls',
+  brakes: 'brakes',
+  lighting: 'lighting',
+  taxi: 'taxi',
+  services: 'services',
+  checklist: 'checklist',
+  perf: 'performance',
+  wb: 'weightBalance',
+  weather: 'weather',
+  atis: 'atis',
+};
 
 /** Generic set when the phase is unknown (no aircraft yet). */
 const DEFAULT_SHORTCUTS = ['fcu', 'checklist', 'map', 'radio'] as const;
@@ -202,9 +226,10 @@ export function shortcutKeys(
   const keys: ShortcutKeyView[] = (profile?.shortcuts ?? DEFAULT_SHORTCUTS).map((id) => ({
     label: SHORTCUT_TARGETS[id].label,
     to: SHORTCUT_TARGETS[id].to,
+    icon: SHORTCUT_ICONS[id],
   }));
   if (lastPage && !keys.some((key) => lastPage.startsWith(key.to)))
-    keys.push({ label: `RESUME ${pageLabel(lastPage)}`, to: lastPage });
+    keys.push({ label: `RESUME ${pageLabel(lastPage)}`, to: lastPage, icon: 'next' });
   return keys;
 }
 

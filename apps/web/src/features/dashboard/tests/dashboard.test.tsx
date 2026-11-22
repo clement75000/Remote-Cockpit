@@ -124,7 +124,14 @@ describe('dashboard view models', () => {
     expect(shortcutKeys(null, '/aircraft/overhead').at(-1)).toEqual({
       label: 'RESUME OVERHEAD',
       to: '/aircraft/overhead',
+      icon: 'next',
     });
+    expect(shortcutKeys(PHASE_PROFILES.cruise, null).map((k) => k.icon)).toEqual([
+      'fcu',
+      'flightPlan',
+      'weather',
+      'atis',
+    ]);
   });
 });
 

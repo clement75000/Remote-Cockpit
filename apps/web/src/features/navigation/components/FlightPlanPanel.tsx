@@ -5,7 +5,6 @@ import {
   Card,
   Field,
   Input,
-  Subtitle2,
   makeStyles,
   mergeClasses,
   tokens,
@@ -27,6 +26,7 @@ import {
   useFlightPlanProgress,
   useFmsLink,
 } from '../hooks/use-flight-plan';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
@@ -117,9 +117,9 @@ export function FlightPlanPanel({ fill = false }: { readonly fill?: boolean } = 
       className={mergeClasses(styles.root, fill && styles.fillRoot)}
       aria-labelledby="flight-plan-title"
     >
-      <Subtitle2 as="h2" id="flight-plan-title">
+      <IconHeading icon="flightPlan" id="flight-plan-title" variant="subtitle">
         Flight plan
-      </Subtitle2>
+      </IconHeading>
       <form className={styles.row} onSubmit={loadSimBrief} aria-label="Load flight plan">
         <Field className={styles.field} label="SimBrief username or pilot ID">
           <Input

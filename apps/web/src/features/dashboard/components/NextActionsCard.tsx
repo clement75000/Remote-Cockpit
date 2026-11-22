@@ -3,6 +3,9 @@ import { Link } from 'react-router';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { SHORTCUT_TARGETS, type Suggestion } from '../../phase';
 import { useCardStyles } from './dashboard-styles';
+import { IconTile } from '../../../shared/components/IconHeading';
+import { SHORTCUT_ICONS } from '../models/dashboard-view';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   list: {
@@ -28,6 +31,7 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightSemibold,
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
   },
+  what: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS },
   page: {
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase200,
@@ -44,9 +48,9 @@ export function NextActionsCard({ suggestions }: { readonly suggestions: readonl
   const styles = useStyles();
   return (
     <section className={card.card} aria-labelledby="home-next-title">
-      <h2 id="home-next-title" className={card.title}>
+      <IconHeading icon="next" id="home-next-title" className={card.title}>
         NEXT
-      </h2>
+      </IconHeading>
       {suggestions.length === 0 ? (
         <p className={card.muted}>Nothing suggested.</p>
       ) : (
@@ -54,7 +58,10 @@ export function NextActionsCard({ suggestions }: { readonly suggestions: readonl
           {suggestions.map((suggestion) => (
             <li key={suggestion.id}>
               <Link className={styles.link} to={SHORTCUT_TARGETS[suggestion.target].to}>
-                <span>▸ {suggestion.text}</span>
+                <span className={styles.what}>
+                  <IconTile icon={SHORTCUT_ICONS[suggestion.target]} />
+                  {suggestion.text}
+                </span>
                 <span className={styles.page}>{SHORTCUT_TARGETS[suggestion.target].label} ›</span>
               </Link>
             </li>

@@ -23,9 +23,15 @@ export function PerformancePage() {
             to: `${BASE}/takeoff`,
             label: 'TAKEOFF',
             title: 'FLEX, V1/VR/V2',
+            icon: 'takeoff',
             alsoActiveAt: [BASE, `${BASE}/`],
           },
-          { to: `${BASE}/landing`, label: 'LANDING', title: 'VLS, VAPP, landing distance' },
+          {
+            to: `${BASE}/landing`,
+            label: 'LANDING',
+            title: 'VLS, VAPP, landing distance',
+            icon: 'landing',
+          },
         ]}
       />
       <Routes>

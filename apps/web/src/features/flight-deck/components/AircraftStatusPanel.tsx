@@ -1,6 +1,7 @@
-import { Body1, Caption1, Card, Subtitle2, makeStyles, tokens } from '@fluentui/react-components';
+import { Body1, Caption1, Card, makeStyles, tokens } from '@fluentui/react-components';
 import { ValueReadout } from '@remote-cockpit/ui';
 import { useAircraftStatus } from '../hooks/use-aircraft-status';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   card: { padding: tokens.spacingHorizontalL },
@@ -28,9 +29,9 @@ export function AircraftStatusPanel() {
   return (
     <Card className={styles.card} aria-labelledby="aircraft-status-title">
       <div className={styles.header}>
-        <Subtitle2 as="h2" id="aircraft-status-title">
+        <IconHeading icon="aircraftState" id="aircraft-status-title" variant="subtitle">
           Aircraft status
-        </Subtitle2>
+        </IconHeading>
         {status.regime ? <span className={styles.regime}>{status.regime}</span> : null}
       </div>
       {status.title ? <Caption1>{status.title}</Caption1> : null}

@@ -463,9 +463,10 @@ describe('Flight section', () => {
     renderPage('/flight');
     expect(screen.getByLabelText('Selected altitude: 5000 feet')).toBeDefined();
     const pages = screen.getByRole('navigation', { name: 'Flight pages' });
-    expect(within(pages).getByText('FCU').getAttribute('aria-current')).toBeNull();
-    expect(within(pages).getByText('FCU').className).not.toBe(
-      within(pages).getByText('EFIS').className,
-    );
+    const fcu = within(pages).getByRole('link', { name: 'FCU' });
+    expect(fcu.getAttribute('aria-current')).toBeNull();
+    expect(fcu.className).not.toBe(within(pages).getByRole('link', { name: 'EFIS' }).className);
+    // Each page key carries its icon above the legend.
+    expect(fcu.querySelector('svg')).not.toBeNull();
   });
 });

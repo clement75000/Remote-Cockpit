@@ -2,6 +2,7 @@ import { Button, makeStyles, tokens } from '@fluentui/react-components';
 import { touchTarget } from '@remote-cockpit/ui';
 import { AlertRow, recentAlerts, useAlertStore } from '../../alerts';
 import { useCardStyles } from './dashboard-styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   list: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
@@ -17,9 +18,9 @@ export function RecentAlertsCard() {
   const latest = recentAlerts(entries, 3);
   return (
     <section className={card.card} aria-labelledby="home-alerts-title">
-      <h2 id="home-alerts-title" className={card.title}>
+      <IconHeading icon="alerts" id="home-alerts-title" className={card.title}>
         ALERTS
-      </h2>
+      </IconHeading>
       {latest.length === 0 ? (
         <p className={card.muted}>No alerts this session.</p>
       ) : (

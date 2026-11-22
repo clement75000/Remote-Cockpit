@@ -23,6 +23,7 @@ import { CgEnvelopeChart } from './CgEnvelopeChart';
 import { LoadEntryPanel } from './LoadEntryPanel';
 import { WeightsTable } from './WeightsTable';
 import { useWeightBalanceStyles } from './styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   root: {
@@ -106,7 +107,9 @@ export function WeightBalancePage() {
       </div>
       <div className={styles.column}>
         <section className={wb.panel} aria-label="CG envelope">
-          <h2 className={wb.panelTitle}>CG ENVELOPE</h2>
+          <IconHeading icon="envelope" className={wb.panelTitle}>
+            CG ENVELOPE
+          </IconHeading>
           <CgEnvelopeChart view={view} geometry={geometry} />
         </section>
         <AircraftLoadPanel

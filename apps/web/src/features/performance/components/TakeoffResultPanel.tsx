@@ -10,6 +10,7 @@ import {
 } from '../models/performance-view';
 import { Facts, PrimaryReadouts, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 export interface TakeoffResultPanelProps {
   readonly computation: Computation<TakeoffResultDto>;
@@ -21,7 +22,9 @@ export function TakeoffResultPanel({ computation, draft }: TakeoffResultPanelPro
   const perf = usePerformanceStyles();
   return (
     <section className={perf.panel} aria-label="Takeoff performance">
-      <h2 className={perf.panelTitle}>TAKEOFF · CONF {draft.conf}</h2>
+      <IconHeading icon="takeoff" className={perf.panelTitle}>
+        TAKEOFF · CONF {draft.conf}
+      </IconHeading>
       <p className={perf.simOnly} role="note">
         SIMULATION USE ONLY · ADVISORY
       </p>

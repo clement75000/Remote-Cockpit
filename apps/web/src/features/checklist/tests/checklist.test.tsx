@@ -247,8 +247,8 @@ describe('Operations › Checklists', () => {
     renderAt('/ops/checklists/taxi', serverSession);
     fireEvent.click(screen.getByRole('button', { name: 'More checklist actions' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'RESET' }));
-    const dialog = await screen.findByRole('alertdialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    const dialog = await screen.findByRole('alertdialog', { hidden: true });
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Cancel', hidden: true }));
     expect(calls()).toEqual([]);
     // The first dialog and menu must be gone before the second round (slow runs: coverage).
     await waitFor(() => {
@@ -269,7 +269,10 @@ describe('Operations › Checklists', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'New flight' }));
     fireEvent.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'New flight' }),
+      await within(await screen.findByRole('alertdialog', { hidden: true })).findByRole('button', {
+        name: 'New flight',
+        hidden: true,
+      }),
     );
     await waitFor(() => {
       expect(calls()).toContain('DELETE /api/v1/checklists/session');

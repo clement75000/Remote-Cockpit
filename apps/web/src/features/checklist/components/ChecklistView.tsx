@@ -27,6 +27,7 @@ import {
 } from '../models/checklist-view';
 import { ChecklistItemRow } from './ChecklistItemRow';
 import { useChecklistViewStyles } from './checklist-view-styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 export interface ChecklistViewProps {
   readonly definition: ChecklistDefinitionDto;
@@ -67,9 +68,9 @@ export function ChecklistView(props: ChecklistViewProps) {
         ) : (
           <span />
         )}
-        <h2 id="checklist-title" className={styles.title}>
+        <IconHeading icon="checklist" id="checklist-title" className={styles.title}>
           {definition.title}
-        </h2>
+        </IconHeading>
         {next ? (
           <Link
             className={mergeClasses(styles.neighbour, styles.nextLink)}

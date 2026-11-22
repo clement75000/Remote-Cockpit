@@ -11,6 +11,7 @@ import { NextActionsCard } from './NextActionsCard';
 import { RecentAlertsCard } from './RecentAlertsCard';
 import { ShortcutRow } from './ShortcutRow';
 import { useCardStyles } from './dashboard-styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   // Phone: one column, the shortcut keys at the bottom (thumb zone). Tablet landscape: 12
@@ -90,9 +91,9 @@ export function DashboardPage() {
           className={mergeClasses(card.card, styles.checklist)}
           aria-labelledby="home-checklist-title"
         >
-          <h2 id="home-checklist-title" className={card.title}>
+          <IconHeading icon="checklist" id="home-checklist-title" className={card.title}>
             CHECKLIST
-          </h2>
+          </IconHeading>
           <DueChecklistCard />
         </section>
         <div className={styles.progress}>

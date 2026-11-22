@@ -7,6 +7,7 @@ import { useNow } from '../../../shared/hooks/use-now';
 import { useAutoflight } from '../../flight-deck';
 import { aircraftReadouts, autoflightSummary } from '../models/dashboard-view';
 import { useCardStyles } from './dashboard-styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   readouts: {
@@ -70,11 +71,11 @@ export function AircraftStateCard() {
   return (
     <section className={card.card} aria-labelledby="home-state-title">
       <div className={styles.header}>
-        <h2 id="home-state-title" className={card.title}>
+        <IconHeading icon="aircraftState" id="home-state-title" className={card.title}>
           <Link className={card.link} to="/flight/fcu">
             AIRCRAFT STATE ›
           </Link>
-        </h2>
+        </IconHeading>
         {stale ? <span className={styles.stale}>⚠ STALE</span> : null}
       </div>
       <div className={styles.readouts}>

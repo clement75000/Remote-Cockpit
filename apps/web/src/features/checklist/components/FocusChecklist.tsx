@@ -17,6 +17,7 @@ import {
   statusOf,
 } from '../models/checklist-view';
 import { useFocusStyles } from './focus-styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 export interface FocusChecklistProps {
   readonly definition: ChecklistDefinitionDto;
@@ -72,9 +73,9 @@ export function FocusChecklist({
   return (
     <section className={styles.root} role="dialog" aria-modal="false" aria-labelledby="focus-title">
       <div className={styles.header}>
-        <h2 id="focus-title" className={styles.title}>
+        <IconHeading icon="checklist" id="focus-title" className={styles.title}>
           {definition.title}
-        </h2>
+        </IconHeading>
         <span className={styles.count}>
           {progress.done}/{progress.total}
         </span>

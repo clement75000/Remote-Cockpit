@@ -1,4 +1,4 @@
-import { Body1, Button, Caption1, Card, Field, Input, Subtitle2 } from '@fluentui/react-components';
+import { Body1, Button, Caption1, Card, Field, Input } from '@fluentui/react-components';
 import { useState, type SyntheticEvent } from 'react';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useAirportMap } from '../hooks/use-airport-map';
@@ -6,6 +6,7 @@ import { useTaxiClearance } from '../hooks/use-taxi-clearance';
 import { useTaxiRouteStore } from '../state/taxi-route-store';
 import { ClearancePad } from './ClearancePad';
 import { useTaxiPanelStyles } from './taxi-panel-styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const formatLength = (metres: number): string =>
   metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${String(Math.round(metres))} m`;
@@ -43,9 +44,9 @@ export function TaxiPanel() {
   const route = active?.icao === icao ? active.route : null;
   return (
     <Card className={styles.root} aria-labelledby="taxi-panel-title">
-      <Subtitle2 as="h2" id="taxi-panel-title">
+      <IconHeading icon="taxi" id="taxi-panel-title" variant="subtitle">
         Taxi clearance
-      </Subtitle2>
+      </IconHeading>
       {!typing ? (
         <ClearancePad
           airport={airportMap.airport}

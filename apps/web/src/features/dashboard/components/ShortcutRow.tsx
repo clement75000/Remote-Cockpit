@@ -1,6 +1,7 @@
 import { makeStyles, mergeClasses, shorthands, tokens } from '@fluentui/react-components';
 import { Link } from 'react-router';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
+import { ICONS } from '../../../shared/icons';
 import type { ShortcutKeyView } from '../models/dashboard-view';
 
 const useStyles = makeStyles({
@@ -11,8 +12,11 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
   },
   key: {
-    display: 'grid',
-    placeItems: 'center',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '2px',
     minWidth: 0,
     minHeight: touchTarget.critical,
     paddingInline: tokens.spacingHorizontalXS,
@@ -31,8 +35,14 @@ const useStyles = makeStyles({
     touchAction: 'manipulation',
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
   },
+  label: { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' },
   resume: { ...shorthands.borderColor(aviationVars.avSelected) },
 });
+
+function ShortcutIcon({ icon }: { readonly icon: ShortcutKeyView['icon'] }) {
+  const Icon = ICONS[icon];
+  return <Icon aria-hidden="true" fontSize={24} />;
+}
 
 /** Home shortcut keys, in the thumb zone: the phase's four pages, then RESUME. */
 export function ShortcutRow({ keys }: { readonly keys: readonly ShortcutKeyView[] }) {
@@ -45,7 +55,8 @@ export function ShortcutRow({ keys }: { readonly keys: readonly ShortcutKeyView[
           to={key.to}
           className={mergeClasses(styles.key, index === 4 && styles.resume)}
         >
-          {key.label}
+          <ShortcutIcon icon={key.icon} />
+          <span className={styles.label}>{key.label}</span>
         </Link>
       ))}
     </nav>

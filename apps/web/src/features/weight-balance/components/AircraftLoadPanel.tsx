@@ -3,6 +3,7 @@ import { touchTarget } from '@remote-cockpit/ui';
 import { useId, type ReactNode } from 'react';
 import { formatCg, formatKg, type AircraftLoadView } from '../models/loadsheet-view';
 import { useWeightBalanceStyles } from './styles';
+import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   list: {
@@ -43,9 +44,9 @@ export function AircraftLoadPanel(props: AircraftLoadPanelProps) {
   const activity = [boarding ? 'BOARDING' : null, refuelling ? 'REFUELLING' : null].filter(Boolean);
   return (
     <section className={wb.panel} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className={wb.panelTitle}>
+      <IconHeading icon="load" id={`${id}-title`} className={wb.panelTitle}>
         AIRCRAFT
-      </h2>
+      </IconHeading>
       {load ? (
         <dl className={mergeClasses(styles.list, wb.mono)}>
           <dt>PAX</dt>
