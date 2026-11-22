@@ -146,7 +146,7 @@ describe('AppShell', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['HOME', 'FLT', 'ACFT', 'CAM', 'APT', 'OPS', 'NET']);
+    ).toEqual(['HOME', 'FLT', 'ACFT', 'APT', 'OPS', 'NET', 'CAM']);
     expect(within(nav).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe(
       'page',
     );

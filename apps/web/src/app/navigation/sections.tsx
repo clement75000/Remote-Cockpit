@@ -124,13 +124,6 @@ export const SECTIONS: readonly SectionDef[] = [
     ],
   },
   {
-    id: 'camera',
-    key: 'CAM',
-    label: 'Cameras',
-    icon: <Camera24Regular />,
-    pages: [deckPage('views', <CameraPage />)],
-  },
-  {
     id: 'airport',
     key: 'APT',
     label: 'Airport',
@@ -191,6 +184,13 @@ export const SECTIONS: readonly SectionDef[] = [
         <AtcAssistantPage />,
       ),
     ],
+  },
+  {
+    id: 'camera',
+    key: 'CAM',
+    label: 'Cameras',
+    icon: <Camera24Regular />,
+    pages: [deckPage('views', <CameraPage />)],
   },
 ];
 

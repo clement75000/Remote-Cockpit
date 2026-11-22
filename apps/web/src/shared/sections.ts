@@ -7,10 +7,10 @@ export const SECTION_IDS = [
   'home',
   'flight',
   'aircraft',
-  'camera',
   'airport',
   'ops',
   'online',
+  'camera',
 ] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
