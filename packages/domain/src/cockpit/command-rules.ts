@@ -333,7 +333,11 @@ export function operationalRejection(
     }
     case 'camera.selectView': {
       const camera = cockpit.camera;
-      if (!camera) return reject('CAMERA_NOT_AVAILABLE', 'The simulator cameras are not read yet.');
+      if (!camera)
+        return reject(
+          'CAMERA_NOT_AVAILABLE',
+          'No aircraft in the simulator: load a flight before using the cameras.',
+        );
       const count = camera.viewCounts[command.view];
       return command.index <= count
         ? null
@@ -343,7 +347,10 @@ export function operationalRejection(
     case 'camera.reset':
       return cockpit.camera
         ? null
-        : reject('CAMERA_NOT_AVAILABLE', 'The simulator cameras are not read yet.');
+        : reject(
+            'CAMERA_NOT_AVAILABLE',
+            'No aircraft in the simulator: load a flight before using the cameras.',
+          );
     case 'loading.loadsheet':
       return context.onGround && context.groundSpeed < STOPPED_BELOW_KT
         ? null

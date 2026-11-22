@@ -52,6 +52,17 @@ export const CAMERA_SIMVARS: readonly SimVarDefinition[] = [
   ),
 ];
 
+/**
+ * `CAMERA STATE` values with no aircraft in the world: loading (11), world map (12), hangar and
+ * menus (13–15, 21), plus anything below cockpit (0–1). The cameras then read as not available,
+ * so the pilot cannot drive them from the app and camera commands are rejected (ADR-0007).
+ */
+const NO_AIRCRAFT_STATES: ReadonlySet<number> = new Set([0, 1, 11, 12, 13, 14, 15, 21]);
+
+/** Whether a `CAMERA STATE` value means an aircraft is loaded in the world (not menus/map). */
+export const isAircraftCameraState = (value: number): boolean =>
+  Number.isFinite(value) && !NO_AIRCRAFT_STATES.has(Math.round(value));
+
 const modeOf = (value: number): CameraMode =>
   CAMERA_MODES.find((mode) => CAMERA_STATE_VALUES[mode] === Math.round(value)) ?? 'other';
 const viewTypeOf = (value: number | undefined): CameraViewType | null =>
@@ -63,11 +74,14 @@ const viewTypeOf = (value: number | undefined): CameraViewType | null =>
 const count = (value: number | undefined): number =>
   value !== undefined && Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
 
-/** Raw camera values (in `CAMERA_SIMVARS` order) → domain state; `null` if malformed. */
+/**
+ * Raw camera values (in `CAMERA_SIMVARS` order) → domain state; `null` if malformed or when no
+ * aircraft is loaded (main menu, world map, hangar).
+ */
 export function toCameraState(values: readonly SimVarValue[]): CameraState | null {
   const numbers = values.map((value) => (typeof value === 'number' ? value : Number.NaN));
   const [state, viewType, viewIndex, ...maxima] = numbers;
-  if (state === undefined || !Number.isFinite(state)) return null;
+  if (state === undefined || !isAircraftCameraState(state)) return null;
   const mode = modeOf(state);
   const type = viewTypeOf(viewType);
   const index = viewIndex !== undefined && Number.isFinite(viewIndex) ? Math.round(viewIndex) : 0;

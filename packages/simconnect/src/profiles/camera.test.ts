@@ -39,6 +39,13 @@ describe('camera read-back', () => {
     });
   });
 
+  it('is null in the menus, the world map and the hangar, where no aircraft is loaded', () => {
+    for (const state of [0, 1, 11, 12, 13, 14, 15, 21]) {
+      expect(toCameraState([state, 0, 0, 5, 8, 6, 7])).toBeNull();
+    }
+    expect(toCameraState([9, 0, 0, 5, 8, 6, 7])).toMatchObject({ mode: 'showcase' });
+  });
+
   it('is null without a camera state', () => {
     expect(toCameraState([])).toBeNull();
     expect(toCameraState(['x'])).toBeNull();

@@ -3,6 +3,7 @@ import { ArrowCounterclockwise20Regular, ArrowUndo20Regular } from '@fluentui/re
 import type { CameraViewType } from '@remote-cockpit/domain';
 import type { IconName } from '../../../shared/icons';
 import { useCamera, useCameraJump } from '../hooks/use-camera';
+import { useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { CAMERA_MODE_OPTIONS, isSelectableMode, parseTargetKey } from '../models/camera';
 import { CameraViewsPanel } from './CameraViewsPanel';
@@ -22,6 +23,9 @@ const VIEW_PANELS: readonly {
   { type: 'instrument', title: 'INSTRUMENTS', icon: 'cameraInstruments' },
   { type: 'externalQuickview', title: 'EXTERNAL VIEWS', icon: 'cameraExternal' },
 ];
+
+const NO_AIRCRAFT_NOTICE =
+  'No aircraft in the world: the cameras work once a flight is loaded (not in the menus or the world map).';
 
 const useStyles = makeStyles({
   // Cards in a row share one height, so rows line up. From 1024px a fixed grid: mode, seats
@@ -46,7 +50,10 @@ export function CameraPage() {
   const commands = useFlightDeckCommands();
   const { jump, back } = useCameraJump(commands);
   const camera = useCamera();
-  if (!camera) return <ControlsUnavailable />;
+  const deckRead = useSystems().data !== undefined;
+  // The flight deck is read but the cameras are not: the simulator is in a menu, the world map
+  // or the hangar, with no aircraft in the world.
+  if (!camera) return <ControlsUnavailable {...(deckRead ? { notice: NO_AIRCRAFT_NOTICE } : {})} />;
   const select = (key: string) => {
     const target = parseTargetKey(key);
     if (target) jump(target);
