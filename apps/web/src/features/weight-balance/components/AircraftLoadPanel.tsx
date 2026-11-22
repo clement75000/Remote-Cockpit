@@ -1,9 +1,12 @@
 import { Button, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { touchTarget } from '@remote-cockpit/ui';
 import { useId, type ReactNode } from 'react';
-import { formatCg, formatKg, type AircraftLoadView } from '../models/loadsheet-view';
+import { formatCg, type AircraftLoadView } from '../models/loadsheet-view';
 import { useWeightBalanceStyles } from './styles';
 import { IconHeading } from '../../../shared/components/IconHeading';
+import { UnitSwitch } from '../../../shared/components/UnitSwitch';
+import { formatMass } from '../../../shared/format/units';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
   list: {
@@ -41,24 +44,28 @@ export function AircraftLoadPanel(props: AircraftLoadPanelProps) {
   const styles = useStyles();
   const wb = useWeightBalanceStyles();
   const id = useId();
+  const unit = usePreferencesStore((state) => state.massUnit);
   const activity = [boarding ? 'BOARDING' : null, refuelling ? 'REFUELLING' : null].filter(Boolean);
   return (
     <section className={wb.panel} aria-labelledby={`${id}-title`}>
-      <IconHeading icon="load" id={`${id}-title`} className={wb.panelTitle}>
-        AIRCRAFT
-      </IconHeading>
+      <div className={wb.header}>
+        <IconHeading icon="load" id={`${id}-title`} className={wb.panelTitle}>
+          AIRCRAFT
+        </IconHeading>
+        <UnitSwitch kind="mass" />
+      </div>
       {load ? (
         <dl className={mergeClasses(styles.list, wb.mono)}>
           <dt>PAX</dt>
           <dd className={styles.value}>{load.passengers}</dd>
           <dt>CARGO</dt>
-          <dd className={styles.value}>{formatKg(load.cargo)} kg</dd>
+          <dd className={styles.value}>{formatMass(load.cargo, unit)}</dd>
           <dt>FUEL</dt>
-          <dd className={styles.value}>{formatKg(load.fuel)} kg</dd>
+          <dd className={styles.value}>{formatMass(load.fuel, unit)}</dd>
           <dt>ZFW</dt>
-          <dd className={styles.value}>{formatKg(load.zeroFuelWeight)} kg</dd>
+          <dd className={styles.value}>{formatMass(load.zeroFuelWeight, unit)}</dd>
           <dt>GW</dt>
-          <dd className={styles.value}>{formatKg(load.grossWeight)} kg</dd>
+          <dd className={styles.value}>{formatMass(load.grossWeight, unit)}</dd>
           <dt>ZFWCG</dt>
           <dd className={styles.value}>{cgPair(load.zeroFuelCg)} %</dd>
           <dt>GWCG</dt>

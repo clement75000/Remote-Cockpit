@@ -25,14 +25,24 @@ export interface NumberEntryProps {
   readonly spec: NumericFieldSpec;
   readonly value: number;
   readonly onChange: (value: number) => void;
+  /** Shown, typed and stepped in another unit than the stored one (kg/lb, m/ft). */
+  readonly display?: {
+    readonly unit: string;
+    readonly fromBase: (value: number) => number;
+    readonly toBase: (shown: number) => number;
+  };
 }
 
 /**
  * A numeric entry, typed or stepped with the ± keys. The text is kept while it is not a number
  * yet ("-", "1."), so negative and decimal values can be typed. Presentational.
  */
-export function NumberEntry({ spec, value, onChange }: NumberEntryProps) {
+export function NumberEntry({ spec, value: base, onChange: setBase, display }: NumberEntryProps) {
   const styles = useStyles();
+  const value = display ? roundTo(display.fromBase(base), spec.decimals) : base;
+  const onChange = (shown: number) => {
+    setBase(display ? Math.round(display.toBase(shown)) : shown);
+  };
   const id = useId();
   const [text, setText] = useState(String(value));
   const [shown, setShown] = useState(value);
@@ -80,7 +90,7 @@ export function NumberEntry({ spec, value, onChange }: NumberEntryProps) {
         >
           +
         </Button>
-        <span className={styles.unit}>{spec.unit}</span>
+        <span className={styles.unit}>{display?.unit ?? spec.unit}</span>
       </div>
     </div>
   );

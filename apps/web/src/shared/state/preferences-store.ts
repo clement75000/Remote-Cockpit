@@ -17,6 +17,9 @@ import {
 /** Moving map orientation (docs §16.4). Kept here: a UI preference, not navigation logic. */
 export type MapOrientationPreference = 'northUp' | 'trackUp';
 
+export type MassUnit = 'kg' | 'lb';
+export type LengthUnit = 'm' | 'ft';
+
 /** Client-only preferences (docs/architecture/12-state-management.md §16.4). */
 interface PreferencesState {
   readonly theme: ThemeSelection;
@@ -39,6 +42,10 @@ interface PreferencesState {
   readonly wakeLock: boolean;
   /** A short vibration on a confirmed press, where the device supports it. */
   readonly haptics: boolean;
+  /** Unit of every weight shown (switch on each card that shows one). */
+  readonly massUnit: MassUnit;
+  /** Unit of every horizontal distance and length (runways, takeoff/landing, taxi, elevation). */
+  readonly lengthUnit: LengthUnit;
   setTheme: (theme: ThemeSelection) => void;
   setMapOrientation: (orientation: MapOrientationPreference) => void;
   setSimBriefPilot: (pilot: string) => void;
@@ -50,6 +57,8 @@ interface PreferencesState {
   setLargeText: (on: boolean) => void;
   setWakeLock: (on: boolean) => void;
   setHaptics: (on: boolean) => void;
+  setMassUnit: (unit: MassUnit) => void;
+  setLengthUnit: (unit: LengthUnit) => void;
 }
 
 export const DEFAULT_THEME: ThemeSelection = { kind: 'preset', id: 'dark' };
@@ -96,6 +105,8 @@ export const usePreferencesStore = create<PreferencesState>()(
       largeText: false,
       wakeLock: true,
       haptics: false,
+      massUnit: 'kg',
+      lengthUnit: 'm',
       setTheme: (theme) => {
         set({ theme });
       },
@@ -129,6 +140,12 @@ export const usePreferencesStore = create<PreferencesState>()(
       setHaptics: (haptics) => {
         set({ haptics });
       },
+      setMassUnit: (massUnit) => {
+        set({ massUnit });
+      },
+      setLengthUnit: (lengthUnit) => {
+        set({ lengthUnit });
+      },
     }),
     {
       name: 'rc.preferences',
@@ -146,6 +163,8 @@ export const usePreferencesStore = create<PreferencesState>()(
         largeText: state.largeText,
         wakeLock: state.wakeLock,
         haptics: state.haptics,
+        massUnit: state.massUnit,
+        lengthUnit: state.lengthUnit,
       }),
       // v1 stored `theme: 'day' | 'dark' | 'night'`; parseThemeSelection reads both shapes.
       migrate: (persisted) => persisted,
@@ -163,6 +182,8 @@ export const usePreferencesStore = create<PreferencesState>()(
               largeText?: unknown;
               wakeLock?: unknown;
               haptics?: unknown;
+              massUnit?: unknown;
+              lengthUnit?: unknown;
             }
           | undefined;
         const theme = parseThemeSelection(stored?.theme) ?? current.theme;
@@ -193,6 +214,14 @@ export const usePreferencesStore = create<PreferencesState>()(
           largeText: typeof stored?.largeText === 'boolean' ? stored.largeText : current.largeText,
           wakeLock: typeof stored?.wakeLock === 'boolean' ? stored.wakeLock : current.wakeLock,
           haptics: typeof stored?.haptics === 'boolean' ? stored.haptics : current.haptics,
+          massUnit:
+            stored?.massUnit === 'kg' || stored?.massUnit === 'lb'
+              ? stored.massUnit
+              : current.massUnit,
+          lengthUnit:
+            stored?.lengthUnit === 'm' || stored?.lengthUnit === 'ft'
+              ? stored.lengthUnit
+              : current.lengthUnit,
         };
       },
     },

@@ -21,6 +21,14 @@ export const usePerformanceStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground2,
     minWidth: 0,
   },
+  /** Panel title with its unit switches on the right. */
+  header: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+    flexWrap: 'wrap',
+  },
+  switches: { display: 'flex', gap: tokens.spacingHorizontalS, marginInlineStart: 'auto' },
   panelTitle: {
     margin: 0,
     fontSize: tokens.fontSizeBase300,

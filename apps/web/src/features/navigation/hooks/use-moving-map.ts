@@ -77,9 +77,10 @@ export function useMovingMap() {
         : null,
     [route, airport, sample],
   );
+  const lengthUnit = usePreferencesStore((s) => s.lengthUnit);
   const alerts = useMemo(
-    () => (progress ? progress.alerts.map(describeTaxiAlert) : []),
-    [progress],
+    () => (progress ? progress.alerts.map((alert) => describeTaxiAlert(alert, lengthUnit)) : []),
+    [progress, lengthUnit],
   );
 
   // Flight plan, with the server's sequencing (only when it refers to this plan).

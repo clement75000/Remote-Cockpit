@@ -1,7 +1,9 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
 import { ENVELOPE_CHART as C, type EnvelopeChartGeometry } from '../models/envelope-chart';
-import { formatCg, formatKg, type LoadsheetView } from '../models/loadsheet-view';
+import { formatMass } from '../../../shared/format/units';
+import { usePreferencesStore, type MassUnit } from '../../../shared/state/preferences-store';
+import { formatCg, type LoadsheetView } from '../models/loadsheet-view';
 
 const useStyles = makeStyles({
   svg: { width: '100%', height: 'auto', maxHeight: '420px', display: 'block' },
@@ -49,10 +51,10 @@ export interface CgEnvelopeChartProps {
   readonly geometry: EnvelopeChartGeometry;
 }
 
-function describe(view: LoadsheetView): string {
+function describe(view: LoadsheetView, unit: MassUnit): string {
   const rows = view.rows.map(
     (r) =>
-      `${r.label} ${formatKg(r.weight)} kg at ${formatCg(r.cg)} % MAC${r.cgOutOfLimits ? ', outside the envelope' : ''}`,
+      `${r.label} ${formatMass(r.weight, unit)} at ${formatCg(r.cg)} % MAC${r.cgOutOfLimits ? ', outside the envelope' : ''}`,
   );
   return `CG envelope chart. ${rows.join('; ')}.`;
 }
@@ -61,12 +63,13 @@ function describe(view: LoadsheetView): string {
 export function CgEnvelopeChart({ view, geometry: g }: CgEnvelopeChartProps) {
   const styles = useStyles();
   const bottom = C.height - C.bottom;
+  const unit = usePreferencesStore((state) => state.massUnit);
   return (
     <svg
       className={styles.svg}
       viewBox={`0 0 ${String(C.width)} ${String(C.height)}`}
       role="img"
-      aria-label={describe(view)}
+      aria-label={describe(view, unit)}
     >
       {g.xTicks.map((t) => (
         <g key={`x${t.label}`}>
