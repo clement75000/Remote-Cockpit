@@ -21,6 +21,27 @@ export interface BarIndicator {
   readonly severity: IndicatorSeverity;
 }
 
+/**
+ * Fixed value slot, in characters, sized for the widest expected reading (`+6 000` fpm,
+ * `41 000` ft, `FULL`), so the bar never shifts as a sign or a digit comes and goes.
+ */
+export const SLOT_WIDTH: Readonly<Record<string, number>> = {
+  ias: 3,
+  alt: 6,
+  vs: 6,
+  hdg: 3,
+  gs: 3,
+  flaps: 4,
+  splr: 4,
+  brk: 3,
+  'a/brk': 3,
+  eng: 3,
+};
+
+/** Slot width of an indicator: its fixed width, or its own length when it has none (FIRE). */
+export const slotWidth = (indicator: BarIndicator): number =>
+  Math.max(SLOT_WIDTH[indicator.id] ?? 0, (indicator.value ?? '---').length);
+
 type State = NonNullable<AircraftStateDto>;
 type Systems = NonNullable<SystemsDto>;
 

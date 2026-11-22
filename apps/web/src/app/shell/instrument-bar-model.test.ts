@@ -1,7 +1,7 @@
 import type { SystemsDto } from '@remote-cockpit/shared';
 import { describe, expect, it } from 'vitest';
 import { SYSTEMS } from '../../features/flight-deck/tests/fixtures';
-import { flightIndicators, systemIndicators } from './instrument-bar-model';
+import { slotWidth, flightIndicators, systemIndicators } from './instrument-bar-model';
 
 type Systems = NonNullable<SystemsDto>;
 
@@ -89,5 +89,25 @@ describe('instrument bar model', () => {
       severity: 'warning',
     });
     expect(value(systemIndicators(systems({ running: 0 }), true), 'eng')?.severity).toBe('neutral');
+  });
+
+  it('keeps each value slot fixed across signs and digit counts', () => {
+    const at = (indicatedAirspeed: number, verticalSpeed: number) =>
+      flightIndicators({
+        sampledAt: 0,
+        position: {
+          lat: 0,
+          lon: 0,
+          altitudeMsl: 0,
+          heading: 0,
+          track: 0,
+          groundSpeed: 0,
+          indicatedAirspeed,
+          verticalSpeed,
+          onGround: false,
+        },
+      }).map(slotWidth);
+    expect(at(95, 0)).toEqual(at(250, -6_000));
+    expect(at(95, 700)).toEqual(at(250, -1_800));
   });
 });

@@ -6,6 +6,7 @@ import { useAircraftState } from '../../shared/api/use-telemetry-queries';
 import { useNow } from '../../shared/hooks/use-now';
 import {
   flightIndicators,
+  slotWidth,
   systemIndicators,
   type BarIndicator,
   type IndicatorSeverity,
@@ -33,7 +34,12 @@ const useStyles = makeStyles({
   },
   item: { display: 'inline-flex', alignItems: 'baseline', gap: tokens.spacingHorizontalXS },
   label: { color: tokens.colorNeutralForeground3, fontWeight: tokens.fontWeightSemibold },
-  value: { fontWeight: tokens.fontWeightBold, color: tokens.colorNeutralForeground1 },
+  value: {
+    display: 'inline-block',
+    textAlign: 'end',
+    fontWeight: tokens.fontWeightBold,
+    color: tokens.colorNeutralForeground1,
+  },
   separator: {
     alignSelf: 'stretch',
     marginBlock: tokens.spacingVerticalXS,
@@ -54,7 +60,10 @@ function Indicator({ indicator }: { readonly indicator: BarIndicator }) {
   return (
     <span className={styles.item} title={accessibleLabel}>
       <span className={styles.label}>{label}</span>
-      <span className={mergeClasses(styles.value, styles[tone])}>
+      <span
+        className={mergeClasses(styles.value, styles[tone])}
+        style={{ minWidth: `${slotWidth(indicator)}ch` }}
+      >
         {value ?? <span aria-label="no data">---</span>}
       </span>
     </span>
