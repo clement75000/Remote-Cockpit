@@ -387,14 +387,16 @@ describe('Flight Deck › flight controls', () => {
     });
   });
 
-  it('shows the brakes in one card on the flight controls page', () => {
+  it('shows each brake control in its own card on the flight controls page', () => {
     renderPage('/aircraft/controls');
-    const brakes = screen.getByRole('region', { name: 'BRAKES' });
-    expect(within(brakes).getByRole('group', { name: 'Parking brake' })).toBeDefined();
-    expect(within(brakes).getByRole('group', { name: 'Autobrake' })).toBeDefined();
-    expect(
-      within(brakes).getByRole('group', { name: 'Anti-skid and nose wheel steering' }),
-    ).toBeDefined();
+    for (const [card, group] of [
+      ['PARKING BRAKE', 'Parking brake'],
+      ['AUTO BRK', 'Autobrake'],
+      ['A/SKID & N/W STRG', 'Anti-skid and nose wheel steering'],
+    ] as const) {
+      const region = screen.getByRole('region', { name: card });
+      expect(within(region).getByRole('group', { name: group })).toBeDefined();
+    }
   });
 
   it('shows the gear legs and moves the gear lever', async () => {

@@ -11,42 +11,48 @@ export interface BrakePanelsProps {
 }
 
 /**
- * Parking brake, autobrake and anti-skid in one BRAKES card, side by side when it is wide
- * enough: one short row under the pedestal, so the whole page fits a tablet screen.
+ * Parking brake, autobrake and anti-skid, each in its own card so the page grid lays them
+ * out as three short cards under the pedestal.
  */
 export function BrakePanels({ ground, commands }: BrakePanelsProps) {
   return (
-    <ControlPanel title="BRAKES" id="brakes-title">
-      <SwitchControl
-        label="PARKING BRAKE"
-        accessibleLabel="Parking brake"
-        options={ON_OFF_OPTIONS}
-        value={onOff(ground.parkingBrake)}
-        lifecycle={commands.lifecycle(['ground.parkingBrake'])}
-        onSelect={(position) => {
-          commands.send({ type: 'ground.parkingBrake', on: position === 'on' });
-        }}
-      />
-      <SwitchControl
-        label="AUTO BRK"
-        accessibleLabel="Autobrake"
-        options={AUTOBRAKE_OPTIONS}
-        value={ground.autobrake}
-        lifecycle={commands.lifecycle(['brakes.autobrake'])}
-        onSelect={(mode) => {
-          commands.send({ type: 'brakes.autobrake', mode });
-        }}
-      />
-      <SwitchControl
-        label="A/SKID & N/W STRG"
-        accessibleLabel="Anti-skid and nose wheel steering"
-        options={ON_OFF_OPTIONS}
-        value={onOff(ground.antiskid)}
-        lifecycle={commands.lifecycle(['brakes.antiskid'])}
-        onSelect={(position) => {
-          commands.send({ type: 'brakes.antiskid', on: position === 'on' });
-        }}
-      />
-    </ControlPanel>
+    <>
+      <ControlPanel title="PARKING BRAKE" id="parking-brake-title">
+        <SwitchControl
+          label="PARKING BRAKE"
+          accessibleLabel="Parking brake"
+          options={ON_OFF_OPTIONS}
+          value={onOff(ground.parkingBrake)}
+          lifecycle={commands.lifecycle(['ground.parkingBrake'])}
+          onSelect={(position) => {
+            commands.send({ type: 'ground.parkingBrake', on: position === 'on' });
+          }}
+        />
+      </ControlPanel>
+      <ControlPanel title="AUTO BRK" id="autobrake-title">
+        <SwitchControl
+          label="AUTO BRK"
+          accessibleLabel="Autobrake"
+          options={AUTOBRAKE_OPTIONS}
+          value={ground.autobrake}
+          lifecycle={commands.lifecycle(['brakes.autobrake'])}
+          onSelect={(mode) => {
+            commands.send({ type: 'brakes.autobrake', mode });
+          }}
+        />
+      </ControlPanel>
+      <ControlPanel title="A/SKID & N/W STRG" id="antiskid-title">
+        <SwitchControl
+          label="A/SKID & N/W STRG"
+          accessibleLabel="Anti-skid and nose wheel steering"
+          options={ON_OFF_OPTIONS}
+          value={onOff(ground.antiskid)}
+          lifecycle={commands.lifecycle(['brakes.antiskid'])}
+          onSelect={(position) => {
+            commands.send({ type: 'brakes.antiskid', on: position === 'on' });
+          }}
+        />
+      </ControlPanel>
+    </>
   );
 }
