@@ -54,6 +54,8 @@ const APU_START_MS = 15_000;
 const DOOR_TRAVEL_MS = 5_000;
 /** How long a CALLS pushbutton stays held. */
 const CALL_HOLD_MS = 500;
+/** IDENT squawks for about 18 s, then resets by itself. */
+const IDENT_MS = 18_000;
 
 const MOCK_CAPABILITIES: AircraftCapabilities = {
   aircraftType: 'FBW_A32NX',
@@ -179,6 +181,17 @@ export class MockSimulatorProvider implements ISimulatorProvider {
           ...s,
           overhead: { ...s.overhead, calls: { ...s.overhead.calls, [command.call]: false } },
         }));
+      });
+    } else if (command.type === 'press.manVs') {
+      this.after(CALL_HOLD_MS, () => {
+        update((s) => ({
+          ...s,
+          overhead: { ...s.overhead, cabinPressure: { ...s.overhead.cabinPressure, manVs: null } },
+        }));
+      });
+    } else if (command.type === 'transponder.ident') {
+      this.after(IDENT_MS, () => {
+        update((s) => ({ ...s, radios: { ...s.radios, atc: { ...s.radios.atc, ident: false } } }));
       });
     } else if (command.type === 'door.set') {
       const position = command.open ? 'open' : 'closed';

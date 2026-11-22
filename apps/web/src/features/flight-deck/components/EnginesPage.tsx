@@ -1,3 +1,4 @@
+import { makeStyles, tokens } from '@fluentui/react-components';
 import { AnnunciatorButton } from '@remote-cockpit/ui';
 import type { EngineNumber, FireZone } from '@remote-cockpit/domain';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
@@ -11,6 +12,19 @@ import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 import { IconHeading } from '../../../shared/components/IconHeading';
 
+/** The pedestal ENG panel: MASTER 1 and MASTER 2 side by side, the MODE selector between, below. */
+const useStyles = makeStyles({
+  engPanel: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    columnGap: tokens.spacingHorizontalXL,
+    rowGap: tokens.spacingVerticalL,
+  },
+  master1: { justifySelf: 'start' },
+  master2: { justifySelf: 'end', textAlign: 'end' },
+  mode: { gridColumn: '1 / -1', justifySelf: 'center' },
+});
+
 const FIRE_BUTTONS: readonly { zone: FireZone; label: string; name: string }[] = [
   { zone: 'eng1', label: 'ENG 1 FIRE', name: 'Engine 1 fire pushbutton' },
   { zone: 'apu', label: 'APU FIRE', name: 'APU fire pushbutton' },
@@ -19,6 +33,7 @@ const FIRE_BUTTONS: readonly { zone: FireZone; label: string; name: string }[] =
 
 /** Flight Deck › Engines (FR-FD-05): ENG MODE, ENG MASTERs (guarded), APU, fire pushbuttons. */
 export function EnginesPage() {
+  const styles = useStyles();
   const control = useControlStyles();
   const systems = useSystems().data;
   const can = useCapability();
@@ -70,19 +85,21 @@ export function EnginesPage() {
           <IconHeading icon="engines" id="eng-title" className={control.panelTitle}>
             ENGINES
           </IconHeading>
-          <div className={control.switches}>
-            <SwitchControl
-              label="ENG MODE"
-              accessibleLabel="Engine mode selector"
-              options={ENGINE_MODE_OPTIONS}
-              value={engines.mode}
-              lifecycle={commands.lifecycle(['engine.mode'])}
-              onSelect={(mode) => {
-                commands.send({ type: 'engine.mode', mode });
-              }}
-            />
-            {master(1)}
-            {master(2)}
+          <div className={styles.engPanel}>
+            <div className={styles.master1}>{master(1)}</div>
+            <div className={styles.master2}>{master(2)}</div>
+            <div className={styles.mode}>
+              <SwitchControl
+                label="ENG MODE"
+                accessibleLabel="Engine mode selector"
+                options={ENGINE_MODE_OPTIONS}
+                value={engines.mode}
+                lifecycle={commands.lifecycle(['engine.mode'])}
+                onSelect={(mode) => {
+                  commands.send({ type: 'engine.mode', mode });
+                }}
+              />
+            </div>
           </div>
         </section>
       ) : null}

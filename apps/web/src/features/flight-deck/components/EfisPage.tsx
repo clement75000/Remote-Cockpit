@@ -1,14 +1,22 @@
 import { useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import { BRIGHTNESS_STEP, DISPLAYS, EFIS_SIDES, brightnessAfter } from '../models/efis';
+import {
+  BRIGHTNESS_STEP,
+  DISPLAYS,
+  EFIS_SIDES,
+  MAIN_PANEL_LIGHTS,
+  brightnessAfter,
+} from '../models/efis';
+import { PanelLightKnobs } from './PanelLightKnobs';
 import { StepControl } from './StepControl';
 import { CommandStatus } from './CommandStatus';
 import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { EfisPanel } from './EfisPanel';
+import { RadarPanel } from './RadarPanel';
 import { useControlStyles } from './control-styles';
 
-/** Flight Deck › EFIS: both EFIS control panels and the display brightness knobs. */
+/** Flight Deck › EFIS: both EFIS control panels, weather radar, display brightness and panel lighting knobs. */
 export function EfisPage() {
   const control = useControlStyles();
   const systems = useSystems().data;
@@ -16,7 +24,7 @@ export function EfisPage() {
   if (!systems) return <ControlsUnavailable />;
 
   return (
-    <div className={control.panels}>
+    <div className={control.efisRow}>
       {EFIS_SIDES.map(({ id, label, name }) => (
         <EfisPanel
           key={id}
@@ -27,6 +35,16 @@ export function EfisPage() {
           commands={commands}
         />
       ))}
+      <div className={control.columnStack}>
+        <RadarPanel radar={systems.radar} commands={commands} />
+        <ControlPanel title="PANEL LIGHTING" id="panel-lighting-title">
+          <PanelLightKnobs
+            lights={MAIN_PANEL_LIGHTS}
+            values={systems.panelLights}
+            commands={commands}
+          />
+        </ControlPanel>
+      </div>
       <ControlPanel title="DISPLAY BRIGHTNESS" id="brightness-title">
         {DISPLAYS.map(({ id, label, name }) => {
           const value = systems.displays[id];
@@ -38,26 +56,27 @@ export function EfisPage() {
             });
           };
           return (
-            <StepControl
-              key={id}
-              label={label}
-              name={name}
-              value={`${String(Math.round(value))}%`}
-              onDecrease={
-                value <= 0
-                  ? null
-                  : () => {
-                      turn(-BRIGHTNESS_STEP);
-                    }
-              }
-              onIncrease={
-                value >= 100
-                  ? null
-                  : () => {
-                      turn(BRIGHTNESS_STEP);
-                    }
-              }
-            />
+            <div key={id} className={control.stepRow}>
+              <StepControl
+                label={label}
+                name={name}
+                value={`${String(Math.round(value))}%`}
+                onDecrease={
+                  value <= 0
+                    ? null
+                    : () => {
+                        turn(-BRIGHTNESS_STEP);
+                      }
+                }
+                onIncrease={
+                  value >= 100
+                    ? null
+                    : () => {
+                        turn(BRIGHTNESS_STEP);
+                      }
+                }
+              />
+            </div>
           );
         })}
         <CommandStatus

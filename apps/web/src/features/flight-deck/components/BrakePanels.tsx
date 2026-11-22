@@ -4,16 +4,29 @@ import { AUTOBRAKE_OPTIONS } from '../models/overhead';
 import { ON_OFF_OPTIONS, onOff } from '../models/panels';
 import { ControlPanel } from './ControlPanel';
 import { SwitchControl } from './SwitchControl';
+import { makeStyles, mergeClasses } from '@fluentui/react-components';
+import { useControlStyles } from './control-styles';
+
+// Widths from the switches, not the legends: two-position cards start at 150px (their legend
+// wraps if it must), AUTO BRK at 290px for its four positions, so all three share one row.
+const useStyles = makeStyles({
+  row: {
+    '& > *': { flex: '1 1 150px', minWidth: 0 },
+    '& > :nth-child(2)': { flex: '2 1 290px' },
+  },
+});
 
 export interface BrakePanelsProps {
   readonly ground: NonNullable<SystemsDto>['ground'];
   readonly commands: FlightDeckCommands;
 }
 
-/** Parking brake, autobrake and anti-skid: one card each, on the flight controls page. */
+/** Parking brake, autobrake and anti-skid: one card each, side by side on one row when they fit. */
 export function BrakePanels({ ground, commands }: BrakePanelsProps) {
+  const control = useControlStyles();
+  const styles = useStyles();
   return (
-    <>
+    <div className={mergeClasses(control.cardRow, styles.row)}>
       <ControlPanel title="PARKING BRAKE" id="parking-brake-title">
         <SwitchControl
           label="PARKING BRAKE"
@@ -53,6 +66,6 @@ export function BrakePanels({ ground, commands }: BrakePanelsProps) {
           }}
         />
       </ControlPanel>
-    </>
+    </div>
   );
 }

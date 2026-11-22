@@ -6,13 +6,14 @@ import {
   lifecycleText,
   selectorState,
 } from '../models/command-lifecycle';
+import { formatLandingElevation, landingElevationAfter } from '../models/atc';
 import { controlsNotice } from '../models/availability';
 import { buttonLit, fcuWindows, formatFcuVerticalSpeed, stepCommand } from '../models/fcu';
 import { guardFor, serverGuard } from '../models/guard';
 import { visiblePages } from '../models/pages';
 import { lightOptions } from '../models/panels';
 import { formatFrequency, parseFrequency, parseSquawk } from '../models/radio';
-import { brightnessAfter, formatBaro, parseBaro } from '../models/efis';
+import { brightnessAfter, formatBaro, ndFilterAfter, parseBaro } from '../models/efis';
 import {
   angleAtFraction,
   detentAt,
@@ -383,5 +384,25 @@ describe('lever percent', () => {
     expect(leverPercent(-20)).toBe(-100);
     expect(formatLeverPercent(22.5)).toBe('50%');
     expect(formatLeverPercent(-10)).toBe('REV 50%');
+  });
+});
+
+describe('LDG ELEV knob', () => {
+  it('steps the landing elevation through AUTO at the bottom', () => {
+    expect(landingElevationAfter(null, 1)).toBe(-2000);
+    expect(landingElevationAfter(null, -1)).toBeNull();
+    expect(landingElevationAfter(-2000, -1)).toBeNull();
+    expect(landingElevationAfter(1500, 1)).toBe(2000);
+    expect(landingElevationAfter(14_000, 1)).toBe(14_000);
+    expect(formatLandingElevation(null)).toBe('AUTO');
+    expect(formatLandingElevation(1500)).toBe('1500 ft');
+  });
+});
+
+describe('ndFilterAfter', () => {
+  it('toggles the lit overlay off and replaces another one', () => {
+    expect(ndFilterAfter('none', 'wpt')).toBe('wpt');
+    expect(ndFilterAfter('wpt', 'wpt')).toBe('none');
+    expect(ndFilterAfter('wpt', 'arpt')).toBe('arpt');
   });
 });

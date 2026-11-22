@@ -14,7 +14,12 @@ import type {
   WiperId,
   WiperSpeed,
 } from '@remote-cockpit/domain';
-import { PITCH_TRIM_RANGE } from '@remote-cockpit/domain';
+import {
+  PITCH_TRIM_RANGE,
+  TCAS_MODES,
+  TCAS_TRAFFIC,
+  TRANSPONDER_MODES,
+} from '@remote-cockpit/domain';
 import type { SimAction } from '../aircraft-profile';
 import type { SimVarValue } from '../../session';
 import { thrustActions } from './a32nx-thrust';
@@ -26,6 +31,9 @@ import {
   FUEL_CENTRE_VALVES,
   FUEL_TANK_PUMPS,
   ND_MODE_POSITIONS,
+  ND_FILTER_POSITIONS,
+  RADAR_MODE_POSITIONS,
+  RADAR_SYS_POSITIONS,
   WIPER_CIRCUITS,
   WIPER_POWER,
   EMER_EXIT_POSITIONS,
@@ -38,6 +46,13 @@ import {
   STROBE_POSITIONS,
   encodeSquawk,
   a32nxRawValue,
+  ANN_LT_POSITIONS,
+  DOME_LEVELS,
+  DOME_POTENTIOMETER,
+  LDG_ELEV_KNOB_AUTO,
+  LDG_ELEV_KNOB_OFFSET,
+  MAN_VS_POSITIONS,
+  PANEL_LIGHT_POTENTIOMETERS,
 } from './a32nx-cockpit-state';
 
 const event = (name: string, value = 0): SimAction => ({ kind: 'sendEvent', name, value });
@@ -95,6 +110,8 @@ const CALL_LVARS: Readonly<Record<CallId, string>> = {
 };
 /** How long a CALLS pushbutton is held: long enough for several cockpit samples. */
 export const CALL_HOLD_MS = 500;
+/** How long MAN V/S CTL is held per press: the outflow valve moves while it is held. */
+export const MAN_VS_HOLD_MS = 1_000;
 
 const ANTI_ICE_LVARS = {
   wing: 'A32NX_BUTTON_OVHD_ANTI_ICE_WING_POSITION',
@@ -262,9 +279,29 @@ function lighting(light: LightId, position: LightPosition, current: CockpitState
         EMER_EXIT_POSITIONS,
         position,
       );
+    case 'iceIndStbyCompass':
+      return [lvar('A32NX_STBY_COMPASS_LIGHT_TOGGLE', flag(on))];
+    case 'dome': {
+      const level = position === 'brt' ? DOME_LEVELS.brt : position === 'dim' ? DOME_LEVELS.dim : 0;
+      return [
+        event('CABIN_LIGHTS_SET', flag(level > 0)),
+        eventEx('LIGHT_POTENTIOMETER_SET', DOME_POTENTIOMETER, level),
+      ];
+    }
+    case 'annunciator':
+      return selector(['A32NX_OVHD_INTLT_ANN'], ANN_LT_POSITIONS, position);
     default:
       return assertNever(light);
   }
+}
+
+/** LDG ELEV: the knob variable drives the aircraft; the feet variable is what it copies. */
+function landingElevation(elevation: number | null): readonly SimAction[] {
+  const knob = elevation === null ? LDG_ELEV_KNOB_AUTO : elevation / 1000 + LDG_ELEV_KNOB_OFFSET;
+  return [
+    lvar('XMLVAR_KNOB_OVHD_CABINPRESS_LDGELEV', knob),
+    lvar('A32NX_OVHD_PRESS_LDG_ELEV_KNOB', (knob - LDG_ELEV_KNOB_OFFSET) * 1000),
+  ];
 }
 
 /**
@@ -338,6 +375,42 @@ export function translateA32nxCommand(
       return [event(SWAP_EVENTS[command.radio])];
     case 'transponder.setCode':
       return [event('XPNDR_SET', encodeSquawk(command.code))];
+    case 'transponder.mode':
+      return [lvar('A32NX_TRANSPONDER_MODE', TRANSPONDER_MODES.indexOf(command.mode))];
+    case 'transponder.system':
+      return [lvar('A32NX_TRANSPONDER_SYSTEM', command.system - 1)];
+    case 'transponder.altReporting':
+      return [lvar('A32NX_SWITCH_ATC_ALT', flag(command.on))];
+    case 'transponder.ident':
+      return [event('XPNDR_IDENT_ON')];
+    case 'tcas.mode':
+      return [lvar('A32NX_SWITCH_TCAS_Position', TCAS_MODES.indexOf(command.mode))];
+    case 'tcas.traffic':
+      return [lvar('A32NX_SWITCH_TCAS_Traffic_Position', TCAS_TRAFFIC.indexOf(command.traffic))];
+    case 'press.modeSel':
+      return [lvar('A32NX_OVHD_PRESS_MODE_SEL_PB_IS_AUTO', flag(command.auto))];
+    case 'press.landingElevation':
+      return landingElevation(command.elevation);
+    case 'press.manVs':
+      return [
+        {
+          kind: 'pressLVar',
+          name: 'A32NX_OVHD_PRESS_MAN_VS_CTL_SWITCH',
+          holdMs: MAN_VS_HOLD_MS,
+          pressed: MAN_VS_POSITIONS[command.direction],
+          released: MAN_VS_POSITIONS.neutral,
+        },
+      ];
+    case 'press.ditching':
+      return [lvar('A32NX_OVHD_PRESS_DITCHING_PB_IS_ON', flag(command.on))];
+    case 'panelLight.brightness':
+      return [
+        eventEx(
+          'LIGHT_POTENTIOMETER_SET',
+          PANEL_LIGHT_POTENTIOMETERS[command.light],
+          command.brightness,
+        ),
+      ];
     case 'ground.parkingBrake':
       return [lvar('A32NX_PARK_BRAKE_LEVER_POS', flag(command.on))];
     case 'door.set': {
@@ -400,6 +473,23 @@ export function translateA32nxCommand(
         lvar(
           `A32NX_FCU_EFIS_${EFIS[command.side]}_EFIS_MODE`,
           ND_MODE_POSITIONS.indexOf(command.mode),
+        ),
+      ];
+    case 'radar.sys':
+      return [lvar('XMLVAR_A320_WEATHERRADAR_SYS', RADAR_SYS_POSITIONS.indexOf(command.sys))];
+    case 'radar.mode':
+      return [lvar('XMLVAR_A320_WEATHERRADAR_MODE', RADAR_MODE_POSITIONS.indexOf(command.mode))];
+    case 'radar.gcs':
+      return [lvar('A32NX_RADAR_GCS_AUTO', flag(command.auto))];
+    case 'radar.pws':
+      return [lvar('A32NX_SWITCH_RADAR_PWS_POSITION', flag(command.auto))];
+    case 'efis.terrOnNd':
+      return [lvar(`A32NX_EFIS_TERR_${EFIS[command.side]}_ACTIVE`, flag(command.on))];
+    case 'efis.ndFilter':
+      return [
+        lvar(
+          `A32NX_EFIS_${EFIS[command.side]}_OPTION`,
+          ND_FILTER_POSITIONS.indexOf(command.filter),
         ),
       ];
     case 'thrust.set':

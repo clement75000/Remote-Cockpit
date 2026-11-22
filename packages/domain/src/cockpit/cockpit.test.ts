@@ -63,6 +63,9 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     seatBelts: 'on',
     noSmoking: 'auto',
     emerExit: 'arm',
+    iceIndStbyCompass: 'off',
+    dome: 'dim',
+    annunciator: 'brt',
   },
   engines: {
     engine1: { master: true, state: 'running' },
@@ -77,6 +80,8 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     nav1: { active: kilohertz(108_000), standby: kilohertz(110_300) },
     nav2: { active: kilohertz(108_000), standby: kilohertz(113_850) },
     transponderCode: '2000',
+    atc: { system: 1, mode: 'auto', altReporting: true, ident: false },
+    tcas: { mode: 'taRa', traffic: 'all' },
   },
   ground: {
     parkingBrake: false,
@@ -96,11 +101,29 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     antiIce: { wing: false, eng1: false, eng2: false },
     probeWindowHeat: false,
     packs: { pack1: true, pack2: true },
+    cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
   },
   efis: {
-    capt: { baroMode: 'qnh', baroUnit: 'hPa', baro: hectopascals(1013), ls: false, ndMode: 'arc' },
-    fo: { baroMode: 'std', baroUnit: 'hPa', baro: null, ls: false, ndMode: 'arc' },
+    capt: {
+      baroMode: 'qnh',
+      baroUnit: 'hPa',
+      baro: hectopascals(1013),
+      ls: false,
+      ndMode: 'arc',
+      ndFilter: 'none',
+      terrOnNd: false,
+    },
+    fo: {
+      baroMode: 'std',
+      baroUnit: 'hPa',
+      baro: null,
+      ls: false,
+      ndMode: 'arc',
+      ndFilter: 'none',
+      terrOnNd: false,
+    },
   },
+  radar: { sys: 'sys1', mode: 'wx', gcs: true, pws: true },
   displays: {
     captPfd: percent(100),
     captNd: percent(100),
@@ -108,6 +131,12 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     foNd: percent(100),
     ecamUpper: percent(100),
     ecamLower: percent(100),
+  },
+  panelLights: {
+    floodMainPanel: percent(50),
+    integMainPanel: percent(50),
+    floodPedestal: percent(50),
+    ovhdInteg: percent(50),
   },
   flightControls: {
     thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
@@ -551,6 +580,11 @@ describe('overhead, EFIS and brake commands', () => {
     expect(holds({ type: 'efis.ls', side: 'capt', on: false }, base)).toBe(true);
     expect(holds({ type: 'efis.ndMode', side: 'fo', mode: 'arc' }, base)).toBe(true);
     expect(holds({ type: 'efis.ndMode', side: 'fo', mode: 'plan' }, base)).toBe(false);
+    expect(holds({ type: 'efis.ndFilter', side: 'fo', filter: 'none' }, base)).toBe(true);
+    expect(holds({ type: 'efis.ndFilter', side: 'fo', filter: 'wpt' }, base)).toBe(false);
+    expect(holds({ type: 'efis.terrOnNd', side: 'fo', on: false }, base)).toBe(true);
+    expect(holds({ type: 'radar.mode', mode: 'wx' }, base)).toBe(true);
+    expect(holds({ type: 'radar.gcs', auto: false }, base)).toBe(false);
     const bright = (value: number): AircraftCommand => ({
       type: 'display.brightness',
       display: 'ecamLower',
@@ -750,5 +784,108 @@ describe('loadsheet command', () => {
     expect(readback(loaded({ targetCargo: [0, 0, 0, 0].map(kilograms) }))).toBe(false);
     expect(readback(loaded({ targetFuel: kilograms(9_000) }))).toBe(false);
     expect(readback(loaded({ passengerMass: kilograms(90) }))).toBe(false);
+  });
+});
+
+describe('ATC, TCAS, CABIN PRESS and panel lighting commands', () => {
+  const base = cockpit();
+  const holds = (command: AircraftCommand, state: CockpitState) =>
+    expectedReadback(command, base)(state);
+  const radios = (patch: Partial<CockpitState['radios']>) =>
+    cockpit({ radios: { ...base.radios, ...patch } });
+  const press = (patch: Partial<CockpitState['overhead']['cabinPressure']>) =>
+    cockpit({
+      overhead: { ...base.overhead, cabinPressure: { ...base.overhead.cabinPressure, ...patch } },
+    });
+
+  it('reads back the transponder and TCAS selectors', () => {
+    const atc = base.radios.atc;
+    expect(
+      holds({ type: 'transponder.mode', mode: 'on' }, radios({ atc: { ...atc, mode: 'on' } })),
+    ).toBe(true);
+    expect(holds({ type: 'transponder.mode', mode: 'on' }, base)).toBe(atc.mode === 'on');
+    expect(
+      holds({ type: 'transponder.system', system: 2 }, radios({ atc: { ...atc, system: 2 } })),
+    ).toBe(true);
+    expect(
+      holds(
+        { type: 'transponder.altReporting', on: false },
+        radios({ atc: { ...atc, altReporting: false } }),
+      ),
+    ).toBe(true);
+    expect(holds({ type: 'transponder.ident' }, radios({ atc: { ...atc, ident: true } }))).toBe(
+      true,
+    );
+    expect(holds({ type: 'transponder.ident' }, radios({ atc: { ...atc, ident: false } }))).toBe(
+      false,
+    );
+    expect(
+      holds(
+        { type: 'tcas.mode', mode: 'ta' },
+        radios({ tcas: { ...base.radios.tcas, mode: 'ta' } }),
+      ),
+    ).toBe(true);
+    expect(
+      holds(
+        { type: 'tcas.traffic', traffic: 'blw' },
+        radios({ tcas: { ...base.radios.tcas, traffic: 'blw' } }),
+      ),
+    ).toBe(true);
+    expect(readbackHint({ type: 'transponder.ident' })).toMatch(/IDENT/);
+    expect(readbackHint({ type: 'tcas.mode', mode: 'ta' })).toBeNull();
+  });
+
+  it('reads back the CABIN PRESS panel', () => {
+    expect(holds({ type: 'press.modeSel', auto: false }, press({ modeSelAuto: false }))).toBe(true);
+    expect(holds({ type: 'press.ditching', on: true }, press({ ditching: true }))).toBe(true);
+    expect(holds({ type: 'press.manVs', direction: 'up' }, press({ manVs: 'up' }))).toBe(true);
+    expect(holds({ type: 'press.manVs', direction: 'up' }, press({ manVs: null }))).toBe(false);
+    const elevation = (value: number | null): AircraftCommand => ({
+      type: 'press.landingElevation',
+      elevation: value === null ? null : feet(value),
+    });
+    expect(holds(elevation(null), press({ landingElevation: null }))).toBe(true);
+    expect(holds(elevation(null), press({ landingElevation: feet(500) }))).toBe(false);
+    expect(holds(elevation(500), press({ landingElevation: feet(500) }))).toBe(true);
+    expect(holds(elevation(500), press({ landingElevation: null }))).toBe(false);
+  });
+
+  it('validates the landing elevation and panel light brightness', () => {
+    const elevation = (value: number | null): AircraftCommand => ({
+      type: 'press.landingElevation',
+      elevation: value === null ? null : feet(value),
+    });
+    expect(validateCommand(elevation(null))).toBeNull();
+    expect(validateCommand(elevation(-2000))).toBeNull();
+    expect(validateCommand(elevation(14_000))).toBeNull();
+    expect(validateCommand(elevation(14_100))?.code).toBe('LDG_ELEV_OUT_OF_RANGE');
+    expect(validateCommand(elevation(150))?.code).toBe('LDG_ELEV_OUT_OF_RANGE');
+    const light = (value: number): AircraftCommand => ({
+      type: 'panelLight.brightness',
+      light: 'floodPedestal',
+      brightness: percent(value),
+    });
+    expect(validateCommand(light(40))).toBeNull();
+    expect(validateCommand(light(140))?.code).toBe('BRIGHTNESS_OUT_OF_RANGE');
+    const lit = cockpit({ panelLights: { ...base.panelLights, floodPedestal: percent(40) } });
+    expect(holds(light(40), lit)).toBe(true);
+  });
+
+  it('names targets and capabilities', () => {
+    expect(commandTarget({ type: 'tcas.mode', mode: 'ta' })).toBe('tcas.mode');
+    expect(commandTarget({ type: 'press.ditching', on: true })).toBe('press.ditching');
+    expect(
+      commandTarget({ type: 'panelLight.brightness', light: 'ovhdInteg', brightness: percent(1) }),
+    ).toBe('panelLight.ovhdInteg');
+    expect(requiredCapability({ type: 'transponder.ident' })).toBe('radios');
+    expect(requiredCapability({ type: 'press.manVs', direction: 'dn' })).toBe('overhead');
+    expect(
+      requiredCapability({
+        type: 'panelLight.brightness',
+        light: 'ovhdInteg',
+        brightness: percent(1),
+      }),
+    ).toBe('lighting');
+    expect(LIGHT_POSITIONS.annunciator).toEqual(['dim', 'brt', 'test']);
   });
 });

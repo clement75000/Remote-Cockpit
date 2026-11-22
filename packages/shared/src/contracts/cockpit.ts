@@ -14,6 +14,9 @@ export const lightIdSchema = z.enum([
   'seatBelts',
   'noSmoking',
   'emerExit',
+  'iceIndStbyCompass',
+  'dome',
+  'annunciator',
 ]);
 export const lightPositionSchema = z.enum([
   'off',
@@ -25,6 +28,9 @@ export const lightPositionSchema = z.enum([
   'arm',
   'sys1',
   'sys2',
+  'dim',
+  'brt',
+  'test',
 ]);
 export const engineModeSchema = z.enum(['crank', 'norm', 'ignStart']);
 export const fireZoneSchema = z.enum(['eng1', 'eng2', 'apu']);
@@ -43,6 +49,9 @@ export const wiperSpeedSchema = z.enum(['off', 'slow', 'fast']);
 export const efisSideSchema = z.enum(['capt', 'fo']);
 export const baroUnitSchema = z.enum(['hPa', 'inHg']);
 export const ndModeSchema = z.enum(['roseLs', 'roseVor', 'roseNav', 'arc', 'plan']);
+export const ndFilterSchema = z.enum(['none', 'cstr', 'wpt', 'vord', 'ndb', 'arpt']);
+export const radarSysSchema = z.enum(['sys1', 'off', 'sys2']);
+export const radarModeSchema = z.enum(['wx', 'wxT', 'turb', 'map']);
 export const flapsPositionSchema = z.enum(['0', '1', '2', '3', 'full']);
 export const displayIdSchema = z.enum([
   'captPfd',
@@ -52,6 +61,17 @@ export const displayIdSchema = z.enum([
   'ecamUpper',
   'ecamLower',
 ]);
+export const panelLightIdSchema = z.enum([
+  'floodMainPanel',
+  'integMainPanel',
+  'floodPedestal',
+  'ovhdInteg',
+]);
+export const transponderModeSchema = z.enum(['stby', 'auto', 'on']);
+export const transponderSystemSchema = z.union([z.literal(1), z.literal(2)]);
+export const tcasModeSchema = z.enum(['stby', 'ta', 'taRa']);
+export const tcasTrafficSchema = z.enum(['thrt', 'all', 'abv', 'blw']);
+export const manVsDirectionSchema = z.enum(['up', 'dn']);
 
 /** `aircraft.autoflight` WS channel and `GET /api/v1/aircraft/autoflight`. `null` = no data. */
 export const autoflightDtoSchema = z
@@ -94,6 +114,8 @@ const efisDtoSchema = z.object({
   baro: z.number().nullable(),
   ls: z.boolean(),
   ndMode: ndModeSchema,
+  ndFilter: ndFilterSchema,
+  terrOnNd: z.boolean(),
 });
 
 /** `aircraft.systems` WS channel and `GET /api/v1/aircraft/systems`. `null` = no data. */
@@ -120,6 +142,13 @@ export const systemsDtoSchema = z
       nav1: radioDtoSchema,
       nav2: radioDtoSchema,
       transponderCode: z.string(),
+      atc: z.object({
+        system: transponderSystemSchema,
+        mode: transponderModeSchema,
+        altReporting: z.boolean(),
+        ident: z.boolean(),
+      }),
+      tcas: z.object({ mode: tcasModeSchema, traffic: tcasTrafficSchema }),
     }),
     ground: z.object({
       parkingBrake: z.boolean(),
@@ -140,10 +169,25 @@ export const systemsDtoSchema = z
       antiIce: z.record(antiIceIdSchema, z.boolean()),
       probeWindowHeat: z.boolean(),
       packs: z.record(packIdSchema, z.boolean()),
+      cabinPressure: z.object({
+        modeSelAuto: z.boolean(),
+        /** ft; `null` = AUTO. */
+        landingElevation: z.number().nullable(),
+        manVs: manVsDirectionSchema.nullable(),
+        ditching: z.boolean(),
+      }),
     }),
     efis: z.record(efisSideSchema, efisDtoSchema),
+    radar: z.object({
+      sys: radarSysSchema,
+      mode: radarModeSchema,
+      gcs: z.boolean(),
+      pws: z.boolean(),
+    }),
     /** Brightness, 0-100 %. */
     displays: z.record(displayIdSchema, z.number()),
+    /** Panel lighting knobs, 0-100 %. */
+    panelLights: z.record(panelLightIdSchema, z.number()),
     flightControls: z.object({
       /** Thrust lever angles (TLA), degrees: -20 MAX REV … 45 TOGA. */
       thrustLevers: z.object({ lever1: z.number(), lever2: z.number() }),

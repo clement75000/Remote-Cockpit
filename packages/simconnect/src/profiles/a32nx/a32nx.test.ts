@@ -73,6 +73,9 @@ describe('A32NX cockpit read-back (ACL)', () => {
       seatBelts: 'on',
       noSmoking: 'auto',
       emerExit: 'arm',
+      iceIndStbyCompass: 'off',
+      dome: 'dim',
+      annunciator: 'brt',
     });
     expect(state.engines).toEqual({
       engine1: { master: true, state: 'running' },
@@ -81,6 +84,9 @@ describe('A32NX cockpit read-back (ACL)', () => {
     });
     expect(state.radios.com1).toEqual({ active: 121_800, standby: 118_150 });
     expect(state.radios.transponderCode).toBe('2000');
+    expect(state.radios.atc).toEqual({ system: 1, mode: 'auto', altReporting: true, ident: false });
+    expect(state.radios.tcas).toEqual({ mode: 'taRa', traffic: 'all' });
+    expect(state.panelLights.floodMainPanel).toBe(50);
     expect(state.ground).toEqual({
       parkingBrake: true,
       doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
@@ -99,6 +105,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
       antiIce: { wing: false, eng1: false, eng2: false },
       probeWindowHeat: false,
       packs: { pack1: true, pack2: true },
+      cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
     });
     expect(state.efis.capt).toEqual({
       baroMode: 'qnh',
@@ -106,6 +113,8 @@ describe('A32NX cockpit read-back (ACL)', () => {
       baro: 1013,
       ls: false,
       ndMode: 'arc',
+      ndFilter: 'none',
+      terrOnNd: false,
     });
     expect(state.displays.ecamLower).toBe(100);
   });
@@ -146,6 +155,8 @@ describe('A32NX cockpit read-back (ACL)', () => {
       baro: null,
       ls: true,
       ndMode: 'plan',
+      ndFilter: 'none',
+      terrOnNd: false,
     });
     expect(state?.displays.foNd).toBe(43);
     expect(toA32nxCockpitState(a32nxCockpitValues({ efisLNdMode: 7 }), at)).toBeNull();
@@ -429,6 +440,12 @@ describe('A32NX command translation', () => {
     [{ type: 'efis.ls', side: 'capt', on: true }, [ev('A32NX.FCU_EFIS_L_LS_PUSH')]],
     [{ type: 'efis.ls', side: 'fo', on: false }, []],
     [{ type: 'efis.ndMode', side: 'fo', mode: 'roseNav' }, [lv('A32NX_FCU_EFIS_R_EFIS_MODE', 2)]],
+    [{ type: 'efis.ndFilter', side: 'capt', filter: 'arpt' }, [lv('A32NX_EFIS_L_OPTION', 5)]],
+    [{ type: 'efis.terrOnNd', side: 'fo', on: true }, [lv('A32NX_EFIS_TERR_R_ACTIVE', 1)]],
+    [{ type: 'radar.mode', mode: 'map' }, [lv('XMLVAR_A320_WEATHERRADAR_MODE', 3)]],
+    [{ type: 'radar.sys', sys: 'sys2' }, [lv('XMLVAR_A320_WEATHERRADAR_SYS', 2)]],
+    [{ type: 'radar.pws', auto: false }, [lv('A32NX_SWITCH_RADAR_PWS_POSITION', 0)]],
+    [{ type: 'efis.ndFilter', side: 'fo', filter: 'none' }, [lv('A32NX_EFIS_R_OPTION', 0)]],
     [
       { type: 'display.brightness', display: 'ecamUpper', brightness: percent(60) },
       [evx('LIGHT_POTENTIOMETER_SET', 92, 60)],
@@ -697,5 +714,88 @@ describe('A32NX flight controls', () => {
     scheduler.advance(500);
     expect(sent()).toBe(4);
     expect(session.actions[0]).toEqual({ kind: 'event', name: 'RUDDER_TRIM_RIGHT', value: 0 });
+  });
+});
+
+describe('A32NX ATC, TCAS, CABIN PRESS and panel lighting', () => {
+  const state = parked();
+  const actions = (command: AircraftCommand) =>
+    translateA32nxCommand(command, state, a32nxCockpitValues());
+  const lv = (name: string, value: number) => ({ kind: 'setLVar', name, value });
+
+  it.each<[AircraftCommand, readonly unknown[]]>([
+    [{ type: 'transponder.mode', mode: 'on' }, [lv('A32NX_TRANSPONDER_MODE', 2)]],
+    [{ type: 'transponder.system', system: 2 }, [lv('A32NX_TRANSPONDER_SYSTEM', 1)]],
+    [{ type: 'transponder.altReporting', on: false }, [lv('A32NX_SWITCH_ATC_ALT', 0)]],
+    [{ type: 'transponder.ident' }, [{ kind: 'sendEvent', name: 'XPNDR_IDENT_ON', value: 0 }]],
+    [{ type: 'tcas.mode', mode: 'taRa' }, [lv('A32NX_SWITCH_TCAS_Position', 2)]],
+    [{ type: 'tcas.traffic', traffic: 'blw' }, [lv('A32NX_SWITCH_TCAS_Traffic_Position', 3)]],
+    [{ type: 'press.modeSel', auto: false }, [lv('A32NX_OVHD_PRESS_MODE_SEL_PB_IS_AUTO', 0)]],
+    [{ type: 'press.ditching', on: true }, [lv('A32NX_OVHD_PRESS_DITCHING_PB_IS_ON', 1)]],
+    [
+      { type: 'press.landingElevation', elevation: null },
+      [lv('XMLVAR_KNOB_OVHD_CABINPRESS_LDGELEV', 0), lv('A32NX_OVHD_PRESS_LDG_ELEV_KNOB', -4000)],
+    ],
+    [
+      { type: 'press.landingElevation', elevation: feet(1500) },
+      [lv('XMLVAR_KNOB_OVHD_CABINPRESS_LDGELEV', 5.5), lv('A32NX_OVHD_PRESS_LDG_ELEV_KNOB', 1500)],
+    ],
+    [
+      { type: 'press.manVs', direction: 'dn' },
+      [
+        {
+          kind: 'pressLVar',
+          name: 'A32NX_OVHD_PRESS_MAN_VS_CTL_SWITCH',
+          holdMs: 1_000,
+          pressed: 2,
+          released: 1,
+        },
+      ],
+    ],
+    [
+      { type: 'panelLight.brightness', light: 'floodMainPanel', brightness: percent(60) },
+      [{ kind: 'sendEventEx', name: 'LIGHT_POTENTIOMETER_SET', values: [83, 60] }],
+    ],
+    [
+      { type: 'lighting.set', light: 'annunciator', position: 'test' },
+      [lv('A32NX_OVHD_INTLT_ANN', 0)],
+    ],
+    [
+      { type: 'lighting.set', light: 'iceIndStbyCompass', position: 'on' },
+      [lv('A32NX_STBY_COMPASS_LIGHT_TOGGLE', 1)],
+    ],
+    [
+      { type: 'lighting.set', light: 'dome', position: 'brt' },
+      [
+        { kind: 'sendEvent', name: 'CABIN_LIGHTS_SET', value: 1 },
+        { kind: 'sendEventEx', name: 'LIGHT_POTENTIOMETER_SET', values: [7, 100] },
+      ],
+    ],
+    [
+      { type: 'lighting.set', light: 'dome', position: 'off' },
+      [
+        { kind: 'sendEvent', name: 'CABIN_LIGHTS_SET', value: 0 },
+        { kind: 'sendEventEx', name: 'LIGHT_POTENTIOMETER_SET', values: [7, 0] },
+      ],
+    ],
+  ])('%o', (command, expected) => {
+    expect(actions(command)).toEqual(expected);
+  });
+
+  it('reads the LDG ELEV knob, MAN V/S CTL and dome positions', () => {
+    const keys = A32NX_COCKPIT_SIMVARS.map(({ name }) => name);
+    const values = [...a32nxCockpitValues()];
+    const set = (name: string, value: number) => {
+      values[keys.indexOf(name)] = value;
+    };
+    set('L:XMLVAR_KNOB_OVHD_CABINPRESS_LDGELEV', 5.5);
+    set('L:A32NX_OVHD_PRESS_MAN_VS_CTL_SWITCH', 0);
+    set('LIGHT POTENTIOMETER:7', 100);
+    set('L:A32NX_TRANSPONDER_SYSTEM', 1);
+    const read = toA32nxCockpitState(values, at);
+    expect(read?.overhead.cabinPressure.landingElevation).toBe(1500);
+    expect(read?.overhead.cabinPressure.manVs).toBe('up');
+    expect(read?.lighting.dome).toBe('brt');
+    expect(read?.radios.atc.system).toBe(2);
   });
 });

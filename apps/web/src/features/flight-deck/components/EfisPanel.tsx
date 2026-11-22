@@ -12,6 +12,8 @@ import { ON_OFF_OPTIONS, onOff } from '../models/panels';
 import { CommandStatus } from './CommandStatus';
 import { ControlPanel } from './ControlPanel';
 import { EntryField } from './EntryField';
+import { NdFilterButtons } from './NdFilterButtons';
+import { TerrOnNdButton } from './TerrOnNdButton';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
@@ -24,13 +26,14 @@ export interface EfisPanelProps {
   readonly commands: FlightDeckCommands;
 }
 
-/** One EFIS control panel on the glareshield: baro reference, LS and ND mode. */
+/** One EFIS control panel on the glareshield: ND overlay keys, baro reference, LS and ND mode. */
 export function EfisPanel({ side, title, owner, efis, commands }: EfisPanelProps) {
   const control = useControlStyles();
   const baroShown = formatBaro(efis.baro, efis.baroUnit);
   const target = (name: string) => `efis.${side}.${name}`;
   return (
     <ControlPanel title={title} id={`efis-${side}-title`}>
+      <NdFilterButtons side={side} owner={owner} filter={efis.ndFilter} commands={commands} />
       <div>
         <span className={control.caption}>BARO</span>
         <output className={control.readout} aria-label={`${owner} baro ${baroShown}`}>
@@ -96,6 +99,7 @@ export function EfisPanel({ side, title, owner, efis, commands }: EfisPanelProps
           commands.send({ type: 'efis.ndMode', side, mode });
         }}
       />
+      <TerrOnNdButton side={side} owner={owner} on={efis.terrOnNd} commands={commands} />
     </ControlPanel>
   );
 }

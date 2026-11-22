@@ -2,7 +2,8 @@ import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import type { RadioId } from '@remote-cockpit/domain';
 import { useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import { RADIOS, formatFrequency, parseFrequency, parseSquawk } from '../models/radio';
+import { RADIOS, formatFrequency, parseFrequency } from '../models/radio';
+import { AtcPanel } from './AtcPanel';
 import { CommandStatus } from './CommandStatus';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { EntryField } from './EntryField';
@@ -29,7 +30,7 @@ const useStyles = makeStyles({
   },
 });
 
-/** Flight Deck › Radio (FR-FD-07): COM and NAV active/standby with transfer, and the squawk. */
+/** Flight Deck › Radio (FR-FD-07): COM and NAV active/standby with transfer, the ATC panel and TCAS. */
 export function RadiosPage() {
   const styles = useStyles();
   const control = useControlStyles();
@@ -102,26 +103,7 @@ export function RadiosPage() {
   return (
     <div className={control.panels}>
       {RADIOS.map(({ id, label }) => radioPanel(id, label))}
-      <section className={control.panel} aria-labelledby="xpdr-title">
-        <IconHeading icon="transponder" id="xpdr-title" className={control.panelTitle}>
-          ATC · XPDR
-        </IconHeading>
-        <output className={control.readout} aria-label={`Squawk ${radios.transponderCode}`}>
-          {radios.transponderCode}
-        </output>
-        <EntryField
-          label="SQUAWK"
-          placeholder="2000"
-          inputMode="numeric"
-          onSubmit={(text) => {
-            const parsed = parseSquawk(text);
-            if (!parsed.ok) return parsed;
-            commands.send({ type: 'transponder.setCode', code: parsed.code });
-            return { ok: true };
-          }}
-        />
-        <CommandStatus lifecycle={commands.lifecycle(['transponder.code'])} control="Transponder" />
-      </section>
+      <AtcPanel radios={radios} commands={commands} />
       <GuardDialog
         request={commands.guardRequest}
         onConfirm={commands.confirmGuard}

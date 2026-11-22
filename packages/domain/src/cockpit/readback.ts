@@ -11,6 +11,8 @@ const BARO_TOLERANCE_HPA = 0.6;
 /** Potentiometers read back as floats. */
 const BRIGHTNESS_TOLERANCE = 1;
 const TLA_TOLERANCE = 0.5;
+/** The LDG ELEV knob reads back to the nearest 100 ft. */
+const LDG_ELEV_TOLERANCE_FT = 50;
 const SPEEDBRAKE_TOLERANCE = 2;
 /** Trims move at about 1°/s: arrived, or already moving towards the target. */
 const TRIM_TOLERANCE = 0.1;
@@ -115,8 +117,26 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndFilter':
+    case 'efis.terrOnNd':
+    case 'radar.sys':
+    case 'radar.mode':
+    case 'radar.gcs':
+    case 'radar.pws':
     case 'display.brightness':
+    case 'panelLight.brightness':
+    case 'transponder.mode':
+    case 'transponder.system':
+    case 'transponder.altReporting':
+    case 'tcas.mode':
+    case 'tcas.traffic':
+    case 'press.modeSel':
+    case 'press.landingElevation':
+    case 'press.manVs':
+    case 'press.ditching':
       return null;
+    case 'transponder.ident':
+      return 'IDENT needs the selected transponder system powered.';
     default:
       return assertNever(command);
   }
@@ -207,6 +227,31 @@ export function expectedReadback(
     }
     case 'transponder.setCode':
       return (state) => state.radios.transponderCode === command.code;
+    case 'transponder.mode':
+      return (state) => state.radios.atc.mode === command.mode;
+    case 'transponder.system':
+      return (state) => state.radios.atc.system === command.system;
+    case 'transponder.altReporting':
+      return (state) => state.radios.atc.altReporting === command.on;
+    case 'transponder.ident':
+      return (state) => state.radios.atc.ident;
+    case 'tcas.mode':
+      return (state) => state.radios.tcas.mode === command.mode;
+    case 'tcas.traffic':
+      return (state) => state.radios.tcas.traffic === command.traffic;
+    case 'press.modeSel':
+      return (state) => state.overhead.cabinPressure.modeSelAuto === command.auto;
+    case 'press.landingElevation':
+      return ({ overhead: { cabinPressure: p } }) =>
+        command.elevation === null
+          ? p.landingElevation === null
+          : p.landingElevation !== null &&
+            Math.abs(p.landingElevation - command.elevation) < LDG_ELEV_TOLERANCE_FT;
+    case 'press.manVs':
+      // Momentary: confirmed once the aircraft shows it held (it springs back right after).
+      return (state) => state.overhead.cabinPressure.manVs === command.direction;
+    case 'press.ditching':
+      return (state) => state.overhead.cabinPressure.ditching === command.on;
     case 'ground.parkingBrake':
       return (state) => state.ground.parkingBrake === command.on;
     case 'door.set':
@@ -250,9 +295,24 @@ export function expectedReadback(
       return (state) => state.efis[command.side].ls === command.on;
     case 'efis.ndMode':
       return (state) => state.efis[command.side].ndMode === command.mode;
+    case 'efis.ndFilter':
+      return (state) => state.efis[command.side].ndFilter === command.filter;
+    case 'efis.terrOnNd':
+      return (state) => state.efis[command.side].terrOnNd === command.on;
+    case 'radar.sys':
+      return (state) => state.radar.sys === command.sys;
+    case 'radar.mode':
+      return (state) => state.radar.mode === command.mode;
+    case 'radar.gcs':
+      return (state) => state.radar.gcs === command.auto;
+    case 'radar.pws':
+      return (state) => state.radar.pws === command.auto;
     case 'display.brightness':
       return (state) =>
         Math.abs(state.displays[command.display] - command.brightness) < BRIGHTNESS_TOLERANCE;
+    case 'panelLight.brightness':
+      return (state) =>
+        Math.abs(state.panelLights[command.light] - command.brightness) < BRIGHTNESS_TOLERANCE;
     case 'thrust.set':
       return ({ flightControls: { thrustLevers: t } }) =>
         (command.lever === 2 || Math.abs(t.lever1 - command.angle) < TLA_TOLERANCE) &&

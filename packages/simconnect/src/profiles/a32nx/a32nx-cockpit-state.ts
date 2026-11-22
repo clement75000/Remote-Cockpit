@@ -18,6 +18,9 @@ import {
   type DisplayId,
   type EfisState,
   type FlapsPosition,
+  type NdFilter,
+  type RadarMode,
+  type RadarSys,
   type NdMode,
   type WiperSpeed,
   type CockpitState,
@@ -25,7 +28,12 @@ import {
   type EngineModeSelector,
   type EngineRunState,
   type LightPosition,
+  type ManVsDirection,
+  type PanelLightId,
   type Timestamp,
+  TCAS_MODES,
+  TCAS_TRAFFIC,
+  TRANSPONDER_MODES,
 } from '@remote-cockpit/domain';
 import type { SimVarDefinition, SimVarValue } from '../../session';
 import { A32NX_LOADING_VARIABLES, toA32nxLoadingState } from './a32nx-loading';
@@ -111,6 +119,24 @@ export const ND_MODE_POSITIONS = [
   'arc',
   'plan',
 ] as const satisfies readonly NdMode[];
+/** `XMLVAR_A320_WEATHERRADAR_SYS`: 0 = SYS 1, 1 = OFF, 2 = SYS 2. */
+export const RADAR_SYS_POSITIONS = ['sys1', 'off', 'sys2'] as const satisfies readonly RadarSys[];
+/** `XMLVAR_A320_WEATHERRADAR_MODE`: 0 = WX, 1 = WX+T, 2 = TURB, 3 = MAP. */
+export const RADAR_MODE_POSITIONS = [
+  'wx',
+  'wxT',
+  'turb',
+  'map',
+] as const satisfies readonly RadarMode[];
+/** `A32NX_EFIS_x_OPTION`: 0 = none, 1 = CSTR, 2 = VOR.D, 3 = WPT, 4 = NDB, 5 = ARPT. */
+export const ND_FILTER_POSITIONS = [
+  'none',
+  'cstr',
+  'vord',
+  'wpt',
+  'ndb',
+  'arpt',
+] as const satisfies readonly NdFilter[];
 /** `A32NX_FCU_EFIS_x_DISPLAY_BARO_MODE`. */
 const BARO_MODES = ['std', 'qnh', 'qfe'] as const satisfies readonly BaroMode[];
 /** `A32NX_FCU_EFIS_x_DISPLAY_BARO_VALUE_MODE`: what the baro window shows (1 = hPa). */
@@ -136,6 +162,35 @@ export const DISPLAY_POTENTIOMETERS: Readonly<Record<DisplayId, number>> = {
 
 const pot = (display: DisplayId) =>
   simvar(`LIGHT POTENTIOMETER:${String(DISPLAY_POTENTIOMETERS[display])}`, 'percent');
+
+/** Panel lighting knobs: `LIGHT POTENTIOMETER:n` (A320_NEO_INTERIOR.xml, LIGHTING). */
+export const PANEL_LIGHT_POTENTIOMETERS: Readonly<Record<PanelLightId, number>> = {
+  floodMainPanel: 83,
+  integMainPanel: 85,
+  floodPedestal: 76,
+  ovhdInteg: 86,
+};
+const panelPot = (light: PanelLightId) =>
+  simvar(`LIGHT POTENTIOMETER:${String(PANEL_LIGHT_POTENTIOMETERS[light])}`, 'percent');
+
+/** INT LT DOME: cabin light 1 on, potentiometer 7 at 100 (BRT), 20 (DIM) or 0 (OFF). */
+export const DOME_POTENTIOMETER = 7;
+export const DOME_LEVELS = { off: 0, dim: 20, brt: 100 } as const;
+/** `A32NX_OVHD_INTLT_ANN`: 0 TEST, 1 BRT, 2 DIM. */
+export const ANN_LT_POSITIONS = ['test', 'brt', 'dim'] as const satisfies readonly LightPosition[];
+
+/**
+ * CABIN PRESS LDG ELEV knob: `XMLVAR_KNOB_OVHD_CABINPRESS_LDGELEV` 0 = AUTO, 2 … 18 = -2000 …
+ * 14000 ft; the aircraft copies (knob - 4) × 1000 into `A32NX_OVHD_PRESS_LDG_ELEV_KNOB`.
+ */
+export const LDG_ELEV_KNOB_AUTO = 0;
+export const LDG_ELEV_KNOB_OFFSET = 4;
+/** `A32NX_OVHD_PRESS_MAN_VS_CTL_SWITCH`: 0 UP, 1 neutral, 2 DN. */
+export const MAN_VS_POSITIONS = { up: 0, neutral: 1, dn: 2 } as const;
+const manVs = (value: number): ManVsDirection | null => {
+  const position = Math.round(value);
+  return position === MAN_VS_POSITIONS.up ? 'up' : position === MAN_VS_POSITIONS.dn ? 'dn' : null;
+};
 
 /** Exits as `TOGGLE_AIRCRAFT_EXIT` numbers them (1-based) and `INTERACTIVE POINT OPEN` indexes. */
 export const DOOR_EXITS = { main: 1, catering: 4, cargo: 6 } as const;
@@ -196,6 +251,10 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['seatBelts', simvar('CABIN SEATBELTS ALERT SWITCH', 'bool')],
   ['noSmoking', lvar('XMLVAR_SWITCH_OVHD_INTLT_NOSMOKING_Position')],
   ['emerExit', lvar('XMLVAR_SWITCH_OVHD_INTLT_EMEREXIT_Position')],
+  ['stbyCompass', lvar('A32NX_STBY_COMPASS_LIGHT_TOGGLE')],
+  ['domeOn', simvar('LIGHT CABIN:1', 'bool')],
+  ['domeLevel', simvar(`LIGHT POTENTIOMETER:${String(DOME_POTENTIOMETER)}`, 'percent')],
+  ['annLt', lvar('A32NX_OVHD_INTLT_ANN')],
   // Engines, APU, fire (FR-FD-05)
   ['eng1Master', simvar('FUELSYSTEM VALVE SWITCH:1', 'bool')],
   ['eng2Master', simvar('FUELSYSTEM VALVE SWITCH:2', 'bool')],
@@ -219,6 +278,13 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['nav2Active', simvar('NAV ACTIVE FREQUENCY:2', 'kHz')],
   ['nav2Standby', simvar('NAV STANDBY FREQUENCY:2', 'kHz')],
   ['transponder', simvar('TRANSPONDER CODE:1', 'Bco16')],
+  // ATC / TCAS panel (A32NX_Interior_ATC.xml)
+  ['xpdrMode', lvar('A32NX_TRANSPONDER_MODE')],
+  ['xpdrSystem', lvar('A32NX_TRANSPONDER_SYSTEM')],
+  ['xpdrAltRptg', lvar('A32NX_SWITCH_ATC_ALT')],
+  ['xpdrIdent', simvar('TRANSPONDER IDENT:1', 'bool')],
+  ['tcasMode', lvar('A32NX_SWITCH_TCAS_Position')],
+  ['tcasTraffic', lvar('A32NX_SWITCH_TCAS_Traffic_Position')],
   // Ground (FR-FD-08)
   ['parkingBrake', lvar('A32NX_PARK_BRAKE_LEVER_POS')],
   ['doorMain', simvar(`INTERACTIVE POINT OPEN:${String(DOOR_EXITS.main - 1)}`, 'percent over 100')],
@@ -264,6 +330,11 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['probeWindowHeat', lvar('A32NX_MAN_PITOT_HEAT')],
   ['pack1', lvar('A32NX_OVHD_COND_PACK_1_PB_IS_ON')],
   ['pack2', lvar('A32NX_OVHD_COND_PACK_2_PB_IS_ON')],
+  // CABIN PRESS
+  ['pressModeSelAuto', lvar('A32NX_OVHD_PRESS_MODE_SEL_PB_IS_AUTO')],
+  ['pressLdgElevKnob', lvar('XMLVAR_KNOB_OVHD_CABINPRESS_LDGELEV')],
+  ['pressManVs', lvar('A32NX_OVHD_PRESS_MAN_VS_CTL_SWITCH')],
+  ['pressDitching', lvar('A32NX_OVHD_PRESS_DITCHING_PB_IS_ON')],
   // EFIS control panels (L = captain, R = first officer)
   ['efisLBaroMode', lvar('A32NX_FCU_EFIS_L_DISPLAY_BARO_MODE')],
   ['efisLBaroValueMode', lvar('A32NX_FCU_EFIS_L_DISPLAY_BARO_VALUE_MODE')],
@@ -271,12 +342,21 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['efisLInHg', lvar('A32NX_FCU_EFIS_L_BARO_IS_INHG')],
   ['efisLLs', lvar('A32NX_FCU_EFIS_L_LS_LIGHT_ON')],
   ['efisLNdMode', lvar('A32NX_FCU_EFIS_L_EFIS_MODE')],
+  ['efisLOption', lvar('A32NX_EFIS_L_OPTION')],
+  ['efisLTerr', lvar('A32NX_EFIS_TERR_L_ACTIVE')],
   ['efisRBaroMode', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_MODE')],
   ['efisRBaroValueMode', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_VALUE_MODE')],
   ['efisRBaroValue', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_VALUE')],
   ['efisRInHg', lvar('A32NX_FCU_EFIS_R_BARO_IS_INHG')],
   ['efisRLs', lvar('A32NX_FCU_EFIS_R_LS_LIGHT_ON')],
   ['efisRNdMode', lvar('A32NX_FCU_EFIS_R_EFIS_MODE')],
+  ['efisROption', lvar('A32NX_EFIS_R_OPTION')],
+  ['efisRTerr', lvar('A32NX_EFIS_TERR_R_ACTIVE')],
+  // Weather radar panel
+  ['radarSys', lvar('XMLVAR_A320_WEATHERRADAR_SYS')],
+  ['radarMode', lvar('XMLVAR_A320_WEATHERRADAR_MODE')],
+  ['radarGcs', lvar('A32NX_RADAR_GCS_AUTO')],
+  ['radarPws', lvar('A32NX_SWITCH_RADAR_PWS_POSITION')],
   // Display brightness
   ['brtCaptPfd', pot('captPfd')],
   ['brtCaptNd', pot('captNd')],
@@ -284,6 +364,11 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['brtFoNd', pot('foNd')],
   ['brtEcamUpper', pot('ecamUpper')],
   ['brtEcamLower', pot('ecamLower')],
+  // Panel lighting
+  ['floodMainPanel', panelPot('floodMainPanel')],
+  ['integMainPanel', panelPot('integMainPanel')],
+  ['floodPedestal', panelPot('floodPedestal')],
+  ['ovhdInteg', panelPot('ovhdInteg')],
   // Flight controls (pedestal)
   ['tla1', lvar('A32NX_AUTOTHRUST_TLA:1')],
   ['tla2', lvar('A32NX_AUTOTHRUST_TLA:2')],
@@ -375,6 +460,11 @@ export function toA32nxCockpitState(
   const adirs3 = pick(ADIRS_MODES, v('adirs3'));
   const navLogo = pick(NAV_LOGO_POSITIONS, v('nav'));
   const flaps = pick(FLAPS_HANDLE, v('flapsHandle'));
+  const annunciator = pick(ANN_LT_POSITIONS, v('annLt'));
+  const xpdrMode = pick(TRANSPONDER_MODES, v('xpdrMode'));
+  const tcasMode = pick(TCAS_MODES, v('tcasMode'));
+  const tcasTraffic = pick(TCAS_TRAFFIC, v('tcasTraffic'));
+  if (!annunciator || !xpdrMode || !tcasMode || !tcasTraffic) return null;
   if (!strobe || !landing || !nose || !noSmoking || !emerExit || !mode || !eng1 || !eng2)
     return null;
   if (!autothrust || !autobrake || !adirs1 || !adirs2 || !adirs3) return null;
@@ -433,6 +523,14 @@ export function toA32nxCockpitState(
       seatBelts: onOff('seatBelts'),
       noSmoking,
       emerExit,
+      iceIndStbyCompass: onOff('stbyCompass'),
+      dome:
+        !on('domeOn') || v('domeLevel') < DOME_LEVELS.dim / 2
+          ? 'off'
+          : v('domeLevel') < (DOME_LEVELS.dim + DOME_LEVELS.brt) / 2
+            ? 'dim'
+            : 'brt',
+      annunciator,
     },
     engines: {
       engine1: { master: on('eng1Master'), state: eng1 },
@@ -452,6 +550,13 @@ export function toA32nxCockpitState(
       nav1: { active: khz('nav1Active'), standby: khz('nav1Standby') },
       nav2: { active: khz('nav2Active'), standby: khz('nav2Standby') },
       transponderCode: decodeSquawk(Math.round(v('transponder'))),
+      atc: {
+        system: Math.round(v('xpdrSystem')) === 1 ? 2 : 1,
+        mode: xpdrMode,
+        altReporting: on('xpdrAltRptg'),
+        ident: on('xpdrIdent'),
+      },
+      tcas: { mode: tcasMode, traffic: tcasTraffic },
     },
     ground: {
       parkingBrake: on('parkingBrake'),
@@ -486,8 +591,23 @@ export function toA32nxCockpitState(
       antiIce: { wing: on('antiIceWing'), eng1: on('antiIceEng1'), eng2: on('antiIceEng2') },
       probeWindowHeat: on('probeWindowHeat'),
       packs: { pack1: on('pack1'), pack2: on('pack2') },
+      cabinPressure: {
+        modeSelAuto: on('pressModeSelAuto'),
+        landingElevation:
+          v('pressLdgElevKnob') < (LDG_ELEV_KNOB_AUTO + 2) / 2
+            ? null
+            : feet(Math.round((v('pressLdgElevKnob') - LDG_ELEV_KNOB_OFFSET) * 10) * 100),
+        manVs: manVs(v('pressManVs')),
+        ditching: on('pressDitching'),
+      },
     },
     efis: { capt, fo },
+    radar: {
+      sys: pick(RADAR_SYS_POSITIONS, v('radarSys')) ?? 'off',
+      mode: pick(RADAR_MODE_POSITIONS, v('radarMode')) ?? 'wx',
+      gcs: v('radarGcs') > 0.5,
+      pws: v('radarPws') > 0.5,
+    },
     displays: {
       captPfd: brightness('brtCaptPfd'),
       captNd: brightness('brtCaptNd'),
@@ -495,6 +615,12 @@ export function toA32nxCockpitState(
       foNd: brightness('brtFoNd'),
       ecamUpper: brightness('brtEcamUpper'),
       ecamLower: brightness('brtEcamLower'),
+    },
+    panelLights: {
+      floodMainPanel: brightness('floodMainPanel'),
+      integMainPanel: brightness('integMainPanel'),
+      floodPedestal: brightness('floodPedestal'),
+      ovhdInteg: brightness('ovhdInteg'),
     },
     flightControls: {
       thrustLevers: { lever1: leverAngle(v('tla1')), lever2: leverAngle(v('tla2')) },
@@ -530,6 +656,8 @@ interface EfisKeys {
   readonly inHg: VariableKey;
   readonly ls: VariableKey;
   readonly ndMode: VariableKey;
+  readonly ndFilter: VariableKey;
+  readonly terr: VariableKey;
 }
 
 const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
@@ -540,6 +668,8 @@ const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
     inHg: 'efisLInHg',
     ls: 'efisLLs',
     ndMode: 'efisLNdMode',
+    ndFilter: 'efisLOption',
+    terr: 'efisLTerr',
   },
   R: {
     baroMode: 'efisRBaroMode',
@@ -548,6 +678,8 @@ const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
     inHg: 'efisRInHg',
     ls: 'efisRLs',
     ndMode: 'efisRNdMode',
+    ndFilter: 'efisROption',
+    terr: 'efisRTerr',
   },
 };
 
@@ -567,5 +699,7 @@ function efisPanel(v: (key: VariableKey) => number, keys: EfisKeys): EfisState |
         : hectopascals(valueMode === BARO_VALUE_INHG ? value * HPA_PER_INHG : value),
     ls: v(keys.ls) > 0.5,
     ndMode,
+    ndFilter: pick(ND_FILTER_POSITIONS, v(keys.ndFilter)) ?? 'none',
+    terrOnNd: v(keys.terr) > 0.5,
   };
 }

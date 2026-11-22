@@ -19,6 +19,9 @@ import type {
   DisplayId,
   DoorId,
   EfisSide,
+  NdFilter,
+  RadarMode,
+  RadarSys,
   FlapsPosition,
   LeverAngle,
   TrimAngle,
@@ -38,6 +41,12 @@ import type {
   WiperId,
   WiperSpeed,
   FuelPumpId,
+  ManVsDirection,
+  PanelLightId,
+  TcasMode,
+  TcasTraffic,
+  TransponderMode,
+  TransponderSystem,
 } from './cockpit-state';
 
 export type FcuKnob = 'speed' | 'heading' | 'altitude' | 'verticalSpeed';
@@ -72,6 +81,13 @@ export type AircraftCommand =
   | { readonly type: 'radio.setStandby'; readonly radio: RadioId; readonly frequency: Kilohertz }
   | { readonly type: 'radio.swap'; readonly radio: RadioId }
   | { readonly type: 'transponder.setCode'; readonly code: string }
+  | { readonly type: 'transponder.mode'; readonly mode: TransponderMode }
+  | { readonly type: 'transponder.system'; readonly system: TransponderSystem }
+  | { readonly type: 'transponder.altReporting'; readonly on: boolean }
+  /** IDENT pushbutton: squawks IDENT, which resets by itself. */
+  | { readonly type: 'transponder.ident' }
+  | { readonly type: 'tcas.mode'; readonly mode: TcasMode }
+  | { readonly type: 'tcas.traffic'; readonly traffic: TcasTraffic }
   | { readonly type: 'ground.parkingBrake'; readonly on: boolean }
   | { readonly type: 'door.set'; readonly door: DoorId; readonly open: boolean }
   | { readonly type: 'brakes.autobrake'; readonly mode: AutobrakeMode }
@@ -88,6 +104,13 @@ export type AircraftCommand =
   | { readonly type: 'antiIce.set'; readonly system: AntiIceId; readonly on: boolean }
   | { readonly type: 'antiIce.probeWindowHeat'; readonly on: boolean }
   | { readonly type: 'aircond.pack'; readonly pack: PackId; readonly on: boolean }
+  // CABIN PRESS panel
+  | { readonly type: 'press.modeSel'; readonly auto: boolean }
+  /** LDG ELEV knob; `null` = AUTO. */
+  | { readonly type: 'press.landingElevation'; readonly elevation: Feet | null }
+  /** MAN V/S CTL: held UP or DN for a moment, then springs back to neutral. */
+  | { readonly type: 'press.manVs'; readonly direction: ManVsDirection }
+  | { readonly type: 'press.ditching'; readonly on: boolean }
   // EFIS control panels and displays
   | { readonly type: 'efis.setBaro'; readonly side: EfisSide; readonly pressure: Hectopascals }
   /** STD = pull the baro knob, QNH = push it. */
@@ -95,9 +118,21 @@ export type AircraftCommand =
   | { readonly type: 'efis.baroUnit'; readonly side: EfisSide; readonly unit: BaroUnit }
   | { readonly type: 'efis.ls'; readonly side: EfisSide; readonly on: boolean }
   | { readonly type: 'efis.ndMode'; readonly side: EfisSide; readonly mode: NdMode }
+  | { readonly type: 'efis.ndFilter'; readonly side: EfisSide; readonly filter: NdFilter }
+  | { readonly type: 'efis.terrOnNd'; readonly side: EfisSide; readonly on: boolean }
+  // Weather radar panel on the pedestal
+  | { readonly type: 'radar.sys'; readonly sys: RadarSys }
+  | { readonly type: 'radar.mode'; readonly mode: RadarMode }
+  | { readonly type: 'radar.gcs'; readonly auto: boolean }
+  | { readonly type: 'radar.pws'; readonly auto: boolean }
   | {
       readonly type: 'display.brightness';
       readonly display: DisplayId;
+      readonly brightness: Percent;
+    }
+  | {
+      readonly type: 'panelLight.brightness';
+      readonly light: PanelLightId;
       readonly brightness: Percent;
     }
   /** One thrust lever, or both together (no `lever`), as the pilot's hand moves them. */
@@ -169,6 +204,20 @@ export function commandTarget(command: AircraftCommand): string {
       return `radio.${command.radio}.swap`;
     case 'transponder.setCode':
       return 'transponder.code';
+    case 'transponder.mode':
+    case 'transponder.system':
+    case 'transponder.altReporting':
+    case 'transponder.ident':
+    case 'tcas.mode':
+    case 'tcas.traffic':
+      return command.type;
+    case 'press.modeSel':
+    case 'press.landingElevation':
+    case 'press.manVs':
+    case 'press.ditching':
+      return command.type;
+    case 'panelLight.brightness':
+      return `panelLight.${command.light}`;
     case 'ground.parkingBrake':
       return 'ground.parkingBrake';
     case 'door.set':
@@ -207,6 +256,15 @@ export function commandTarget(command: AircraftCommand): string {
       return `efis.${command.side}.ls`;
     case 'efis.ndMode':
       return `efis.${command.side}.ndMode`;
+    case 'efis.ndFilter':
+      return `efis.${command.side}.ndFilter`;
+    case 'efis.terrOnNd':
+      return `efis.${command.side}.terrOnNd`;
+    case 'radar.sys':
+    case 'radar.mode':
+    case 'radar.gcs':
+    case 'radar.pws':
+      return `radar.${command.type.slice(6)}`;
     case 'display.brightness':
       return `display.${command.display}`;
     case 'thrust.set':
@@ -258,7 +316,20 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'radio.setStandby':
     case 'radio.swap':
     case 'transponder.setCode':
+    case 'transponder.mode':
+    case 'transponder.system':
+    case 'transponder.altReporting':
+    case 'transponder.ident':
+    case 'tcas.mode':
+    case 'tcas.traffic':
       return 'radios';
+    case 'panelLight.brightness':
+      return 'lighting';
+    case 'press.modeSel':
+    case 'press.landingElevation':
+    case 'press.manVs':
+    case 'press.ditching':
+      return 'overhead';
     case 'ground.parkingBrake':
     case 'brakes.autobrake':
     case 'brakes.antiskid':
@@ -284,6 +355,12 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndFilter':
+    case 'efis.terrOnNd':
+    case 'radar.sys':
+    case 'radar.mode':
+    case 'radar.gcs':
+    case 'radar.pws':
     case 'display.brightness':
       return 'efis';
     case 'thrust.set':

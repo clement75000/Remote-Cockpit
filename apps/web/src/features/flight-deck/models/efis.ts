@@ -5,9 +5,13 @@ import {
   percent,
   type BaroUnit,
   type DisplayId,
+  type PanelLightId,
   type EfisSide,
   type Hectopascals,
+  type NdFilter,
   type NdMode,
+  type RadarMode,
+  type RadarSys,
   type Percent,
 } from '@remote-cockpit/domain';
 import type { SwitchOption } from '@remote-cockpit/ui';
@@ -77,9 +81,49 @@ export const DISPLAYS: readonly Labelled<DisplayId>[] = [
   { id: 'ecamLower', label: 'LOWER ECAM', name: 'Lower ECAM brightness' },
 ];
 
+/** Pedestal and glareshield lighting knobs, as on the EFIS page. */
+export const MAIN_PANEL_LIGHTS: readonly Labelled<PanelLightId>[] = [
+  { id: 'floodMainPanel', label: 'FLOOD LT MAIN PNL', name: 'Main panel flood light' },
+  {
+    id: 'integMainPanel',
+    label: 'INTEG LT MAIN PNL & PED',
+    name: 'Main panel and pedestal integral lighting',
+  },
+  { id: 'floodPedestal', label: 'FLOOD LT PED', name: 'Pedestal flood light' },
+];
+
 /** One turn of a brightness knob on the tablet, in %. */
 export const BRIGHTNESS_STEP = 10;
 
 /** The setting after a turn: whole percent, kept within 0-100 %. */
 export const brightnessAfter = (currentPercent: number, delta: number): Percent =>
   percent(Math.min(100, Math.max(0, Math.round(currentPercent) + delta)));
+
+/** ND overlay pushbuttons, left to right as on the EFIS control panel. */
+export const ND_FILTER_BUTTONS: readonly Labelled<Exclude<NdFilter, 'none'>>[] = [
+  { id: 'cstr', label: 'CSTR', name: 'constraints' },
+  { id: 'wpt', label: 'WPT', name: 'waypoints' },
+  { id: 'vord', label: 'VOR.D', name: 'VOR/DME stations' },
+  { id: 'ndb', label: 'NDB', name: 'NDB stations' },
+  { id: 'arpt', label: 'ARPT', name: 'airports' },
+];
+
+/** Pressing the lit button turns it off; pressing another one replaces it. */
+export const ndFilterAfter = (current: NdFilter, pressed: NdFilter): NdFilter =>
+  current === pressed ? 'none' : pressed;
+
+export const RADAR_SYS_OPTIONS: readonly SwitchOption<RadarSys>[] = [
+  { value: 'sys1', label: '1' },
+  { value: 'off', label: 'OFF' },
+  { value: 'sys2', label: '2' },
+];
+export const RADAR_MODE_OPTIONS: readonly SwitchOption<RadarMode>[] = [
+  { value: 'wx', label: 'WX' },
+  { value: 'wxT', label: 'WX+T' },
+  { value: 'turb', label: 'TURB' },
+  { value: 'map', label: 'MAP' },
+];
+export const OFF_AUTO_OPTIONS: readonly SwitchOption<'off' | 'auto'>[] = [
+  { value: 'off', label: 'OFF' },
+  { value: 'auto', label: 'AUTO' },
+];

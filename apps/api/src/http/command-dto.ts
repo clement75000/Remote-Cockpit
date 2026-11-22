@@ -46,6 +46,13 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
       return { type: dto.type, side: dto.side, pressure: hectopascals(dto.pressure) };
     case 'display.brightness':
       return { type: dto.type, display: dto.display, brightness: percent(dto.brightness) };
+    case 'panelLight.brightness':
+      return { type: dto.type, light: dto.light, brightness: percent(dto.brightness) };
+    case 'press.landingElevation':
+      return {
+        type: dto.type,
+        elevation: dto.elevation === null ? null : feet(dto.elevation),
+      };
     case 'thrust.set':
       return {
         type: dto.type,
@@ -99,8 +106,23 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndFilter':
+    case 'efis.terrOnNd':
+    case 'radar.sys':
+    case 'radar.mode':
+    case 'radar.gcs':
+    case 'radar.pws':
     case 'speedbrake.arm':
     case 'flaps.set':
+    case 'transponder.mode':
+    case 'transponder.system':
+    case 'transponder.altReporting':
+    case 'transponder.ident':
+    case 'tcas.mode':
+    case 'tcas.traffic':
+    case 'press.modeSel':
+    case 'press.manVs':
+    case 'press.ditching':
       return dto; // no physical quantities
     default:
       return assertNever(dto);
@@ -154,7 +176,9 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     ground,
     overhead,
     efis,
+    radar,
     displays,
+    panelLights,
     flightControls,
     loading,
   } = state;
@@ -168,7 +192,9 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     ground,
     overhead,
     efis,
+    radar,
     displays,
+    panelLights,
     flightControls,
     loading: loading && {
       ...loading,

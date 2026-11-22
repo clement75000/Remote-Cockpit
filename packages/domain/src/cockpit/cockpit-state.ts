@@ -80,6 +80,10 @@ export const LIGHT_IDS = [
   'seatBelts',
   'noSmoking',
   'emerExit',
+  // INT LT panel
+  'iceIndStbyCompass',
+  'dome',
+  'annunciator',
 ] as const;
 export type LightId = (typeof LIGHT_IDS)[number];
 export type LightPosition =
@@ -92,7 +96,11 @@ export type LightPosition =
   | 'arm'
   /** NAV & LOGO: lights of system 1 or system 2. */
   | 'sys1'
-  | 'sys2';
+  | 'sys2'
+  /** DOME and ANN LT dimming, ANN LT test. */
+  | 'dim'
+  | 'brt'
+  | 'test';
 
 /** The positions each overhead switch has, in panel order (left/top first). */
 export const LIGHT_POSITIONS: Readonly<Record<LightId, readonly LightPosition[]>> = {
@@ -106,6 +114,9 @@ export const LIGHT_POSITIONS: Readonly<Record<LightId, readonly LightPosition[]>
   seatBelts: ['off', 'on'],
   noSmoking: ['off', 'auto', 'on'],
   emerExit: ['off', 'arm', 'on'],
+  iceIndStbyCompass: ['off', 'on'],
+  dome: ['off', 'dim', 'brt'],
+  annunciator: ['dim', 'brt', 'test'],
 };
 
 export type LightingState = Readonly<Record<LightId, LightPosition>>;
@@ -157,6 +168,32 @@ export interface RadiosState {
   readonly nav2: RadioState;
   /** Four octal digits, e.g. "2000". */
   readonly transponderCode: string;
+  readonly atc: AtcState;
+  readonly tcas: TcasState;
+}
+
+export type TransponderSystem = 1 | 2;
+export type TransponderMode = 'stby' | 'auto' | 'on';
+export const TRANSPONDER_MODES: readonly TransponderMode[] = ['stby', 'auto', 'on'];
+export type TcasMode = 'stby' | 'ta' | 'taRa';
+export const TCAS_MODES: readonly TcasMode[] = ['stby', 'ta', 'taRa'];
+export type TcasTraffic = 'thrt' | 'all' | 'abv' | 'blw';
+export const TCAS_TRAFFIC: readonly TcasTraffic[] = ['thrt', 'all', 'abv', 'blw'];
+
+/** ATC (transponder) panel on the pedestal. */
+export interface AtcState {
+  readonly system: TransponderSystem;
+  readonly mode: TransponderMode;
+  /** ALT RPTG switch. */
+  readonly altReporting: boolean;
+  /** IDENT is being squawked (it resets by itself after about 18 s). */
+  readonly ident: boolean;
+}
+
+export interface TcasState {
+  readonly mode: TcasMode;
+  /** Traffic shown on the ND: THRT / ALL / ABV / BLW. */
+  readonly traffic: TcasTraffic;
 }
 
 // ── Ground ───────────────────────────────────────────────────────────────────
@@ -196,6 +233,21 @@ export const CALL_IDS = ['mech', 'all', 'fwd', 'aft'] as const;
 export type CallId = (typeof CALL_IDS)[number];
 export type WiperId = 'left' | 'right';
 export type WiperSpeed = 'off' | 'slow' | 'fast';
+/** CABIN PRESS MAN V/S CTL: a spring-loaded toggle, back to neutral when released. */
+export type ManVsDirection = 'up' | 'dn';
+
+/** LDG ELEV knob range when not on AUTO, ft. */
+export const LANDING_ELEVATION_RANGE = { min: -2000, max: 14000, step: 100 } as const;
+
+export interface CabinPressureState {
+  /** MODE SEL pushbutton AUTO (in); out = MAN. */
+  readonly modeSelAuto: boolean;
+  /** LDG ELEV knob; `null` = AUTO (the FMS landing elevation). */
+  readonly landingElevation: Feet | null;
+  /** MAN V/S CTL held UP or DN; `null` = neutral. */
+  readonly manVs: ManVsDirection | null;
+  readonly ditching: boolean;
+}
 
 export interface OverheadState {
   /** Pushbutton in (pump or transfer valve selected on). */
@@ -214,6 +266,7 @@ export interface OverheadState {
   /** PROBE/WINDOW HEAT ON (manual); off = automatic, heated with an engine running. */
   readonly probeWindowHeat: boolean;
   readonly packs: Readonly<Record<PackId, boolean>>;
+  readonly cabinPressure: CabinPressureState;
 }
 
 // ── Flight controls (pedestal) ───────────────────────────────────────────────
@@ -257,6 +310,8 @@ export type BaroUnit = 'hPa' | 'inHg';
 export type NdMode = 'roseLs' | 'roseVor' | 'roseNav' | 'arc' | 'plan';
 /** Selector positions, left to right as on the EFIS control panel. */
 export const ND_MODES: readonly NdMode[] = ['roseLs', 'roseVor', 'roseNav', 'arc', 'plan'];
+/** ND overlay pushbuttons on the EFIS panel; one lit at a time, `none` = all off. */
+export type NdFilter = 'none' | 'cstr' | 'wpt' | 'vord' | 'ndb' | 'arpt';
 
 export interface EfisState {
   readonly baroMode: BaroMode;
@@ -266,6 +321,24 @@ export interface EfisState {
   /** LS pushbutton: ILS scales on the PFD. */
   readonly ls: boolean;
   readonly ndMode: NdMode;
+  /** CSTR / WPT / VOR.D / NDB / ARPT pushbutton lit on the panel. */
+  readonly ndFilter: NdFilter;
+  /** TERR ON ND pushbutton: terrain shown on that side's ND. */
+  readonly terrOnNd: boolean;
+}
+
+// ── Weather radar panel ──────────────────────────────────────────────────────
+
+export type RadarSys = 'sys1' | 'off' | 'sys2';
+export type RadarMode = 'wx' | 'wxT' | 'turb' | 'map';
+
+export interface RadarState {
+  readonly sys: RadarSys;
+  readonly mode: RadarMode;
+  /** GCS switch: ground clutter suppression on AUTO. */
+  readonly gcs: boolean;
+  /** PWS switch: predictive windshear on AUTO. */
+  readonly pws: boolean;
 }
 
 export const DISPLAY_IDS = [
@@ -277,6 +350,15 @@ export const DISPLAY_IDS = [
   'ecamLower',
 ] as const;
 export type DisplayId = (typeof DISPLAY_IDS)[number];
+
+/** Panel lighting knobs: FLOOD LT MAIN PNL, INTEG LT MAIN PNL & PED, FLOOD LT PED, OVHD INTEG LT. */
+export const PANEL_LIGHT_IDS = [
+  'floodMainPanel',
+  'integMainPanel',
+  'floodPedestal',
+  'ovhdInteg',
+] as const;
+export type PanelLightId = (typeof PANEL_LIGHT_IDS)[number];
 
 // ── Loading: boarding and refuelling (Phase 10) ─────────────────────────────
 
@@ -312,8 +394,11 @@ export interface CockpitState {
   readonly ground: GroundState;
   readonly overhead: OverheadState;
   readonly efis: Readonly<Record<EfisSide, EfisState>>;
+  readonly radar: RadarState;
   /** Display brightness knobs. */
   readonly displays: Readonly<Record<DisplayId, Percent>>;
+  /** Panel lighting knobs. */
+  readonly panelLights: Readonly<Record<PanelLightId, Percent>>;
   readonly flightControls: FlightControlsState;
   /** `null` when the aircraft has no boarding it can be asked for. */
   readonly loading: LoadingState | null;

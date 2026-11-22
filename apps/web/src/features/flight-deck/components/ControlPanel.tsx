@@ -30,7 +30,10 @@ export const PANEL_ICONS: Readonly<Record<string, IconName>> = {
   CALLS: 'calls',
   OXYGEN: 'oxygen',
   'DISPLAY BRIGHTNESS': 'brightness',
-  'ATC · XPDR': 'transponder',
+  'ATC · TCAS': 'transponder',
+  'CABIN PRESS': 'airCond',
+  'INT LT': 'signs',
+  'PANEL LIGHTING': 'brightness',
   'COMMAND ROUND TRIP': 'roundTrip',
 };
 
@@ -52,15 +55,27 @@ export interface ControlPanelProps {
   readonly children: ReactNode;
   /** Spans two rows of the page grid (a tall instrument beside shorter panels). */
   readonly tall?: boolean;
+  /** Spans the whole row of the page grid (a card whose sections sit side by side). */
+  readonly wide?: boolean;
   /** Overrides the icon looked up from the legend. */
   readonly icon?: IconName;
 }
 
 /** One cockpit panel: a titled card of controls, laid side by side as the card width allows. */
-export function ControlPanel({ title, id, children, tall = false, icon }: ControlPanelProps) {
+export function ControlPanel({
+  title,
+  id,
+  children,
+  tall = false,
+  wide = false,
+  icon,
+}: ControlPanelProps) {
   const control = useControlStyles();
   return (
-    <section className={mergeClasses(control.panel, tall && control.tall)} aria-labelledby={id}>
+    <section
+      className={mergeClasses(control.panel, tall && control.tall, wide && control.wide)}
+      aria-labelledby={id}
+    >
       <IconHeading icon={icon ?? panelIcon(title)} id={id} className={control.panelTitle}>
         {title}
       </IconHeading>

@@ -241,9 +241,9 @@ export class SimConnectTransport implements StateTransport {
           session.setVariable(lvar(action.name), action.value);
           break;
         case 'pressLVar':
-          session.setVariable(lvar(action.name), 1);
+          session.setVariable(lvar(action.name), action.pressed ?? 1);
           this.after(action.holdMs, () => {
-            this.session?.setVariable(lvar(action.name), 0);
+            this.session?.setVariable(lvar(action.name), action.released ?? 0);
           });
           break;
         case 'driveEvent':

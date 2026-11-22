@@ -50,6 +50,9 @@ export function coldAndDarkCockpit(): CockpitState {
       seatBelts: 'off',
       noSmoking: 'off',
       emerExit: 'off',
+      iceIndStbyCompass: 'off',
+      dome: 'off',
+      annunciator: 'brt',
     },
     engines: {
       engine1: { master: false, state: 'off' },
@@ -64,6 +67,8 @@ export function coldAndDarkCockpit(): CockpitState {
       nav1: { active: kilohertz(108_000), standby: kilohertz(108_000) },
       nav2: { active: kilohertz(108_000), standby: kilohertz(108_000) },
       transponderCode: '2000',
+      atc: { system: 1, mode: 'stby', altReporting: true, ident: false },
+      tcas: { mode: 'stby', traffic: 'all' },
     },
     ground: {
       parkingBrake: true,
@@ -83,11 +88,29 @@ export function coldAndDarkCockpit(): CockpitState {
       antiIce: { wing: false, eng1: false, eng2: false },
       probeWindowHeat: false,
       packs: { pack1: true, pack2: true },
+      cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
     },
     efis: {
-      capt: { baroMode: 'std', baroUnit: 'hPa', baro: null, ls: false, ndMode: 'arc' },
-      fo: { baroMode: 'qnh', baroUnit: 'hPa', baro: hectopascals(1013), ls: false, ndMode: 'arc' },
+      capt: {
+        baroMode: 'std',
+        baroUnit: 'hPa',
+        baro: null,
+        ls: false,
+        ndMode: 'arc',
+        ndFilter: 'none',
+        terrOnNd: false,
+      },
+      fo: {
+        baroMode: 'qnh',
+        baroUnit: 'hPa',
+        baro: hectopascals(1013),
+        ls: false,
+        ndMode: 'arc',
+        ndFilter: 'none',
+        terrOnNd: false,
+      },
     },
+    radar: { sys: 'sys1', mode: 'wx', gcs: true, pws: true },
     displays: {
       captPfd: percent(0),
       captNd: percent(0),
@@ -95,6 +118,12 @@ export function coldAndDarkCockpit(): CockpitState {
       foNd: percent(0),
       ecamUpper: percent(0),
       ecamLower: percent(0),
+    },
+    panelLights: {
+      floodMainPanel: percent(0),
+      integMainPanel: percent(0),
+      floodPedestal: percent(0),
+      ovhdInteg: percent(0),
     },
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },

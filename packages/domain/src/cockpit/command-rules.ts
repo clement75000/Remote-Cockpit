@@ -2,6 +2,7 @@ import { assertNever } from '@remote-cockpit/shared';
 import type { Knots } from '../units';
 import type { CockpitState, Kilohertz, RadioId } from './cockpit-state';
 import {
+  LANDING_ELEVATION_RANGE,
   LIGHT_POSITIONS,
   PITCH_TRIM_RANGE,
   RUDDER_TRIM_LIMIT,
@@ -28,6 +29,7 @@ export type RejectionCode =
   | 'BARO_OUT_OF_RANGE'
   | 'BARO_STD'
   | 'BRIGHTNESS_OUT_OF_RANGE'
+  | 'LDG_ELEV_OUT_OF_RANGE'
   | 'EXT_PWR_NOT_AVAILABLE'
   | 'TLA_OUT_OF_RANGE'
   | 'SPEEDBRAKE_OUT_OF_RANGE'
@@ -158,11 +160,22 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
         ? null
         : reject('TRIM_OUT_OF_RANGE', 'Rudder trim goes up to 20° each side.');
     case 'display.brightness':
+    case 'panelLight.brightness':
       return Number.isInteger(command.brightness) &&
         command.brightness >= 0 &&
         command.brightness <= 100
         ? null
         : reject('BRIGHTNESS_OUT_OF_RANGE', 'Brightness is a whole number from 0 to 100 %.');
+    case 'press.landingElevation': {
+      const { elevation } = command;
+      const { min, max, step } = LANDING_ELEVATION_RANGE;
+      return elevation === null || (elevation >= min && elevation <= max && isStep(elevation, step))
+        ? null
+        : reject(
+            'LDG_ELEV_OUT_OF_RANGE',
+            'Landing elevation is AUTO, or -2000 to 14000 ft in 100 ft steps.',
+          );
+    }
     case 'loading.loadsheet':
       return validLoadsheet(command)
         ? null
@@ -203,6 +216,21 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndFilter':
+    case 'efis.terrOnNd':
+    case 'radar.sys':
+    case 'radar.mode':
+    case 'radar.gcs':
+    case 'radar.pws':
+    case 'transponder.mode':
+    case 'transponder.system':
+    case 'transponder.altReporting':
+    case 'transponder.ident':
+    case 'tcas.mode':
+    case 'tcas.traffic':
+    case 'press.modeSel':
+    case 'press.manVs':
+    case 'press.ditching':
       return null;
     default:
       return assertNever(command);
@@ -345,7 +373,24 @@ export function operationalRejection(
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndFilter':
+    case 'efis.terrOnNd':
+    case 'radar.sys':
+    case 'radar.mode':
+    case 'radar.gcs':
+    case 'radar.pws':
     case 'display.brightness':
+    case 'transponder.mode':
+    case 'transponder.system':
+    case 'transponder.altReporting':
+    case 'transponder.ident':
+    case 'tcas.mode':
+    case 'tcas.traffic':
+    case 'press.modeSel':
+    case 'press.manVs':
+    case 'press.ditching':
+    case 'press.landingElevation':
+    case 'panelLight.brightness':
       return null;
     default:
       return assertNever(command);
@@ -508,7 +553,24 @@ export function commandGuard(
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndFilter':
+    case 'efis.terrOnNd':
+    case 'radar.sys':
+    case 'radar.mode':
+    case 'radar.gcs':
+    case 'radar.pws':
     case 'display.brightness':
+    case 'transponder.mode':
+    case 'transponder.system':
+    case 'transponder.altReporting':
+    case 'transponder.ident':
+    case 'tcas.mode':
+    case 'tcas.traffic':
+    case 'press.modeSel':
+    case 'press.manVs':
+    case 'press.ditching':
+    case 'press.landingElevation':
+    case 'panelLight.brightness':
       return null;
     default:
       return assertNever(command);

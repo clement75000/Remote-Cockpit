@@ -51,6 +51,9 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       seatBelts: 'on',
       noSmoking: 'auto',
       emerExit: 'arm',
+      iceIndStbyCompass: 'off',
+      dome: 'dim',
+      annunciator: 'brt',
     },
     engines: {
       engine1: { master: true, state: 'running' },
@@ -65,6 +68,8 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       nav1: { active: kilohertz(108_000), standby: kilohertz(110_300) },
       nav2: { active: kilohertz(108_000), standby: kilohertz(113_850) },
       transponderCode: '2000',
+      atc: { system: 1, mode: 'auto', altReporting: true, ident: false },
+      tcas: { mode: 'taRa', traffic: 'all' },
     },
     ground: {
       parkingBrake: true,
@@ -84,6 +89,7 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       antiIce: { wing: false, eng1: false, eng2: false },
       probeWindowHeat: false,
       packs: { pack1: true, pack2: true },
+      cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
     },
     efis: {
       capt: {
@@ -92,9 +98,20 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
         baro: hectopascals(1013),
         ls: false,
         ndMode: 'arc',
+        ndFilter: 'none',
+        terrOnNd: false,
       },
-      fo: { baroMode: 'qnh', baroUnit: 'hPa', baro: hectopascals(1013), ls: false, ndMode: 'arc' },
+      fo: {
+        baroMode: 'qnh',
+        baroUnit: 'hPa',
+        baro: hectopascals(1013),
+        ls: false,
+        ndMode: 'arc',
+        ndFilter: 'none',
+        terrOnNd: false,
+      },
     },
+    radar: { sys: 'sys1', mode: 'wx', gcs: true, pws: true },
     displays: {
       captPfd: percent(100),
       captNd: percent(100),
@@ -102,6 +119,12 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       foNd: percent(100),
       ecamUpper: percent(100),
       ecamLower: percent(100),
+    },
+    panelLights: {
+      floodMainPanel: percent(50),
+      integMainPanel: percent(50),
+      floodPedestal: percent(50),
+      ovhdInteg: percent(50),
     },
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },

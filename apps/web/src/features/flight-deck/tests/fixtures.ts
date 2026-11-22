@@ -42,6 +42,9 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     seatBelts: 'on',
     noSmoking: 'auto',
     emerExit: 'arm',
+    iceIndStbyCompass: 'off',
+    dome: 'dim',
+    annunciator: 'brt',
   },
   engines: {
     engine1: { master: true, state: 'running' },
@@ -56,6 +59,8 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     nav1: { active: 108_700, standby: 110_300 },
     nav2: { active: 115_350, standby: 113_850 },
     transponderCode: '1000',
+    atc: { system: 1, mode: 'auto', altReporting: true, ident: false },
+    tcas: { mode: 'taRa', traffic: 'all' },
   },
   ground: {
     parkingBrake: false,
@@ -75,11 +80,29 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     antiIce: { wing: false, eng1: true, eng2: false },
     probeWindowHeat: false,
     packs: { pack1: true, pack2: false },
+    cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
   },
   efis: {
-    capt: { baroMode: 'qnh', baroUnit: 'hPa', baro: 1018, ls: true, ndMode: 'arc' },
-    fo: { baroMode: 'std', baroUnit: 'inHg', baro: null, ls: false, ndMode: 'roseNav' },
+    capt: {
+      baroMode: 'qnh',
+      baroUnit: 'hPa',
+      baro: 1018,
+      ls: true,
+      ndMode: 'arc',
+      ndFilter: 'none',
+      terrOnNd: false,
+    },
+    fo: {
+      baroMode: 'std',
+      baroUnit: 'inHg',
+      baro: null,
+      ls: false,
+      ndMode: 'roseNav',
+      ndFilter: 'none',
+      terrOnNd: false,
+    },
   },
+  radar: { sys: 'sys1', mode: 'wx', gcs: true, pws: true },
   displays: {
     captPfd: 100,
     captNd: 75,
@@ -87,6 +110,12 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     foNd: 100,
     ecamUpper: 100,
     ecamLower: 42,
+  },
+  panelLights: {
+    floodMainPanel: 50,
+    integMainPanel: 50,
+    floodPedestal: 50,
+    ovhdInteg: 50,
   },
   flightControls: {
     thrustLevers: { lever1: 25, lever2: 25 },

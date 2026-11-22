@@ -37,12 +37,19 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground2,
   },
   options: { display: 'flex', gap: touchTarget.gap, flexWrap: 'wrap' },
-  stretchOptions: { flexWrap: 'nowrap', width: '100%' },
+  // The row sizes its legends: on a narrow card they shrink, and wrap only between words
+  // instead of spilling out of their buttons.
+  stretchOptions: { flexWrap: 'nowrap', width: '100%', containerType: 'inline-size' },
   stretchOption: {
     flexGrow: 1,
     flexBasis: 0,
     minWidth: 0,
-    paddingInline: tokens.spacingHorizontalXS,
+    paddingInline: tokens.spacingHorizontalXXS,
+    fontSize: `clamp(${tokens.fontSizeBase100}, 2.4cqi, ${tokens.fontSizeBase300})`,
+    lineHeight: tokens.lineHeightBase200,
+    overflowWrap: 'normal',
+    wordBreak: 'keep-all',
+    hyphens: 'none',
   },
   option: {
     minWidth: touchTarget.flightControl,

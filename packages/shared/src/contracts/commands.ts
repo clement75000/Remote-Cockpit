@@ -13,6 +13,9 @@ import {
   flapsPositionSchema,
   fuelPumpIdSchema,
   ndModeSchema,
+  ndFilterSchema,
+  radarModeSchema,
+  radarSysSchema,
   packIdSchema,
   wiperIdSchema,
   wiperSpeedSchema,
@@ -23,6 +26,12 @@ import {
   radioIdSchema,
   speedUnitSchema,
   altitudeIncrementSchema,
+  manVsDirectionSchema,
+  panelLightIdSchema,
+  tcasModeSchema,
+  tcasTrafficSchema,
+  transponderModeSchema,
+  transponderSystemSchema,
 } from './cockpit';
 
 const fcuKnobSchema = z.enum(['speed', 'heading', 'altitude', 'verticalSpeed']);
@@ -65,6 +74,12 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('radio.setStandby'), radio: radioIdSchema, frequency: finite }),
   z.object({ type: z.literal('radio.swap'), radio: radioIdSchema }),
   z.object({ type: z.literal('transponder.setCode'), code: z.string().max(8) }),
+  z.object({ type: z.literal('transponder.mode'), mode: transponderModeSchema }),
+  z.object({ type: z.literal('transponder.system'), system: transponderSystemSchema }),
+  z.object({ type: z.literal('transponder.altReporting'), on: z.boolean() }),
+  z.object({ type: z.literal('transponder.ident') }),
+  z.object({ type: z.literal('tcas.mode'), mode: tcasModeSchema }),
+  z.object({ type: z.literal('tcas.traffic'), traffic: tcasTrafficSchema }),
   z.object({ type: z.literal('ground.parkingBrake'), on: z.boolean() }),
   z.object({ type: z.literal('door.set'), door: doorIdSchema, open: z.boolean() }),
   z.object({ type: z.literal('brakes.autobrake'), mode: autobrakeModeSchema }),
@@ -79,6 +94,11 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('antiIce.set'), system: antiIceIdSchema, on: z.boolean() }),
   z.object({ type: z.literal('antiIce.probeWindowHeat'), on: z.boolean() }),
   z.object({ type: z.literal('aircond.pack'), pack: packIdSchema, on: z.boolean() }),
+  z.object({ type: z.literal('press.modeSel'), auto: z.boolean() }),
+  /** ft; `null` = AUTO. */
+  z.object({ type: z.literal('press.landingElevation'), elevation: finite.nullable() }),
+  z.object({ type: z.literal('press.manVs'), direction: manVsDirectionSchema }),
+  z.object({ type: z.literal('press.ditching'), on: z.boolean() }),
   /** Pressure in hPa, whatever unit the baro window shows. */
   z.object({ type: z.literal('efis.setBaro'), side: efisSideSchema, pressure: finite }),
   z.object({
@@ -89,8 +109,19 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('efis.baroUnit'), side: efisSideSchema, unit: baroUnitSchema }),
   z.object({ type: z.literal('efis.ls'), side: efisSideSchema, on: z.boolean() }),
   z.object({ type: z.literal('efis.ndMode'), side: efisSideSchema, mode: ndModeSchema }),
+  z.object({ type: z.literal('efis.ndFilter'), side: efisSideSchema, filter: ndFilterSchema }),
+  z.object({ type: z.literal('efis.terrOnNd'), side: efisSideSchema, on: z.boolean() }),
+  z.object({ type: z.literal('radar.sys'), sys: radarSysSchema }),
+  z.object({ type: z.literal('radar.mode'), mode: radarModeSchema }),
+  z.object({ type: z.literal('radar.gcs'), auto: z.boolean() }),
+  z.object({ type: z.literal('radar.pws'), auto: z.boolean() }),
   /** Brightness in %. */
   z.object({ type: z.literal('display.brightness'), display: displayIdSchema, brightness: finite }),
+  z.object({
+    type: z.literal('panelLight.brightness'),
+    light: panelLightIdSchema,
+    brightness: finite,
+  }),
   /** Thrust lever angle (TLA) in degrees; one lever, or both without `lever`. */
   z.object({
     type: z.literal('thrust.set'),

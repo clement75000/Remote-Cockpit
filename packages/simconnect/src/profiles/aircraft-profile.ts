@@ -21,8 +21,17 @@ export type SimAction =
   | { readonly kind: 'sendEventEx'; readonly name: string; readonly values: readonly number[] }
   /** An `L:` variable (unit `number`). */
   | { readonly kind: 'setLVar'; readonly name: string; readonly value: number }
-  /** A momentary pushbutton held through an `L:` variable: 1, then 0 after `holdMs`. */
-  | { readonly kind: 'pressLVar'; readonly name: string; readonly holdMs: number }
+  /**
+   * A momentary control held through an `L:` variable: `pressed` (default 1), then `released`
+   * (default 0) after `holdMs`.
+   */
+  | {
+      readonly kind: 'pressLVar';
+      readonly name: string;
+      readonly holdMs: number;
+      readonly pressed?: number;
+      readonly released?: number;
+    }
   /**
    * A control that moves only while its event keeps coming (trim switches and wheels): the event
    * is sent every `everyMs` until the cockpit state satisfies `done`, or for `timeoutMs` at most.

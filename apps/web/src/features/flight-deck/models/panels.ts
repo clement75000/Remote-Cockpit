@@ -48,6 +48,17 @@ export const CABIN_SIGNS: readonly LightSwitch[] = [
   { light: 'emerExit', label: 'EMER EXIT LT', accessibleLabel: 'Emergency exit lights' },
 ];
 
+/** Overhead panel INT LT switches, left to right. */
+export const INTERIOR_LIGHTS: readonly LightSwitch[] = [
+  {
+    light: 'iceIndStbyCompass',
+    label: 'ICE IND & STBY COMPASS',
+    accessibleLabel: 'Ice indicator and standby compass light',
+  },
+  { light: 'dome', label: 'DOME', accessibleLabel: 'Dome light' },
+  { light: 'annunciator', label: 'ANN LT', accessibleLabel: 'Annunciator lights' },
+];
+
 const POSITION_LABELS: Readonly<Record<LightPosition, string>> = {
   off: 'OFF',
   on: 'ON',
@@ -58,6 +69,9 @@ const POSITION_LABELS: Readonly<Record<LightPosition, string>> = {
   arm: 'ARM',
   sys1: '1',
   sys2: '2',
+  dim: 'DIM',
+  brt: 'BRT',
+  test: 'TEST',
 };
 
 export const lightOptions = (light: LightId): readonly SwitchOption<LightPosition>[] =>

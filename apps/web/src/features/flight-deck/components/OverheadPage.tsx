@@ -15,15 +15,31 @@ import {
   type Labelled,
 } from '../models/overhead';
 import { ON_OFF_OPTIONS, onOff } from '../models/panels';
+import { CabinPressPanel } from './CabinPressPanel';
+import { ControlGroup } from './ControlGroup';
 import { ControlPanel } from './ControlPanel';
+import { IntLightsPanel } from './IntLightsPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { GuardDialog } from './GuardDialog';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
+/** FUEL panel sections, left to right: left wing tank, centre tank transfer, right wing tank. */
+const tank = (prefix: string, short: readonly [string, string]) =>
+  FUEL_PUMPS.filter(({ id }) => id.startsWith(prefix)).map((pump, index) => ({
+    ...pump,
+    label: short[index] ?? pump.label,
+  }));
+const FUEL_TANKS = [
+  { title: 'L TK PUMPS', pumps: tank('l', ['1', '2']) },
+  { title: 'CTR TK XFR', pumps: tank('c', ['L', 'R']) },
+  { title: 'R TK PUMPS', pumps: tank('r', ['1', '2']) },
+] as const;
+
 /**
- * Flight Deck › Overhead: the preflight panels, top to bottom as on the A320 overhead — ADIRS,
- * electrical, fuel, air conditioning, anti-ice and wipers.
+ * Flight Deck › Overhead: the panels in overhead order — ADIRS, ELEC, FUEL, AIR COND, ANTI ICE,
+ * CABIN PRESS, INT LT and WIPERS — packed in columns so the cards fill the screen. Each card is
+ * split into the sections of the real panel.
  */
 export function OverheadPage() {
   const control = useControlStyles();
@@ -33,7 +49,7 @@ export function OverheadPage() {
   if (!systems) return <ControlsUnavailable />;
   const { overhead } = systems;
 
-  /** A row of two-position pushbuttons, each read back from `isOn`. */
+  /** Two-position pushbuttons, each read back from `isOn`. */
   const onOffSwitches = <K extends string>(
     items: readonly Labelled<K>[],
     target: (id: K) => string,
@@ -56,7 +72,7 @@ export function OverheadPage() {
 
   const { externalPower } = overhead;
   return (
-    <div className={control.panels}>
+    <div className={control.masonry}>
       {can('overhead') ? (
         <ControlPanel title="ADIRS" id="adirs-title">
           {ADIRS.map(({ id, label, name }) => (
@@ -104,12 +120,16 @@ export function OverheadPage() {
       ) : null}
       {can('fuelSystem') ? (
         <ControlPanel title="FUEL" id="fuel-title">
-          {onOffSwitches(
-            FUEL_PUMPS,
-            (id) => `fuel.${id}`,
-            (id) => overhead.fuelPumps[id],
-            (pump, on) => ({ type: 'fuel.pump', pump, on }),
-          )}
+          {FUEL_TANKS.map(({ title, pumps }) => (
+            <ControlGroup key={title} title={title}>
+              {onOffSwitches(
+                pumps,
+                (id) => `fuel.${id}`,
+                (id) => overhead.fuelPumps[id],
+                (pump, on) => ({ type: 'fuel.pump', pump, on }),
+              )}
+            </ControlGroup>
+          ))}
         </ControlPanel>
       ) : null}
       {can('bleedSystem') ? (
@@ -142,6 +162,10 @@ export function OverheadPage() {
           />
         </ControlPanel>
       ) : null}
+      {can('overhead') ? (
+        <CabinPressPanel pressure={overhead.cabinPressure} commands={commands} />
+      ) : null}
+      {can('lighting') ? <IntLightsPanel systems={systems} commands={commands} /> : null}
       {can('overhead') ? (
         <ControlPanel title="WIPERS" id="wipers-title">
           {WIPERS.map(({ id, label, name }) => (

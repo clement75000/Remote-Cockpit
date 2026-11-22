@@ -55,6 +55,9 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       seatBelts: 'on',
       noSmoking: 'auto',
       emerExit: 'arm',
+      iceIndStbyCompass: 'off',
+      dome: 'dim',
+      annunciator: 'brt',
     },
     engines: {
       engine1: { master: true, state: 'running' },
@@ -69,6 +72,8 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       nav1: { active: kilohertz(108_700), standby: kilohertz(110_300) },
       nav2: { active: kilohertz(115_350), standby: kilohertz(113_850) },
       transponderCode: '1000',
+      atc: { system: 1, mode: 'auto', altReporting: true, ident: false },
+      tcas: { mode: 'taRa', traffic: 'all' },
     },
     ground: {
       parkingBrake: false,
@@ -88,6 +93,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       antiIce: { wing: false, eng1: false, eng2: false },
       probeWindowHeat: false,
       packs: { pack1: true, pack2: true },
+      cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
     },
     efis: {
       capt: {
@@ -96,9 +102,20 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
         baro: hectopascals(1018),
         ls: false,
         ndMode: 'arc',
+        ndFilter: 'none',
+        terrOnNd: false,
       },
-      fo: { baroMode: 'qnh', baroUnit: 'hPa', baro: hectopascals(1018), ls: false, ndMode: 'arc' },
+      fo: {
+        baroMode: 'qnh',
+        baroUnit: 'hPa',
+        baro: hectopascals(1018),
+        ls: false,
+        ndMode: 'arc',
+        ndFilter: 'none',
+        terrOnNd: false,
+      },
     },
+    radar: { sys: 'sys1', mode: 'wx', gcs: true, pws: true },
     displays: {
       captPfd: percent(100),
       captNd: percent(100),
@@ -106,6 +123,12 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       foNd: percent(100),
       ecamUpper: percent(100),
       ecamLower: percent(100),
+    },
+    panelLights: {
+      floodMainPanel: percent(50),
+      integMainPanel: percent(50),
+      floodPedestal: percent(50),
+      ovhdInteg: percent(50),
     },
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
@@ -272,6 +295,40 @@ export function applyMockCommand(
     }
     case 'transponder.setCode':
       return with_({ radios: { ...state.radios, transponderCode: command.code } });
+    case 'transponder.mode':
+      return with_({
+        radios: { ...state.radios, atc: { ...state.radios.atc, mode: command.mode } },
+      });
+    case 'transponder.system':
+      return with_({
+        radios: { ...state.radios, atc: { ...state.radios.atc, system: command.system } },
+      });
+    case 'transponder.altReporting':
+      return with_({
+        radios: { ...state.radios, atc: { ...state.radios.atc, altReporting: command.on } },
+      });
+    case 'transponder.ident': // reset by the provider after a moment
+      return with_({ radios: { ...state.radios, atc: { ...state.radios.atc, ident: true } } });
+    case 'tcas.mode':
+      return with_({
+        radios: { ...state.radios, tcas: { ...state.radios.tcas, mode: command.mode } },
+      });
+    case 'tcas.traffic':
+      return with_({
+        radios: { ...state.radios, tcas: { ...state.radios.tcas, traffic: command.traffic } },
+      });
+    case 'press.modeSel':
+      return ovhd({ cabinPressure: { ...o.cabinPressure, modeSelAuto: command.auto } });
+    case 'press.landingElevation':
+      return ovhd({ cabinPressure: { ...o.cabinPressure, landingElevation: command.elevation } });
+    case 'press.manVs': // released by the provider after a moment
+      return ovhd({ cabinPressure: { ...o.cabinPressure, manVs: command.direction } });
+    case 'press.ditching':
+      return ovhd({ cabinPressure: { ...o.cabinPressure, ditching: command.on } });
+    case 'panelLight.brightness':
+      return with_({
+        panelLights: { ...state.panelLights, [command.light]: percent(command.brightness) },
+      });
     case 'ground.parkingBrake':
       return with_({ ground: { ...state.ground, parkingBrake: command.on } });
     case 'door.set':
@@ -320,6 +377,10 @@ export function applyMockCommand(
       return efis(command.side, { ls: command.on });
     case 'efis.ndMode':
       return efis(command.side, { ndMode: command.mode });
+    case 'efis.ndFilter':
+      return efis(command.side, { ndFilter: command.filter });
+    case 'efis.terrOnNd':
+      return efis(command.side, { terrOnNd: command.on });
     case 'thrust.set':
       return controls({
         thrustLevers: {
@@ -360,6 +421,14 @@ export function applyMockCommand(
           targetFuel: command.fuel,
         },
       });
+    case 'radar.sys':
+      return with_({ radar: { ...state.radar, sys: command.sys } });
+    case 'radar.mode':
+      return with_({ radar: { ...state.radar, mode: command.mode } });
+    case 'radar.gcs':
+      return with_({ radar: { ...state.radar, gcs: command.auto } });
+    case 'radar.pws':
+      return with_({ radar: { ...state.radar, pws: command.auto } });
     case 'display.brightness':
       return with_({
         displays: { ...state.displays, [command.display]: percent(command.brightness) },
