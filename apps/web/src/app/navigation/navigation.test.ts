@@ -7,7 +7,7 @@ import { pageUrl, pageVisibleFor } from './section-model';
 import { SECTIONS, SETTINGS } from './sections';
 
 describe('section table', () => {
-  it('holds the six sections in rail order, each with at most six pages', () => {
+  it('holds the seven sections in rail order, each with at most six pages', () => {
     expect(SECTIONS.map((section) => section.id)).toEqual([...SECTION_IDS]);
     for (const section of [...SECTIONS, SETTINGS]) {
       expect(section.pages.length).toBeLessThanOrEqual(MAX_PAGES_PER_SECTION);

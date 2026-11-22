@@ -7,6 +7,7 @@ import {
   AircraftStateService,
   AirportMapService,
   ChecklistService,
+  CameraShortcutsService,
   CommandService,
   FlightPhaseService,
   FlightPlanService,
@@ -21,6 +22,7 @@ import {
   createResolveTaxiRoute,
   type AirportCache,
   type ChecklistSessionRepository,
+  type CameraShortcutsRepository,
   type FlightPlanRepository,
   type FmsFlightPlanReader,
   type SimBriefSource,
@@ -40,6 +42,7 @@ import {
   A32nxFmsReader,
   JsonFileAirportCache,
   JsonFileChecklistSessionRepository,
+  JsonFileCameraShortcutsRepository,
   JsonFileFlightPlanRepository,
   JsonFileDeviceRepository,
   MOCK_GROUND_SCENARIO,
@@ -71,6 +74,7 @@ import type { AirportDataSetting, AppConfig, NetworkSetting, SimProviderSetting 
 import { aircraftRoutes } from './http/aircraft.routes';
 import { commandRoutes } from './http/commands.routes';
 import { checklistRoutes } from './http/checklist.routes';
+import { cameraRoutes } from './http/camera.routes';
 import { airportRoutes } from './http/airport.routes';
 import { flightPlanRoutes } from './http/flight-plan.routes';
 import { taxiRoutes } from './http/taxi.routes';
@@ -103,6 +107,7 @@ export interface CompositionOverrides {
   readonly flightPlanRepository?: FlightPlanRepository;
   readonly fmsReader?: FmsFlightPlanReader | null;
   readonly checklistRepository?: ChecklistSessionRepository;
+  readonly cameraShortcutsRepository?: CameraShortcutsRepository;
   /** Online network sources; `null` disables the network. */
   readonly network?: NetworkSources | null;
   readonly metarSource?: MetarSource | null;
@@ -281,6 +286,18 @@ export async function composeApp(
       server.log.warn({ err: error }, 'checklist persistence error');
     },
   });
+  // Camera views saved on cards, one set per aircraft and simulator (ADR-0021).
+  const cameraShortcuts = new CameraShortcutsService({
+    eventBus,
+    aircraft: () => aircraftState.detectedAircraft(),
+    simulatorVersion: () => provider?.status().simulatorVersion ?? null,
+    repository:
+      overrides.cameraShortcutsRepository ??
+      new JsonFileCameraShortcutsRepository(join(config.dataDir, 'camera-shortcuts.json')),
+    onPersistError: (error) => {
+      server.log.warn({ err: error }, 'camera shortcuts persistence error');
+    },
+  });
   // Flight Deck commands with read-back (ADR-0007, ADR-0014).
   const commands = provider
     ? new CommandService({
@@ -421,6 +438,7 @@ export async function composeApp(
   await server.register(flightPlanRoutes, { prefix: '/api/v1', flightPlans, pairing });
   await server.register(vnavRoutes, { prefix: '/api/v1', vnav, pairing });
   await server.register(checklistRoutes, { prefix: '/api/v1', checklists, pairing });
+  await server.register(cameraRoutes, { prefix: '/api/v1', cameraShortcuts, pairing });
   await server.register(networkRoutes, { prefix: '/api/v1', network, pairing });
   await server.register(weatherRoutes, { prefix: '/api/v1', weather, pairing });
   await server.register(taxiRoutes, {
@@ -434,6 +452,7 @@ export async function composeApp(
     vnav,
     commands,
     checklists,
+    cameraShortcuts,
     network,
     getSystemHealth,
     aircraftState,

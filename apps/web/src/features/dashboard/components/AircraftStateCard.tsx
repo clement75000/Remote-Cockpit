@@ -4,7 +4,8 @@ import { Link } from 'react-router';
 import { aviationVars } from '@remote-cockpit/ui';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useNow } from '../../../shared/hooks/use-now';
-import { useAutoflight } from '../../flight-deck';
+import { gearIndication } from '../../../shared/format/landing-gear';
+import { useAutoflight, useSystems } from '../../flight-deck';
 import { aircraftReadouts, autoflightSummary } from '../models/dashboard-view';
 import { useCardStyles } from './dashboard-styles';
 import { IconHeading } from '../../../shared/components/IconHeading';
@@ -31,6 +32,10 @@ const useStyles = makeStyles({
     whiteSpace: 'nowrap',
   },
   invalid: { color: aviationVars.avCaution },
+  // Landing gear: green when down and locked, amber while unlocked (status, not decoration).
+  normal: { color: aviationVars.avNormal },
+  caution: { color: aviationVars.avCaution },
+  neutral: {},
   divider: { borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}` },
   row: {
     display: 'flex',
@@ -55,7 +60,7 @@ const useStyles = makeStyles({
 });
 
 /**
- * Home › AIRCRAFT STATE: the five numbers, then the autoflight state (A/THR armed vs active told
+ * Home › AIRCRAFT STATE: the five numbers and the landing gear, then the autoflight state (A/THR armed vs active told
  * apart) and the targets (cyan selected, magenta managed). Stale data shows amber dashes. Opens
  * the FCU.
  */
@@ -64,9 +69,11 @@ export function AircraftStateCard() {
   const styles = useStyles();
   const state = useAircraftState().data ?? null;
   const autoflight = useAutoflight().data ?? null;
+  const landingGear = useSystems().data?.flightControls.landingGear ?? null;
   const now = useNow(1_000);
   const stale = state !== null && now - state.sampledAt > STALE_AFTER_MS;
   const position = state && !stale ? state.position : null;
+  const gear = landingGear && !stale ? gearIndication(landingGear) : null;
   const summary = autoflight ? autoflightSummary(autoflight) : null;
   return (
     <section className={card.card} aria-labelledby="home-state-title">
@@ -98,6 +105,21 @@ export function AircraftStateCard() {
             </span>
           </div>
         ))}
+        <div
+          className={styles.readout}
+          role="group"
+          aria-label={gear ? gear.accessibleLabel : 'Landing gear, not available'}
+        >
+          <span className={styles.label} aria-hidden="true">
+            GEAR
+          </span>
+          <span
+            className={mergeClasses(styles.value, gear ? styles[gear.severity] : styles.invalid)}
+            aria-hidden="true"
+          >
+            {gear?.value ?? '---'}
+          </span>
+        </div>
       </div>
       {summary ? (
         <>

@@ -10,8 +10,8 @@ import { ControlsUnavailable } from './ControlsUnavailable';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
-/** Flight Deck › Cabin: signs, calls to the cabin crew and the crew oxygen supply. */
-export function CabinPage() {
+/** Cabin cards on the Lights page: signs, calls to the cabin crew and the crew oxygen supply. */
+export function CabinPanels({ className }: { readonly className?: string }) {
   const control = useControlStyles();
   const systems = useSystems().data;
   const can = useCapability();
@@ -20,7 +20,7 @@ export function CabinPage() {
   const { overhead } = systems;
 
   return (
-    <div className={control.panels}>
+    <div className={className ?? control.panels}>
       {can('lighting') ? (
         <ControlPanel title="SIGNS · INT LT" id="signs-title">
           {CABIN_SIGNS.map(({ light, label, accessibleLabel }) => (

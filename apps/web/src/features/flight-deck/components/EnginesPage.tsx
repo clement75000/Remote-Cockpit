@@ -1,16 +1,17 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { AnnunciatorButton } from '@remote-cockpit/ui';
 import type { EngineNumber, FireZone } from '@remote-cockpit/domain';
+import { useCardCameraFollow } from '../hooks/use-camera';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { annunciator } from '../models/command-lifecycle';
 import { ENGINE_MODE_OPTIONS, ENGINE_STATE_LABELS, ON_OFF_OPTIONS, onOff } from '../models/panels';
+import { CardHeading } from './CardHeading';
 import { CommandStatus } from './CommandStatus';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { GuardDialog } from './GuardDialog';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
 
 /** The pedestal ENG panel: MASTER 1 and MASTER 2 side by side, the MODE selector between, below. */
 const useStyles = makeStyles({
@@ -38,6 +39,9 @@ export function EnginesPage() {
   const systems = useSystems().data;
   const can = useCapability();
   const commands = useFlightDeckCommands();
+  const followEng = useCardCameraFollow('eng-title');
+  const followApu = useCardCameraFollow('apu-title');
+  const followFire = useCardCameraFollow('fire-title');
   if (!systems) return <ControlsUnavailable />;
   const { engines, apu, fire } = systems;
 
@@ -81,10 +85,10 @@ export function EnginesPage() {
   return (
     <div className={control.panels}>
       {can('engines') ? (
-        <section className={control.panel} aria-labelledby="eng-title">
-          <IconHeading icon="engines" id="eng-title" className={control.panelTitle}>
+        <section className={control.panel} aria-labelledby="eng-title" onClickCapture={followEng}>
+          <CardHeading icon="engines" id="eng-title" title="ENGINES">
             ENGINES
-          </IconHeading>
+          </CardHeading>
           <div className={styles.engPanel}>
             <div className={styles.master1}>{master(1)}</div>
             <div className={styles.master2}>{master(2)}</div>
@@ -104,10 +108,10 @@ export function EnginesPage() {
         </section>
       ) : null}
       {can('apu') ? (
-        <section className={control.panel} aria-labelledby="apu-title">
-          <IconHeading icon="apu" id="apu-title" className={control.panelTitle}>
+        <section className={control.panel} aria-labelledby="apu-title" onClickCapture={followApu}>
+          <CardHeading icon="apu" id="apu-title" title="APU">
             APU
-          </IconHeading>
+          </CardHeading>
           <div className={control.row}>
             {pushbutton('apu.master', 'MASTER SW', 'APU master switch', apu.master, () => {
               commands.send({ type: 'apu.master', on: !apu.master });
@@ -131,10 +135,10 @@ export function EnginesPage() {
           />
         </section>
       ) : null}
-      <section className={control.panel} aria-labelledby="fire-title">
-        <IconHeading icon="fire" id="fire-title" className={control.panelTitle}>
+      <section className={control.panel} aria-labelledby="fire-title" onClickCapture={followFire}>
+        <CardHeading icon="fire" id="fire-title" title="FIRE">
           FIRE
-        </IconHeading>
+        </CardHeading>
         <div className={control.row}>
           {FIRE_BUTTONS.filter(({ zone }) => can(zone === 'apu' ? 'apu' : 'engines')).map(
             ({ zone, label, name }) =>

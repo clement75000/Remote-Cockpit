@@ -280,6 +280,7 @@ describe('guards, availability and pages', () => {
     const only = (caps: readonly Capability[]) => (c: Capability) => caps.includes(c);
     expect(visiblePages(only(['radios'])).map((p) => p.label)).toEqual(['RADIO']);
     expect(visiblePages(() => true)).toHaveLength(9);
+    expect(visiblePages(only(['camera'])).map((p) => p.label)).toEqual(['VIEWS']);
     expect(visiblePages(only(['fuelSystem'])).map((p) => p.label)).toEqual(['OVHD']);
     expect(visiblePages(only(['brakes', 'doors'])).map((p) => p.label)).toEqual(['SERVICES']);
     expect(lightOptions('nose').map((o) => o.label)).toEqual(['OFF', 'TAXI', 'T.O.']);

@@ -8,6 +8,7 @@ import type {
   VnavService,
   CommandService,
   ChecklistService,
+  CameraShortcutsService,
   IAircraftStateService,
   OnlineNetworkService,
   PairingService,
@@ -27,6 +28,7 @@ import {
 import { toAircraftIdentityDto, toAircraftStateDto, toFlightPlanProgressDto } from '../http/dto';
 import { toAutoflightDto, toCommandLogDto, toSystemsDto } from '../http/command-dto';
 import { toChecklistSessionDto } from '../http/checklist.routes';
+import { toCameraShortcutsDto } from '../http/camera.routes';
 import { toNetworkStatusDto } from '../http/network.routes';
 import { toAircraftLoadDto } from '../http/weight-balance.routes';
 import { ClientSession } from './client-session';
@@ -40,6 +42,7 @@ export interface WebsocketGatewayOptions {
   /** `null` without a simulator provider: the `commands` channel then stays empty. */
   readonly commands: Pick<CommandService, 'recent' | 'latency'> | null;
   readonly checklists: Pick<ChecklistService, 'snapshot'>;
+  readonly cameraShortcuts: Pick<CameraShortcutsService, 'snapshot'>;
   /** `null` with `RC_NETWORK=none`: the `network` channel then reports `disabled`. */
   readonly network: Pick<OnlineNetworkService, 'status'> | null;
   readonly pairing: PairingService;
@@ -95,6 +98,8 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
         return toNetworkStatusDto(options.network?.status() ?? null);
       case 'taxi.progress':
         return null; // computed on each client (ADR-0010)
+      case 'cameraShortcuts':
+        return toCameraShortcutsDto(options.cameraShortcuts.snapshot());
     }
   };
 
@@ -113,11 +118,16 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
             ['traffic', []],
           );
         }
+        // The set in use follows the aircraft and the simulator.
+        deliveries.push(['cameraShortcuts', snapshot('cameraShortcuts')]);
         break;
       case 'simulator.flightLoaded':
         break; // the services react; the plan change, if any, is pushed as `flightPlan`
       case 'aircraft.detected':
-        deliveries.push(['aircraft.identity', toAircraftIdentityDto(event.aircraft)]);
+        deliveries.push(
+          ['aircraft.identity', toAircraftIdentityDto(event.aircraft)],
+          ['cameraShortcuts', snapshot('cameraShortcuts')],
+        );
         break;
       case 'aircraft.stateSampled':
         deliveries.push(['aircraft.position', toAircraftStateDto(event.state)]);
@@ -161,6 +171,9 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
       case 'checklist.sessionChanged':
         // The whole session, not a delta: latest-value delivery then never loses an update.
         deliveries.push(['checklist', snapshot('checklist')]);
+        break;
+      case 'camera.shortcutsChanged':
+        deliveries.push(['cameraShortcuts', snapshot('cameraShortcuts')]);
         break;
       case 'network.snapshotUpdated':
         // Availability and time of the latest picture; clients refetch the data they show (REST).

@@ -12,7 +12,6 @@ import { CommandStatus } from './CommandStatus';
 import { ControlPanel } from './ControlPanel';
 import { EntryField } from './EntryField';
 import { StepControl } from './StepControl';
-import { useControlStyles } from './control-styles';
 
 export interface TrimPanelProps {
   /** Degrees, positive = nose up. */
@@ -26,7 +25,6 @@ export interface TrimPanelProps {
 
 /** Pitch trim wheel and rudder trim, as two panels: steps, a typed takeoff trim, and RESET. */
 export function TrimPanel({ pitch, rudder, commands, only }: TrimPanelProps) {
-  const control = useControlStyles();
   const setPitch = (delta: number) => {
     commands.send({ type: 'trim.pitch', angle: pitchTrimAfter(pitch, delta) });
   };
@@ -94,17 +92,10 @@ export function TrimPanel({ pitch, rudder, commands, only }: TrimPanelProps) {
                     setRudder(TRIM_STEP);
                   }
             }
-          />
-          <button
-            type="button"
-            className={control.button}
-            aria-label="Rudder trim reset"
-            onClick={() => {
+            onReset={() => {
               commands.send({ type: 'trim.rudder', angle: trimAngle(0) });
             }}
-          >
-            RESET
-          </button>
+          />
           <CommandStatus lifecycle={commands.lifecycle(['trim.rudder'])} control="Rudder trim" />
         </ControlPanel>
       )}

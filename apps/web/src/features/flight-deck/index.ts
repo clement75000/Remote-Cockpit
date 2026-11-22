@@ -6,11 +6,12 @@
 export { FcuPage } from './components/FcuPage';
 export { EfisPage } from './components/EfisPage';
 export { RadiosPage } from './components/RadiosPage';
+export { CameraPage } from './components/CameraPage';
+export { CameraSettings } from './components/CameraSettings';
 export { OverheadPage } from './components/OverheadPage';
 export { EnginesPage } from './components/EnginesPage';
 export { FlightControlsPage } from './components/FlightControlsPage';
 export { LightingPage } from './components/LightingPage';
-export { CabinPage } from './components/CabinPage';
 export { GroundPage } from './components/GroundPage';
 export { StatusPage } from './components/StatusPage';
 export { ComReadout } from './components/ComReadout';

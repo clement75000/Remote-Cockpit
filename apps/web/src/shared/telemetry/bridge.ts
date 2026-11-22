@@ -4,6 +4,7 @@ import {
   aircraftLoadDtoSchema,
   aircraftStateDtoSchema,
   autoflightDtoSchema,
+  cameraShortcutsDtoSchema,
   checklistSessionDtoSchema,
   commandLogDtoSchema,
   systemsDtoSchema,
@@ -36,6 +37,7 @@ export const TELEMETRY_CHANNELS: readonly Channel[] = [
   'commands',
   'checklist',
   'network',
+  'cameraShortcuts',
 ];
 
 interface Route {
@@ -70,6 +72,8 @@ const ROUTES: Readonly<Partial<Record<Channel, Route>>> = {
   checklist: { key: queryKeys.checklistSession(), schema: checklistSessionDtoSchema },
   // Online network (Phase 9): the feed status; the data itself is refetched over REST.
   network: { key: queryKeys.networkStatus(), schema: networkStatusDtoSchema },
+  // Card camera views of the aircraft flown now, shared by every device (ADR-0021).
+  cameraShortcuts: { key: queryKeys.cameraShortcuts(), schema: cameraShortcutsDtoSchema },
 };
 
 /**

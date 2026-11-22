@@ -4,6 +4,7 @@ import {
   Globe24Regular,
   Home24Regular,
   Map24Regular,
+  Camera24Regular,
   Settings24Regular,
   WrenchScrewdriver24Regular,
 } from '@fluentui/react-icons';
@@ -12,7 +13,7 @@ import { ChecklistsPage } from '../../features/checklist';
 import { DashboardPage } from '../../features/dashboard';
 import { BriefingPage, FlightWeatherPage, OfpPage } from '../../features/efb';
 import {
-  CabinPage,
+  CameraPage,
   EfisPage,
   EnginesPage,
   FLIGHT_DECK_PAGES,
@@ -50,11 +51,11 @@ const DECK_ICONS: Readonly<Record<string, IconName>> = {
   fcu: 'fcu',
   efis: 'efis',
   radio: 'radio',
+  views: 'camera',
   overhead: 'overhead',
   engines: 'engines',
   controls: 'flightControls',
   lighting: 'lighting',
-  cabin: 'cabin',
   services: 'services',
 };
 
@@ -120,8 +121,14 @@ export const SECTIONS: readonly SectionDef[] = [
       deckPage('engines', <EnginesPage />),
       deckPage('controls', <FlightControlsPage />),
       deckPage('lighting', <LightingPage />),
-      deckPage('cabin', <CabinPage />),
     ],
+  },
+  {
+    id: 'camera',
+    key: 'CAM',
+    label: 'Cameras',
+    icon: <Camera24Regular />,
+    pages: [deckPage('views', <CameraPage />)],
   },
   {
     id: 'airport',

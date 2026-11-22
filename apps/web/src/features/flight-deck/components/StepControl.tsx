@@ -14,6 +14,8 @@ const useStyles = makeStyles({
     maxWidth: '304px',
     minWidth: 0,
   },
+  /** Step down, read-back, step up, RESET: the card title names the control. */
+  withReset: { gridTemplateColumns: 'auto minmax(64px, 1fr) auto auto' },
   label: { overflowWrap: 'anywhere' },
   value: {
     fontFamily: tokens.fontFamilyMonospace,
@@ -39,19 +41,27 @@ export interface StepControlProps {
   /** `null` = at the end of travel: the key is disabled. */
   readonly onDecrease: (() => void) | null;
   readonly onIncrease: (() => void) | null;
+  /** A RESET key at the end of the line (rudder trim); the legend then gives way to it. */
+  readonly onReset?: () => void;
 }
 
 /** A control turned in steps (knob, trim switch), showing the aircraft's read-back between. */
 export function StepControl(props: StepControlProps) {
-  const { label, name, value, onDecrease, onIncrease } = props;
+  const { label, name, value, onDecrease, onIncrease, onReset } = props;
   const { decreaseLabel = '−', increaseLabel = '+' } = props;
   const styles = useStyles();
   const control = useControlStyles();
   return (
-    <div role="group" aria-label={name} className={styles.root}>
-      <span className={mergeClasses(control.caption, styles.label)} aria-hidden="true">
-        {label}
-      </span>
+    <div
+      role="group"
+      aria-label={name}
+      className={mergeClasses(styles.root, onReset && styles.withReset)}
+    >
+      {onReset ? null : (
+        <span className={mergeClasses(control.caption, styles.label)} aria-hidden="true">
+          {label}
+        </span>
+      )}
       <button
         type="button"
         className={control.button}
@@ -73,6 +83,16 @@ export function StepControl(props: StepControlProps) {
       >
         {increaseLabel}
       </button>
+      {onReset ? (
+        <button
+          type="button"
+          className={control.button}
+          aria-label={`${name}: reset`}
+          onClick={onReset}
+        >
+          RESET
+        </button>
+      ) : null}
     </div>
   );
 }

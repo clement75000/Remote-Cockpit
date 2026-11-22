@@ -116,6 +116,7 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'radar.pws':
     case 'speedbrake.arm':
     case 'flaps.set':
+    case 'gear.lever':
     case 'transponder.mode':
     case 'transponder.system':
     case 'transponder.altReporting':
@@ -125,6 +126,9 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'press.modeSel':
     case 'press.manVs':
     case 'press.ditching':
+    case 'camera.setMode':
+    case 'camera.selectView':
+    case 'camera.reset':
       return dto; // no physical quantities
     default:
       return assertNever(dto);
@@ -183,6 +187,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     panelLights,
     flightControls,
     loading,
+    camera,
   } = state;
   return {
     sampledAt: Math.round(state.sampledAt),
@@ -203,5 +208,6 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
       targetPassengers: [...loading.targetPassengers],
       targetCargo: [...loading.targetCargo],
     },
+    camera,
   };
 }

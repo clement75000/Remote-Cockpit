@@ -6,11 +6,14 @@ import {
   percent,
   trimAngle,
   type FlapsPosition,
+  type GearLegId,
+  type GearLegPosition,
   type LeverAngle,
   type Percent,
   type ThrustDetent,
   type TrimAngle,
 } from '@remote-cockpit/domain';
+import { assertNever } from '@remote-cockpit/shared';
 import type { SwitchOption } from '@remote-cockpit/ui';
 
 /** The A320 thrust lever detents, from full reverse to full forward, as on the quadrant. */
@@ -99,6 +102,39 @@ export const FLAPS_OPTIONS: readonly SwitchOption<FlapsPosition>[] = [
   { value: '3', label: '3' },
   { value: 'full', label: 'FULL' },
 ];
+
+export type GearLever = 'up' | 'down';
+
+export const GEAR_OPTIONS: readonly SwitchOption<GearLever>[] = [
+  { value: 'up', label: 'UP' },
+  { value: 'down', label: 'DOWN' },
+];
+
+export const GEAR_LEG_LABELS: Readonly<Record<GearLegId, string>> = {
+  nose: 'NOSE',
+  left: 'LEFT',
+  right: 'RIGHT',
+};
+
+/**
+ * One leg as the LDG GEAR indicator shows it: green when down and locked, amber UNLK while in
+ * transit (as the bottom bar), neutral "UP" when up and locked. The text always says it, not the colour only.
+ */
+export function gearLegLight(position: GearLegPosition): {
+  readonly tone: 'normal' | 'caution' | 'neutral';
+  readonly label: string;
+} {
+  switch (position) {
+    case 'down':
+      return { tone: 'normal', label: 'DOWN' };
+    case 'transit':
+      return { tone: 'caution', label: 'UNLK' };
+    case 'up':
+      return { tone: 'neutral', label: 'UP' };
+    default:
+      return assertNever(position);
+  }
+}
 
 /** One push of a trim key on the tablet, in degrees. */
 export const TRIM_STEP = 0.5;

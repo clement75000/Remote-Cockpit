@@ -12,6 +12,29 @@ export const useControlStyles = makeStyles({
     // Each card is as tall as its controls: no empty box under a short card in a tall row.
     alignItems: 'start',
   },
+  /** A position indicator with its IN TRANSIT badge on the same line. */
+  indicatorRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalM,
+    width: '100%',
+    maxWidth: '312px',
+  },
+  /** F/CTL: from 1400px the quadrant runs down beside the gear & brakes row too. */
+  quadrantSpan3: {
+    // One spacing between every card, across and down (a little closer than the other pages,
+    // so the whole pedestal fits a 820px tablet), the nested blocks included.
+    gap: tokens.spacingHorizontalM,
+    '& > :nth-child(2), & > :nth-child(3)': { gap: tokens.spacingHorizontalM },
+    // The blocks beside the quadrant fill their rows, so every column ends on one bottom line.
+    '@media (min-width: 1024px)': {
+      '& > :nth-child(2), & > :nth-child(3)': {
+        gap: tokens.spacingHorizontalM,
+        alignSelf: 'stretch',
+      },
+    },
+    '@media (min-width: 1400px)': { '& > :first-child': { gridRow: 'span 3' } },
+  },
   /** Three columns from tablet landscape up; each card as tall as its controls. */
   grid3: {
     display: 'grid',
@@ -88,8 +111,24 @@ export const useControlStyles = makeStyles({
       gap: tokens.spacingHorizontalL,
       // Cards side by side share one height: no hole under the shorter one.
       alignItems: 'stretch',
-      '& > :nth-child(n+5)': { gridColumn: '1 / -1' },
     },
+  },
+  /**
+   * Under the pedestal, the whole width: gear and brakes side by side as the A320 centre panel,
+   * each card as wide as its switches, the brakes taking what is left; wraps when narrow.
+   */
+  centrePanel: {
+    gridColumn: '1 / -1',
+    // Wide screens: under the cards beside the quadrant, so no hole is left under them.
+    '@media (min-width: 1400px)': { gridColumn: '2 / -1' },
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: tokens.spacingHorizontalL,
+    '& > *': { flex: '1 1 auto' },
+    // The gear card keeps its width: a refusal message wraps inside it instead of pushing the
+    // brakes onto a row of their own.
+    '& > :first-child': { flex: '0 1 320px', maxWidth: '320px' },
+    '& > :last-child': { flex: '999 1 auto' },
   },
   /** Cards side by side, each as wide as its controls, sharing the leftover width; wraps when narrow. */
   cardRow: {
@@ -115,6 +154,14 @@ export const useControlStyles = makeStyles({
   },
   column: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
   fill: { width: '100%' },
+  /** Card legend on the left, its camera views on the right. */
+  panelHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: tokens.spacingHorizontalS,
+  },
   panelTitle: {
     margin: 0,
     fontSize: tokens.fontSizeBase300,

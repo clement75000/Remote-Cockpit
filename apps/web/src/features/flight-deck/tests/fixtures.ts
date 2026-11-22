@@ -124,8 +124,14 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     thrustLevers: { lever1: 25, lever2: 25 },
     speedbrake: { handle: 0, groundSpoilersArmed: true },
     flaps: '1',
+    flapsSurface: 25,
     pitchTrim: 1.2,
     rudderTrim: -0.5,
+    landingGear: {
+      leverDown: true,
+      legs: { nose: 'down', left: 'down', right: 'down' },
+      extension: { nose: 100, left: 100, right: 100 },
+    },
   },
   loading: {
     boardingActive: false,
@@ -135,6 +141,11 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     targetPassengers: [31, 36, 42, 41],
     targetCargo: [1_660, 1_420, 1_235, 876],
     targetFuel: 9_800,
+  },
+  camera: {
+    mode: 'cockpit',
+    view: { type: 'pilot', index: 2 },
+    viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
   },
 };
 

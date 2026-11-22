@@ -5,6 +5,7 @@ import {
   formatSpeed,
   formatVerticalSpeed,
 } from '../../shared/format/aviation-format';
+import { gearIndication } from '../../shared/format/landing-gear';
 
 /**
  * Pure view model of the bottom instrument bar: the few indications a pilot must see on every
@@ -31,6 +32,7 @@ export const SLOT_WIDTH: Readonly<Record<string, number>> = {
   vs: 6,
   hdg: 3,
   gs: 3,
+  gear: 4,
   flaps: 4,
   splr: 4,
   brk: 3,
@@ -77,13 +79,13 @@ export function flightIndicators(state: State | null): readonly BarIndicator[] {
   ];
 }
 
-/** Configuration and alerts: fire, parking brake, flaps, spoilers, autobrake, engines. */
+/** Configuration and alerts: fire, landing gear, flaps, spoilers, parking brake, autobrake, engines. */
 export function systemIndicators(
   systems: Systems | null,
   onGround: boolean | null,
 ): readonly BarIndicator[] {
   if (!systems) {
-    return ['FLAPS', 'SPLR', 'BRK', 'A/BRK', 'ENG'].map((label) => ({
+    return ['GEAR', 'FLAPS', 'SPLR', 'BRK', 'A/BRK', 'ENG'].map((label) => ({
       id: label.toLowerCase(),
       label,
       accessibleLabel: label,
@@ -107,7 +109,16 @@ export function systemIndicators(
       severity: 'warning',
     });
   }
+  const gear = gearIndication(flightControls.landingGear);
   indicators.push(
+    {
+      id: 'gear',
+      label: 'GEAR',
+      accessibleLabel: gear.accessibleLabel,
+      value: gear.value,
+      // Gear up on the ground is abnormal; otherwise green when down, amber in transit.
+      severity: gear.value === 'UP' && onGround === true ? 'warning' : gear.severity,
+    },
     {
       id: 'flaps',
       label: 'FLAPS',

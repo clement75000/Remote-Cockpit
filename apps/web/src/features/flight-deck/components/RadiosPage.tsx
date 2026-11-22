@@ -9,7 +9,7 @@ import { ControlsUnavailable } from './ControlsUnavailable';
 import { EntryField } from './EntryField';
 import { GuardDialog } from './GuardDialog';
 import { useControlStyles } from './control-styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { CardHeading } from './CardHeading';
 
 const useStyles = makeStyles({
   frequencies: {
@@ -44,13 +44,9 @@ export function RadiosPage() {
     const titleId = `radio-${radio}-title`;
     return (
       <section key={radio} className={control.panel} aria-labelledby={titleId}>
-        <IconHeading
-          icon={radio.startsWith('com') ? 'radio' : 'adirs'}
-          id={titleId}
-          className={control.panelTitle}
-        >
+        <CardHeading icon={radio.startsWith('com') ? 'radio' : 'adirs'} id={titleId} title={label}>
           {label}
-        </IconHeading>
+        </CardHeading>
         <div className={styles.frequencies}>
           <div className={styles.value}>
             <span className={control.caption}>ACTIVE</span>

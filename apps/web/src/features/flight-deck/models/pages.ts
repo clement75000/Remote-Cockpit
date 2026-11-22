@@ -2,7 +2,7 @@ import type { Capability } from '@remote-cockpit/domain';
 
 export interface FlightDeckPage {
   /** Section the page lives in (docs/architecture/17-pilot-ux-redesign.md §3.1). */
-  readonly section: 'flight' | 'aircraft' | 'airport';
+  readonly section: 'flight' | 'aircraft' | 'camera' | 'airport';
   readonly path: string;
   readonly label: string;
   readonly title: string;
@@ -62,15 +62,15 @@ export const FLIGHT_DECK_PAGES: readonly FlightDeckPage[] = [
     section: 'aircraft',
     path: 'lighting',
     label: 'LIGHTS',
-    title: 'Exterior lighting',
+    title: 'Exterior lighting, signs, cabin calls and crew oxygen',
     needs: ['lighting'],
   },
   {
-    section: 'aircraft',
-    path: 'cabin',
-    label: 'CABIN',
-    title: 'Signs, cabin calls and crew oxygen',
-    needs: ['lighting', 'overhead'],
+    section: 'camera',
+    path: 'views',
+    label: 'VIEWS',
+    title: 'Simulator cameras: cockpit seats, instruments, quickviews and external views',
+    needs: ['camera'],
   },
   {
     section: 'airport',

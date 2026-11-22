@@ -11,6 +11,7 @@ const systems = (patch: {
   handle?: number;
   armed?: boolean;
   running?: number;
+  gear?: 'up' | 'transit' | 'down';
 }): Systems => {
   const eng = (on: boolean) => ({
     master: on,
@@ -22,6 +23,15 @@ const systems = (patch: {
     flightControls: {
       ...SYSTEMS.flightControls,
       speedbrake: { handle: patch.handle ?? 0, groundSpoilersArmed: patch.armed ?? false },
+      landingGear: {
+        leverDown: patch.gear !== 'up',
+        extension: { nose: 100, left: 100, right: 100 },
+        legs: {
+          nose: patch.gear === 'transit' ? 'down' : (patch.gear ?? 'down'),
+          left: patch.gear ?? 'down',
+          right: patch.gear ?? 'down',
+        },
+      },
     },
     ground: { ...SYSTEMS.ground, parkingBrake: patch.parkingBrake ?? false },
     engines: { ...SYSTEMS.engines, engine1: eng(running >= 1), engine2: eng(running >= 2) },
@@ -81,6 +91,23 @@ describe('instrument bar model', () => {
       severity: 'caution',
     });
     expect(value(systemIndicators(systems({}), true), 'splr')?.value).toBe('RET');
+  });
+
+  it('shows the landing gear: green down, amber unlocked, up neutral in flight', () => {
+    expect(value(systemIndicators(systems({}), true), 'gear')).toMatchObject({
+      value: 'DOWN',
+      severity: 'normal',
+    });
+    expect(value(systemIndicators(systems({ gear: 'transit' }), false), 'gear')).toMatchObject({
+      value: 'UNLK',
+      severity: 'caution',
+    });
+    expect(value(systemIndicators(systems({ gear: 'up' }), false), 'gear')?.severity).toBe(
+      'neutral',
+    );
+    expect(value(systemIndicators(systems({ gear: 'up' }), true), 'gear')?.severity).toBe(
+      'warning',
+    );
   });
 
   it('warns on an engine out in flight only', () => {

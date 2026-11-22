@@ -10,6 +10,7 @@ import {
   tokens,
 } from '@fluentui/react-components';
 import type { ReactNode } from 'react';
+import { CameraSettings } from '../../flight-deck';
 import { IconTile } from '../../../shared/components/IconHeading';
 import type { IconName } from '../../../shared/icons';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
@@ -69,7 +70,7 @@ function Section({
   );
 }
 
-/** Settings › Preferences: appearance, then display and accessibility, each collapsed. */
+/** Settings › Preferences: appearance, display and accessibility, cameras, each collapsed. */
 export function PreferencesPage() {
   const styles = useStyles();
   const selection = usePreferencesStore((state) => state.theme);
@@ -104,6 +105,9 @@ export function PreferencesPage() {
         </Section>
         <Section value="display" title="Display and accessibility" icon="display">
           <DisplayCard />
+        </Section>
+        <Section value="cameras" title="Cameras" icon="camera">
+          <CameraSettings />
         </Section>
       </Accordion>
     </section>

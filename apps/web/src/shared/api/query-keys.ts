@@ -20,6 +20,8 @@ export const queryKeys = {
   submitCommand: () => ['commands', 'submit'] as const,
   checklists: () => ['checklists', 'definitions'] as const,
   checklistSession: () => ['checklists', 'session'] as const,
+  cameraShortcuts: () => ['camera', 'shortcuts'] as const,
+  saveCameraShortcuts: () => ['camera', 'shortcuts', 'save'] as const,
   /** Mutation key of checklist updates (optimistic, §16.3). */
   updateChecklist: () => ['checklists', 'update'] as const,
   /** Online network (Phase 9): the feed status is pushed; the data is refetched when it changes. */

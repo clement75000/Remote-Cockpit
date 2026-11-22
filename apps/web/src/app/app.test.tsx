@@ -137,7 +137,7 @@ describe('pairing', () => {
 });
 
 describe('AppShell', () => {
-  it('lands on Home and offers the six sections', async () => {
+  it('lands on Home and offers the seven sections', async () => {
     const router = renderApp();
     expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeDefined();
     expect(router.state.location.pathname).toBe('/');
@@ -146,7 +146,7 @@ describe('AppShell', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['HOME', 'FLT', 'ACFT', 'APT', 'OPS', 'NET']);
+    ).toEqual(['HOME', 'FLT', 'ACFT', 'CAM', 'APT', 'OPS', 'NET']);
     expect(within(nav).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe(
       'page',
     );

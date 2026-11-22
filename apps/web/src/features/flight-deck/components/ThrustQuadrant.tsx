@@ -19,8 +19,10 @@ const yOf = (angle: number) => PAD + leverFraction(angle) * (H - 2 * PAD);
 const useStyles = makeStyles({
   svg: {
     width: '100%',
-    maxWidth: '300px',
-    maxHeight: '52dvh',
+    maxWidth: '340px',
+    // What is left of the screen once the header, the instrument bar and the detent keys are
+    // placed, so the page fits without scrolling; never smaller than a usable lever.
+    maxHeight: 'max(280px, calc(100dvh - 400px))',
     height: 'auto',
     // The finger drags the lever: no page scroll or zoom on the quadrant.
     touchAction: 'none',

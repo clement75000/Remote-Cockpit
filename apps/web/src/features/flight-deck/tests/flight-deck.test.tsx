@@ -316,8 +316,8 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     });
   });
 
-  it('calls the cabin and sets the signs from the Cabin page', async () => {
-    renderPage('/aircraft/cabin');
+  it('calls the cabin and sets the signs from the Lights page', async () => {
+    renderPage('/aircraft/lighting');
     fireEvent.click(screen.getByRole('button', { name: 'Call the mechanic, off' }));
     const belts = screen.getByRole('group', { name: 'Seat belt signs' });
     fireEvent.click(within(belts).getByRole('button', { name: 'OFF' }));
@@ -387,11 +387,30 @@ describe('Flight Deck › flight controls', () => {
     });
   });
 
-  it('shows the brakes as three cards on the flight controls page', () => {
+  it('shows the brakes in one card on the flight controls page', () => {
     renderPage('/aircraft/controls');
-    expect(screen.getByRole('region', { name: 'PARKING BRAKE' })).toBeDefined();
-    expect(screen.getByRole('region', { name: 'AUTO BRK' })).toBeDefined();
-    expect(screen.getByRole('region', { name: 'A/SKID & N/W STRG' })).toBeDefined();
+    const brakes = screen.getByRole('region', { name: 'BRAKES' });
+    expect(within(brakes).getByRole('group', { name: 'Parking brake' })).toBeDefined();
+    expect(within(brakes).getByRole('group', { name: 'Autobrake' })).toBeDefined();
+    expect(
+      within(brakes).getByRole('group', { name: 'Anti-skid and nose wheel steering' }),
+    ).toBeDefined();
+  });
+
+  it('shows the gear legs and moves the gear lever', async () => {
+    renderPage('/aircraft/controls');
+    const gear = screen.getByRole('region', { name: 'LDG GEAR' });
+    expect(within(gear).getAllByText('DOWN')).toHaveLength(4); // the lever key and three legs
+    fireEvent.click(
+      within(within(gear).getByRole('group', { name: 'Landing gear lever' })).getByRole('button', {
+        name: 'UP',
+      }),
+    );
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'gear.lever', down: false }, guardConfirmed: false },
+      ]);
+    });
   });
 
   it('moves both levers from one by default (SYNC), and one alone with SYNC off', async () => {
@@ -453,7 +472,7 @@ describe('Flight Deck › flight controls', () => {
     fireEvent.click(within(flaps).getByRole('button', { name: '2' }));
     fireEvent.change(screen.getByLabelText('T.O. TRIM'), { target: { value: '0.8 DN' } });
     fireEvent.click(screen.getByRole('button', { name: 'Set T.O. TRIM' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Rudder trim reset' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rudder trim: reset' }));
     await waitFor(() => {
       expect(posted()).toEqual([
         { command: { type: 'speedbrake.set', handle: 50 }, guardConfirmed: false },

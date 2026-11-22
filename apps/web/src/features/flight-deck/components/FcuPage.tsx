@@ -7,6 +7,7 @@ import { MEDIA, useMediaQuery } from '../../../shared/hooks/use-media-query';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { useAutoflight, useCapability, useCommandLog, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
+import { useCardCameraFollow } from '../hooks/use-camera';
 import { annunciator, latestExecution } from '../models/command-lifecycle';
 import {
   AUTOFLIGHT_BUTTONS,
@@ -20,6 +21,7 @@ import {
   stepCommand,
   type FcuWindowView,
 } from '../models/fcu';
+import { CameraShortcut } from './CameraShortcut';
 import { CommandStatus } from './CommandStatus';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { FcuKnobPanel } from './FcuKnobPanel';
@@ -45,6 +47,7 @@ const useStyles = makeStyles({
     '@media (min-width: 600px)': { gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' },
   },
   status: { minHeight: '20px' },
+  camera: { display: 'flex', justifyContent: 'flex-end' },
 });
 
 /** Each control the status line can speak for: its targets and spoken name. */
@@ -54,10 +57,13 @@ interface StatusSource {
 }
 
 const RECENT_MS = 1_500;
+/** Where the FCU page's camera views are saved. */
+const FCU_CARD = 'fcu-page';
 
 /** Flight › FCU (FR-FD-01/02, docs/architecture/17 §8.2): the glareshield, left to right. */
 export function FcuPage() {
   const styles = useStyles();
+  const follow = useCardCameraFollow(FCU_CARD);
   const autoflight = useAutoflight().data;
   const systems = useSystems().data ?? null;
   const position = useAircraftState().data?.position;
@@ -113,7 +119,10 @@ export function FcuPage() {
       .toSorted((a, b) => b.at - a.at)[0]?.source;
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} onClickCapture={follow}>
+      <div className={styles.camera}>
+        <CameraShortcut card={FCU_CARD} title="FCU" />
+      </div>
       <FcuModeRow
         autoflight={autoflight}
         systems={systems}
