@@ -22,6 +22,8 @@ export interface SwitchSelectorProps<V extends string> {
   readonly onSelect: (value: V) => void;
   readonly state?: SwitchSelectorState;
   readonly disabled?: boolean;
+  /** Hides the visible legend when the enclosing card's title already names the switch. */
+  readonly hideLabel?: boolean;
 }
 
 const useStyles = makeStyles({
@@ -74,13 +76,15 @@ const DENSE_FROM = 4;
  */
 export function SwitchSelector<V extends string>(props: SwitchSelectorProps<V>) {
   const { label, accessibleLabel = label, options, value, onSelect } = props;
-  const { state = 'idle', disabled = false } = props;
+  const { state = 'idle', disabled = false, hideLabel = false } = props;
   const styles = useStyles();
   return (
     <div className={styles.root}>
-      <span className={styles.label} aria-hidden="true">
-        {label}
-      </span>
+      {hideLabel ? null : (
+        <span className={styles.label} aria-hidden="true">
+          {label}
+        </span>
+      )}
       <div
         role="group"
         aria-label={accessibleLabel}

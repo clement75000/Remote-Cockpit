@@ -49,14 +49,16 @@ export interface ControlPanelProps {
   readonly children: ReactNode;
   /** Spans two rows of the page grid (a tall instrument beside shorter panels). */
   readonly tall?: boolean;
+  /** Overrides the icon looked up from the legend. */
+  readonly icon?: IconName;
 }
 
 /** One cockpit panel: a titled card of controls, laid side by side as the card width allows. */
-export function ControlPanel({ title, id, children, tall = false }: ControlPanelProps) {
+export function ControlPanel({ title, id, children, tall = false, icon }: ControlPanelProps) {
   const control = useControlStyles();
   return (
     <section className={mergeClasses(control.panel, tall && control.tall)} aria-labelledby={id}>
-      <IconHeading icon={panelIcon(title)} id={id} className={control.panelTitle}>
+      <IconHeading icon={icon ?? panelIcon(title)} id={id} className={control.panelTitle}>
         {title}
       </IconHeading>
       <div className={control.switches}>{children}</div>

@@ -7,6 +7,7 @@ import {
   type LightPosition,
 } from '@remote-cockpit/domain';
 import type { SwitchOption } from '@remote-cockpit/ui';
+import type { IconName } from '../../../shared/icons';
 
 export interface LightSwitch {
   readonly light: LightId;
@@ -14,15 +15,30 @@ export interface LightSwitch {
   readonly accessibleLabel: string;
 }
 
+/** An exterior light, shown on its own card with its own icon. */
+export interface ExteriorLight extends LightSwitch {
+  readonly icon: IconName;
+}
+
 /** Overhead panel EXT LT, left to right. */
-export const EXTERIOR_LIGHTS: readonly LightSwitch[] = [
-  { light: 'strobe', label: 'STROBE', accessibleLabel: 'Strobe lights' },
-  { light: 'beacon', label: 'BEACON', accessibleLabel: 'Beacon' },
-  { light: 'wing', label: 'WING', accessibleLabel: 'Wing lights' },
-  { light: 'navLogo', label: 'NAV & LOGO', accessibleLabel: 'Navigation and logo lights' },
-  { light: 'runwayTurnoff', label: 'RWY TURN OFF', accessibleLabel: 'Runway turn-off lights' },
-  { light: 'landing', label: 'LAND', accessibleLabel: 'Landing lights' },
-  { light: 'nose', label: 'NOSE', accessibleLabel: 'Nose light' },
+export const EXTERIOR_LIGHTS: readonly ExteriorLight[] = [
+  { light: 'strobe', label: 'STROBE', accessibleLabel: 'Strobe lights', icon: 'strobeLight' },
+  { light: 'beacon', label: 'BEACON', accessibleLabel: 'Beacon', icon: 'beaconLight' },
+  { light: 'wing', label: 'WING', accessibleLabel: 'Wing lights', icon: 'wingLight' },
+  {
+    light: 'navLogo',
+    label: 'NAV & LOGO',
+    accessibleLabel: 'Navigation and logo lights',
+    icon: 'navLight',
+  },
+  {
+    light: 'runwayTurnoff',
+    label: 'RWY TURN OFF',
+    accessibleLabel: 'Runway turn-off lights',
+    icon: 'turnoffLight',
+  },
+  { light: 'landing', label: 'LAND', accessibleLabel: 'Landing lights', icon: 'landingLight' },
+  { light: 'nose', label: 'NOSE', accessibleLabel: 'Nose light', icon: 'noseLight' },
 ];
 
 /** Overhead panel SIGNS and INT LT. */

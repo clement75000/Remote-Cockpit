@@ -19,6 +19,13 @@ export const useControlStyles = makeStyles({
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
     backgroundColor: tokens.colorNeutralBackground2,
   },
+  /** Small one-switch cards (one per exterior light): more of them per row. */
+  compactPanels: {
+    display: 'grid',
+    gap: tokens.spacingHorizontalL,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))',
+    alignItems: 'stretch',
+  },
   tall: { gridRow: 'span 2' },
   panelTitle: {
     margin: 0,
