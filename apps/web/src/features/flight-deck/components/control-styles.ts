@@ -26,6 +26,12 @@ export const useControlStyles = makeStyles({
     // so the whole pedestal fits a 820px tablet), the nested blocks included.
     gap: tokens.spacingHorizontalM,
     '& > :nth-child(2), & > :nth-child(3)': { gap: tokens.spacingHorizontalM },
+    // Slightly tighter cards, so the whole page fits a laptop screen.
+    '& section': {
+      gap: tokens.spacingVerticalS,
+      paddingTop: tokens.spacingVerticalS,
+      paddingBottom: tokens.spacingVerticalS,
+    },
     // The blocks beside the quadrant fill their rows, so every column ends on one bottom line.
     '@media (min-width: 1024px)': {
       '& > :nth-child(2), & > :nth-child(3)': {
@@ -71,26 +77,22 @@ export const useControlStyles = makeStyles({
     gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
     alignItems: 'stretch',
   },
+  /** Overhead: slightly tighter cards and columns, so the page fits a laptop screen. */
+  compactCards: {
+    gap: tokens.spacingHorizontalM,
+    '& > div': { gap: tokens.spacingVerticalM },
+    '& section': {
+      gap: tokens.spacingVerticalS,
+      paddingTop: tokens.spacingVerticalS,
+      paddingBottom: tokens.spacingVerticalS,
+    },
+  },
   /** Cards stacked in one column of `efisRow`, sharing its height. */
   columnStack: {
     display: 'flex',
     flexDirection: 'column',
     gap: tokens.spacingHorizontalL,
     '& > *': { flexGrow: 1 },
-  },
-  /**
-   * Masonry: cards of different heights packed in as many 300px columns as fit, each card
-   * directly under the one above, so no row is padded to its tallest card.
-   */
-  masonry: {
-    columnWidth: '300px',
-    columnGap: tokens.spacingHorizontalL,
-    '& > *': {
-      breakInside: 'avoid',
-      marginBottom: tokens.spacingVerticalL,
-      width: '100%',
-      boxSizing: 'border-box',
-    },
   },
   /**
    * Beside a tall card on `grid3`: the next cards in a nested grid of their own, so their rows
@@ -129,6 +131,12 @@ export const useControlStyles = makeStyles({
     // brakes onto a row of their own.
     '& > :first-child': { flex: '0 1 320px', maxWidth: '320px' },
     '& > :last-child': { flex: '999 1 auto' },
+  },
+  /** AUTO BRK over A/SKID in one column of the centre panel. */
+  brakeStack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingHorizontalM,
   },
   /** Cards side by side, each as wide as its controls, sharing the leftover width; wraps when narrow. */
   cardRow: {

@@ -25,7 +25,7 @@ const useStyles = makeStyles({
   },
   quadrant: {
     // From 1024px the card is stretched to the cards beside it: the levers take its height.
-    '@media (min-width: 1024px)': { flex: '1 1 0', minHeight: '280px' },
+    '@media (min-width: 1024px)': { flex: '1 1 0', minHeight: '200px' },
     display: 'flex',
     alignItems: 'flex-start',
     justifyContent: 'center',

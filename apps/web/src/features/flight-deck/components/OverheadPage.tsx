@@ -1,3 +1,4 @@
+import { mergeClasses } from '@fluentui/react-components';
 import type { AircraftCommand } from '@remote-cockpit/domain';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
@@ -38,7 +39,7 @@ const FUEL_TANKS = [
 
 /**
  * Flight Deck › Overhead: the panels in overhead order — ADIRS, ELEC, FUEL, AIR COND, ANTI ICE,
- * CABIN PRESS, INT LT and WIPERS — packed in columns so the cards fill the screen. Each card is
+ * CABIN PRESS, INT LT and WIPERS — two per column, the columns stretched to one bottom line. Each card is
  * split into the sections of the real panel.
  */
 export function OverheadPage() {
@@ -72,121 +73,129 @@ export function OverheadPage() {
 
   const { externalPower } = overhead;
   return (
-    <div className={control.masonry}>
-      {can('overhead') ? (
-        <ControlPanel title="ADIRS" id="adirs-title">
-          {ADIRS.map(({ id, label, name }) => (
+    <div className={mergeClasses(control.efisRow, control.compactCards)}>
+      <div className={control.columnStack}>
+        {can('overhead') ? (
+          <ControlPanel title="ADIRS" id="adirs-title">
+            {ADIRS.map(({ id, label, name }) => (
+              <SwitchControl
+                key={id}
+                label={label}
+                accessibleLabel={name}
+                options={ADIRS_OPTIONS}
+                value={overhead.adirs[id]}
+                lifecycle={commands.lifecycle([`adirs.${id}`])}
+                onSelect={(mode) => {
+                  commands.send({ type: 'adirs.mode', adirs: id, mode });
+                }}
+              />
+            ))}
+          </ControlPanel>
+        ) : null}
+        {can('elecSystem') ? (
+          <ControlPanel title="ELEC" id="elec-title">
+            {BATTERIES.map(({ id, label, name }) => (
+              <SwitchControl
+                key={id}
+                label={label}
+                accessibleLabel={name}
+                options={OFF_AUTO_OPTIONS}
+                value={overhead.batteries[id] ? 'auto' : 'off'}
+                lifecycle={commands.lifecycle([`elec.${id}`])}
+                onSelect={(position) => {
+                  commands.send({ type: 'elec.battery', battery: id, on: position === 'auto' });
+                }}
+              />
+            ))}
             <SwitchControl
-              key={id}
-              label={label}
-              accessibleLabel={name}
-              options={ADIRS_OPTIONS}
-              value={overhead.adirs[id]}
-              lifecycle={commands.lifecycle([`adirs.${id}`])}
-              onSelect={(mode) => {
-                commands.send({ type: 'adirs.mode', adirs: id, mode });
-              }}
-            />
-          ))}
-        </ControlPanel>
-      ) : null}
-      {can('elecSystem') ? (
-        <ControlPanel title="ELEC" id="elec-title">
-          {BATTERIES.map(({ id, label, name }) => (
-            <SwitchControl
-              key={id}
-              label={label}
-              accessibleLabel={name}
-              options={OFF_AUTO_OPTIONS}
-              value={overhead.batteries[id] ? 'auto' : 'off'}
-              lifecycle={commands.lifecycle([`elec.${id}`])}
+              label="EXT PWR"
+              accessibleLabel="External power"
+              options={ON_OFF_OPTIONS}
+              value={onOff(externalPower.on)}
+              note={externalPower.available ? 'AVAIL' : 'NO GROUND POWER'}
+              lifecycle={commands.lifecycle(['elec.externalPower'])}
               onSelect={(position) => {
-                commands.send({ type: 'elec.battery', battery: id, on: position === 'auto' });
+                commands.send({ type: 'elec.externalPower', on: position === 'on' });
               }}
             />
-          ))}
-          <SwitchControl
-            label="EXT PWR"
-            accessibleLabel="External power"
-            options={ON_OFF_OPTIONS}
-            value={onOff(externalPower.on)}
-            note={externalPower.available ? 'AVAIL' : 'NO GROUND POWER'}
-            lifecycle={commands.lifecycle(['elec.externalPower'])}
-            onSelect={(position) => {
-              commands.send({ type: 'elec.externalPower', on: position === 'on' });
-            }}
-          />
-        </ControlPanel>
-      ) : null}
-      {can('fuelSystem') ? (
-        <ControlPanel title="FUEL" id="fuel-title">
-          {FUEL_TANKS.map(({ title, pumps }) => (
-            <ControlGroup key={title} title={title}>
-              {onOffSwitches(
-                pumps,
-                (id) => `fuel.${id}`,
-                (id) => overhead.fuelPumps[id],
-                (pump, on) => ({ type: 'fuel.pump', pump, on }),
-              )}
-            </ControlGroup>
-          ))}
-        </ControlPanel>
-      ) : null}
-      {can('bleedSystem') ? (
-        <ControlPanel title="AIR COND" id="aircond-title">
-          {onOffSwitches(
-            PACKS,
-            (id) => `aircond.${id}`,
-            (id) => overhead.packs[id],
-            (pack, on) => ({ type: 'aircond.pack', pack, on }),
-          )}
-        </ControlPanel>
-      ) : null}
-      {can('overhead') ? (
-        <ControlPanel title="ANTI ICE" id="anti-ice-title">
-          {onOffSwitches(
-            ANTI_ICE,
-            (id) => `antiIce.${id}`,
-            (id) => overhead.antiIce[id],
-            (system, on) => ({ type: 'antiIce.set', system, on }),
-          )}
-          <SwitchControl
-            label="PROBE/WINDOW HEAT"
-            accessibleLabel="Probe and window heat"
-            options={PROBE_HEAT_OPTIONS}
-            value={overhead.probeWindowHeat ? 'on' : 'auto'}
-            lifecycle={commands.lifecycle(['antiIce.probeWindowHeat'])}
-            onSelect={(position) => {
-              commands.send({ type: 'antiIce.probeWindowHeat', on: position === 'on' });
-            }}
-          />
-        </ControlPanel>
-      ) : null}
-      {can('overhead') ? (
-        <CabinPressPanel
-          pressure={overhead.cabinPressure}
-          crossfeed={overhead.fuelCrossfeed}
-          commands={commands}
-        />
-      ) : null}
-      {can('lighting') ? <IntLightsPanel systems={systems} commands={commands} /> : null}
-      {can('overhead') ? (
-        <ControlPanel title="WIPERS" id="wipers-title">
-          {WIPERS.map(({ id, label, name }) => (
+          </ControlPanel>
+        ) : null}
+      </div>
+      <div className={control.columnStack}>
+        {can('fuelSystem') ? (
+          <ControlPanel title="FUEL" id="fuel-title">
+            {FUEL_TANKS.map(({ title, pumps }) => (
+              <ControlGroup key={title} title={title}>
+                {onOffSwitches(
+                  pumps,
+                  (id) => `fuel.${id}`,
+                  (id) => overhead.fuelPumps[id],
+                  (pump, on) => ({ type: 'fuel.pump', pump, on }),
+                )}
+              </ControlGroup>
+            ))}
+          </ControlPanel>
+        ) : null}
+        {can('bleedSystem') ? (
+          <ControlPanel title="AIR COND" id="aircond-title">
+            {onOffSwitches(
+              PACKS,
+              (id) => `aircond.${id}`,
+              (id) => overhead.packs[id],
+              (pack, on) => ({ type: 'aircond.pack', pack, on }),
+            )}
+          </ControlPanel>
+        ) : null}
+      </div>
+      <div className={control.columnStack}>
+        {can('overhead') ? (
+          <ControlPanel title="ANTI ICE" id="anti-ice-title">
+            {onOffSwitches(
+              ANTI_ICE,
+              (id) => `antiIce.${id}`,
+              (id) => overhead.antiIce[id],
+              (system, on) => ({ type: 'antiIce.set', system, on }),
+            )}
             <SwitchControl
-              key={id}
-              label={label}
-              accessibleLabel={name}
-              options={WIPER_OPTIONS}
-              value={overhead.wipers[id]}
-              lifecycle={commands.lifecycle([`wiper.${id}`])}
-              onSelect={(speed) => {
-                commands.send({ type: 'wiper.set', wiper: id, speed });
+              label="PROBE/WINDOW HEAT"
+              accessibleLabel="Probe and window heat"
+              options={PROBE_HEAT_OPTIONS}
+              value={overhead.probeWindowHeat ? 'on' : 'auto'}
+              lifecycle={commands.lifecycle(['antiIce.probeWindowHeat'])}
+              onSelect={(position) => {
+                commands.send({ type: 'antiIce.probeWindowHeat', on: position === 'on' });
               }}
             />
-          ))}
-        </ControlPanel>
-      ) : null}
+          </ControlPanel>
+        ) : null}
+        {can('overhead') ? (
+          <CabinPressPanel
+            pressure={overhead.cabinPressure}
+            crossfeed={overhead.fuelCrossfeed}
+            commands={commands}
+          />
+        ) : null}
+      </div>
+      <div className={control.columnStack}>
+        {can('lighting') ? <IntLightsPanel systems={systems} commands={commands} /> : null}
+        {can('overhead') ? (
+          <ControlPanel title="WIPERS" id="wipers-title">
+            {WIPERS.map(({ id, label, name }) => (
+              <SwitchControl
+                key={id}
+                label={label}
+                accessibleLabel={name}
+                options={WIPER_OPTIONS}
+                value={overhead.wipers[id]}
+                lifecycle={commands.lifecycle([`wiper.${id}`])}
+                onSelect={(speed) => {
+                  commands.send({ type: 'wiper.set', wiper: id, speed });
+                }}
+              />
+            ))}
+          </ControlPanel>
+        ) : null}
+      </div>
       <GuardDialog
         request={commands.guardRequest}
         onConfirm={commands.confirmGuard}
