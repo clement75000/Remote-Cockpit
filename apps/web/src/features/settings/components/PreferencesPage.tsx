@@ -18,6 +18,7 @@ import { useResolvedTheme } from '../../../shared/theme/use-theme';
 import { accessibilitySummary } from '../models/appearance';
 import { CustomThemeEditor } from './CustomThemeEditor';
 import { DisplayCard } from './DisplayCard';
+import { PilotIdentityCard } from './PilotIdentityCard';
 import { ThemePresetPicker } from './ThemePresetPicker';
 
 const useStyles = makeStyles({
@@ -70,7 +71,7 @@ function Section({
   );
 }
 
-/** Settings › Preferences: appearance, display and accessibility, cameras, each collapsed. */
+/** Settings › Preferences: pilot identity, appearance, display and accessibility, cameras, each collapsed. */
 export function PreferencesPage() {
   const styles = useStyles();
   const selection = usePreferencesStore((state) => state.theme);
@@ -102,6 +103,9 @@ export function PreferencesPage() {
             }}
             summary={selection.kind === 'custom' ? accessibilitySummary(built) : null}
           />
+        </Section>
+        <Section value="identity" title="Pilot identity" icon="pilot">
+          <PilotIdentityCard />
         </Section>
         <Section value="display" title="Display and accessibility" icon="display">
           <DisplayCard />

@@ -1,5 +1,5 @@
-import { Body1, Button, Spinner } from '@fluentui/react-components';
-import { useState } from 'react';
+import { Body1, Spinner } from '@fluentui/react-components';
+import { Link } from 'react-router';
 import { useNow } from '../../../shared/hooks/use-now';
 import { useSystems } from '../../flight-deck';
 import { useOwnNetworkSession, useVatsimCid } from '../../../shared/api/use-network-queries';
@@ -17,20 +17,16 @@ export function PilotPage() {
   const session = useOwnNetworkSession();
   const transponder = useSystems().data?.radios.transponderCode ?? null;
   const now = useNow(15_000);
-  const [editing, setEditing] = useState(false);
 
-  if (cid === null || editing)
+  if (cid === null)
     return (
       <div className={styles.page}>
         <Body1>
           Enter your VATSIM CID to follow your connection: callsign, the flight plan ATC sees, the
-          assigned squawk and your airports on the other Online pages.
+          assigned squawk and your airports on the other Online pages. You can change it later in
+          Settings › Preferences › Pilot identity.
         </Body1>
-        <CidForm
-          onDone={() => {
-            setEditing(false);
-          }}
-        />
+        <CidForm />
       </div>
     );
 
@@ -45,16 +41,9 @@ export function PilotPage() {
         {member ? <MemberCard member={member} aircraftTransponder={transponder} now={now} /> : null}
         {plan ? <FiledPlanCard plan={plan} /> : null}
       </div>
-      <div>
-        <Button
-          appearance="subtle"
-          onClick={() => {
-            setEditing(true);
-          }}
-        >
-          Change CID ({cid})
-        </Button>
-      </div>
+      <Body1>
+        CID {cid} · <Link to="/settings/preferences">Change in Settings</Link>
+      </Body1>
     </div>
   );
 }

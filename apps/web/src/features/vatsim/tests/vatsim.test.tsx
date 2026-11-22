@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { MemoryRouter, Routes } from 'react-router';
 import { AppProviders } from '../../../app/AppProviders';
@@ -244,9 +244,13 @@ describe('Online workspace', () => {
     expect(screen.getByRole('link', { name: /VATSIM AFR1234/ })).toBeTruthy();
   });
 
-  it('forgets the CID', async () => {
+  it('points to Settings to change the CID, where it can be forgotten', async () => {
     renderAt('/online/pilot');
-    fireEvent.click(await screen.findByRole('button', { name: /Change CID/ }));
+    const link = await screen.findByRole('link', { name: 'Change in Settings' });
+    expect(link.getAttribute('href')).toBe('/settings/preferences');
+    cleanup();
+    renderAt('/settings/preferences');
+    fireEvent.click(screen.getByRole('button', { name: 'Pilot identity' }));
     fireEvent.click(screen.getByRole('button', { name: 'Forget CID' }));
     expect(usePreferencesStore.getState().vatsimCid).toBe('');
     expect(screen.queryByRole('link', { name: /VATSIM/ })).toBeNull();

@@ -16,7 +16,13 @@ const useStyles = makeStyles({
 });
 
 /** Entry of the pilot's VATSIM CID, kept on this device. */
-export function CidForm({ onDone }: { readonly onDone?: () => void }) {
+export function CidForm({
+  onDone,
+  submitLabel = 'Track',
+}: {
+  readonly onDone?: () => void;
+  readonly submitLabel?: string;
+}) {
   const styles = useStyles();
   const stored = usePreferencesStore((state) => state.vatsimCid);
   const setCid = usePreferencesStore((state) => state.setVatsimCid);
@@ -48,7 +54,7 @@ export function CidForm({ onDone }: { readonly onDone?: () => void }) {
         />
       </Field>
       <Button className={styles.button} appearance="primary" type="submit" disabled={!valid}>
-        Track
+        {submitLabel}
       </Button>
       {stored !== '' ? (
         <Button

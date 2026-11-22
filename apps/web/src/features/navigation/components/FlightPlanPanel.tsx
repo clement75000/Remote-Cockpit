@@ -10,6 +10,7 @@ import {
   tokens,
 } from '@fluentui/react-components';
 import { Fragment, useRef, useState, type ChangeEvent, type SyntheticEvent } from 'react';
+import { Link } from 'react-router';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import {
@@ -95,9 +96,9 @@ export function FlightPlanPanel({ fill = false }: { readonly fill?: boolean } = 
 
   const loadSimBrief = (event: SyntheticEvent) => {
     event.preventDefault();
-    const value = draft.trim();
+    const value = (pilot || draft).trim();
     if (!value) return;
-    setPilot(value);
+    if (!pilot) setPilot(value);
     simBrief.mutate(value);
   };
   const loadFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -121,22 +122,33 @@ export function FlightPlanPanel({ fill = false }: { readonly fill?: boolean } = 
         Flight plan
       </IconHeading>
       <form className={styles.row} onSubmit={loadSimBrief} aria-label="Load flight plan">
-        <Field className={styles.field} label="SimBrief username or pilot ID">
-          <Input
-            value={draft}
-            maxLength={64}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(_, data) => {
-              setDraft(data.value);
-            }}
-          />
-        </Field>
+        {pilot ? (
+          <Caption1 className={styles.muted}>
+            SimBrief pilot <strong>{pilot}</strong> ·{' '}
+            <Link to="/settings/preferences">Change in Settings</Link>
+          </Caption1>
+        ) : (
+          <Field
+            className={styles.field}
+            label="SimBrief username or pilot ID"
+            hint="Saved to Settings › Preferences › Pilot identity."
+          >
+            <Input
+              value={draft}
+              maxLength={64}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(_, data) => {
+                setDraft(data.value);
+              }}
+            />
+          </Field>
+        )}
         <Button
           className={styles.button}
           type="submit"
           appearance="primary"
-          disabled={pending || !draft.trim()}
+          disabled={pending || !(pilot || draft).trim()}
         >
           {simBrief.isPending ? 'Loading…' : 'Load latest OFP'}
         </Button>

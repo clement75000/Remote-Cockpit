@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
 import { buildFlightPlan, destinationPoint, meters, type GeoPoint } from '@remote-cockpit/domain';
 import { resolveTheme } from '@remote-cockpit/ui';
 import { AppProviders } from '../../../app/AppProviders';
@@ -112,7 +113,11 @@ function renderWith(
     queryKeys.flightPlanProgress(),
     options.progress === undefined ? PROGRESS : options.progress,
   );
-  render(<AppProviders queryClient={queryClient}>{ui}</AppProviders>);
+  render(
+    <MemoryRouter>
+      <AppProviders queryClient={queryClient}>{ui}</AppProviders>
+    </MemoryRouter>,
+  );
   return queryClient;
 }
 
@@ -253,6 +258,17 @@ describe('FlightPlanPanel', () => {
     expect(JSON.parse(init?.body as string)).toEqual({ username: 'pilot_1' });
     expect(usePreferencesStore.getState().simBriefPilot).toBe('pilot_1');
     expect(client.getQueryData(queryKeys.flightPlan())).toMatchObject({ id: 'plan-1' });
+  });
+
+  it('loads in one tap with the pilot saved in Settings', async () => {
+    usePreferencesStore.setState({ simBriefPilot: '123456' });
+    fetchMock.mockImplementation(() => json(200, { plan: PLAN }));
+    renderWith(<FlightPlanPanel />, { plan: null, progress: null });
+    expect(screen.queryByRole('textbox', { name: 'SimBrief username or pilot ID' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Change in Settings' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Load latest OFP' }));
+    expect(await screen.findByText('LFPG/27L → EGLL/27R')).toBeDefined();
+    expect(JSON.parse(actions()[0]?.[1]?.body as string)).toEqual({ userId: '123456' });
   });
 
   it('uploads an MSFS .pln file and shows import errors', async () => {
