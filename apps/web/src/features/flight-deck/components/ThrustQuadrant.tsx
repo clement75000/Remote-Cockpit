@@ -24,6 +24,16 @@ const useStyles = makeStyles({
     // placed, so the page fits without scrolling; never smaller than a usable lever.
     maxHeight: 'max(280px, calc(100dvh - 400px))',
     height: 'auto',
+    // From 1024px the card is as tall as the cards beside it: the drawing fills it (out of the
+    // flow, so it does not make the row taller), letterboxed to keep its proportions.
+    '@media (min-width: 1024px)': {
+      position: 'absolute',
+      inset: 0,
+      width: '100%',
+      height: '100%',
+      maxWidth: 'none',
+      maxHeight: 'none',
+    },
     // The finger drags the lever: no page scroll or zoom on the quadrant.
     touchAction: 'none',
     userSelect: 'none',
@@ -52,6 +62,13 @@ export interface ThrustQuadrantProps {
 
 /** The lever angle under the finger: screen → drawing units → place along the track. */
 function angleAt(svg: SVGSVGElement | null, clientY: number): number {
+  // The drawing may be letterboxed inside the element: map through the screen transform.
+  // Not implemented everywhere (e.g. jsdom).
+  const ctm = svg && 'getScreenCTM' in svg ? svg.getScreenCTM() : null;
+  if (svg && ctm) {
+    const point = new DOMPoint(0, clientY).matrixTransform(ctm.inverse());
+    return angleAtFraction((point.y - PAD) / (H - 2 * PAD));
+  }
   const box = svg?.getBoundingClientRect();
   if (!box || box.height === 0) return THRUST_DETENTS.idle;
   const drawingY = ((clientY - box.top) / box.height) * H;

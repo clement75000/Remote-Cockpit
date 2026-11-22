@@ -16,13 +16,30 @@ export interface ThrustPanelProps {
 
 const useStyles = makeStyles({
   // The quadrant fills the card, its SYNC key beside it; the detent presets in one row below.
-  body: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM, width: '100%' },
+  body: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalM,
+    width: '100%',
+    alignSelf: 'stretch',
+  },
   quadrant: {
+    // From 1024px the card is stretched to the cards beside it: the levers take its height.
+    '@media (min-width: 1024px)': { flex: '1 1 0', minHeight: '280px' },
     display: 'flex',
     alignItems: 'flex-start',
     justifyContent: 'center',
     gap: tokens.spacingHorizontalM,
     width: '100%',
+  },
+  // The quadrant takes what the SYNC key leaves, and may shrink below its drawing size: at
+  // 100 % of the row beside the key it ran out of the card on narrower (laptop) columns.
+  lever: {
+    flex: '1 1 0',
+    minWidth: 0,
+    display: 'flex',
+    justifyContent: 'center',
+    '@media (min-width: 1024px)': { position: 'relative', alignSelf: 'stretch' },
   },
 });
 
@@ -56,7 +73,9 @@ export function ThrustPanel({ levers, commands }: ThrustPanelProps) {
     <ControlPanel title="THRUST LEVERS" id="thrust-title" tall>
       <div className={styles.body}>
         <div className={styles.quadrant}>
-          <ThrustQuadrant lever1={lever1} lever2={lever2} sync={sync} onSet={set} />
+          <div className={styles.lever}>
+            <ThrustQuadrant lever1={lever1} lever2={lever2} sync={sync} onSet={set} />
+          </div>
           <AnnunciatorButton
             label="SYNC"
             accessibleName="Move both thrust levers together"

@@ -141,7 +141,11 @@ export const useControlStyles = makeStyles({
    * Spans two rows; from 1024px it fills them, ending level with the block beside it (narrower,
    * the column beside it is a long stack and the card keeps its own height).
    */
-  tall: { gridRow: 'span 2', '@media (min-width: 1024px)': { alignSelf: 'stretch' } },
+  tall: {
+    gridRow: 'span 2',
+    // The controls take the stretched height too, so a quadrant can fill the card.
+    '@media (min-width: 1024px)': { alignSelf: 'stretch', '& > :last-child': { flexGrow: 1 } },
+  },
   wide: { gridColumn: '1 / -1' },
   /** A knob line (StepControl) with its command status underneath; two per row when wide. */
   stepRow: { flex: '1 1 260px', display: 'flex', flexDirection: 'column', minWidth: 0 },
