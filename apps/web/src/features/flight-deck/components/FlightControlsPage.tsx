@@ -1,6 +1,7 @@
 import { mergeClasses } from '@fluentui/react-components';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
+import { useSurfaceMoving } from '../hooks/use-surface-moving';
 import {
   ARM_OPTIONS,
   FLAPS_OPTIONS,
@@ -11,11 +12,11 @@ import {
 import { BrakePanels } from './BrakePanels';
 import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
-import { flapsInTransit } from '@remote-cockpit/domain';
 import { FlapsIndicator } from './FlapsIndicator';
 import { GuardDialog } from './GuardDialog';
 import { TransitBadge } from './TransitBadge';
 import { LandingGearPanel } from './LandingGearPanel';
+import { SpoilerIndicator } from './SpoilerIndicator';
 import { SwitchControl } from './SwitchControl';
 import { ThrustPanel } from './ThrustPanel';
 import { TrimPanel } from './TrimPanel';
@@ -33,11 +34,11 @@ export function FlightControlsPage() {
   const systems = useSystems().data;
   const can = useCapability();
   const commands = useFlightDeckCommands();
+  const flapsMoving = useSurfaceMoving(systems?.flightControls.flapsSurface ?? 0);
   if (!systems) return <ControlsUnavailable />;
   const { thrustLevers, speedbrake, flaps, pitchTrim, rudderTrim, landingGear } =
     systems.flightControls;
   const handleStep = speedbrakeStep(speedbrake.handle);
-  const flapsMoving = flapsInTransit(systems.flightControls);
 
   return (
     <div className={mergeClasses(control.grid3, control.quadrantSpan3)}>
@@ -55,31 +56,34 @@ export function FlightControlsPage() {
               commands.send({ type: 'speedbrake.set', handle: speedbrakeHandle(step) });
             }}
           />
-          <SwitchControl
-            label="GND SPLR"
-            accessibleLabel="Ground spoilers"
-            options={ARM_OPTIONS}
-            value={speedbrake.groundSpoilersArmed ? 'armed' : 'disarmed'}
-            lifecycle={commands.lifecycle(['speedbrake.arm'])}
-            onSelect={(position) => {
-              commands.send({ type: 'speedbrake.arm', armed: position === 'armed' });
-            }}
-          />
+          <div className={control.inlineIndicator}>
+            <SwitchControl
+              label="GND SPLR"
+              accessibleLabel="Ground spoilers"
+              options={ARM_OPTIONS}
+              value={speedbrake.groundSpoilersArmed ? 'armed' : 'disarmed'}
+              lifecycle={commands.lifecycle(['speedbrake.arm'])}
+              onSelect={(position) => {
+                commands.send({ type: 'speedbrake.arm', armed: position === 'armed' });
+              }}
+            />
+            <SpoilerIndicator handle={speedbrake.handle} armed={speedbrake.groundSpoilersArmed} />
+          </div>
         </ControlPanel>
         <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="pitch" />
         <ControlPanel title="FLAPS" id="flaps-title">
-          <SwitchControl
-            label="FLAPS"
-            accessibleLabel="Flaps lever"
-            hideLabel
-            options={FLAPS_OPTIONS}
-            value={flaps}
-            lifecycle={commands.lifecycle(['flaps'])}
-            onSelect={(position) => {
-              commands.send({ type: 'flaps.set', position });
-            }}
-          />
-          <div className={control.indicatorRow}>
+          <div className={mergeClasses(control.inlineIndicator, control.indicatorRight)}>
+            <SwitchControl
+              label="FLAPS"
+              accessibleLabel="Flaps lever"
+              hideLabel
+              options={FLAPS_OPTIONS}
+              value={flaps}
+              lifecycle={commands.lifecycle(['flaps'])}
+              onSelect={(position) => {
+                commands.send({ type: 'flaps.set', position });
+              }}
+            />
             <FlapsIndicator
               surface={systems.flightControls.flapsSurface}
               lever={flaps}
@@ -89,10 +93,10 @@ export function FlightControlsPage() {
           </div>
         </ControlPanel>
         <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="rudder" />
-      </div>
-      <div className={control.centrePanel}>
-        <LandingGearPanel gear={landingGear} commands={commands} />
-        {can('brakes') ? <BrakePanels ground={systems.ground} commands={commands} /> : null}
+        <div className={control.centrePanel}>
+          <LandingGearPanel gear={landingGear} commands={commands} />
+          {can('brakes') ? <BrakePanels ground={systems.ground} commands={commands} /> : null}
+        </div>
       </div>
       <GuardDialog
         request={commands.guardRequest}

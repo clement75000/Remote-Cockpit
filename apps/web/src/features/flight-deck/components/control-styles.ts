@@ -20,7 +20,25 @@ export const useControlStyles = makeStyles({
     width: '100%',
     maxWidth: '312px',
   },
-  /** F/CTL: from 1400px the quadrant runs down beside the gear & brakes row too. */
+  /** A switch with its live indicator to its right, wrapping under it when narrow. */
+  inlineIndicator: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    columnGap: tokens.spacingHorizontalL,
+    rowGap: tokens.spacingVerticalXS,
+  },
+  /**
+   * Keeps the indicator to the right of its switch at any width. The switch never shrinks below
+   * its labels (so "FULL" keeps its own key); the drawing gives way instead.
+   */
+  indicatorRight: {
+    flexWrap: 'nowrap',
+    alignItems: 'center',
+    '& > :first-child': { flex: '1 0 auto', minWidth: 'max-content' },
+    '& > svg': { flex: '0 1 150px', minWidth: '56px' },
+  },
+  /** F/CTL: tighter spacing; the gear & brakes row sits beside the quadrant, under the other cards. */
   quadrantSpan3: {
     // One spacing between every card, across and down (a little closer than the other pages,
     // so the whole pedestal fits a 820px tablet), the nested blocks included.
@@ -39,7 +57,6 @@ export const useControlStyles = makeStyles({
         alignSelf: 'stretch',
       },
     },
-    '@media (min-width: 1400px)': { '& > :first-child': { gridRow: 'span 3' } },
   },
   /** Three columns from tablet landscape up; each card as tall as its controls. */
   grid3: {
@@ -121,22 +138,17 @@ export const useControlStyles = makeStyles({
    */
   centrePanel: {
     gridColumn: '1 / -1',
-    // Wide screens: under the cards beside the quadrant, so no hole is left under them.
-    '@media (min-width: 1400px)': { gridColumn: '2 / -1' },
     display: 'flex',
     flexWrap: 'wrap',
-    gap: tokens.spacingHorizontalL,
-    '& > *': { flex: '1 1 auto' },
-    // The gear card keeps its width: a refusal message wraps inside it instead of pushing the
-    // brakes onto a row of their own.
-    '& > :first-child': { flex: '0 1 320px', maxWidth: '320px' },
-    '& > :last-child': { flex: '999 1 auto' },
-  },
-  /** AUTO BRK over A/SKID in one column of the centre panel. */
-  brakeStack: {
-    display: 'flex',
-    flexDirection: 'column',
     gap: tokens.spacingHorizontalM,
+    '& > *': { flex: '1 1 auto' },
+    // Children: gear, PARK BRK, AUTO BRK, A/SKID. Shown as A/SKID, AUTO BRK, PARK BRK, gear;
+    // the gear card takes the leftover width.
+    '& > :first-child': { flex: '999 1 auto', order: 3 },
+    '& > :nth-child(2)': { order: 2 },
+    '& > :nth-child(3)': { order: 1 },
+    // A/SKID & N/W STRG, only as wide as its switches.
+    '& > :last-child': { flex: '0 1 auto', order: -1 },
   },
   /** Cards side by side, each as wide as its controls, sharing the leftover width; wraps when narrow. */
   cardRow: {

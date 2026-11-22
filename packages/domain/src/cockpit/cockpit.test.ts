@@ -1019,3 +1019,17 @@ describe('camera commands', () => {
     expect(operationalRejection({ type: 'camera.setMode', mode: 'drone' }, onGround())).toBeNull();
   });
 });
+
+describe('ECAM control panel keys', () => {
+  const key: AircraftCommand = { type: 'ecam.press', button: 'clr' };
+
+  it('are momentary efis commands, each on its own target', () => {
+    expect(validateCommand(key)).toBeNull();
+    expect(operationalRejection(key, onGround())).toBeNull();
+    expect(commandGuard(key, onGround())).toBeNull();
+    expect(requiredCapability(key)).toBe('efis');
+    expect(commandTarget({ type: 'ecam.press', button: 'fctl' })).toBe('ecam.fctl');
+    expect(readbackHint(key)).toBeNull();
+    expect(expectedReadback(key, cockpit())(cockpit())).toBe(true);
+  });
+});

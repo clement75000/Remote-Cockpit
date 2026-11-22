@@ -187,6 +187,7 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
         : reject('CAMERA_VIEW_OUT_OF_RANGE', 'A camera view is a whole number from 0.');
     case 'camera.setMode':
     case 'camera.reset':
+    case 'ecam.press':
       return null;
     case 'loading.loadsheet':
       return validLoadsheet(command)
@@ -343,6 +344,8 @@ export function operationalRejection(
         ? null
         : reject('CAMERA_VIEW_OUT_OF_RANGE', 'This aircraft has no such camera view.');
     }
+    case 'ecam.press':
+      return null;
     case 'camera.setMode':
     case 'camera.reset':
       return cockpit.camera
@@ -617,6 +620,7 @@ export function commandGuard(
     case 'camera.setMode':
     case 'camera.selectView':
     case 'camera.reset':
+    case 'ecam.press':
     case 'panelLight.brightness':
       return null;
     default:

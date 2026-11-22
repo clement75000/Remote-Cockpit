@@ -13,6 +13,7 @@ import type {
   ConnectionStatus,
   GeoPoint,
   SimulatorVersion,
+  Timestamp,
 } from '@remote-cockpit/domain';
 import { resolveProfile } from './profiles/profiles';
 import type { AircraftProfile, SimAction } from './profiles/aircraft-profile';
@@ -57,6 +58,9 @@ export interface SimConnectTransportOptions {
     readonly intervalMs?: number;
   };
 }
+
+/** Re-publish an unchanged flight deck state this often, well inside `STALE_AFTER_MS` (2 s). */
+const COCKPIT_REFRESH_MS = 500;
 
 const lvar = (name: string): SimVarDefinition => ({
   name: `L:${name}`,
@@ -318,14 +322,28 @@ export class SimConnectTransport implements StateTransport {
     const position = toPositionState(values);
     if (!position) return;
     this.ownPosition = position.position;
+    const now = this.options.clock.now();
     this.emit({
       type: 'aircraft.stateSampled',
       state: {
         identity: { typeId: this.profile.typeId, title: this.title },
-        sampledAt: this.options.clock.now(),
+        sampledAt: now,
         position,
       },
     });
+    this.refreshCockpit(now);
+  }
+
+  /**
+   * The flight deck is read on change only, so a quiet cockpit sends nothing and would look stale.
+   * A position sample proves the link is alive: re-publish the unchanged state with a fresh time.
+   */
+  private refreshCockpit(now: Timestamp): void {
+    const cockpit = this.cockpit;
+    if (!cockpit || now - cockpit.sampledAt < COCKPIT_REFRESH_MS) return;
+    const state = { ...cockpit, sampledAt: now };
+    this.cockpit = state;
+    this.emit({ type: 'aircraft.cockpitSampled', state });
   }
 
   private teardown(): void {

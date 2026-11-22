@@ -44,6 +44,25 @@ export const batteryIdSchema = z.enum(['bat1', 'bat2']);
 export const packIdSchema = z.enum(['pack1', 'pack2']);
 export const antiIceIdSchema = z.enum(['wing', 'eng1', 'eng2']);
 export const callIdSchema = z.enum(['mech', 'all', 'fwd', 'aft']);
+export const ecamButtonSchema = z.enum([
+  'toConfig',
+  'emerCanc',
+  'eng',
+  'bleed',
+  'press',
+  'elec',
+  'hyd',
+  'fuel',
+  'apu',
+  'cond',
+  'door',
+  'wheel',
+  'fctl',
+  'all',
+  'clr',
+  'sts',
+  'rcl',
+]);
 export const wiperIdSchema = z.enum(['left', 'right']);
 export const wiperSpeedSchema = z.enum(['off', 'slow', 'fast']);
 export const efisSideSchema = z.enum(['capt', 'fo']);

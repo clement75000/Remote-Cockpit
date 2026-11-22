@@ -232,6 +232,27 @@ export type AntiIceId = 'wing' | 'eng1' | 'eng2';
 /** CALLS panel momentary pushbuttons. */
 export const CALL_IDS = ['mech', 'all', 'fwd', 'aft'] as const;
 export type CallId = (typeof CALL_IDS)[number];
+/** ECAM control panel (pedestal) pushbuttons: SD page keys and the ECAM function keys. */
+export const ECAM_BUTTONS = [
+  'toConfig',
+  'emerCanc',
+  'eng',
+  'bleed',
+  'press',
+  'elec',
+  'hyd',
+  'fuel',
+  'apu',
+  'cond',
+  'door',
+  'wheel',
+  'fctl',
+  'all',
+  'clr',
+  'sts',
+  'rcl',
+] as const;
+export type EcamButton = (typeof ECAM_BUTTONS)[number];
 export type WiperId = 'left' | 'right';
 export type WiperSpeed = 'off' | 'slow' | 'fast';
 /** CABIN PRESS MAN V/S CTL: a spring-loaded toggle, back to neutral when released. */

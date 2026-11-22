@@ -247,8 +247,9 @@ export function applyMockCommand(
         default:
           return assertNever(command.knob);
       }
-    case 'autoflight.set':
-      switch (command.button) {
+    case 'autoflight.set': {
+      const { button } = command;
+      switch (button) {
         case 'ap1':
           return fcu({ ap1: command.on });
         case 'ap2':
@@ -264,8 +265,9 @@ export function applyMockCommand(
         case 'fd':
           return fcu({ flightDirector: command.on });
         default:
-          return assertNever(command.button);
+          return assertNever(button);
       }
+    }
     case 'lighting.set':
       return with_({ lighting: { ...state.lighting, [command.light]: command.position } });
     case 'engine.master':
@@ -453,6 +455,7 @@ export function applyMockCommand(
           })
         : state;
     case 'camera.reset':
+    case 'ecam.press':
       return state;
     case 'loading.loadsheet':
       // The provider then boards and refuels at the aircraft's rates.

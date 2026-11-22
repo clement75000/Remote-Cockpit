@@ -9,6 +9,7 @@ import {
   baroUnitSchema,
   batteryIdSchema,
   callIdSchema,
+  ecamButtonSchema,
   displayIdSchema,
   doorIdSchema,
   efisSideSchema,
@@ -147,6 +148,7 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
     index: z.number().int().nonnegative(),
   }),
   z.object({ type: z.literal('camera.reset') }),
+  z.object({ type: z.literal('ecam.press'), button: ecamButtonSchema }),
   /** Masses in kg; stations in the aircraft's W&B order (Phase 10). */
   z.object({
     type: z.literal('loading.loadsheet'),

@@ -7,7 +7,8 @@ const useStyles = makeStyles({
   // label gives way first, the read-back keeps room for "0.2 DN".
   root: {
     display: 'grid',
-    gridTemplateColumns: 'minmax(0, 80px) auto minmax(64px, 1fr) auto',
+    // A fixed label width (not content-sized) so stacked rows line their keys up.
+    gridTemplateColumns: 'min(80px, 25%) auto minmax(64px, 1fr) auto',
     alignItems: 'center',
     gap: tokens.spacingHorizontalS,
     width: '100%',

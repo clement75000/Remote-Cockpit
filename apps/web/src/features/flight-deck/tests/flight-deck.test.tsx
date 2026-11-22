@@ -390,7 +390,7 @@ describe('Flight Deck › flight controls', () => {
   it('shows each brake control in its own card on the flight controls page', () => {
     renderPage('/aircraft/controls');
     for (const [card, group] of [
-      ['PARKING BRAKE', 'Parking brake'],
+      ['PARK BRK', 'Parking brake'],
       ['AUTO BRK', 'Autobrake'],
       ['A/SKID & N/W STRG', 'Anti-skid and nose wheel steering'],
     ] as const) {

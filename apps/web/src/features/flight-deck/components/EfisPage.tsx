@@ -13,11 +13,12 @@ import { CommandStatus } from './CommandStatus';
 import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { BaroPanel } from './BaroPanel';
+import { EcamPanel } from './EcamPanel';
 import { EfisPanel } from './EfisPanel';
 import { RadarPanel } from './RadarPanel';
 import { useControlStyles } from './control-styles';
 
-/** Flight Deck › EFIS: both EFIS control panels with their baro cards, weather radar, display brightness and panel lighting knobs. */
+/** Flight Deck › EFIS: both EFIS control panels with their baro cards, weather radar, the ECAM control panel, display brightness and panel lighting knobs. */
 export function EfisPage() {
   const control = useControlStyles();
   const systems = useSystems().data;
@@ -54,45 +55,50 @@ export function EfisPage() {
           />
         </ControlPanel>
       </div>
-      <ControlPanel title="DISPLAY BRIGHTNESS" id="brightness-title">
-        {DISPLAYS.map(({ id, label, name }) => {
-          const value = systems.displays[id];
-          const turn = (delta: number) => {
-            commands.send({
-              type: 'display.brightness',
-              display: id,
-              brightness: brightnessAfter(value, delta),
-            });
-          };
-          return (
-            <div key={id} className={control.stepRow}>
-              <StepControl
-                label={label}
-                name={name}
-                value={`${String(Math.round(value))}%`}
-                onDecrease={
-                  value <= 0
-                    ? null
-                    : () => {
-                        turn(-BRIGHTNESS_STEP);
-                      }
-                }
-                onIncrease={
-                  value >= 100
-                    ? null
-                    : () => {
-                        turn(BRIGHTNESS_STEP);
-                      }
-                }
-              />
-            </div>
-          );
-        })}
-        <CommandStatus
-          lifecycle={commands.lifecycle(DISPLAYS.map(({ id }) => `display.${id}`))}
-          control="Brightness"
-        />
-      </ControlPanel>
+      <div className={control.columnStack}>
+        <ControlPanel title="DISPLAY BRIGHTNESS" id="brightness-title">
+          {DISPLAYS.map(({ id, label, name }) => {
+            const value = systems.displays[id];
+            const turn = (delta: number) => {
+              commands.send({
+                type: 'display.brightness',
+                display: id,
+                brightness: brightnessAfter(value, delta),
+              });
+            };
+            return (
+              <div key={id} className={control.stepRow}>
+                <StepControl
+                  label={label}
+                  name={name}
+                  value={`${String(Math.round(value))}%`}
+                  onDecrease={
+                    value <= 0
+                      ? null
+                      : () => {
+                          turn(-BRIGHTNESS_STEP);
+                        }
+                  }
+                  onIncrease={
+                    value >= 100
+                      ? null
+                      : () => {
+                          turn(BRIGHTNESS_STEP);
+                        }
+                  }
+                />
+              </div>
+            );
+          })}
+          <div className={control.fill}>
+            <CommandStatus
+              lifecycle={commands.lifecycle(DISPLAYS.map(({ id }) => `display.${id}`))}
+              control="Brightness"
+            />
+          </div>
+        </ControlPanel>
+        <EcamPanel commands={commands} />
+      </div>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import type {
   AutobrakeMode,
   AutoflightButton,
   CallId,
+  EcamButton,
   CockpitState,
   EfisSide,
   FcuKnob,
@@ -108,6 +109,28 @@ const CALL_LVARS: Readonly<Record<CallId, string>> = {
   all: 'PUSH_OVHD_CALLS_ALL',
   fwd: 'PUSH_OVHD_CALLS_FWD',
   aft: 'PUSH_OVHD_CALLS_AFT',
+};
+/** ECAM control panel: SD page keys select a page index, the function keys are momentary. */
+const ECAM_SD_PAGES: Readonly<Partial<Record<EcamButton, number>>> = {
+  eng: 0,
+  bleed: 1,
+  press: 2,
+  elec: 3,
+  hyd: 4,
+  fuel: 5,
+  apu: 6,
+  cond: 7,
+  door: 8,
+  wheel: 9,
+  fctl: 10,
+  sts: 11,
+};
+const ECAM_KEY_LVARS: Readonly<Partial<Record<EcamButton, string>>> = {
+  toConfig: 'A32NX_BTN_TOCONFIG',
+  emerCanc: 'A32NX_BTN_EMERCANC',
+  all: 'A32NX_BTN_ALL',
+  clr: 'A32NX_BTN_CLR',
+  rcl: 'A32NX_BTN_RCL',
 };
 /** How long a CALLS pushbutton is held: long enough for several cockpit samples. */
 export const CALL_HOLD_MS = 500;
@@ -527,6 +550,12 @@ export function translateA32nxCommand(
           command.brightness,
         ),
       ];
+    case 'ecam.press': {
+      const page = ECAM_SD_PAGES[command.button];
+      if (page !== undefined) return [lvar('A32NX_ECAM_SD_CURRENT_PAGE_INDEX', page)];
+      const key = ECAM_KEY_LVARS[command.button];
+      return key === undefined ? [] : [{ kind: 'pressLVar', name: key, holdMs: CALL_HOLD_MS }];
+    }
     case 'loading.loadsheet':
       return loadsheetActions(command, (key) => a32nxRawValue(raw, key));
     case 'camera.setMode':

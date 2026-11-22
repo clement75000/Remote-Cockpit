@@ -16,6 +16,7 @@ import type {
   BaroUnit,
   BatteryId,
   CallId,
+  EcamButton,
   DisplayId,
   DoorId,
   EfisSide,
@@ -149,6 +150,8 @@ export type AircraftCommand =
   // Simulator cameras
   | { readonly type: 'camera.setMode'; readonly mode: SelectableCameraMode }
   | { readonly type: 'camera.selectView'; readonly view: CameraViewType; readonly index: number }
+  /** An ECAM control panel pushbutton: pressed, held briefly, released. */
+  | { readonly type: 'ecam.press'; readonly button: EcamButton }
   /** Recentres the active camera (`CAMERA REQUEST ACTION` 1). */
   | { readonly type: 'camera.reset' }
   /**
@@ -301,6 +304,8 @@ export function commandTarget(command: AircraftCommand): string {
       return 'camera.view';
     case 'camera.reset':
       return 'camera.reset';
+    case 'ecam.press':
+      return `ecam.${command.button}`;
     default:
       return assertNever(command);
   }
@@ -384,6 +389,7 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'radar.gcs':
     case 'radar.pws':
     case 'display.brightness':
+    case 'ecam.press':
       return 'efis';
     case 'thrust.set':
     case 'speedbrake.set':

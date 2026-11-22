@@ -138,6 +138,7 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'press.landingElevation':
     case 'press.manVs':
     case 'press.ditching':
+    case 'ecam.press':
       return null;
     case 'camera.setMode':
     case 'camera.selectView':
@@ -354,6 +355,9 @@ export function expectedReadback(
         camera !== null &&
         camera.mode === cameraViewMode(command.view) &&
         sameCameraView(camera.view, { type: command.view, index: command.index });
+    case 'ecam.press':
+      // A momentary pushbutton the state does not show: done once the simulator took it.
+      return () => true;
     case 'camera.reset':
       // Recentring changes nothing the state shows: done once the simulator took it.
       return () => true;

@@ -5,6 +5,7 @@ import {
   percent,
   type BaroUnit,
   type DisplayId,
+  type EcamButton,
   type PanelLightId,
   type EfisSide,
   type Hectopascals,
@@ -126,3 +127,33 @@ export const OFF_AUTO_OPTIONS: readonly SwitchOption<'off' | 'auto'>[] = [
   { value: 'off', label: 'OFF' },
   { value: 'auto', label: 'AUTO' },
 ];
+
+/** ECAM control panel keys, row by row as on the pedestal. */
+export const ECAM_KEY_ROWS: readonly (readonly Labelled<EcamButton>[])[] = [
+  [
+    { id: 'toConfig', label: 'T.O CONFIG', name: 'Takeoff configuration test' },
+    { id: 'emerCanc', label: 'EMER CANC', name: 'Emergency cancel' },
+  ],
+  [
+    { id: 'eng', label: 'ENG', name: 'Engine page' },
+    { id: 'bleed', label: 'BLEED', name: 'Bleed page' },
+    { id: 'press', label: 'PRESS', name: 'Cabin pressure page' },
+    { id: 'elec', label: 'ELEC', name: 'Electrical page' },
+    { id: 'hyd', label: 'HYD', name: 'Hydraulic page' },
+    { id: 'fuel', label: 'FUEL', name: 'Fuel page' },
+  ],
+  [
+    { id: 'apu', label: 'APU', name: 'APU page' },
+    { id: 'cond', label: 'COND', name: 'Air conditioning page' },
+    { id: 'door', label: 'DOOR', name: 'Doors and oxygen page' },
+    { id: 'wheel', label: 'WHEEL', name: 'Wheel page' },
+    { id: 'fctl', label: 'F CTL', name: 'Flight controls page' },
+    { id: 'all', label: 'ALL', name: 'Cycle all pages' },
+  ],
+  [
+    { id: 'clr', label: 'CLR', name: 'Clear the ECAM message' },
+    { id: 'sts', label: 'STS', name: 'Status page' },
+    { id: 'rcl', label: 'RCL', name: 'Recall cleared messages' },
+  ],
+];
+export const ECAM_KEYS: readonly Labelled<EcamButton>[] = ECAM_KEY_ROWS.flat();

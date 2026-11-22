@@ -129,6 +129,7 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'camera.setMode':
     case 'camera.selectView':
     case 'camera.reset':
+    case 'ecam.press':
       return dto; // no physical quantities
     default:
       return assertNever(dto);

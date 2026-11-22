@@ -23,7 +23,7 @@ export const PANEL_ICONS: Readonly<Record<string, IconName>> = {
   'RUDDER TRIM': 'rudderTrim',
   BRAKES: 'brakes',
   'LDG GEAR': 'landingGear',
-  'PARKING BRAKE': 'brakes',
+  'PARK BRK': 'brakes',
   'AUTO BRK': 'brakes',
   'A/SKID & N/W STRG': 'brakes',
   DOORS: 'services',

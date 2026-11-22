@@ -416,6 +416,9 @@ describe('A32NX command translation', () => {
     [{ type: 'oxygen.crewSupply', on: false }, [lv('PUSH_OVHD_OXYGEN_CREW', 1)]],
     [{ type: 'oxygen.crewSupply', on: true }, [lv('PUSH_OVHD_OXYGEN_CREW', 0)]],
     [{ type: 'calls.press', call: 'mech' }, [press('PUSH_OVHD_CALLS_MECH')]],
+    [{ type: 'ecam.press', button: 'clr' }, [press('A32NX_BTN_CLR')]],
+    [{ type: 'ecam.press', button: 'eng' }, [lv('A32NX_ECAM_SD_CURRENT_PAGE_INDEX', 0)]],
+    [{ type: 'ecam.press', button: 'sts' }, [lv('A32NX_ECAM_SD_CURRENT_PAGE_INDEX', 11)]],
     [
       { type: 'wiper.set', wiper: 'left', speed: 'slow' },
       [ev('ELECTRICAL_CIRCUIT_TOGGLE', 77), evx('ELECTRICAL_CIRCUIT_POWER_SETTING_SET', 77, 75)],
@@ -499,8 +502,22 @@ describe('SimConnectTransport flight deck', () => {
     transport.onEvent((event) => events.push(event));
     await transport.start();
     connector.session.push('TITLE', [title]);
-    return { connector, transport, events, session: connector.session };
+    return { connector, transport, events, clock, session: connector.session };
   }
+
+  it('re-publishes an unchanged flight deck on position samples so it never looks stale', async () => {
+    const { session, events, clock } = await start();
+    const position = [49.0097, 2.5479, 392, 268.4, 268.4, 0.2, 0, 0, 1];
+    session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues({ ap1: 1 }));
+    const times = () =>
+      events.flatMap((e) => (e.type === 'aircraft.cockpitSampled' ? [e.state.sampledAt] : []));
+    clock.advance(200);
+    session.push('PLANE LATITUDE', position); // fresh enough: nothing re-sent
+    expect(times()).toEqual([5_000]);
+    clock.advance(1_000);
+    session.push('PLANE LATITUDE', position);
+    expect(times()).toEqual([5_000, 6_200]);
+  });
 
   it('reads the profile cockpit variables every frame on change and publishes samples', async () => {
     const { session, events } = await start();
