@@ -61,6 +61,21 @@ export const AVIATION_PALETTES = {
     avNeutral: '#B0BEC5',
     avTaxiway: '#FFD54F',
   },
+  /**
+   * Okabe-Ito based, for red-green colour blindness: engaged is a bluish green, warning a
+   * vermilion, selected a sky blue and managed a reddish purple, which stay apart under
+   * deuteranopia and protanopia (checked in theme.test.ts).
+   */
+  cvd: {
+    avWarning: '#FF6A3D',
+    avCaution: '#F0B020',
+    avNormal: '#1FC79A',
+    avSelected: '#56B4E9',
+    avManaged: '#CC79A7',
+    avAdvisory: '#B39DDB',
+    avNeutral: '#B0BEC5',
+    avTaxiway: '#F0E442',
+  },
   /** Red-shifted for dark adaptation. */
   night: {
     avWarning: '#FF5A3C',

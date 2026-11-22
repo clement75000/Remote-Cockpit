@@ -58,7 +58,7 @@ apps/web/src/features/<feature>/
 
 Subfolders are created when a feature first needs them, so no empty placeholder folders are committed.
 
-**Features:** `flight-deck`, `navigation`, `flight-plan`, `airport-map`, `taxi-assistant`, `vnav`, `efb`, `checklist`, `vatsim`.
+**Features:** `dashboard` (Home), `phase` (operational phase and its profile), `alerts` (global alert log), `flight-deck`, `navigation`, `flight-plan`, `airport-map`, `taxi-assistant`, `vnav`, `efb`, `checklist`, `performance`, `weight-balance`, `weather`, `vatsim`, `settings`. Features export pages; `app/navigation/sections.tsx` places them in the six sections ([ADR-0019](../adr/0019-pilot-first-navigation-and-home.md)).
 
 **Cross-feature rule:**
 

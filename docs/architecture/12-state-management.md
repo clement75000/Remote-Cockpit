@@ -18,7 +18,7 @@
 | Weather / OFP                                           | Backend                              | React Query (`staleTime: 5 min`)                                        | cache        |
 | Checklist progress                                      | **Backend** (per flight)             | React Query + optimistic mutations                                      | JSON file    |
 | Theme, density, units, layout                           | Client                               | **Zustand** + `persist` (localStorage)                                  | localStorage |
-| Active workspace, split-pane state                      | Client                               | Zustand                                                                 | localStorage |
+| Last page per section, pinned secondary pane            | Client                               | Zustand                                                                 | localStorage |
 | Taxi instruction draft, form drafts                     | Client                               | Zustand (session) or component state                                    | none         |
 | Loadsheet draft (W&B entries, Phase 10)                 | Client                               | Zustand + `persist`                                                     | localStorage |
 | Performance drafts (takeoff, landing entries, Phase 11) | Client                               | Zustand + `persist` (`rc-performance`)                                  | localStorage |
@@ -70,7 +70,8 @@ ws.on('event', (msg) => {
 
 ```
 usePreferencesStore   theme, density, units, mapOrientation       (persisted)
-useLayoutStore        lastWorkspace, splitPane                     (persisted)
+useLayoutStore        lastPageBySection, lastPage, pinned         (persisted, v2)
+useAlertStore         entries (global alert log), listOpen        (memory only)
 useSessionStore       taxiDraft, dismissedSuggestions               (session)
 usePairingStore       deviceToken                                   (persisted, separate key)
 ```

@@ -195,7 +195,7 @@ export function buildMapStyle(
         data: airportFeatures(airport),
         ...(airport ? { attribution: airport.source.attribution } : {}),
       },
-      [TAXI_ROUTE_SOURCE]: { type: 'geojson', data: taxiRouteFeatures(route) },
+      [TAXI_ROUTE_SOURCE]: { type: 'geojson', data: taxiRouteFeatures(route, airport) },
       [FLIGHT_PLAN_SOURCE]: {
         type: 'geojson',
         data: flightPlanFeatures(

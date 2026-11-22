@@ -34,6 +34,7 @@ import type {
   Percent,
   RadioId,
   SpeedUnit,
+  AltitudeIncrement,
   WiperId,
   WiperSpeed,
   FuelPumpId,
@@ -51,6 +52,8 @@ export type AircraftCommand =
   | { readonly type: 'fcu.setSpeed'; readonly speed: Knots }
   | { readonly type: 'fcu.setMach'; readonly mach: Mach }
   | { readonly type: 'fcu.setSpeedUnit'; readonly unit: SpeedUnit }
+  | { readonly type: 'fcu.setTrkFpa'; readonly on: boolean }
+  | { readonly type: 'fcu.setAltitudeIncrement'; readonly increment: AltitudeIncrement }
   | { readonly type: 'fcu.setHeading'; readonly heading: DegreesMagnetic }
   | { readonly type: 'fcu.setAltitude'; readonly altitude: Feet }
   | { readonly type: 'fcu.setVerticalSpeed'; readonly verticalSpeed: FeetPerMinute }
@@ -131,6 +134,10 @@ export function commandTarget(command: AircraftCommand): string {
       return 'fcu.speed';
     case 'fcu.setSpeedUnit':
       return 'fcu.speedUnit';
+    case 'fcu.setTrkFpa':
+      return 'fcu.trkFpa';
+    case 'fcu.setAltitudeIncrement':
+      return 'fcu.altitudeIncrement';
     case 'fcu.setHeading':
       return 'fcu.heading';
     case 'fcu.setAltitude':
@@ -227,6 +234,8 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'fcu.setSpeed':
     case 'fcu.setMach':
     case 'fcu.setSpeedUnit':
+    case 'fcu.setTrkFpa':
+    case 'fcu.setAltitudeIncrement':
     case 'fcu.setHeading':
     case 'fcu.setAltitude':
     case 'fcu.setVerticalSpeed':

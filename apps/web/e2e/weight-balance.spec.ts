@@ -9,7 +9,7 @@ import { pairDevice } from './fixtures';
  */
 test('computes a loadsheet and sends it to the aircraft behind the guard', async ({ page }) => {
   await pairDevice(page);
-  await page.goto('/operations/weight-balance');
+  await page.goto('/ops/weight-balance');
   await expect(page.getByRole('heading', { name: 'LOADSHEET' })).toBeVisible();
 
   await page.getByRole('button', { name: 'CLEAR' }).click();

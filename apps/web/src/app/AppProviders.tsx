@@ -1,6 +1,8 @@
 import { FluentProvider } from '@fluentui/react-components';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
+import { useDensityStyles } from '@remote-cockpit/ui';
+import { usePreferencesStore } from '../shared/state/preferences-store';
 import { useResolvedTheme } from '../shared/theme/use-theme';
 
 export function createQueryClient(): QueryClient {
@@ -30,11 +32,27 @@ function useDocumentTheme(): void {
   }, [definition, theme]);
 }
 
+/**
+ * Touch-target density on the document root (docs/architecture/17 §6.4). Large text brings
+ * cockpit-size targets with it, so bigger labels never overflow their keys.
+ */
+function useDocumentDensity(): void {
+  useDensityStyles();
+  const density = usePreferencesStore((state) => state.density);
+  const largeText = usePreferencesStore((state) => state.largeText);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.density = largeText && density === 'comfortable' ? 'cockpit' : density;
+    root.dataset.largeText = String(largeText);
+  }, [density, largeText]);
+}
+
 /** Cross-cutting providers: theme and server-state cache. */
 export function AppProviders({ children, queryClient }: AppProvidersProps) {
   const [client] = useState(() => queryClient ?? createQueryClient());
   const { theme } = useResolvedTheme();
   useDocumentTheme();
+  useDocumentDensity();
 
   return (
     <QueryClientProvider client={client}>

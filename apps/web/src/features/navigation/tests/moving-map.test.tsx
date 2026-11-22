@@ -13,7 +13,7 @@ const zoomIn = vi.fn();
 vi.mock('../map/MapView', () => ({
   MapView: (props: MapViewProps) => {
     if (props.ref && typeof props.ref === 'object')
-      props.ref.current = { zoomIn, zoomOut: vi.fn() };
+      props.ref.current = { zoomIn, zoomOut: vi.fn(), zoomTo: vi.fn() };
     return (
       <div
         data-testid="map-view"

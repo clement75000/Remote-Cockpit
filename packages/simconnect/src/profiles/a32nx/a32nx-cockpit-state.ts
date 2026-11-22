@@ -41,6 +41,10 @@ const simvar = (name: string, unit: string): SimVarDefinition => ({
   type: 'float64',
 });
 
+/** `PUSHBACK STATE`: 3 = no pushback; anything else = the tug is pushing. */
+const pushbackActive = (state: number | undefined): boolean =>
+  state !== undefined && Math.round(state) !== 3;
+
 /**
  * Multi-position switches: the A32NX stores the position index, top of the panel first. Shared
  * with the command translation so reads and writes can never disagree.
@@ -177,6 +181,9 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['exped', lvar('A32NX_FMA_EXPEDITE_MODE')],
   ['expedLight', lvar('A32NX_FCU_EXPED_LIGHT_ON')],
   ['flightDirector', simvar('AUTOPILOT FLIGHT DIRECTOR ACTIVE:1', 'bool')],
+  // HDG-V/S / TRK-FPA pushbutton and the ALT knob increment selector (docs/architecture/17 §8.2.4).
+  ['trkFpa', lvar('A32NX_TRK_FPA_MODE_ACTIVE')],
+  ['altIncrement', lvar('XMLVAR_AUTOPILOT_ALTITUDE_INCREMENT')],
   // Lighting (FR-FD-04)
   ['beacon', simvar('LIGHT BEACON', 'bool')],
   ['wing', simvar('LIGHT WING', 'bool')],
@@ -225,6 +232,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   ],
   ['autobrake', lvar('A32NX_AUTOBRAKES_ARMED_MODE')],
   ['antiskid', simvar('ANTISKID BRAKES ACTIVE', 'bool')],
+  // 0 straight, 1 left, 2 right while pushing; 3 = no pushback.
+  ['pushback', simvar('PUSHBACK STATE', 'enum')],
   // Overhead panel
   ['fuelL1', simvar(`FUELSYSTEM PUMP SWITCH:${String(FUEL_TANK_PUMPS.l1)}`, 'number')],
   ['fuelL2', simvar(`FUELSYSTEM PUMP SWITCH:${String(FUEL_TANK_PUMPS.l2)}`, 'number')],
@@ -409,6 +418,9 @@ export function toA32nxCockpitState(
       appr: on('appr'),
       exped: either('exped', 'expedLight'),
       flightDirector: on('flightDirector'),
+      trkFpa: on('trkFpa'),
+      // The selector is 100 or 1000; the A32NX starts at 1000.
+      altitudeIncrement: Math.round(v('altIncrement')) === 100 ? 100 : 1000,
     },
     lighting: {
       beacon: onOff('beacon'),
@@ -450,6 +462,8 @@ export function toA32nxCockpitState(
       },
       autobrake,
       antiskid: on('antiskid'),
+      // Unread (older sim) = not pushing: 0 would mean "pushing straight".
+      pushback: pushbackActive(raw.get('pushback')),
     },
     overhead: {
       fuelPumps: {

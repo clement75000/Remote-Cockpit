@@ -1,4 +1,4 @@
-import { Badge, Body1, Caption1, Spinner } from '@fluentui/react-components';
+import { Badge, Body1, Caption1, Spinner, mergeClasses } from '@fluentui/react-components';
 import type { AirportStationsDto } from '@remote-cockpit/shared';
 import { useNow } from '../../../shared/hooks/use-now';
 import { MetarCard, useMetars } from '../../weather';
@@ -70,7 +70,7 @@ export function AtisPage() {
                           : 'ATIS'}{' '}
                       <span className={styles.mono}>{station.frequency}</span>
                     </Caption1>
-                    <Caption1 className={`${styles.muted} ${styles.push}`}>
+                    <Caption1 className={mergeClasses(styles.muted, styles.push)}>
                       online {connectedFor(station.logonAt, now)}
                     </Caption1>
                   </div>

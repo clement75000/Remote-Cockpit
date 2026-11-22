@@ -1,11 +1,11 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { Navigate, Route, Routes } from 'react-router';
-import { PageTabs } from '../../../shared/components/PageTabs';
+import { PageKeys } from '../../../shared/components/PageKeys';
 import { LandingPage } from './LandingPage';
 import { TakeoffPage } from './TakeoffPage';
 
-/** Absolute on purpose: mounted under the splat route `operations/performance/*`. */
-const BASE = '/operations/performance';
+/** Absolute on purpose: mounted under the splat route `ops/performance/*`. */
+const BASE = '/ops/performance';
 
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
@@ -16,10 +16,15 @@ export function PerformancePage() {
   const styles = useStyles();
   return (
     <div className={styles.root}>
-      <PageTabs
+      <PageKeys
         label="Performance pages"
-        tabs={[
-          { to: `${BASE}/takeoff`, label: 'TAKEOFF', title: 'FLEX, V1/VR/V2', alsoActiveAt: BASE },
+        keys={[
+          {
+            to: `${BASE}/takeoff`,
+            label: 'TAKEOFF',
+            title: 'FLEX, V1/VR/V2',
+            alsoActiveAt: [BASE, `${BASE}/`],
+          },
           { to: `${BASE}/landing`, label: 'LANDING', title: 'VLS, VAPP, landing distance' },
         ]}
       />

@@ -30,11 +30,34 @@ export interface FcuWindowView {
   readonly accessibleValue: string;
   /** Managed dot. */
   readonly managed: boolean;
+  /** A pilot-selected target is shown (cyan digits); `false` for dashes or a managed target. */
+  readonly selected: boolean;
+  /** The number in the window (`null` when dashed), for assistive technology. */
+  readonly value: number | null;
   readonly steps: readonly FcuStep[];
   /** The aircraft's actual value for this window, e.g. "IAS 251". */
   readonly actual: string | null;
   /** Command targets whose lifecycle the window shows. */
   readonly targets: readonly string[];
+  /** Mode legends above the value, e.g. SPD | MACH; the active one is lit (docs/architecture/17 §8.2). */
+  readonly legends: readonly { readonly label: string; readonly active: boolean }[];
+  /** What PUSH and PULL do here, so the pilot does not need the manual. */
+  readonly pushHint: string;
+  readonly pullHint: string;
+}
+
+/** Coarse steps (±10, ±1000, ±500) on the upper row, fine steps below. */
+export function splitSteps(steps: readonly FcuStep[]): {
+  readonly coarse: readonly FcuStep[];
+  readonly fine: readonly FcuStep[];
+} {
+  const sorted = steps.toSorted((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  const big = Math.abs(sorted[0]?.delta ?? 0);
+  const order = (list: readonly FcuStep[]) => list.toSorted((a, b) => a.delta - b.delta);
+  return {
+    coarse: order(steps.filter((s) => Math.abs(s.delta) === big)),
+    fine: order(steps.filter((s) => Math.abs(s.delta) !== big)),
+  };
 }
 
 const step = (delta: number, digits = 0): FcuStep => {
@@ -77,9 +100,17 @@ export function fcuWindows(a: Autoflight, position: Position | undefined): FcuWi
             ? `Mach ${speed.toFixed(2)}`
             : `${String(speed)} knots`,
       managed: a.speedManaged,
+      selected: speed !== null && !a.speedManaged,
+      value: speed,
       steps: isMach ? STEPS.mach : STEPS.speed,
       actual: position ? `IAS ${String(Math.round(position.indicatedAirspeed))}` : null,
       targets: ['fcu.speed', 'fcu.speed.mode', 'fcu.speedUnit'],
+      legends: [
+        { label: 'SPD', active: !isMach },
+        { label: 'MACH', active: isMach },
+      ],
+      pushHint: 'MNGD',
+      pullHint: 'SEL',
     },
     {
       knob: 'heading',
@@ -89,9 +120,17 @@ export function fcuWindows(a: Autoflight, position: Position | undefined): FcuWi
       accessibleValue:
         a.selectedHeading === null ? 'managed, dashes' : `${String(a.selectedHeading)} degrees`,
       managed: a.headingManaged,
+      selected: a.selectedHeading !== null && !a.headingManaged,
+      value: a.selectedHeading,
       steps: STEPS.heading,
-      actual: null,
+      actual: position ? `HDG ${String(Math.round(position.heading)).padStart(3, '0')}` : null,
       targets: ['fcu.heading', 'fcu.heading.mode'],
+      legends: [
+        { label: 'HDG', active: !a.trkFpa },
+        { label: 'TRK', active: a.trkFpa },
+      ],
+      pushHint: 'MNGD',
+      pullHint: 'SEL',
     },
     {
       knob: 'altitude',
@@ -100,9 +139,14 @@ export function fcuWindows(a: Autoflight, position: Position | undefined): FcuWi
       display: String(a.selectedAltitude),
       accessibleValue: `${String(a.selectedAltitude)} feet`,
       managed: a.altitudeManaged,
+      selected: !a.altitudeManaged,
+      value: a.selectedAltitude,
       steps: STEPS.altitude,
       actual: position ? `ALT ${String(Math.round(position.altitudeMsl))}` : null,
       targets: ['fcu.altitude', 'fcu.altitude.mode'],
+      legends: [{ label: 'ALT', active: true }],
+      pushHint: 'MNGD',
+      pullHint: 'OP',
     },
     {
       knob: 'verticalSpeed',
@@ -117,9 +161,17 @@ export function fcuWindows(a: Autoflight, position: Position | undefined): FcuWi
           ? 'dashes'
           : `${signed(a.selectedVerticalSpeed)} feet per minute`,
       managed: false,
+      selected: a.selectedVerticalSpeed !== null,
+      value: a.selectedVerticalSpeed,
       steps: STEPS.verticalSpeed,
       actual: position ? `V/S ${signed(Math.round(position.verticalSpeed / 100) * 100)}` : null,
       targets: ['fcu.verticalSpeed', 'fcu.verticalSpeed.mode'],
+      legends: [
+        { label: 'V/S', active: !a.trkFpa },
+        { label: 'FPA', active: a.trkFpa },
+      ],
+      pushHint: 'LVL OFF',
+      pullHint: 'SEL',
     },
   ];
 }
@@ -150,31 +202,30 @@ export function stepCommand(
   a: Autoflight,
   position: Position | undefined,
   log: CommandLogDto | undefined,
+  /** The value this page just sent for the knob, before the server logs it (auto-repeat). */
+  justSent: number | null = null,
 ): AircraftCommand {
+  const pending = (target: string) => justSent ?? pendingTarget(log, target);
   switch (knob) {
     case 'speed': {
       if (a.speedUnit === 'mach') {
-        const base = pendingTarget(log, 'fcu.speed') ?? a.selectedMach ?? 0.78;
+        const base = pending('fcu.speed') ?? a.selectedMach ?? 0.78;
         return {
           type: 'fcu.setMach',
           mach: mach(clamp(Math.round((base + delta) * 100) / 100, 0.1, 0.99)),
         };
       }
       const base =
-        pendingTarget(log, 'fcu.speed') ??
-        a.selectedSpeed ??
-        Math.round(position?.indicatedAirspeed ?? 250);
+        pending('fcu.speed') ?? a.selectedSpeed ?? Math.round(position?.indicatedAirspeed ?? 250);
       return { type: 'fcu.setSpeed', speed: knots(clamp(Math.round(base + delta), 100, 399)) };
     }
     case 'heading': {
       const base =
-        pendingTarget(log, 'fcu.heading') ??
-        a.selectedHeading ??
-        Math.round(position?.heading ?? 0);
+        pending('fcu.heading') ?? a.selectedHeading ?? Math.round(position?.heading ?? 0);
       return { type: 'fcu.setHeading', heading: degreesMagnetic(wrapHeading(base + delta)) };
     }
     case 'altitude': {
-      const base = pendingTarget(log, 'fcu.altitude') ?? a.selectedAltitude;
+      const base = pending('fcu.altitude') ?? a.selectedAltitude;
       // Like the knob in 1000 ft mode, ±1000 lands on the 1000 grid (100 → 1000, not 1100): the
       // A32NX rounds to its ALT increment, so 1100 would settle on 1000 and never read back.
       const grid = Math.abs(delta) >= 1000 ? 1000 : 100;
@@ -186,7 +237,7 @@ export function stepCommand(
     }
     case 'verticalSpeed': {
       const base =
-        pendingTarget(log, 'fcu.verticalSpeed') ??
+        pending('fcu.verticalSpeed') ??
         a.selectedVerticalSpeed ??
         Math.round((position?.verticalSpeed ?? 0) / 100) * 100;
       const next = Math.round((base + delta) / 100) * 100;
@@ -228,4 +279,50 @@ export function buttonLit(a: Autoflight, button: AutoflightButtonId): boolean {
     case 'appr':
       return a.appr;
   }
+}
+
+/** The pushbuttons that disconnect or capture: 72 px critical targets (docs/architecture/17 §6.4). */
+export const CRITICAL_BUTTONS: ReadonlySet<AutoflightButtonId> = new Set([
+  'loc',
+  'ap1',
+  'ap2',
+  'athr',
+  'appr',
+]);
+
+/**
+ * Armed, not active. Only A/THR has the distinction in the read-back today: the button is lit in
+ * both cases on the aircraft, and only the FMA tells them apart (armed = no speed control).
+ */
+export const buttonArmed = (a: Autoflight, button: AutoflightButtonId): boolean =>
+  button === 'athr' && a.autothrust === 'armed';
+
+/** Second legend line: A/THR says ACTIVE or ARMED, so armed is never read as active. */
+export function buttonLegend(a: Autoflight, button: AutoflightButtonId): string | null {
+  if (button !== 'athr') return null;
+  switch (a.autothrust) {
+    case 'active':
+      return 'ACTIVE';
+    case 'armed':
+      return 'ARMED';
+    case 'off':
+      return null;
+  }
+}
+
+/** The value a set command carries, to chain auto-repeat steps before the log catches up. */
+export function commandValue(command: AircraftCommand): number | null {
+  if (command.type === 'fcu.setSpeed') return command.speed;
+  if (command.type === 'fcu.setMach') return command.mach;
+  if (command.type === 'fcu.setHeading') return command.heading;
+  if (command.type === 'fcu.setAltitude') return command.altitude;
+  if (command.type === 'fcu.setVerticalSpeed') return command.verticalSpeed;
+  return null;
+}
+
+/** Held long enough, a fine step becomes the coarse step of the same sign (±1 → ±10). */
+export function acceleratedDelta(view: FcuWindowView, delta: number, accelerated: boolean): number {
+  if (!accelerated) return delta;
+  const biggest = Math.max(...view.steps.map((s) => Math.abs(s.delta)));
+  return Math.sign(delta) * biggest;
 }

@@ -11,6 +11,9 @@ const STATE_LABELS: Readonly<Record<ChecklistEntry['state'], string>> = {
   open: '',
 };
 
+/** Shapes, not only colours: done, due, missed, partly done, not started. */
+const GLYPHS = { complete: '✓', due: '●', missed: '⚠', partial: '◐', open: '○' } as const;
+
 const useStyles = makeStyles({
   // A column beside the checklist on wide screens, a scrolling strip above it on narrow ones.
   list: {
@@ -97,7 +100,12 @@ export function ChecklistIndex({
               aria-label={`${entry.title}, ${String(entry.done)} of ${String(entry.total)}${STATE_LABELS[entry.state] ? `, ${STATE_LABELS[entry.state]}` : ''}`}
               className={mergeClasses(styles.link, entry.id === selectedId && styles.active)}
             >
-              <span className={styles.title}>{entry.title}</span>
+              <span className={styles.title}>
+                <span className={stateClass[entry.state]} aria-hidden="true">
+                  {GLYPHS[entry.state === 'open' && entry.done > 0 ? 'partial' : entry.state]}{' '}
+                </span>
+                {entry.title}
+              </span>
               <span className={mergeClasses(styles.state, stateClass[entry.state])}>
                 {STATE_LABELS[entry.state]}
               </span>

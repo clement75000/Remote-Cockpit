@@ -8,7 +8,8 @@ import { pairDevice } from './fixtures';
  */
 test('sends an FCU command and shows its read-back confirmation', async ({ page }) => {
   await pairDevice(page);
-  await expect(page).toHaveURL(/\/flight-deck$/);
+  await page.getByTitle('Flight').click();
+  await expect(page).toHaveURL(/\/flight$/);
 
   const altitude = page.getByLabel(/^Selected altitude: \d+ feet$/);
   await expect(altitude).toBeVisible();
@@ -24,7 +25,8 @@ test('sends an FCU command and shows its read-back confirmation', async ({ page 
 
 test('asks for confirmation before a guarded engine command', async ({ page }) => {
   await pairDevice(page);
-  await page.getByRole('navigation', { name: 'Flight Deck pages' }).getByText('ENG').click();
+  await page.getByTitle('Aircraft').click();
+  await page.getByRole('navigation', { name: 'Aircraft pages' }).getByText('ENG').click();
 
   const master = page.getByRole('group', { name: 'Engine 1 master' });
   await expect(master.getByRole('button', { name: 'ON' })).toHaveAttribute('aria-pressed', 'true');
@@ -42,7 +44,8 @@ test('switches a light and reads the new position back', async ({ page }, testIn
   const light =
     testInfo.project.name === 'tablet-portrait' ? 'Runway turn-off lights' : 'Wing lights';
   await pairDevice(page);
-  await page.getByRole('navigation', { name: 'Flight Deck pages' }).getByText('LIGHTS').click();
+  await page.getByTitle('Aircraft').click();
+  await page.getByRole('navigation', { name: 'Aircraft pages' }).getByText('LIGHTS').click();
 
   const control = page.getByRole('group', { name: light });
   const on = control.getByRole('button', { name: 'ON' });

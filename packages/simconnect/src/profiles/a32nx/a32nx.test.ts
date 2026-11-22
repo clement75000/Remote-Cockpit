@@ -38,6 +38,17 @@ const parked = (): CockpitState => {
   return state;
 };
 
+describe('A32NX FCU modes and pushback read-back', () => {
+  it('reads TRK-FPA, the ALT increment and a pushing tug', () => {
+    const state = toA32nxCockpitState(
+      a32nxCockpitValues({ trkFpa: 1, altIncrement: 100, pushback: 0 }),
+      at,
+    );
+    expect(state?.autoflight).toMatchObject({ trkFpa: true, altitudeIncrement: 100 });
+    expect(state?.ground.pushback).toBe(true);
+  });
+});
+
 describe('A32NX cockpit read-back (ACL)', () => {
   it('maps the parked sample to the domain state', () => {
     const state = parked();
@@ -75,6 +86,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
       doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
       autobrake: 'off',
       antiskid: true,
+      pushback: false,
     });
     expect(state.overhead).toEqual({
       fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
@@ -265,6 +277,13 @@ describe('A32NX command translation', () => {
     [{ type: 'fcu.setMach', mach: mach(0.78) }, [ev('A32NX.FCU_SPD_SET', 78)]],
     [{ type: 'fcu.setSpeedUnit', unit: 'mach' }, [ev('A32NX.FCU_SPD_MACH_TOGGLE_PUSH')]],
     [{ type: 'fcu.setSpeedUnit', unit: 'kt' }, []],
+    [{ type: 'fcu.setTrkFpa', on: true }, [ev('A32NX.FCU_TRK_FPA_TOGGLE_PUSH')]],
+    [{ type: 'fcu.setTrkFpa', on: false }, []],
+    [
+      { type: 'fcu.setAltitudeIncrement', increment: 100 },
+      [ev('A32NX.FCU_ALT_INCREMENT_SET', 100)],
+    ],
+    [{ type: 'fcu.setAltitudeIncrement', increment: 1000 }, []],
     [{ type: 'fcu.setHeading', heading: degreesMagnetic(90) }, [ev('A32NX.FCU_HDG_SET', 90)]],
     [{ type: 'fcu.setAltitude', altitude: feet(35_000) }, [ev('A32NX.FCU_ALT_SET', 35_000)]],
     [

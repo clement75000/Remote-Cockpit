@@ -15,9 +15,9 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
   // run clear the plan under the other. The panel layout is covered by component tests.
   test.skip(testInfo.project.name !== 'tablet-landscape', 'server-wide plan: one layout only');
   await pairDevice(page);
-  await page.getByTitle('Navigation').click();
+  await page.getByTitle('Flight').click();
   await page
-    .getByRole('navigation', { name: 'Navigation pages' })
+    .getByRole('navigation', { name: 'Flight pages' })
     .getByRole('link', { name: 'F-PLN' })
     .click();
   const panel = page.locator('[aria-labelledby="flight-plan-title"]');
@@ -38,7 +38,7 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
 
   // The map page shows the plan's next waypoint.
   await page
-    .getByRole('navigation', { name: 'Navigation pages' })
+    .getByRole('navigation', { name: 'Flight pages' })
     .getByRole('link', { name: 'MAP' })
     .click();
   const map = page.getByRole('region', { name: 'Moving map' });
@@ -49,7 +49,7 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
 
   // VNAV (Phase 6): the computed profile of this plan, labelled advisory, on its own page.
   await page
-    .getByRole('navigation', { name: 'Navigation pages' })
+    .getByRole('navigation', { name: 'Flight pages' })
     .getByRole('link', { name: 'VNAV' })
     .click();
   const vnav = page.locator('[aria-labelledby="vnav-title"]');
@@ -64,13 +64,13 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
   await expect(vnav.getByRole('status')).toContainText('PREFLIGHT', { timeout: 10_000 });
 
   await page
-    .getByRole('navigation', { name: 'Navigation pages' })
+    .getByRole('navigation', { name: 'Flight pages' })
     .getByRole('link', { name: 'F-PLN' })
     .click();
   await clear.click();
   await expect(panel.getByText(/No flight plan/)).toBeVisible();
   await page
-    .getByRole('navigation', { name: 'Navigation pages' })
+    .getByRole('navigation', { name: 'Flight pages' })
     .getByRole('link', { name: 'MAP' })
     .click();
   await expect(map.getByRole('group', { name: /Next waypoint/ })).toBeHidden();

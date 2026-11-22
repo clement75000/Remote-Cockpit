@@ -161,3 +161,42 @@ describe('contrast requirements', () => {
     expect(Object.keys(PRESETS)).toEqual(PRESET_IDS);
   });
 });
+
+describe('colour-blind safe preset', () => {
+  // Viénot, Brettel & Mollon (1999) dichromat simulation on linear sRGB.
+  const MATRICES = {
+    deuteranopia: [
+      [0.29275, 0.70725, 0],
+      [0.29275, 0.70725, 0],
+      [-0.02234, 0.02234, 1],
+    ],
+    protanopia: [
+      [0.11238, 0.88762, 0],
+      [0.11238, 0.88762, 0],
+      [0.00401, -0.00401, 1],
+    ],
+  } as const;
+  const linear = (hex: string): number[] =>
+    [1, 3, 5].map((i) => {
+      const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+  const simulate = (hex: string, matrix: readonly (readonly number[])[]) => {
+    const rgb = linear(hex);
+    return matrix.map((row) => row.reduce((sum, k, i) => sum + k * (rgb[i] ?? 0), 0));
+  };
+  const distance = (a: number[], b: number[]) =>
+    Math.hypot(...a.map((value, i) => value - (b[i] ?? 0)));
+
+  it.each(Object.entries(MATRICES))('keeps the semantic pairs apart under %s', (_, matrix) => {
+    const { theme } = resolveTheme({ kind: 'preset', id: 'cvd' });
+    const pairs = [
+      ['avNormal', 'avWarning'],
+      ['avNormal', 'avCaution'],
+      ['avSelected', 'avManaged'],
+      ['avSelected', 'avNormal'],
+    ] as const;
+    for (const [a, b] of pairs)
+      expect(distance(simulate(theme[a], matrix), simulate(theme[b], matrix))).toBeGreaterThan(0.1);
+  });
+});

@@ -7,6 +7,9 @@ import { StatusLight } from './components/StatusLight';
 import { ValueReadout } from './components/ValueReadout';
 import { SwitchSelector } from './components/SwitchSelector';
 import { getTheme } from './theme/themes';
+import { DENSITY_CSS, isDensity, touchTarget } from './theme/sizing';
+import { BottomSheet } from './components/BottomSheet';
+import { ProgressSegments } from './components/ProgressSegments';
 
 const renderWithTheme = (ui: ReactElement) =>
   render(<FluentProvider theme={getTheme('dark')}>{ui}</FluentProvider>);
@@ -68,6 +71,48 @@ describe('AnnunciatorButton with read-back', () => {
     const ap1 = screen.getByRole('button', { name: 'AP1, engaged, pending confirmation' });
     expect(ap1.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: 'AP2, off, command not confirmed' })).toBeDefined();
+  });
+});
+
+describe('AnnunciatorButton armed', () => {
+  it('tells armed from engaged in name, legend and bar', () => {
+    renderWithTheme(
+      <>
+        <AnnunciatorButton
+          label="A/THR"
+          accessibleName="Autothrust"
+          state="on"
+          lit
+          armed
+          legend="ARMED"
+          size="critical"
+          onPress={vi.fn()}
+        />
+        <AnnunciatorButton label="AP1" state="pending" lit armed onPress={vi.fn()} />
+        <AnnunciatorButton label="LOC" state="on" armed onPress={vi.fn()} />
+      </>,
+    );
+    const athr = screen.getByRole('button', { name: 'Autothrust, armed' });
+    expect(athr.textContent).toContain('ARMED');
+    expect(screen.getByRole('button', { name: 'AP1, armed, pending confirmation' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'LOC, armed' })).toBeDefined();
+    const [armedBar, , locBar] = screen.getAllByTestId('annunciator-bar');
+    const { container } = renderWithTheme(
+      <AnnunciatorButton label="X" state="on" onPress={vi.fn()} />,
+    );
+    const engagedBar = container.querySelector('[data-testid="annunciator-bar"]');
+    expect(armedBar?.className).toBe(locBar?.className);
+    expect(armedBar?.className).not.toBe(engagedBar?.className);
+  });
+});
+
+describe('density', () => {
+  it('declares the touch targets per density, comfortable by default', () => {
+    expect(DENSITY_CSS).toContain(':root{--rc-target-minimum:44px;--rc-target-standard:56px');
+    expect(DENSITY_CSS).toContain(':root[data-density="cockpit"]');
+    expect(touchTarget.critical).toBe('var(--rc-target-critical, 72px)');
+    expect(isDensity('compact')).toBe(true);
+    expect(isDensity('huge')).toBe(false);
   });
 });
 
@@ -144,5 +189,40 @@ describe('StatusLight', () => {
     const status = screen.getByRole('status');
     expect(status.textContent).toBe('Degraded');
     expect(status.getAttribute('data-tone')).toBe('caution');
+  });
+});
+
+describe('BottomSheet', () => {
+  it('steps through peek, half and full from its handle', () => {
+    renderWithTheme(
+      <BottomSheet title="TAXI" summary="A A1 · 1.2 km">
+        <p>Panel</p>
+      </BottomSheet>,
+    );
+    const handle = screen.getByRole('button', { name: 'TAXI: expand' });
+    expect(handle.textContent).toContain('A A1 · 1.2 km');
+    expect(screen.queryByText('Panel')).toBeNull();
+    fireEvent.click(handle);
+    expect(screen.getByText('Panel')).toBeDefined();
+    expect(handle.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(handle);
+    fireEvent.click(screen.getByRole('button', { name: 'TAXI: collapse' }));
+    expect(screen.queryByText('Panel')).toBeNull();
+  });
+});
+
+describe('ProgressSegments and caution readouts', () => {
+  it('counts done and skipped lines and speaks a caution', () => {
+    renderWithTheme(
+      <>
+        <ProgressSegments label="P" segments={['done', 'skipped', 'current', 'pending']} />
+        <ValueReadout label="GS" accessibleLabel="Ground speed" value="35" caution />
+      </>,
+    );
+    const bar = screen.getByRole('progressbar', { name: 'P' });
+    expect(bar.getAttribute('aria-valuetext')).toBe('2 of 4');
+    expect(screen.getByRole('group', { name: 'Ground speed, 35, caution' }).textContent).toContain(
+      '⚠',
+    );
   });
 });

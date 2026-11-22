@@ -36,6 +36,8 @@ export function coldAndDarkCockpit(): CockpitState {
       appr: false,
       exped: false,
       flightDirector: false,
+      trkFpa: false,
+      altitudeIncrement: 1000,
     },
     lighting: {
       beacon: 'off',
@@ -68,6 +70,7 @@ export function coldAndDarkCockpit(): CockpitState {
       doors: { main: 'open', catering: 'open', cargo: 'open' },
       autobrake: 'off',
       antiskid: true,
+      pushback: false,
     },
     overhead: {
       fuelPumps: { l1: false, l2: false, c1: false, c2: false, r1: false, r2: false },

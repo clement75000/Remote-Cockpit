@@ -1,0 +1,85 @@
+import { makeStyles, tokens } from '@fluentui/react-components';
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { useCapability } from '../../features/flight-deck';
+import { PageKeys } from '../../shared/components/PageKeys';
+import { isSectionId } from '../../shared/sections';
+import { useLayoutStore } from '../../shared/state/layout-store';
+import { pageUrl, pageVisibleFor, type SectionDef } from '../navigation/section-model';
+
+const useStyles = makeStyles({
+  root: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalS,
+    height: '100%',
+    minHeight: 0,
+  },
+  // The page keys never scroll away: only the page region scrolls (docs/architecture/17 §7).
+  page: { flexGrow: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' },
+  srOnly: {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    overflow: 'hidden',
+    clipPath: 'inset(50%)',
+    whiteSpace: 'nowrap',
+  },
+});
+
+/** Remembers the page the pilot is on, so the section key reopens it (docs §4.2). */
+function useRememberPage(section: SectionDef): void {
+  const { pathname } = useLocation();
+  const rememberPage = useLayoutStore((state) => state.rememberPage);
+  useEffect(() => {
+    const id = section.id;
+    if (isSectionId(id) && id !== 'home' && pathname.startsWith(`/${id}/`))
+      rememberPage(id, pathname);
+  }, [pathname, rememberPage, section.id]);
+}
+
+/**
+ * One section: its page keys (one row) and its pages. The landing page is rendered at the
+ * section root, never redirected: a redirect runs after paint, and a tap on another section in
+ * between would be undone by it.
+ */
+export function SectionLayout({ section }: { readonly section: SectionDef }) {
+  const styles = useStyles();
+  const can = useCapability();
+  useRememberPage(section);
+  const pages = section.pages.filter((page) => pageVisibleFor(page, can));
+  const [first] = pages;
+  const base = `/${section.id}`;
+  return (
+    <section className={styles.root} aria-labelledby="section-title">
+      <h1 id="section-title" className={styles.srOnly}>
+        {section.label}
+      </h1>
+      {pages.length > 1 ? (
+        <PageKeys
+          label={`${section.label} pages`}
+          keys={pages.map((page) => ({
+            to: pageUrl(section, page),
+            label: page.key,
+            title: page.title,
+            ...(page === first ? { alsoActiveAt: [base, `${base}/`] } : {}),
+          }))}
+        />
+      ) : null}
+      <div className={styles.page}>
+        <Routes>
+          {first ? <Route index element={first.element} /> : null}
+          {pages.flatMap((page) =>
+            [page.path, ...(page.alsoMatches ?? [])].map((path) => (
+              <Route key={path} path={path} element={page.element} />
+            )),
+          )}
+          <Route
+            path="*"
+            element={first ? <Navigate to={pageUrl(section, first)} replace /> : null}
+          />
+        </Routes>
+      </div>
+    </section>
+  );
+}

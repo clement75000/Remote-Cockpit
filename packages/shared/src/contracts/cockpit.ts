@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 /** Wire vocabulary of the flight deck (mirrors `@remote-cockpit/domain` cockpit types). */
 export const speedUnitSchema = z.enum(['kt', 'mach']);
+export const altitudeIncrementSchema = z.union([z.literal(100), z.literal(1000)]);
 export const lightIdSchema = z.enum([
   'beacon',
   'wing',
@@ -72,6 +73,10 @@ export const autoflightDtoSchema = z
     appr: z.boolean(),
     exped: z.boolean(),
     flightDirector: z.boolean(),
+    /** HDG-V/S (false) or TRK-FPA (true). */
+    trkFpa: z.boolean(),
+    /** ALT knob increment selector, ft. */
+    altitudeIncrement: altitudeIncrementSchema,
   })
   .nullable();
 export type AutoflightDto = z.infer<typeof autoflightDtoSchema>;
@@ -121,6 +126,8 @@ export const systemsDtoSchema = z
       doors: z.record(doorIdSchema, doorPositionSchema),
       autobrake: autobrakeModeSchema,
       antiskid: z.boolean(),
+      /** A pushback tug is attached and pushing. */
+      pushback: z.boolean(),
     }),
     overhead: z.object({
       fuelPumps: z.record(fuelPumpIdSchema, z.boolean()),

@@ -1,106 +1,190 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
+import { useRef, useState } from 'react';
+import type { FcuKnob } from '@remote-cockpit/domain';
 import { AnnunciatorButton } from '@remote-cockpit/ui';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
-import { useAutoflight, useCapability, useCommandLog } from '../hooks/use-cockpit';
+import { MEDIA, useMediaQuery } from '../../../shared/hooks/use-media-query';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
+import { useAutoflight, useCapability, useCommandLog, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import { annunciator } from '../models/command-lifecycle';
-import { AUTOFLIGHT_BUTTONS, buttonLit, fcuWindows, stepCommand } from '../models/fcu';
+import { annunciator, latestExecution } from '../models/command-lifecycle';
+import {
+  AUTOFLIGHT_BUTTONS,
+  CRITICAL_BUTTONS,
+  acceleratedDelta,
+  buttonArmed,
+  buttonLegend,
+  buttonLit,
+  commandValue,
+  fcuWindows,
+  stepCommand,
+  type FcuWindowView,
+} from '../models/fcu';
 import { CommandStatus } from './CommandStatus';
 import { ControlsUnavailable } from './ControlsUnavailable';
+import { FcuKnobPanel } from './FcuKnobPanel';
+import { FcuModeRow } from './FcuModeRow';
 import { FcuWindow } from './FcuWindow';
 import { GuardDialog } from './GuardDialog';
-import { useControlStyles } from './control-styles';
 
 const useStyles = makeStyles({
-  windows: {
+  root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
+  // The glareshield, left to right, on one row from tablets up (docs/architecture/17 §8.2.1).
+  glareshield: {
     display: 'grid',
     gap: tokens.spacingHorizontalM,
-    // Wide enough for four 64px step buttons (`+1000` is wider), their gaps and the card padding
-    // on one row: narrower cards pushed the last button out of the card (now: wrapped).
-    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 330px), 1fr))',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    '@media (min-width: 900px)': {
+      gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr)',
+    },
   },
+  autoflight: {
+    display: 'grid',
+    gap: tokens.spacingHorizontalS,
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    '@media (min-width: 600px)': { gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' },
+  },
+  status: { minHeight: '20px' },
 });
 
-const AUTOFLIGHT_TARGETS = [
-  ...AUTOFLIGHT_BUTTONS.map(({ button }) => `autoflight.${button}`),
-  'fcu.speedUnit',
-];
+/** Each control the status line can speak for: its targets and spoken name. */
+interface StatusSource {
+  readonly targets: readonly string[];
+  readonly label: string;
+}
 
-/** Flight Deck › FCU (FR-FD-01/02, wireframe W-2): the glareshield, left to right. */
+const RECENT_MS = 1_500;
+
+/** Flight › FCU (FR-FD-01/02, docs/architecture/17 §8.2): the glareshield, left to right. */
 export function FcuPage() {
   const styles = useStyles();
-  const control = useControlStyles();
   const autoflight = useAutoflight().data;
+  const systems = useSystems().data ?? null;
   const position = useAircraftState().data?.position;
   const log = useCommandLog().data;
   const can = useCapability();
   const commands = useFlightDeckCommands();
+  const phone = useMediaQuery(MEDIA.phone);
+  const haptics = usePreferencesStore((state) => state.haptics);
+  const [knob, setKnob] = useState<FcuKnob>('altitude');
+  const sent = useRef(new Map<FcuKnob, { readonly value: number; readonly at: number }>());
   if (!autoflight) return <ControlsUnavailable />;
 
   const fcu = can('fcu');
-  const autopilot = can('autopilot');
-  const toggleUnit = annunciator(false, commands.lifecycle(['fcu.speedUnit']));
+  const views = fcu ? fcuWindows(autoflight, position) : [];
+  const step = (view: FcuWindowView, delta: number, accelerated: boolean) => {
+    const recent = sent.current.get(view.knob);
+    const justSent = recent && Date.now() - recent.at < RECENT_MS ? recent.value : null;
+    const command = stepCommand(
+      view.knob,
+      acceleratedDelta(view, delta, accelerated),
+      autoflight,
+      position,
+      log,
+      justSent,
+    );
+    const value = commandValue(command);
+    if (value !== null) sent.current.set(view.knob, { value, at: Date.now() });
+    commands.send(command);
+  };
+  const push = (view: FcuWindowView) => {
+    commands.send({ type: 'fcu.push', knob: view.knob });
+  };
+  const pull = (view: FcuWindowView) => {
+    commands.send({ type: 'fcu.pull', knob: view.knob });
+  };
+  const buttons = AUTOFLIGHT_BUTTONS.filter(({ button }) => button !== 'fd');
+  const sources: readonly StatusSource[] = [
+    ...views.map((view) => ({ targets: view.targets, label: view.accessibleLabel })),
+    ...AUTOFLIGHT_BUTTONS.map(({ button, accessibleName }) => ({
+      targets: [`autoflight.${button}`],
+      label: accessibleName,
+    })),
+    { targets: ['fcu.trkFpa'], label: 'HDG-V/S / TRK-FPA' },
+    { targets: ['fcu.altitudeIncrement'], label: 'Altitude increment' },
+    { targets: ['efis.capt.ls'], label: 'Captain LS' },
+  ];
+  // One status line in a fixed place: the control commanded last (a pending one first).
+  const latest =
+    sources.find((source) => commands.lifecycle(source.targets).status === 'pending') ??
+    sources
+      .map((source) => ({ source, at: latestExecution(log, source.targets)?.submittedAt ?? -1 }))
+      .filter((entry) => entry.at >= 0)
+      .toSorted((a, b) => b.at - a.at)[0]?.source;
+
   return (
-    <div className={styles.windows}>
-      {fcu
-        ? fcuWindows(autoflight, position).map((view) => (
+    <div className={styles.root}>
+      <FcuModeRow
+        autoflight={autoflight}
+        systems={systems}
+        fcu={fcu}
+        efis={can('efis')}
+        lifecycle={commands.lifecycle}
+        send={commands.send}
+      />
+      {fcu && phone ? (
+        <FcuKnobPanel
+          views={views}
+          selected={knob}
+          onSelect={setKnob}
+          lifecycle={(view) => commands.lifecycle(view.targets)}
+          onStep={step}
+          onPush={push}
+          onPull={pull}
+          haptics={haptics}
+        />
+      ) : null}
+      {fcu && !phone ? (
+        <div className={styles.glareshield}>
+          {views.map((view) => (
             <FcuWindow
               key={view.knob}
               view={view}
               lifecycle={commands.lifecycle(view.targets)}
               disabled={false}
-              onStep={(delta) => {
-                commands.send(stepCommand(view.knob, delta, autoflight, position, log));
+              haptics={haptics}
+              onStep={(delta, accelerated) => {
+                step(view, delta, accelerated);
               }}
               onPush={() => {
-                commands.send({ type: 'fcu.push', knob: view.knob });
+                push(view);
               }}
               onPull={() => {
-                commands.send({ type: 'fcu.pull', knob: view.knob });
+                pull(view);
               }}
             />
-          ))
-        : null}
-      {autopilot ? (
-        <section className={control.panel} aria-labelledby="fcu-buttons-title">
-          <h2 id="fcu-buttons-title" className={control.panelTitle}>
-            AUTOFLIGHT
-          </h2>
-          <div className={control.row}>
-            {AUTOFLIGHT_BUTTONS.map(({ button, label, accessibleName }) => {
-              const lit = buttonLit(autoflight, button);
-              const shown = annunciator(lit, commands.lifecycle([`autoflight.${button}`]));
-              return (
-                <AnnunciatorButton
-                  key={button}
-                  label={label}
-                  accessibleName={accessibleName}
-                  state={shown.state}
-                  lit={shown.lit}
-                  onPress={() => {
-                    commands.send({ type: 'autoflight.set', button, on: !lit });
-                  }}
-                />
-              );
-            })}
-            {fcu ? (
+          ))}
+        </div>
+      ) : null}
+      {can('autopilot') ? (
+        <section className={styles.autoflight} aria-label="Autoflight">
+          {buttons.map(({ button, label, accessibleName }) => {
+            const lit = buttonLit(autoflight, button);
+            const shown = annunciator(lit, commands.lifecycle([`autoflight.${button}`]));
+            const legend = buttonLegend(autoflight, button);
+            return (
               <AnnunciatorButton
-                label="SPD/MACH"
-                accessibleName={`Speed or Mach, now ${autoflight.speedUnit === 'mach' ? 'Mach' : 'knots'}`}
-                state={toggleUnit.state}
-                lit={false}
+                key={button}
+                label={label}
+                accessibleName={accessibleName}
+                state={shown.state}
+                lit={shown.lit}
+                armed={buttonArmed(autoflight, button)}
+                size={CRITICAL_BUTTONS.has(button) ? 'critical' : 'control'}
+                {...(legend ? { legend } : {})}
                 onPress={() => {
-                  commands.send({
-                    type: 'fcu.setSpeedUnit',
-                    unit: autoflight.speedUnit === 'mach' ? 'kt' : 'mach',
-                  });
+                  commands.send({ type: 'autoflight.set', button, on: !lit });
                 }}
               />
-            ) : null}
-          </div>
-          <CommandStatus lifecycle={commands.lifecycle(AUTOFLIGHT_TARGETS)} control="Autoflight" />
+            );
+          })}
         </section>
       ) : null}
+      <div className={styles.status}>
+        {latest ? (
+          <CommandStatus lifecycle={commands.lifecycle(latest.targets)} control={latest.label} />
+        ) : null}
+      </div>
       <GuardDialog
         request={commands.guardRequest}
         onConfirm={commands.confirmGuard}

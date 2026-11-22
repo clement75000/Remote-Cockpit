@@ -37,6 +37,8 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       appr: false,
       exped: false,
       flightDirector: true,
+      trkFpa: false,
+      altitudeIncrement: 1000,
     },
     lighting: {
       beacon: 'on',
@@ -69,6 +71,7 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
       autobrake: 'off',
       antiskid: true,
+      pushback: false,
     },
     overhead: {
       fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },

@@ -22,6 +22,7 @@ import {
   lightPositionSchema,
   radioIdSchema,
   speedUnitSchema,
+  altitudeIncrementSchema,
 } from './cockpit';
 
 const fcuKnobSchema = z.enum(['speed', 'heading', 'altitude', 'verticalSpeed']);
@@ -38,6 +39,8 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('fcu.setSpeed'), speed: finite }),
   z.object({ type: z.literal('fcu.setMach'), mach: finite }),
   z.object({ type: z.literal('fcu.setSpeedUnit'), unit: speedUnitSchema }),
+  z.object({ type: z.literal('fcu.setTrkFpa'), on: z.boolean() }),
+  z.object({ type: z.literal('fcu.setAltitudeIncrement'), increment: altitudeIncrementSchema }),
   z.object({ type: z.literal('fcu.setHeading'), heading: finite.min(0).lt(360) }),
   z.object({ type: z.literal('fcu.setAltitude'), altitude: finite }),
   z.object({ type: z.literal('fcu.setVerticalSpeed'), verticalSpeed: finite }),

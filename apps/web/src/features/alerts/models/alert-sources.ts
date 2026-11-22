@@ -1,0 +1,118 @@
+import type { CommandExecutionDto, CommandLogDto } from '@remote-cockpit/shared';
+import type { AlertInput } from './alert-log';
+
+/**
+ * Turns server state into alert inputs (docs/architecture/17 §10.4). Pure, so each rule is
+ * tested without React; `useAlertSources` feeds the store with them.
+ */
+
+export type LinkState =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'apiOffline' }
+  | { readonly kind: 'ready'; readonly provider: string; readonly connection: string };
+
+const LINK_TEXT: Readonly<Record<string, string>> = {
+  connecting: 'SIM LINK CONNECTING',
+  degraded: 'SIM LINK DEGRADED',
+  disconnected: 'SIM LINK LOST',
+};
+
+/** The simulator link as a condition: a warning while there is no aircraft to talk to. */
+export function linkAlerts(link: LinkState): readonly AlertInput[] {
+  switch (link.kind) {
+    case 'loading':
+      return [];
+    case 'apiOffline':
+      return [
+        {
+          key: 'api',
+          severity: 'warning',
+          text: 'SERVER OFFLINE',
+          detail: 'The Remote Cockpit server is not reachable.',
+          route: '/settings/connections',
+        },
+      ];
+    case 'ready':
+      if (link.provider === 'none' || link.connection === 'connected') return [];
+      return [
+        {
+          key: 'sim',
+          severity: link.connection === 'disconnected' ? 'warning' : 'caution',
+          text: LINK_TEXT[link.connection] ?? 'SIM LINK LOST',
+          detail:
+            link.connection === 'degraded'
+              ? 'Part of the simulator link is down: some controls or data are unavailable.'
+              : 'Controls and data are unavailable until the simulator link is back.',
+          route: '/settings/connections',
+        },
+      ];
+  }
+}
+
+/** Aircraft data older than the staleness threshold while the link is up: values are old. */
+export const STALE_ALERT: AlertInput = {
+  key: 'position',
+  severity: 'caution',
+  text: 'AIRCRAFT DATA STALE',
+  detail: 'Values on screen are not updating.',
+  route: '/settings/diagnostics',
+};
+
+export function staleAlerts(
+  sampledAt: number | null,
+  now: number,
+  connected: boolean,
+  staleAfterMs: number,
+): readonly AlertInput[] {
+  return connected && sampledAt !== null && now - sampledAt > staleAfterMs ? [STALE_ALERT] : [];
+}
+
+/** "fcu.altitude" → "FCU ALTITUDE". */
+export const targetLabel = (target: string): string =>
+  target
+    .split('.')
+    .map((part) => part.replace(/([a-z])([A-Z0-9])/g, '$1 $2'))
+    .join(' ')
+    .toUpperCase();
+
+const PAGE_OF_TARGET: readonly (readonly [string, string])[] = [
+  ['fcu.', '/flight/fcu'],
+  ['autoflight.', '/flight/fcu'],
+  ['efis', '/flight/efis'],
+  ['radio', '/flight/radio'],
+  ['transponder', '/flight/radio'],
+  ['light', '/aircraft/lighting'],
+  ['engine', '/aircraft/engines'],
+  ['apu', '/aircraft/engines'],
+  ['door', '/airport/services'],
+  ['ground', '/aircraft/brakes'],
+  ['brakes', '/aircraft/brakes'],
+];
+
+const routeOf = (target: string): string | null =>
+  PAGE_OF_TARGET.find(([prefix]) => target.startsWith(prefix))?.[1] ?? null;
+
+/** A command that settled as failed or rejected, as a one-off caution. */
+export function commandAlert(execution: CommandExecutionDto): AlertInput | null {
+  if (execution.status !== 'failed' && execution.status !== 'rejected') return null;
+  const label = targetLabel(execution.target);
+  return {
+    key: execution.id,
+    severity: 'caution',
+    text: execution.status === 'failed' ? `${label} NOT CONFIRMED` : `${label} REFUSED`,
+    detail: execution.outcome?.detail ?? null,
+    route: routeOf(execution.target),
+  };
+}
+
+/** Executions newly settled as failed/rejected since `seen` (ids already reported). */
+export function newCommandAlerts(
+  log: CommandLogDto | undefined,
+  seen: ReadonlySet<string>,
+): readonly AlertInput[] {
+  if (!log) return [];
+  return log.recent
+    .filter((execution) => !seen.has(execution.id))
+    .map(commandAlert)
+    .filter((alert): alert is AlertInput => alert !== null);
+}

@@ -1,106 +1,146 @@
-import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { aviationVars } from '@remote-cockpit/ui';
-import { useId } from 'react';
+import { mergeClasses } from '@fluentui/react-components';
+import { useId, type KeyboardEvent } from 'react';
+import { StepKey } from '@remote-cockpit/ui';
 import type { ControlLifecycle } from '../models/command-lifecycle';
-import type { FcuWindowView } from '../models/fcu';
-import { CommandStatus } from './CommandStatus';
-import { useControlStyles } from './control-styles';
-
-const useStyles = makeStyles({
-  header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
-  window: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: tokens.spacingHorizontalS,
-    minHeight: '72px',
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground1,
-    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
-  },
-  dot: {
-    width: '14px',
-    height: '14px',
-    borderRadius: tokens.borderRadiusCircular,
-    backgroundColor: aviationVars.avManaged,
-  },
-  managed: { color: aviationVars.avManaged, fontSize: tokens.fontSizeBase200 },
-  // Wraps rather than overflow when a card is too narrow for the four buttons in a row; the
-  // buttons never shrink below their touch-target size or their label.
-  steps: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalS },
-  step: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
-  knob: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: tokens.spacingHorizontalS },
-});
+import { splitSteps, type FcuWindowView } from '../models/fcu';
+import { useFcuStyles } from './fcu-styles';
 
 export interface FcuWindowProps {
   readonly view: FcuWindowView;
   readonly lifecycle: ControlLifecycle;
   readonly disabled: boolean;
-  readonly onStep: (delta: number) => void;
+  /** `accelerated`: the key is held for a while; the caller may switch to coarse steps. */
+  readonly onStep: (delta: number, accelerated: boolean) => void;
   readonly onPush: () => void;
   readonly onPull: () => void;
+  readonly haptics?: boolean;
 }
 
-/** One FCU window: the read-back value, its managed dot, the knob turns and push/pull. */
-export function FcuWindow({ view, lifecycle, disabled, onStep, onPush, onPull }: FcuWindowProps) {
-  const styles = useStyles();
-  const control = useControlStyles();
+/** Border state from the command lifecycle: pending pulses cyan, a failure stays amber. */
+export function lifecycleBorder(
+  styles: ReturnType<typeof useFcuStyles>,
+  lifecycle: ControlLifecycle,
+): string | undefined {
+  if (lifecycle.status === 'pending') return styles.pending;
+  if (lifecycle.status === 'failed' || lifecycle.status === 'rejected') return styles.failed;
+  return undefined;
+}
+
+/**
+ * Keyboard model of a focused window (docs/architecture/17 §8.2.1): ↑/↓ fine step, PgUp/PgDn
+ * coarse step, Enter push, Shift+Enter pull.
+ */
+export function windowKey(
+  event: Pick<KeyboardEvent, 'key' | 'shiftKey'>,
+  view: FcuWindowView,
+): { readonly kind: 'step'; readonly delta: number } | { readonly kind: 'push' | 'pull' } | null {
+  const { coarse, fine } = splitSteps(view.steps);
+  const up = (list: typeof fine) => list.find((s) => s.delta > 0)?.delta ?? null;
+  const down = (list: typeof fine) => list.find((s) => s.delta < 0)?.delta ?? null;
+  const delta =
+    event.key === 'ArrowUp'
+      ? up(fine)
+      : event.key === 'ArrowDown'
+        ? down(fine)
+        : event.key === 'PageUp'
+          ? up(coarse)
+          : event.key === 'PageDown'
+            ? down(coarse)
+            : null;
+  if (delta !== null) return { kind: 'step', delta };
+  if (event.key === 'Enter') return { kind: event.shiftKey ? 'pull' : 'push' };
+  return null;
+}
+
+/** One FCU window, glareshield style: mode legends, the target, the actual value, the knob. */
+export function FcuWindow(props: FcuWindowProps) {
+  const { view, lifecycle, disabled, onStep, onPush, onPull, haptics = false } = props;
+  const styles = useFcuStyles();
   const titleId = useId();
+  const { coarse, fine } = splitSteps(view.steps);
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    const action = windowKey(event, view);
+    if (!action) return;
+    event.preventDefault();
+    if (action.kind === 'step') onStep(action.delta, false);
+    else if (action.kind === 'push') onPush();
+    else onPull();
+  };
+  const keys = (list: typeof fine) => (
+    <div className={styles.stepRow}>
+      {list.map((step) => (
+        <StepKey
+          key={step.label}
+          accessibleLabel={`${view.accessibleLabel}: ${step.accessibleLabel}`}
+          disabled={disabled}
+          haptics={haptics}
+          onStep={(accelerated) => {
+            onStep(step.delta, accelerated);
+          }}
+        >
+          {step.label}
+        </StepKey>
+      ))}
+    </div>
+  );
+
   return (
-    <div role="group" aria-labelledby={titleId} className={control.panel}>
-      <div className={styles.header}>
-        <h2 id={titleId} className={control.panelTitle}>
-          {view.label}
-        </h2>
-        {view.managed ? <span className={styles.managed}>MANAGED</span> : null}
-        {view.actual ? <span className={control.caption}>{view.actual}</span> : null}
-      </div>
-      <div className={styles.window}>
-        <output
-          className={control.readout}
+    <div
+      role="group"
+      aria-labelledby={titleId}
+      className={mergeClasses(styles.window, lifecycleBorder(styles, lifecycle))}
+    >
+      <h2 id={titleId} className={styles.legends}>
+        {view.legends.map((legend) => (
+          <span
+            key={legend.label}
+            className={legend.active ? styles.legendActive : undefined}
+            aria-hidden={!legend.active}
+          >
+            {legend.label}
+          </span>
+        ))}
+        {view.managed ? <span className={styles.hint}>MANAGED</span> : null}
+      </h2>
+      <div className={styles.well}>
+        {/* The window is the knob for the keyboard: a spin button (↑/↓, PgUp/PgDn, Enter). */}
+        <div
+          role="spinbutton"
+          tabIndex={disabled ? -1 : 0}
           aria-label={`${view.accessibleLabel}: ${view.accessibleValue}`}
+          aria-valuetext={view.accessibleValue}
+          {...(view.value === null ? {} : { 'aria-valuenow': view.value })}
+          className={mergeClasses(styles.readout, view.selected && styles.selected)}
+          onKeyDown={onKeyDown}
         >
           {view.display}
-        </output>
+        </div>
         {view.managed ? <span className={styles.dot} aria-hidden="true" /> : null}
       </div>
-      <div className={styles.steps}>
-        {view.steps.map((step) => (
-          <button
-            key={step.label}
-            type="button"
-            className={mergeClasses(control.button, styles.step)}
-            disabled={disabled}
-            aria-label={`${view.accessibleLabel}: ${step.accessibleLabel}`}
-            onClick={() => {
-              onStep(step.delta);
-            }}
-          >
-            {step.label}
-          </button>
-        ))}
-      </div>
-      <div className={styles.knob}>
+      <span className={styles.actual}>{view.actual ? `actual ${view.actual}` : ' '}</span>
+      {keys(coarse)}
+      {keys(fine)}
+      <div className={styles.stepRow}>
         <button
           type="button"
-          className={control.button}
+          className={styles.knob}
           disabled={disabled}
           aria-label={`Push ${view.label} knob`}
           onClick={onPush}
         >
-          PUSH
+          PUSH<span className={styles.hint}>{view.pushHint}</span>
         </button>
         <button
           type="button"
-          className={control.button}
+          className={styles.knob}
           disabled={disabled}
           aria-label={`Pull ${view.label} knob`}
           onClick={onPull}
         >
-          PULL
+          PULL<span className={styles.hint}>{view.pullHint}</span>
         </button>
       </div>
-      <CommandStatus lifecycle={lifecycle} control={view.accessibleLabel} />
     </div>
   );
 }

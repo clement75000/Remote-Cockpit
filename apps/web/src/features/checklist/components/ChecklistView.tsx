@@ -1,6 +1,16 @@
-import { Button, Caption1, Title3, makeStyles, tokens } from '@fluentui/react-components';
+import {
+  Button,
+  Menu,
+  MenuItem,
+  MenuList,
+  MenuPopover,
+  MenuTrigger,
+  mergeClasses,
+} from '@fluentui/react-components';
+import { FullScreenMaximize24Regular, MoreHorizontal24Regular } from '@fluentui/react-icons';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { StatusLight, aviationVars, touchTarget } from '@remote-cockpit/ui';
+import { ProgressSegments } from '@remote-cockpit/ui';
 import type {
   ChecklistDefinitionDto,
   ChecklistSessionDto,
@@ -8,101 +18,94 @@ import type {
 } from '@remote-cockpit/shared';
 import {
   PHASE_LABELS,
+  checklistProgress,
   checklistUrl,
-  isDone,
+  itemSegments,
   nextPendingItem,
   statusOf,
   tapStatus,
 } from '../models/checklist-view';
 import { ChecklistItemRow } from './ChecklistItemRow';
-
-const useStyles = makeStyles({
-  root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, minHeight: 0 },
-  header: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    gap: tokens.spacingHorizontalM,
-  },
-  title: { fontFamily: tokens.fontFamilyMonospace, letterSpacing: '0.06em' },
-  meta: { color: tokens.colorNeutralForeground3 },
-  spacer: { flexGrow: 1 },
-  items: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalXS,
-    flexGrow: 1,
-    minHeight: 0,
-    overflowY: 'auto',
-    margin: 0,
-    padding: 0,
-    listStyle: 'none',
-  },
-  footer: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalS },
-  primary: {
-    flexGrow: 1,
-    minHeight: touchTarget.flightControl,
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase400,
-  },
-  secondary: { minHeight: touchTarget.flightControl, minWidth: '112px' },
-  next: {
-    display: 'grid',
-    placeItems: 'center',
-    flexGrow: 1,
-    minHeight: touchTarget.flightControl,
-    borderRadius: tokens.borderRadiusMedium,
-    border: `${tokens.strokeWidthThick} solid ${aviationVars.avSelected}`,
-    color: tokens.colorNeutralForeground1,
-    fontFamily: tokens.fontFamilyMonospace,
-    fontWeight: tokens.fontWeightBold,
-    textDecorationLine: 'none',
-    ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
-  },
-});
+import { useChecklistViewStyles } from './checklist-view-styles';
 
 export interface ChecklistViewProps {
   readonly definition: ChecklistDefinitionDto;
   readonly session: ChecklistSessionDto | null;
+  readonly previous: ChecklistDefinitionDto | null;
   readonly next: ChecklistDefinitionDto | null;
   readonly onSetItem: (itemId: string, status: SetChecklistItemRequest['status']) => void;
   readonly onReset: () => void;
+  readonly onFocus: () => void;
 }
 
-/** One checklist, read top to bottom; the big key always checks the next line. */
-export function ChecklistView({
-  definition,
-  session,
-  next,
-  onSetItem,
-  onReset,
-}: ChecklistViewProps) {
-  const styles = useStyles();
+/**
+ * One checklist (docs/architecture/17 §8.3.1): previous / current / next one touch away, the
+ * progress per line, the next line marked, and the CHECK key in the thumb zone. RESET sits in the
+ * ⋯ menu, never beside the primary key.
+ */
+export function ChecklistView(props: ChecklistViewProps) {
+  const { definition, session, previous, next, onSetItem, onReset, onFocus } = props;
+  const styles = useChecklistViewStyles();
   const pending = nextPendingItem(definition, session);
-  const done = definition.items.filter((item) => isDone(statusOf(session, definition.id, item.id)));
+  const progress = checklistProgress(definition, session);
   const due = session?.due === definition.id;
+  const list = useRef<HTMLUListElement>(null);
+  // The next line stays in the middle third of the list.
+  useEffect(() => {
+    list.current
+      ?.querySelector('[data-next="true"]')
+      ?.scrollIntoView({ block: 'center', behavior: 'auto' });
+  }, [pending?.id]);
+
   return (
     <section className={styles.root} aria-labelledby="checklist-title">
-      <div className={styles.header}>
-        <Title3 as="h2" id="checklist-title" className={styles.title}>
-          {definition.title}
-        </Title3>
-        <Caption1 className={styles.meta}>{PHASE_LABELS[definition.phase]}</Caption1>
-        <span className={styles.spacer} />
-        {pending ? (
-          <StatusLight
-            tone={due ? 'normal' : 'neutral'}
-            label={`${String(done.length)} / ${String(definition.items.length)}${due ? ' · due' : ''}`}
-          />
+      <div className={styles.nav}>
+        {previous ? (
+          <Link className={styles.neighbour} to={checklistUrl(previous.id)}>
+            ‹ {previous.title}
+          </Link>
         ) : (
-          <StatusLight tone="normal" label="Checklist complete" />
+          <span />
+        )}
+        <h2 id="checklist-title" className={styles.title}>
+          {definition.title}
+        </h2>
+        {next ? (
+          <Link
+            className={mergeClasses(styles.neighbour, styles.nextLink)}
+            to={checklistUrl(next.id)}
+          >
+            {next.title} ›
+          </Link>
+        ) : (
+          <span />
         )}
       </div>
-      <ul className={styles.items} aria-label={`${definition.title} items`}>
+      <div className={styles.meta}>
+        <span>
+          {PHASE_LABELS[definition.phase]}
+          {due ? <span className={styles.due}> · DUE</span> : null}
+        </span>
+        {pending ? (
+          <span>
+            {progress.done} / {progress.total} · {progress.percent} %
+          </span>
+        ) : (
+          <span className={styles.done}>
+            <span aria-hidden="true">✓ </span>
+            <span>Checklist complete</span>
+          </span>
+        )}
+      </div>
+      <ProgressSegments
+        segments={itemSegments(definition, session)}
+        label={`${definition.title} progress`}
+      />
+      <ul ref={list} className={styles.items} aria-label={`${definition.title} items`}>
         {definition.items.map((item) => {
           const status = statusOf(session, definition.id, item.id);
           return (
-            <li key={item.id}>
+            <li key={item.id} data-next={item.id === pending?.id}>
               <ChecklistItemRow
                 item={item}
                 status={status}
@@ -139,18 +142,40 @@ export function ChecklistView({
             </Button>
           </>
         ) : next ? (
-          <Link className={styles.next} to={checklistUrl(next.id)}>
+          <Link className={mergeClasses(styles.next, styles.span2)} to={checklistUrl(next.id)}>
             NEXT: {next.title} ›
           </Link>
-        ) : null}
+        ) : (
+          <span className={styles.span2} />
+        )}
         <Button
           className={styles.secondary}
           size="large"
-          disabled={done.length === 0}
-          onClick={onReset}
-        >
-          RESET
-        </Button>
+          icon={<FullScreenMaximize24Regular />}
+          aria-label="Focus mode"
+          onClick={onFocus}
+        />
+        <Menu>
+          <MenuTrigger disableButtonEnhancement>
+            <Button
+              className={styles.secondary}
+              size="large"
+              icon={<MoreHorizontal24Regular />}
+              aria-label="More checklist actions"
+            />
+          </MenuTrigger>
+          <MenuPopover>
+            <MenuList>
+              <MenuItem
+                className={styles.menuItem}
+                disabled={progress.done === 0}
+                onClick={onReset}
+              >
+                RESET
+              </MenuItem>
+            </MenuList>
+          </MenuPopover>
+        </Menu>
       </div>
     </section>
   );

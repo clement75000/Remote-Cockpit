@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Routes } from 'react-router';
 import type { AirportDto, FlightPlanDto, MetarDto, MetarResponse } from '@remote-cockpit/shared';
 import { AppProviders } from '../../../app/AppProviders';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { usePairingStore } from '../../../shared/state/pairing-store';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
-import { OperationsWorkspace } from '../../efb';
+import { sectionRoutes } from '../../../test-utils/section-routes';
 import { useLoadsheetStore } from '../../weight-balance/state/loadsheet-store';
 import {
   DEFAULT_LANDING_DRAFT,
@@ -230,9 +230,7 @@ function renderAt(path: string, options: { readonly plan?: boolean } = {}) {
   render(
     <AppProviders queryClient={queryClient}>
       <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/operations/*" element={<OperationsWorkspace />} />
-        </Routes>
+        <Routes>{sectionRoutes()}</Routes>
       </MemoryRouter>
     </AppProviders>,
   );
@@ -255,7 +253,7 @@ afterEach(() => {
 
 describe('Operations › Performance', () => {
   it('computes the takeoff as the pilot enters it, labelled for simulation use', () => {
-    renderAt('/operations/performance');
+    renderAt('/ops/performance');
     expect(screen.getByRole('link', { name: 'PERF' })).toBeDefined();
     expect(screen.getByRole('note').textContent).toBe('SIMULATION USE ONLY · ADVISORY');
     expect(screen.getByRole('status', { name: 'Takeoff possible' })).toBeDefined();
@@ -307,7 +305,7 @@ describe('Operations › Performance', () => {
   });
 
   it('prefills the takeoff from the flight', () => {
-    renderAt('/operations/performance/takeoff', { plan: true });
+    renderAt('/ops/performance/takeoff', { plan: true });
     fireEvent.click(screen.getByRole('button', { name: 'FROM FLIGHT LFPG' }));
     expect(usePerformanceStore.getState().takeoff).toMatchObject({
       place: 'LFPG 27L',
@@ -321,7 +319,7 @@ describe('Operations › Performance', () => {
   });
 
   it('shows the landing distances for every flap and braking', () => {
-    renderAt('/operations/performance/landing', { plan: true });
+    renderAt('/ops/performance/landing', { plan: true });
     expect(screen.getByRole('status', { name: 'Landing within the runway' })).toBeDefined();
     const table = screen.getByRole('table');
     expect(within(table).getAllByRole('row')).toHaveLength(3);

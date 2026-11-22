@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Routes } from 'react-router';
 import type { ChecklistSessionDto, ChecklistSetDto } from '@remote-cockpit/shared';
 import { AppProviders } from '../../../app/AppProviders';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { usePairingStore } from '../../../shared/state/pairing-store';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { applyServerMessage } from '../../../shared/telemetry/bridge';
-import { OperationsWorkspace } from '../../efb';
+import { sectionRoutes } from '../../../test-utils/section-routes';
 import { NextChecklistIndicator } from '../components/NextChecklistIndicator';
 import {
   checklistEntries,
@@ -64,7 +64,11 @@ let serverSession: ChecklistSessionDto;
 
 const bodyOf = (init: RequestInit | undefined): unknown =>
   typeof init?.body === 'string' ? JSON.parse(init.body) : null;
-const calls = () => fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? 'GET'} ${url}`);
+/** Requests the checklist pages made (the section's capability lookup is not one of them). */
+const calls = () =>
+  fetchMock.mock.calls
+    .map(([url, init]) => `${init?.method ?? 'GET'} ${url}`)
+    .filter((call) => call !== 'GET /api/v1/aircraft');
 
 function renderAt(path: string, initial: ChecklistSessionDto | null = session()) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -74,9 +78,7 @@ function renderAt(path: string, initial: ChecklistSessionDto | null = session())
     <AppProviders queryClient={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <NextChecklistIndicator />
-        <Routes>
-          <Route path="/operations/*" element={<OperationsWorkspace />} />
-        </Routes>
+        <Routes>{sectionRoutes()}</Routes>
       </MemoryRouter>
     </AppProviders>,
   );
@@ -184,7 +186,7 @@ describe('checklist models', () => {
 
 describe('Operations › Checklists', () => {
   it('opens on the checklist due and shows it in the status strip', () => {
-    renderAt('/operations');
+    renderAt('/ops');
     expect(screen.getByRole('heading', { level: 2, name: 'BEFORE START' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'Next checklist due: BEFORE START' })).toBeDefined();
     const index = screen.getByRole('navigation', { name: 'Checklists' });
@@ -195,7 +197,7 @@ describe('Operations › Checklists', () => {
   });
 
   it('checks items with a tap and with the big CHECK key, optimistically', async () => {
-    renderAt('/operations/checklists/before-start');
+    renderAt('/ops/checklists/before-start');
     const doors = screen.getByRole('checkbox', { name: 'DOORS, CLOSED' });
     expect(doors.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(doors);
@@ -220,7 +222,7 @@ describe('Operations › Checklists', () => {
   });
 
   it('shows items the aircraft sensed, pushed by the server', async () => {
-    const { push } = renderAt('/operations/checklists/before-start');
+    const { push } = renderAt('/ops/checklists/before-start');
     expect(screen.getAllByText('Sensed')).toHaveLength(2);
     push(session({ progress: { 'before-start': { beacon: 'sensedComplete' } } }));
     const beacon = screen.getByRole('checkbox', { name: 'BEACON, ON' });
@@ -232,7 +234,7 @@ describe('Operations › Checklists', () => {
 
   it('rolls back a tap the server never saw', async () => {
     fetchMock.mockImplementation(() => Promise.reject(new TypeError('offline')));
-    renderAt('/operations/checklists/taxi', session({ due: 'taxi' }));
+    renderAt('/ops/checklists/taxi', session({ due: 'taxi' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'BRAKES, CHECKED' }));
     expect(await screen.findByText(/Not saved/)).toBeDefined();
     expect(
@@ -242,14 +244,24 @@ describe('Operations › Checklists', () => {
 
   it('resets a checklist and starts a new flight only after confirmation', async () => {
     serverSession = session({ progress: { taxi: { brakes: 'checked' } } });
-    renderAt('/operations/checklists/taxi', serverSession);
-    fireEvent.click(screen.getByRole('button', { name: 'RESET' }));
+    renderAt('/ops/checklists/taxi', serverSession);
+    fireEvent.click(screen.getByRole('button', { name: 'More checklist actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'RESET' }));
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(calls()).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'RESET' }));
+    // The first dialog and menu must be gone before the second round (slow runs: coverage).
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'More checklist actions' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'RESET' }));
     fireEvent.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reset' }),
+      // While the menu hands focus back, Fluent's modalizer can briefly mark the dialog hidden.
+      await within(await screen.findByRole('alertdialog', { hidden: true })).findByRole('button', {
+        name: 'Reset',
+        hidden: true,
+      }),
     );
     await waitFor(() => {
       expect(calls()).toEqual(['DELETE /api/v1/checklists/session/taxi']);
@@ -264,14 +276,8 @@ describe('Operations › Checklists', () => {
     });
   });
 
-  it('lists the modules still to come on their own page', () => {
-    renderAt('/operations/modules');
-    expect(screen.getByRole('heading', { name: 'Operations modules' })).toBeDefined();
-    expect(screen.queryByText('Checklists')).toBeNull();
-  });
-
   it('shows nothing in the status strip when nothing is due', () => {
-    renderAt('/operations/modules', session({ due: null }));
+    renderAt('/ops/checklists', session({ due: null }));
     expect(screen.queryByRole('link', { name: /Next checklist due/ })).toBeNull();
   });
 });

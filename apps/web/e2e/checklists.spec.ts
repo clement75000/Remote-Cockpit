@@ -11,14 +11,20 @@ const CHECKLIST: Readonly<Record<string, { readonly id: string; readonly title: 
   'tablet-portrait': { id: 'cruise', title: 'CRUISE' },
 };
 
+/** RESET sits in the ⋯ menu (docs/architecture/17 §8.3.1), never beside the CHECK key. */
 async function resetChecklist(page: Page, title: string): Promise<void> {
-  const reset = page.getByRole('button', { name: 'RESET' });
-  if (await reset.isDisabled()) return;
+  const more = page.getByRole('button', { name: 'More checklist actions' });
+  await more.click();
+  const reset = page.getByRole('menuitem', { name: 'RESET' });
+  if ((await reset.getAttribute('aria-disabled')) === 'true') {
+    await page.keyboard.press('Escape');
+    return;
+  }
   await reset.click();
   const dialog = page.getByRole('alertdialog');
   await expect(dialog.getByText(`Reset ${title}?`)).toBeVisible();
   await dialog.getByRole('button', { name: 'Reset' }).click();
-  await expect(reset).toBeDisabled();
+  await expect(dialog).toBeHidden();
 }
 
 test('completes a checklist and keeps it complete after a reload', async ({ page }, testInfo) => {
@@ -31,7 +37,7 @@ test('completes a checklist and keeps it complete after a reload', async ({ page
     .getByRole('navigation', { name: 'Checklists' })
     .getByRole('link', { name: new RegExp(`^${checklist.title},`) })
     .click();
-  await expect(page).toHaveURL(new RegExp(`/operations/checklists/${checklist.id}$`));
+  await expect(page).toHaveURL(new RegExp(`/ops/checklists/${checklist.id}$`));
   await expect(page.getByRole('heading', { level: 2, name: checklist.title })).toBeVisible();
   await resetChecklist(page, checklist.title);
 
@@ -65,7 +71,7 @@ test('unchecks an item with a tap', async ({ page }, testInfo) => {
   // A checklist of its own per project, again: BEFORE TAKEOFF has items no sensor touches.
   const id = testInfo.project.name === 'tablet-portrait' ? 'descent' : 'before-takeoff';
   await pairDevice(page);
-  await page.goto(`/operations/checklists/${id}`);
+  await page.goto(`/ops/checklists/${id}`);
   const row = page.getByRole('checkbox').first();
   await expect(row).toBeVisible();
   const before = await row.getAttribute('aria-checked');

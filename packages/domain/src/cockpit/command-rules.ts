@@ -171,6 +171,8 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
             'A loadsheet needs whole passenger counts and non-negative masses within the aircraft range.',
           );
     case 'fcu.setSpeedUnit':
+    case 'fcu.setTrkFpa':
+    case 'fcu.setAltitudeIncrement':
     case 'fcu.push':
     case 'fcu.pull':
     case 'autoflight.set':
@@ -306,6 +308,8 @@ export function operationalRejection(
         ? reject('EXT_PWR_NOT_AVAILABLE', 'No ground power unit is connected (no AVAIL light).')
         : null;
     case 'fcu.setSpeedUnit':
+    case 'fcu.setTrkFpa':
+    case 'fcu.setAltitudeIncrement':
     case 'fcu.setHeading':
     case 'fcu.setAltitude':
     case 'fcu.setVerticalSpeed':
@@ -469,6 +473,8 @@ export function commandGuard(
     case 'fcu.setSpeed':
     case 'fcu.setMach':
     case 'fcu.setSpeedUnit':
+    case 'fcu.setTrkFpa':
+    case 'fcu.setAltitudeIncrement':
     case 'fcu.setHeading':
     case 'fcu.setAltitude':
     case 'fcu.setVerticalSpeed':

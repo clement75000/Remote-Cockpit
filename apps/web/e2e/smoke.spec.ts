@@ -9,21 +9,31 @@ test.describe('startup and shell', () => {
     await expect(page.getByText('Check the code shown on the simulator PC.')).toBeVisible();
   });
 
-  test('pairs, then switches workspaces and themes, and remembers both', async ({ page }) => {
+  test('pairs onto Home, switches sections and themes, and remembers pages', async ({ page }) => {
     await pairDevice(page);
-    await expect(page).toHaveURL(/\/flight-deck$/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 
-    await page.getByTitle('Navigation').click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Navigation' })).toBeVisible();
+    await page.getByTitle('Flight').click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Flight' })).toBeVisible();
+    await page.getByRole('navigation', { name: 'Flight pages' }).getByText('VNAV').click();
     await page.getByTitle('Operations').click();
     await expect(page.getByRole('heading', { level: 1, name: 'Operations' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Night theme' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
 
-    await page.reload();
-    await expect(page).toHaveURL(/\/operations$/);
+    // After a reload Home comes first; the Flight key reopens the page left there.
+    await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'night');
+    await page.getByTitle('Flight').click();
+    await expect(page).toHaveURL(/\/flight\/vnav$/);
+  });
+
+  test('sends old workspace URLs to their new page', async ({ page }) => {
+    await pairDevice(page);
+    await page.goto('/navigation/taxi');
+    await expect(page).toHaveURL(/\/airport\/taxi$/);
   });
 
   test('has no horizontal scroll', async ({ page }) => {

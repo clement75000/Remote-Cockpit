@@ -39,6 +39,9 @@ export const trimAngle = (value: number): TrimAngle => finite(value, 'TrimAngle'
 export type SpeedUnit = 'kt' | 'mach';
 export type AutothrustStatus = 'off' | 'armed' | 'active';
 
+/** ALT knob increment selector: 100 or 1000 ft per detent. */
+export type AltitudeIncrement = 100 | 1000;
+
 /** What the FCU windows and pushbuttons show (FR-FD-01/02). `null` = window dashed. */
 export interface AutoflightState {
   readonly speedUnit: SpeedUnit;
@@ -58,6 +61,10 @@ export interface AutoflightState {
   readonly appr: boolean;
   readonly exped: boolean;
   readonly flightDirector: boolean;
+  /** HDG-V/S (false) or TRK-FPA (true) reference, the HDG-V/S / TRK-FPA pushbutton. */
+  readonly trkFpa: boolean;
+  /** ALT knob increment selector (100 / 1000 ft). */
+  readonly altitudeIncrement: AltitudeIncrement;
 }
 
 // ── Lighting ─────────────────────────────────────────────────────────────────
@@ -167,6 +174,8 @@ export interface GroundState {
   readonly autobrake: AutobrakeMode;
   /** A/SKID & N/W STRG switch. */
   readonly antiskid: boolean;
+  /** A pushback tug is attached and pushing (drives the PUSHBACK phase, docs/architecture/17 §5.1). */
+  readonly pushback: boolean;
 }
 
 // ── Overhead panel ───────────────────────────────────────────────────────────

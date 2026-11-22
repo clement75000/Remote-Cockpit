@@ -9,7 +9,13 @@ import {
 } from '@fluentui/react-components';
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { PHASE_LABELS, checklistEntries, nextChecklist } from '../models/checklist-view';
+import { MEDIA, useMediaQuery } from '../../../shared/hooks/use-media-query';
+import {
+  checklistEntries,
+  flightProgress,
+  nextChecklist,
+  previousChecklist,
+} from '../models/checklist-view';
 import {
   useChecklistActions,
   useChecklistDefinitions,
@@ -18,6 +24,7 @@ import {
 import { ChecklistIndex } from './ChecklistIndex';
 import { ChecklistView } from './ChecklistView';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
+import { FocusChecklist } from './FocusChecklist';
 
 const useStyles = makeStyles({
   // Fits the screen: the index and the items scroll inside, never the page (in flight).
@@ -57,6 +64,10 @@ export function ChecklistsPage() {
   const session = useChecklistSession().data ?? null;
   const actions = useChecklistActions();
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
+  // Phones read checklists in focus mode by default (docs/architecture/17 §8.3.2).
+  const phone = useMediaQuery(MEDIA.phone);
+  const [focus, setFocus] = useState<boolean | null>(null);
+  const focused = focus ?? phone;
 
   const set = definitions.data;
   if (!set) {
@@ -76,11 +87,17 @@ export function ChecklistsPage() {
   // redirect after paint would undo a tap on another workspace).
   if (!selected) return <Body1>No checklists for this aircraft.</Body1>;
 
+  const flight = flightProgress(set, session);
+  const onSetItem = (itemId: string, status: 'pending' | 'checked' | 'skipped') => {
+    actions.setItem(selected.id, itemId, status);
+  };
   return (
     <div className={styles.root}>
       <div className={styles.side}>
         <div className={styles.flight}>
-          <span>{session?.phase ? `Phase: ${PHASE_LABELS[session.phase]}` : 'Phase unknown'}</span>
+          <span>
+            FLIGHT {flight.done}/{flight.total} lists · {flight.percent} %
+          </span>
           <Button
             appearance="subtle"
             onClick={() => {
@@ -106,9 +123,11 @@ export function ChecklistsPage() {
         <ChecklistView
           definition={selected}
           session={session}
+          previous={previousChecklist(set, selected.id)}
           next={nextChecklist(set, selected.id)}
-          onSetItem={(itemId, status) => {
-            actions.setItem(selected.id, itemId, status);
+          onSetItem={onSetItem}
+          onFocus={() => {
+            setFocus(true);
           }}
           onReset={() => {
             setConfirm({
@@ -122,6 +141,17 @@ export function ChecklistsPage() {
           }}
         />
       </div>
+      {focused ? (
+        <FocusChecklist
+          definition={selected}
+          session={session}
+          next={nextChecklist(set, selected.id)}
+          onSetItem={onSetItem}
+          onExit={() => {
+            setFocus(false);
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         request={confirm}
         onClose={() => {

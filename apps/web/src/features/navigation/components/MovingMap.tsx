@@ -1,63 +1,26 @@
-import { Caption1, Spinner, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { Caption1, Spinner, mergeClasses } from '@fluentui/react-components';
 import { Suspense, lazy, useRef, useState } from 'react';
 import { ValueReadout } from '@remote-cockpit/ui';
 import { formatHeading, formatSpeed } from '../../../shared/format/aviation-format';
 import { useMovingMap } from '../hooks/use-moving-map';
+import { useTaxiAlertSync } from '../hooks/use-taxi-alert-sync';
+import { taxiTooFast } from '../models/map-camera';
 import type { MapViewHandle } from '../map/MapView';
 import { MapControls } from './MapControls';
 import { TaxiAlerts } from './TaxiAlerts';
+import { useMovingMapStyles } from './moving-map-styles';
+
+const NO_ALERTS: readonly [] = [];
 
 // MapLibre is large: load it only when the moving map is shown (NFR-08).
 const MapView = lazy(() => import('../map/MapView').then((m) => ({ default: m.MapView })));
 
-const useStyles = makeStyles({
-  frame: {
-    position: 'relative',
-    height: 'clamp(320px, 62vh, 900px)',
-    boxSizing: 'border-box',
-    borderRadius: tokens.borderRadiusLarge,
-    overflow: 'hidden',
-    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
-    backgroundColor: tokens.colorNeutralBackground1,
-  },
-  data: {
-    position: 'absolute',
-    left: tokens.spacingHorizontalM,
-    bottom: tokens.spacingVerticalXXL,
-    maxWidth: `calc(100% - 2 * ${tokens.spacingHorizontalM} - 64px)`,
-    display: 'flex',
-    flexWrap: 'wrap',
-    columnGap: tokens.spacingHorizontalL,
-    rowGap: tokens.spacingVerticalS,
-    padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground2,
-    boxShadow: tokens.shadow8,
-  },
-  overlayTop: {
-    position: 'absolute',
-    top: tokens.spacingVerticalM,
-    left: tokens.spacingHorizontalM,
-    // Leave room for the map controls on the right.
-    maxWidth: 'calc(100% - 96px)',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: tokens.spacingVerticalXS,
-  },
-  notice: {
-    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground2,
-  },
-  loading: { width: '100%', height: '100%', display: 'grid', placeItems: 'center' },
-});
-
 /** Moving map (FR-NAV-01/02): own-ship, track vector, GS/TRK, north-up/track-up, auto-centre. */
 /** `className` lets a page size the map (e.g. full height); otherwise ~62 % of the viewport. */
 export function MovingMap({ className }: { readonly className?: string } = {}) {
-  const styles = useStyles();
+  const styles = useMovingMapStyles();
   const map = useMovingMap();
+  useTaxiAlertSync(map.stale ? NO_ALERTS : map.alerts);
   const handle = useRef<MapViewHandle>(null);
   const [baseMapError, setBaseMapError] = useState(false);
   const centrelineOffset = map.location?.offsetM ?? null;
@@ -111,6 +74,7 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
           unit="kt"
           accessibleUnit="knots"
           stale={map.stale}
+          caution={map.sample ? taxiTooFast(map.sample.onGround, map.sample.groundSpeed) : false}
         />
         <ValueReadout
           label="TRK"
@@ -184,6 +148,8 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
         onRecenter={map.recenter}
         onZoomIn={() => handle.current?.zoomIn()}
         onZoomOut={() => handle.current?.zoomOut()}
+        onZoomTo={(zoom) => handle.current?.zoomTo(zoom)}
+        presets={map.airport !== null}
         layers={map.layers}
         onLayerChange={map.setLayerVisible}
       />

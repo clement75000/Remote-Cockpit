@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import type { SystemsDto } from '@remote-cockpit/shared';
+import { FLIGHT_PHASES } from '@remote-cockpit/domain';
+import { AUTOFLIGHT, SYSTEMS } from '../../flight-deck/tests/fixtures';
+import {
+  OPERATIONAL_PHASES,
+  OPERATIONAL_PHASE_LABELS,
+  TIMELINE,
+  operationalPhase,
+  timelineIndex,
+} from '../models/operational-phase';
+import {
+  PHASE_PROFILES,
+  SHORTCUT_TARGETS,
+  pendingSuggestions,
+  type SuggestionState,
+} from '../models/phase-profile';
+
+type Systems = NonNullable<SystemsDto>;
+
+const systems = (patch: (s: Systems) => Systems = (s) => s): Systems =>
+  patch(structuredClone(SYSTEMS));
+
+const dark = systems((s) => ({
+  ...s,
+  apu: { ...s.apu, available: false },
+  overhead: {
+    ...s.overhead,
+    batteries: { bat1: false, bat2: false },
+    externalPower: { available: true, on: false },
+  },
+}));
+
+describe('operationalPhase', () => {
+  it('is unknown without a procedural phase', () => {
+    expect(operationalPhase(null, { systems: SYSTEMS, groundSpeed: 0 })).toBeNull();
+  });
+
+  it('splits preflight into COLD & DARK and TURNAROUND by electrical power', () => {
+    expect(operationalPhase('preflight', { systems: dark, groundSpeed: 0 })).toBe('coldDark');
+    const extPower = systems(() => ({
+      ...dark,
+      overhead: { ...dark.overhead, externalPower: { available: true, on: true } },
+    }));
+    expect(operationalPhase('preflight', { systems: extPower, groundSpeed: 0 })).toBe('turnaround');
+    expect(operationalPhase('preflight', { systems: null, groundSpeed: null })).toBe('turnaround');
+  });
+
+  it('reads PUSHBACK from the tug', () => {
+    const tug = systems((s) => ({
+      ...s,
+      ground: { ...s.ground, pushback: true },
+      engines: { ...s.engines, engine2: { master: true, state: 'running' } },
+    }));
+    expect(operationalPhase('taxiOut', { systems: tug, groundSpeed: 2 })).toBe('pushback');
+  });
+
+  it('infers PUSHBACK from moving, brake off, engines not both running', () => {
+    const starting = systems((s) => ({
+      ...s,
+      ground: { ...s.ground, parkingBrake: false },
+      engines: { ...s.engines, engine2: { master: true, state: 'starting' } },
+    }));
+    expect(operationalPhase('taxiOut', { systems: starting, groundSpeed: 3 })).toBe('pushback');
+    expect(operationalPhase('taxiOut', { systems: starting, groundSpeed: 0 })).toBe('taxiOut');
+    const running = systems((s) => ({
+      ...s,
+      engines: { ...s.engines, engine2: { master: true, state: 'running' } },
+    }));
+    expect(operationalPhase('taxiOut', { systems: running, groundSpeed: 12 })).toBe('taxiOut');
+    expect(operationalPhase('taxiOut', { systems: null, groundSpeed: 12 })).toBe('taxiOut');
+  });
+
+  it('maps every other procedural phase one to one, parked to PARKING', () => {
+    for (const phase of FLIGHT_PHASES.filter((p) => p !== 'preflight' && p !== 'taxiOut')) {
+      const result = operationalPhase(phase, { systems: SYSTEMS, groundSpeed: 0 });
+      expect(result).toBe(phase === 'parked' ? 'parking' : phase);
+    }
+  });
+
+  it('places every phase on the timeline and labels it', () => {
+    for (const phase of OPERATIONAL_PHASES) {
+      expect(timelineIndex(phase)).toBeGreaterThanOrEqual(0);
+      expect(OPERATIONAL_PHASE_LABELS[phase]).toMatch(/^[A-Z &/]+$/);
+    }
+    expect(TIMELINE).toHaveLength(11);
+  });
+});
+
+describe('phase profiles', () => {
+  const state = (patch: Partial<SuggestionState> = {}): SuggestionState => ({
+    systems: SYSTEMS,
+    autoflight: AUTOFLIGHT,
+    hasFlightPlan: false,
+    ...patch,
+  });
+
+  it('gives every phase four distinct shortcut keys to real pages', () => {
+    for (const phase of OPERATIONAL_PHASES) {
+      const { shortcuts } = PHASE_PROFILES[phase];
+      expect(new Set(shortcuts).size).toBe(4);
+      for (const id of shortcuts) expect(SHORTCUT_TARGETS[id].to).toMatch(/^\/[a-z]/);
+    }
+  });
+
+  it('keeps takeoff and landing sterile: no suggestions', () => {
+    expect(pendingSuggestions(PHASE_PROFILES.takeoff, state())).toEqual([]);
+    expect(pendingSuggestions(PHASE_PROFILES.landing, state())).toEqual([]);
+  });
+
+  it('hides suggestions the read-back says are done', () => {
+    const cold = pendingSuggestions(PHASE_PROFILES.coldDark, state({ systems: dark }));
+    expect(cold.map((s) => s.id)).toEqual(['batteries', 'extPower', 'plan']);
+    const powered = pendingSuggestions(PHASE_PROFILES.coldDark, state({ hasFlightPlan: true }));
+    expect(powered.map((s) => s.id)).toEqual([]);
+  });
+
+  it('shows every suggestion when the cockpit cannot be read, limited to three', () => {
+    const shown = pendingSuggestions(PHASE_PROFILES.turnaround, state({ systems: null }));
+    expect(shown.map((s) => s.id)).toEqual(['plan', 'loadsheet', 'perf']);
+  });
+
+  it('checks each sensed suggestion against the fixture without throwing', () => {
+    for (const phase of OPERATIONAL_PHASES)
+      for (const suggestion of PHASE_PROFILES[phase].suggestions) {
+        expect(typeof (suggestion.done?.(state()) ?? false)).toBe('boolean');
+        expect(
+          typeof (suggestion.done?.(state({ systems: null, autoflight: null })) ?? false),
+        ).toBe('boolean');
+      }
+  });
+});

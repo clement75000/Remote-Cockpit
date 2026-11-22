@@ -4,3 +4,10 @@
  */
 export { ChecklistsPage } from './components/ChecklistsPage';
 export { NextChecklistIndicator } from './components/NextChecklistIndicator';
+export { DueChecklistCard } from './components/DueChecklistCard';
+export {
+  useChecklistActions,
+  useChecklistDefinitions,
+  useChecklistSession,
+} from './hooks/use-checklists';
+export { useCheckNextShortcut } from './hooks/use-check-next-shortcut';

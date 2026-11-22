@@ -1,6 +1,6 @@
 import type { LayerSpecification } from 'maplibre-gl';
 import type { GeoPoint } from '@remote-cockpit/domain';
-import type { TaxiRoute } from '@remote-cockpit/maps';
+import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { labelImage } from './airport-layers';
 
@@ -13,7 +13,10 @@ export const TAXI_ROUTE_SOURCE = 'taxi-route';
 
 type Position = [number, number];
 type RouteProperties =
-  { layer: 'route' } | { layer: 'limit'; name: string } | { layer: 'crossing'; cleared: boolean };
+  | { layer: 'route' }
+  | { layer: 'limit'; name: string }
+  | { layer: 'crossing'; cleared: boolean }
+  | { layer: 'assignedRunway'; runway: string };
 
 export interface TaxiRouteFeatureCollection {
   type: 'FeatureCollection';
@@ -27,11 +30,43 @@ export interface TaxiRouteFeatureCollection {
 
 const lngLat = (p: GeoPoint): Position => [p.lon, p.lat];
 
-export function taxiRouteFeatures(route: TaxiRoute | null): TaxiRouteFeatureCollection {
+/**
+ * The runway of the clearance limit (HOLD SHORT 26R): drawn along its centreline in cyan, so the
+ * pilot sees which runway the clearance is about (docs/architecture/17 §8.4.1).
+ */
+export function assignedRunway(
+  route: TaxiRoute,
+  airport: Airport | null,
+): { readonly runway: string; readonly centerline: readonly GeoPoint[] } | null {
+  const hold = route.instruction.holdShort;
+  if (hold?.kind !== 'runway' || !airport) return null;
+  const runway = airport.runways.find((candidate) =>
+    candidate.name.split('/').some((end) => end.trim() === hold.runway),
+  );
+  return runway ? { runway: hold.runway, centerline: runway.centerline } : null;
+}
+
+export function taxiRouteFeatures(
+  route: TaxiRoute | null,
+  airport: Airport | null = null,
+): TaxiRouteFeatureCollection {
   if (!route) return { type: 'FeatureCollection', features: [] };
+  const assigned = assignedRunway(route, airport);
   return {
     type: 'FeatureCollection',
     features: [
+      ...(assigned
+        ? [
+            {
+              type: 'Feature' as const,
+              properties: { layer: 'assignedRunway' as const, runway: assigned.runway },
+              geometry: {
+                type: 'LineString' as const,
+                coordinates: assigned.centerline.map(lngLat),
+              },
+            },
+          ]
+        : []),
       {
         type: 'Feature',
         properties: { layer: 'route' },
@@ -55,6 +90,14 @@ export function taxiRouteLayers(built: BuiltTheme): LayerSpecification[] {
   const { theme, definition } = built;
   const source = TAXI_ROUTE_SOURCE;
   return [
+    {
+      id: 'taxi-assigned-runway',
+      type: 'line',
+      source,
+      filter: ['==', ['get', 'layer'], 'assignedRunway'],
+      layout: { 'line-cap': 'butt' },
+      paint: { 'line-color': theme.avSelected, 'line-width': 4, 'line-dasharray': [3, 2] },
+    },
     {
       id: 'taxi-route-casing',
       type: 'line',

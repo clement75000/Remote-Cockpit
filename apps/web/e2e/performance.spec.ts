@@ -7,7 +7,7 @@ import { pairDevice } from './fixtures';
  */
 test('computes takeoff and landing performance with warnings', async ({ page }) => {
   await pairDevice(page);
-  await page.goto('/operations/performance');
+  await page.goto('/ops/performance');
   await page.getByRole('button', { name: 'RESET' }).click();
 
   const takeoff = page.getByRole('region', { name: 'Takeoff performance' });

@@ -11,9 +11,9 @@ import { pairDevice } from './fixtures';
 test('guides a taxi from a typed clearance and warns at the hold-short point', async ({ page }) => {
   test.setTimeout(240_000);
   await pairDevice(page);
-  await page.getByTitle('Navigation').click();
+  await page.getByTitle('Airport').click();
   await page
-    .getByRole('navigation', { name: 'Navigation pages' })
+    .getByRole('navigation', { name: 'Airport pages' })
     .getByRole('link', { name: 'TAXI' })
     .click();
 
@@ -32,6 +32,7 @@ test('guides a taxi from a typed clearance and warns at the hold-short point', a
   });
 
   const taxiPanel = page.locator('[aria-labelledby="taxi-panel-title"]');
+  await taxiPanel.getByRole('button', { name: '⌨ Type instead' }).click();
   await taxiPanel
     .getByRole('textbox', { name: /ATC clearance/ })
     .fill('taxi via q, q5 hold short 27l');

@@ -77,6 +77,16 @@ const read = (theme: MutableTheme, key: ThemeTokenKey): string | null => {
 };
 
 /**
+ * B612 and B612 Mono: commissioned by Airbus for cockpit displays, OFL licensed, self-hosted by
+ * the web app (no network font request in the cockpit). Readouts use the mono face.
+ */
+export const COCKPIT_FONTS = {
+  fontFamilyBase:
+    "'B612', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif",
+  fontFamilyMonospace: "'B612 Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace",
+} as const;
+
+/**
  * Builds a complete theme from a definition and guarantees every `CONTRAST_REQUIREMENTS` pair.
  * Deterministic and pure; results are cached by `resolveTheme`.
  */
@@ -84,7 +94,12 @@ export function buildTheme(definition: ThemeDefinition): BuiltTheme {
   const accent = isHexColor(definition.accent) ? definition.accent : '#1A5EAF';
   const brand = toBrandVariants(accent);
   const base = definition.mode === 'light' ? createLightTheme(brand) : createDarkTheme(brand);
-  const theme: MutableTheme = { ...base, ...definition.neutrals, ...definition.aviation };
+  const theme: MutableTheme = {
+    ...base,
+    ...COCKPIT_FONTS,
+    ...definition.neutrals,
+    ...definition.aviation,
+  };
 
   const adjustments: TokenAdjustment[] = [];
   // Two passes: an adjusted background (brand buttons) can affect a later pair.
@@ -137,3 +152,16 @@ export function resolveTheme(selection: ThemeSelection): BuiltTheme {
 
 /** Convenience for tests, stories and the quick theme toggle. */
 export const getTheme = (id: PresetId): AviationTheme => resolveTheme({ kind: 'preset', id }).theme;
+
+/** Large text mode (docs/architecture/17 §6.3): every font size and line height × `factor`. */
+export function scaleTypography<T extends Theme>(theme: T, factor: number): T {
+  if (factor === 1) return theme;
+  const scaled: T = { ...theme };
+  for (const [key, value] of Object.entries(theme)) {
+    if (!key.startsWith('fontSize') && !key.startsWith('lineHeight')) continue;
+    const match = typeof value === 'string' ? /^(\d+(?:\.\d+)?)px$/.exec(value) : null;
+    if (match?.[1])
+      Object.assign(scaled, { [key]: `${String(Math.round(Number(match[1]) * factor))}px` });
+  }
+  return scaled;
+}

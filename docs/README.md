@@ -20,6 +20,7 @@
 | 14  | [Security Design](architecture/14-security.md)                                             | 18           |
 | 15  | [MVP Plan & Development Roadmap](architecture/15-mvp-and-roadmap.md)                       | 19, 21       |
 | 16  | [Risk Analysis](architecture/16-risk-analysis.md)                                          | 20           |
+| 17  | [Pilot-First UX Redesign](architecture/17-pilot-ux-redesign.md)                            | —            |
 
 ## Architecture Decision Records
 
@@ -43,5 +44,6 @@
 | [0016](adr/0016-vatsim-public-data-and-cid-tracking.md)    | VATSIM: public data, demand-driven poller, CID tracking    |
 | [0017](adr/0017-weight-and-balance-loadsheet.md)           | W&B: aircraft data, pure loadsheet, loading by read-back   |
 | [0018](adr/0018-clean-room-takeoff-landing-performance.md) | Clean-room takeoff/landing model, flyPad references        |
+| [0019](adr/0019-pilot-first-navigation-and-home.md)        | Pilot-first navigation: six sections, Home, section table  |
 
 To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.

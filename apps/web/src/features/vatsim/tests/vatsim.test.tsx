@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Routes } from 'react-router';
 import { AppProviders } from '../../../app/AppProviders';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { cellCentre, positionCell } from '../../../shared/api/position-cell';
 import { usePairingStore } from '../../../shared/state/pairing-store';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { applyServerMessage } from '../../../shared/telemetry/bridge';
-import { OnlineWorkspace, VatsimIndicator } from '..';
+import { VatsimIndicator } from '..';
+import { sectionRoutes } from '../../../test-utils/section-routes';
 import { clearanceChecks, clearedAltitudeFt, EMPTY_CLEARANCE } from '../models/clearance';
 import {
   comFrequency,
@@ -179,9 +180,7 @@ function renderAt(path: string) {
     <AppProviders queryClient={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <VatsimIndicator />
-        <Routes>
-          <Route path="/online/*" element={<OnlineWorkspace />} />
-        </Routes>
+        <Routes>{sectionRoutes()}</Routes>
       </MemoryRouter>
     </AppProviders>,
   );

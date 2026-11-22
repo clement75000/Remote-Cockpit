@@ -16,6 +16,7 @@ import { formatZulu } from './shell/use-utc-clock';
 import { normalizePairingCode, suggestDeviceName } from './pairing/device-name';
 import { parseThemeSelection, usePreferencesStore } from '../shared/state/preferences-store';
 import { useLayoutStore } from '../shared/state/layout-store';
+import { useAlertStore } from '../features/alerts';
 import { usePairingStore } from '../shared/state/pairing-store';
 
 const simulator: SimulatorConnectionDto = {
@@ -79,7 +80,8 @@ beforeEach(() => {
   };
   stubFetch();
   usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' } });
-  useLayoutStore.setState({ lastWorkspace: 'flight-deck' });
+  useLayoutStore.setState({ lastPageBySection: {}, lastPage: null, pinned: null });
+  useAlertStore.setState({ entries: [], listOpen: false });
   usePairingStore.setState({ token: 'device-token', deviceId: 'd1' });
 });
 
@@ -99,7 +101,7 @@ describe('pairing', () => {
     fireEvent.change(screen.getByPlaceholderText('000000'), { target: { value: '424 242' } });
     fireEvent.click(submit);
 
-    expect(await screen.findByRole('navigation', { name: 'Workspaces' })).toBeDefined();
+    expect(await screen.findByRole('navigation', { name: 'Sections' })).toBeDefined();
     expect(usePairingStore.getState()).toMatchObject({ deviceId: 'd9' });
   });
 
@@ -135,70 +137,121 @@ describe('pairing', () => {
 });
 
 describe('AppShell', () => {
-  it('offers the four operational workspaces', () => {
-    renderApp();
-    const nav = screen.getByRole('navigation', { name: 'Workspaces' });
-    expect(nav.querySelectorAll('a')).toHaveLength(4);
-  });
-
-  it('opens the last used workspace and remembers new ones', async () => {
-    useLayoutStore.setState({ lastWorkspace: 'navigation' });
+  it('lands on Home and offers the six sections', async () => {
     const router = renderApp();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Navigation' })).toBeDefined();
-
-    fireEvent.click(screen.getByTitle('Online Flying'));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Online Flying' })).toBeDefined();
-    expect(router.state.location.pathname).toBe('/online');
-    expect(useLayoutStore.getState().lastWorkspace).toBe('online');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeDefined();
+    expect(router.state.location.pathname).toBe('/');
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['HOME', 'FLT', 'ACFT', 'APT', 'OPS', 'NET']);
+    expect(within(nav).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
   });
 
-  it('switches navigation pages without nesting URLs and recovers from unknown ones', async () => {
-    const router = renderApp('/navigation/map');
-    const pages = await screen.findByRole('navigation', { name: 'Navigation pages' });
-
-    fireEvent.click(within(pages).getByText('TAXI'));
+  it('reopens the page the pilot left in a section, its first page when shown again', async () => {
+    useLayoutStore.setState({ lastPageBySection: { flight: '/flight/vnav' } });
+    const router = renderApp();
+    const nav = await screen.findByRole('navigation', { name: 'Sections' });
+    fireEvent.click(within(nav).getByRole('link', { name: 'Flight' }));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/navigation/taxi');
+      expect(router.state.location.pathname).toBe('/flight/vnav');
     });
+    fireEvent.click(within(nav).getByRole('link', { name: 'Flight' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/flight');
+    });
+    expect(screen.getByRole('heading', { level: 1, name: 'Flight' })).toBeDefined();
+    fireEvent.click(within(nav).getByRole('link', { name: 'Operations' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/ops');
+    });
+    await router.navigate('/ops/weather');
+    await waitFor(() => {
+      expect(useLayoutStore.getState().lastPageBySection.ops).toBe('/ops/weather');
+    });
+    expect(useLayoutStore.getState().lastPage).toBe('/ops/weather');
+  });
+
+  it('switches pages without nesting URLs and recovers from unknown ones', async () => {
+    const router = renderApp('/flight/map');
+    const pages = await screen.findByRole('navigation', { name: 'Flight pages' });
     fireEvent.click(within(pages).getByText('F-PLN'));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/navigation/plan');
+      expect(router.state.location.pathname).toBe('/flight/plan');
     });
-
     // Used to loop forever (/navigation/map/taxi/map/map/…).
-    await router.navigate('/navigation/map/taxi');
+    await router.navigate('/flight/map/taxi');
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/navigation/map');
+      expect(router.state.location.pathname).toBe('/flight/fcu');
     });
   });
 
-  it('switches theme in one tap and reflects it on the document', () => {
+  it('sends old workspace URLs to their new page', async () => {
+    const router = renderApp('/navigation/taxi');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/airport/taxi');
+    });
+    await router.navigate('/somewhere/else');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+  });
+
+  it('toggles Night in one tap and back to the theme before', () => {
+    usePreferencesStore.setState({ theme: { kind: 'preset', id: 'glass' } });
     renderApp();
     fireEvent.click(screen.getByRole('button', { name: 'Night theme' }));
     expect(usePreferencesStore.getState().theme).toEqual({ kind: 'preset', id: 'night' });
     expect(document.documentElement.dataset.theme).toBe('night');
+    fireEvent.click(screen.getByRole('button', { name: 'Night theme' }));
+    expect(usePreferencesStore.getState().theme).toEqual({ kind: 'preset', id: 'glass' });
   });
 
-  it('shows simulator connection, aircraft type and regime in the status strip', async () => {
+  it('shows simulator connection and aircraft type in the status strip', async () => {
     renderApp();
     expect(await screen.findByText('Sim connected (mock)')).toBeDefined();
     expect(await screen.findByText('A32NX')).toBeDefined();
-    expect(await screen.findByLabelText('Flight regime TAXI')).toBeDefined();
   });
 
-  it('flags an unreachable API', async () => {
+  it('flags an unreachable API, also as a warning in the alert stack', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(() => Promise.reject(new TypeError('offline'))),
     );
     renderApp();
     expect(await screen.findByText('API offline')).toBeDefined();
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('SERVER OFFLINE')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /1 active alert, worst warning/ }));
+    expect(screen.getByRole('heading', { name: 'ALL ALERTS' })).toBeDefined();
+  });
+
+  it('moves between sections and pages from the keyboard', async () => {
+    const router = renderApp();
+    await screen.findByRole('navigation', { name: 'Sections' });
+    fireEvent.keyDown(window, { key: '1', code: 'Digit1', altKey: true });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/flight');
+    });
+    // The aircraft has only the FCU: EFIS and RADIO are hidden, so the next page is F-PLN.
+    fireEvent.keyDown(window, { key: 'ArrowRight', code: 'ArrowRight', altKey: true });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/flight/plan');
+    });
+    fireEvent.keyDown(window, { key: '0', code: 'Digit0', altKey: true });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
   });
 });
 
 describe('Aircraft status panel', () => {
   it('shows live flight data on the Flight Deck status page', async () => {
-    renderApp('/flight-deck/status');
+    renderApp('/settings/diagnostics');
     await waitFor(() => {
       expect(screen.getByRole('group', { name: 'Ground speed, 15 knots' })).toBeDefined();
     });
@@ -211,7 +264,7 @@ describe('Aircraft status panel', () => {
       Response.json({ ...health, simulator: { ...simulator, connection: 'disconnected' } });
     routesByPath['GET /api/v1/aircraft'] = () => Response.json(null);
     routesByPath['GET /api/v1/aircraft/state'] = () => Response.json(null);
-    renderApp('/flight-deck/status');
+    renderApp('/settings/diagnostics');
     expect(await screen.findByText('Waiting for the simulator…')).toBeDefined();
     expect(screen.getByRole('group', { name: 'Altitude, not available' })).toBeDefined();
   });
@@ -219,10 +272,10 @@ describe('Aircraft status panel', () => {
 
 describe('Settings › Appearance', () => {
   it('opens from the status strip and applies a preset everywhere', async () => {
-    const router = renderApp('/flight-deck');
+    const router = renderApp('/flight/fcu');
     fireEvent.click(screen.getByRole('link', { name: 'Settings' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeDefined();
-    expect(router.state.location.pathname).toBe('/settings');
+    expect(router.state.location.pathname).toBe('/settings/preferences');
 
     fireEvent.click(screen.getByRole('radio', { name: /High contrast/ }));
     expect(usePreferencesStore.getState().theme).toEqual({ kind: 'preset', id: 'high-contrast' });

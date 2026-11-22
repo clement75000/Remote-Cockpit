@@ -27,3 +27,15 @@ export function followReducer(_following: boolean, action: FollowAction): boolea
       return true;
   }
 }
+
+/** One-touch zoom presets: the gate area, the taxi view (as followed on the ground), the runway. */
+export const ZOOM_PRESETS = [
+  { id: 'gate', label: 'GATE', name: 'Zoom to the gate area', zoom: 17.5 },
+  { id: 'taxi', label: 'TAXI', name: 'Zoom to the taxi view', zoom: FOLLOW_ZOOM_GROUND },
+  { id: 'runway', label: 'RWY', name: 'Zoom out to the whole runway', zoom: 14 },
+] as const;
+
+/** On the ground above this ground speed the GS readout turns amber (advisory). */
+export const TAXI_FAST_GS_KT = 30;
+export const taxiTooFast = (onGround: boolean, groundSpeed: number): boolean =>
+  onGround && groundSpeed > TAXI_FAST_GS_KT;
