@@ -89,8 +89,8 @@ export function FlightControlsPage() {
               lever={flaps}
               moving={flapsMoving}
             />
-            {flapsMoving ? <TransitBadge what="Flaps" /> : null}
           </div>
+          {flapsMoving ? <TransitBadge what="Flaps" /> : null}
         </ControlPanel>
         <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="rudder" />
         <div className={control.centrePanel}>

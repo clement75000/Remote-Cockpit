@@ -29,13 +29,13 @@ export const useControlStyles = makeStyles({
     rowGap: tokens.spacingVerticalXS,
   },
   /**
-   * Keeps the indicator to the right of its switch at any width. The switch never shrinks below
-   * its labels (so "FULL" keeps its own key); the drawing gives way instead.
+   * Keeps the indicator to the right of its switch at any width. On a narrow card the switch
+   * wraps its keys onto a second row (each key keeps its legend); the drawing gives way first.
    */
   indicatorRight: {
     flexWrap: 'nowrap',
     alignItems: 'center',
-    '& > :first-child': { flex: '1 0 auto', minWidth: 'max-content' },
+    '& > :first-child': { flex: '1 1 auto', minWidth: 0 },
     '& > svg': { flex: '0 1 150px', minWidth: '56px' },
   },
   /** F/CTL: tighter spacing; the gear & brakes row sits beside the quadrant, under the other cards. */

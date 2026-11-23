@@ -1,0 +1,39 @@
+# Opt-in: asks App-Installer to build and publish this branch after each push.
+# Off by default. To turn it on (Settings → Secrets and variables → Actions):
+#   - variable INSTALLER_AUTOBUILD = true
+#   - secret INSTALLER_DISPATCH_TOKEN = fine-grained token on App-Installer,
+#     Contents: Read and write
+#   - optional variable INSTALLER_AUTOBUILD_BRANCHES = comma-separated list (default: main,dev)
+# Setup guide: App-Installer/docs/auto-build.md
+name: Notify installer
+
+on:
+  push:
+    branches: [main, dev]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: >-
+      vars.INSTALLER_AUTOBUILD == 'true' &&
+      contains(format(',{0},', vars.INSTALLER_AUTOBUILD_BRANCHES || 'main,dev'),
+               format(',{0},', github.ref_name))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send repository_dispatch to the installer repo
+        env:
+          TOKEN: ${{ secrets.INSTALLER_DISPATCH_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::INSTALLER_AUTOBUILD is on but INSTALLER_DISPATCH_TOKEN is not set; skipping."
+            exit 0
+          fi
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/clement75000/App-Installer/dispatches \
+            -d "{\"event_type\":\"app-pushed\",\"client_payload\":{\"app\":\"remote-cockpit\",\"branch\":\"$BRANCH\",\"sha\":\"$SHA\"}}"
+          echo "Requested an installer build of $BRANCH ($SHA)."
