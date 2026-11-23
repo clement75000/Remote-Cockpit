@@ -223,14 +223,22 @@ afterEach(() => {
 });
 
 describe('Online workspace', () => {
-  it('asks for a CID first, then follows the connection', async () => {
+  it('sends you to Settings for the CID, then follows the connection', async () => {
     usePreferencesStore.setState({ vatsimCid: '' });
     renderAt('/online');
+    expect(screen.queryByRole('textbox', { name: /VATSIM CID/ })).toBeNull();
+    const setLink = screen.getByRole('link', { name: 'Set your CID in Settings' });
+    expect(setLink.getAttribute('href')).toBe('/settings/preferences');
+    cleanup();
+    renderAt('/settings/preferences');
+    fireEvent.click(screen.getByRole('button', { name: 'Pilot identity' }));
     const input = screen.getByRole('textbox', { name: /VATSIM CID/ });
     fireEvent.change(input, { target: { value: '10a00001' } });
     expect((input as HTMLInputElement).value).toBe('1000001');
-    fireEvent.click(screen.getByRole('button', { name: 'Track' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save CID' }));
     expect(usePreferencesStore.getState().vatsimCid).toBe('1000001');
+    cleanup();
+    renderAt('/online');
     const card = await screen.findByRole('article', { name: 'Your VATSIM connection' });
     expect(within(card).getByText('AFR1234')).toBeTruthy();
     expect(within(card).getByText('Connected')).toBeTruthy();

@@ -10,8 +10,11 @@ test('tracks the VATSIM CID and shows the ATC and ATIS of the flight', async ({ 
   await pairDevice(page);
   await page.getByTitle('Online').click();
 
+  await page.getByRole('link', { name: 'Set your CID in Settings' }).click();
+  await page.getByRole('button', { name: 'Pilot identity' }).click();
   await page.getByRole('textbox', { name: /VATSIM CID/ }).fill('1000001');
-  await page.getByRole('button', { name: 'Track' }).click();
+  await page.getByRole('button', { name: 'Save CID' }).click();
+  await page.getByTitle('Online').click();
   const connection = page.getByRole('article', { name: 'Your VATSIM connection' });
   await expect(connection.getByText('AFR1234')).toBeVisible();
   await expect(

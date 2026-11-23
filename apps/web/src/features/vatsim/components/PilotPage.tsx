@@ -4,7 +4,6 @@ import { useNow } from '../../../shared/hooks/use-now';
 import { useSystems } from '../../flight-deck';
 import { useOwnNetworkSession, useVatsimCid } from '../../../shared/api/use-network-queries';
 import { sessionSummary } from '../models/network-view';
-import { CidForm } from './CidForm';
 import { FiledPlanCard } from './FiledPlanCard';
 import { MemberCard } from './MemberCard';
 import { NetworkStatusNotice } from './NetworkStatusNotice';
@@ -22,11 +21,13 @@ export function PilotPage() {
     return (
       <div className={styles.page}>
         <Body1>
-          Enter your VATSIM CID to follow your connection: callsign, the flight plan ATC sees, the
-          assigned squawk and your airports on the other Online pages. You can change it later in
-          Settings › Preferences › Pilot identity.
+          Set your VATSIM CID to follow your connection: callsign, the flight plan ATC sees, the
+          assigned squawk and your airports on the other Online pages.
         </Body1>
-        <CidForm />
+        <Body1>
+          <Link to="/settings/preferences">Set your CID in Settings</Link> (Preferences › Pilot
+          identity).
+        </Body1>
       </div>
     );
 
