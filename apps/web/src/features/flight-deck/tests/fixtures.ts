@@ -47,8 +47,8 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     annunciator: 'brt',
   },
   engines: {
-    engine1: { master: true, state: 'running' },
-    engine2: { master: true, state: 'starting' },
+    engine1: { master: true, state: 'running', n1: 19.5 },
+    engine2: { master: true, state: 'starting', n1: 0 },
     mode: 'norm',
   },
   apu: { master: true, startPushed: false, available: true, bleed: false },

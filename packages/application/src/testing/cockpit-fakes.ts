@@ -57,8 +57,8 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       annunciator: 'brt',
     },
     engines: {
-      engine1: { master: true, state: 'running' },
-      engine2: { master: true, state: 'running' },
+      engine1: { master: true, state: 'running', n1: percent(19.5) },
+      engine2: { master: true, state: 'running', n1: percent(19.5) },
       mode: 'norm',
     },
     apu: { master: false, startPushed: false, available: false, bleed: false },

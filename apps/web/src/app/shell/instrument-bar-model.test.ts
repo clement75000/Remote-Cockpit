@@ -16,6 +16,7 @@ const systems = (patch: {
   const eng = (on: boolean) => ({
     master: on,
     state: on ? ('running' as const) : ('off' as const),
+    n1: on ? 19.5 : 0,
   });
   const running = patch.running ?? 2;
   return {
@@ -116,6 +117,13 @@ describe('instrument bar model', () => {
       severity: 'warning',
     });
     expect(value(systemIndicators(systems({ running: 0 }), true), 'eng')?.severity).toBe('neutral');
+  });
+
+  it('shows the N1 of both engines', () => {
+    expect(value(systemIndicators(systems({ running: 1 }), true), 'n1')).toMatchObject({
+      value: '19.5 0.0',
+      severity: 'neutral',
+    });
   });
 
   it('keeps each value slot fixed across signs and digit counts', () => {

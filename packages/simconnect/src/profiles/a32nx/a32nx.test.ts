@@ -78,8 +78,8 @@ describe('A32NX cockpit read-back (ACL)', () => {
       annunciator: 'brt',
     });
     expect(state.engines).toEqual({
-      engine1: { master: true, state: 'running' },
-      engine2: { master: true, state: 'running' },
+      engine1: { master: true, state: 'running', n1: percent(19.5) },
+      engine2: { master: true, state: 'running', n1: percent(19.5) },
       mode: 'norm',
     });
     expect(state.radios.com1).toEqual({ active: 121_800, standby: 118_150 });

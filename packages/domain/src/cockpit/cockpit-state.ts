@@ -132,6 +132,8 @@ export interface EngineState {
   /** ENG MASTER switch position. */
   readonly master: boolean;
   readonly state: EngineRunState;
+  /** Low-pressure spool (fan) speed. */
+  readonly n1: Percent;
 }
 
 export interface EnginesState {

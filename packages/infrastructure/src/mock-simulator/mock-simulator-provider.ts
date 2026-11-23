@@ -178,7 +178,13 @@ export class MockSimulatorProvider implements ISimulatorProvider {
       this.after(ENGINE_START_MS, () => {
         update((s) =>
           s.engines[key].master
-            ? { ...s, engines: { ...s.engines, [key]: { master: true, state: 'running' } } }
+            ? {
+                ...s,
+                engines: {
+                  ...s.engines,
+                  [key]: { master: true, state: 'running', n1: percent(19.5) },
+                },
+              }
             : s,
         );
       });

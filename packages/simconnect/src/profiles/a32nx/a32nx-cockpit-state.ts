@@ -261,6 +261,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['eng2Master', simvar('FUELSYSTEM VALVE SWITCH:2', 'bool')],
   ['eng1State', lvar('A32NX_ENGINE_STATE:1')],
   ['eng2State', lvar('A32NX_ENGINE_STATE:2')],
+  ['eng1N1', lvar('A32NX_ENGINE_N1:1')],
+  ['eng2N1', lvar('A32NX_ENGINE_N1:2')],
   ['engMode', lvar('XMLVAR_ENG_MODE_SEL')],
   ['apuMaster', lvar('A32NX_OVHD_APU_MASTER_SW_PB_IS_ON')],
   ['apuStart', lvar('A32NX_OVHD_APU_START_PB_IS_ON')],
@@ -551,8 +553,8 @@ export function toA32nxCockpitState(
       annunciator,
     },
     engines: {
-      engine1: { master: on('eng1Master'), state: eng1 },
-      engine2: { master: on('eng2Master'), state: eng2 },
+      engine1: { master: on('eng1Master'), state: eng1, n1: percent(v('eng1N1')) },
+      engine2: { master: on('eng2Master'), state: eng2, n1: percent(v('eng2N1')) },
       mode,
     },
     apu: {

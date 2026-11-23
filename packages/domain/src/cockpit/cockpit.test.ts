@@ -75,8 +75,8 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     annunciator: 'brt',
   },
   engines: {
-    engine1: { master: true, state: 'running' },
-    engine2: { master: true, state: 'running' },
+    engine1: { master: true, state: 'running', n1: percent(19.5) },
+    engine2: { master: true, state: 'running', n1: percent(19.5) },
     mode: 'norm',
   },
   apu: { master: false, startPushed: false, available: false, bleed: false },
@@ -271,8 +271,8 @@ describe('operationalRejection', () => {
   it('refuses A/THR on the ground with no engine running', () => {
     const athr: AircraftCommand = { type: 'autoflight.set', button: 'athr', on: true };
     const engines = {
-      engine1: { master: false, state: 'off' },
-      engine2: { master: false, state: 'shuttingDown' },
+      engine1: { master: false, state: 'off', n1: percent(0) },
+      engine2: { master: false, state: 'shuttingDown', n1: percent(0) },
       mode: 'norm',
     } as const;
     const cold = onGround({ cockpit: cockpit({ engines }) });

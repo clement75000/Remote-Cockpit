@@ -55,6 +55,8 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   eng2Master: 1,
   eng1State: 1,
   eng2State: 1,
+  eng1N1: 19.5,
+  eng2N1: 19.5,
   engMode: 1,
   apuMaster: 0,
   apuStart: 0,

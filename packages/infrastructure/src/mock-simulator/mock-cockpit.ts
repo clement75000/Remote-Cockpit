@@ -62,8 +62,8 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       annunciator: 'brt',
     },
     engines: {
-      engine1: { master: true, state: 'running' },
-      engine2: { master: true, state: 'running' },
+      engine1: { master: true, state: 'running', n1: percent(19.5) },
+      engine2: { master: true, state: 'running', n1: percent(19.5) },
       mode: 'norm',
     },
     apu: { master: false, startPushed: false, available: false, bleed: false },
@@ -158,6 +158,7 @@ const roundTo = (value: number, step: number) => Math.round(value / step) * step
 const engine = (master: boolean, current: EngineState): EngineState => ({
   master,
   state: master ? (current.state === 'running' ? 'running' : 'starting') : 'off',
+  n1: master ? current.n1 : percent(0),
 });
 
 /**

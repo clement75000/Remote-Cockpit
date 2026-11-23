@@ -38,6 +38,7 @@ export const SLOT_WIDTH: Readonly<Record<string, number>> = {
   brk: 3,
   'a/brk': 3,
   eng: 3,
+  n1: 9,
   wpt: 11,
 };
 
@@ -86,7 +87,7 @@ export function systemIndicators(
   onGround: boolean | null,
 ): readonly BarIndicator[] {
   if (!systems) {
-    return ['GEAR', 'FLAPS', 'SPLR', 'BRK', 'A/BRK', 'ENG'].map((label) => ({
+    return ['GEAR', 'FLAPS', 'SPLR', 'BRK', 'A/BRK', 'ENG', 'N1'].map((label) => ({
       id: label.toLowerCase(),
       label,
       accessibleLabel: label,
@@ -168,7 +169,21 @@ export function systemIndicators(
       severity: running === 2 ? 'normal' : onGround === false ? 'warning' : 'neutral',
     },
   );
+  indicators.push(n1Indicator(engines));
   return indicators;
+}
+
+/** N1 of both engines, e.g. `19.5 82.0`. A stopped engine reads 0.0. */
+function n1Indicator(engines: Systems['engines']): BarIndicator {
+  const n1a = engines.engine1.n1.toFixed(1);
+  const n1b = engines.engine2.n1.toFixed(1);
+  return {
+    id: 'n1',
+    label: 'N1',
+    accessibleLabel: `N1 percent: engine 1 ${n1a}, engine 2 ${n1b}`,
+    value: `${n1a} ${n1b}`,
+    severity: 'neutral',
+  };
 }
 
 /** TO waypoint and its distance, e.g. `LACOU 12.4`. No plan: a plain dash, not an amber fault. */

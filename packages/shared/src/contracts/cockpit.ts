@@ -138,6 +138,8 @@ export type AutoflightDto = z.infer<typeof autoflightDtoSchema>;
 const engineDtoSchema = z.object({
   master: z.boolean(),
   state: z.enum(['off', 'starting', 'running', 'shuttingDown']),
+  /** N1, percent. */
+  n1: z.number(),
 });
 const radioDtoSchema = z.object({ active: z.number(), standby: z.number() });
 const doorPositionSchema = z.enum(['closed', 'moving', 'open']);

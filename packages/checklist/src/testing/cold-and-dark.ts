@@ -56,8 +56,8 @@ export function coldAndDarkCockpit(): CockpitState {
       annunciator: 'brt',
     },
     engines: {
-      engine1: { master: false, state: 'off' },
-      engine2: { master: false, state: 'off' },
+      engine1: { master: false, state: 'off', n1: percent(0) },
+      engine2: { master: false, state: 'off', n1: percent(0) },
       mode: 'norm',
     },
     apu: { master: false, startPushed: false, available: false, bleed: false },

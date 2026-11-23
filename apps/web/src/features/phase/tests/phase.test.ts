@@ -50,7 +50,7 @@ describe('operationalPhase', () => {
     const tug = systems((s) => ({
       ...s,
       ground: { ...s.ground, pushback: true },
-      engines: { ...s.engines, engine2: { master: true, state: 'running' } },
+      engines: { ...s.engines, engine2: { master: true, state: 'running', n1: 19.5 } },
     }));
     expect(operationalPhase('taxiOut', { systems: tug, groundSpeed: 2 })).toBe('pushback');
   });
@@ -59,13 +59,13 @@ describe('operationalPhase', () => {
     const starting = systems((s) => ({
       ...s,
       ground: { ...s.ground, parkingBrake: false },
-      engines: { ...s.engines, engine2: { master: true, state: 'starting' } },
+      engines: { ...s.engines, engine2: { master: true, state: 'starting', n1: 0 } },
     }));
     expect(operationalPhase('taxiOut', { systems: starting, groundSpeed: 3 })).toBe('pushback');
     expect(operationalPhase('taxiOut', { systems: starting, groundSpeed: 0 })).toBe('taxiOut');
     const running = systems((s) => ({
       ...s,
-      engines: { ...s.engines, engine2: { master: true, state: 'running' } },
+      engines: { ...s.engines, engine2: { master: true, state: 'running', n1: 19.5 } },
     }));
     expect(operationalPhase('taxiOut', { systems: running, groundSpeed: 12 })).toBe('taxiOut');
     expect(operationalPhase('taxiOut', { systems: null, groundSpeed: 12 })).toBe('taxiOut');
