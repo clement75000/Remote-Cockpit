@@ -82,7 +82,7 @@ for (const size of SIZES) {
       expect(await overflowing(page), route).toEqual([]);
       for (const name of ['Night theme', 'Settings', 'Section menu'])
         await expect(
-          page.getByRole(name === 'Settings' ? 'link' : 'button', { name }),
+          page.getByRole(name === 'Settings' ? 'link' : 'button', { name, exact: true }),
         ).toBeInViewport();
     }
   });
