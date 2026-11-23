@@ -17,12 +17,12 @@ const useStyles = makeStyles({
   grid: { display: 'grid', gap: tokens.spacingVerticalS },
   row: {
     display: 'grid',
-    gridTemplateColumns: 'minmax(96px, 1fr) auto minmax(80px, 120px) auto auto',
+    gridTemplateColumns: 'minmax(96px, 1fr) auto minmax(80px, 120px) auto 48px',
     alignItems: 'center',
     gap: touchTarget.gap,
     // Phones: the label above, the stepper below across the full width.
     '@media (max-width: 599px)': {
-      gridTemplateColumns: 'auto minmax(0, 1fr) auto auto',
+      gridTemplateColumns: 'auto minmax(0, 1fr) auto 48px',
       rowGap: tokens.spacingVerticalXXS,
     },
   },
@@ -38,7 +38,8 @@ const useStyles = makeStyles({
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase400,
   },
-  unit: { color: tokens.colorNeutralForeground3, minWidth: '28px' },
+  // One fixed width ("/174" and "kg" alike), so every row's keys line up.
+  unit: { color: tokens.colorNeutralForeground3, whiteSpace: 'nowrap' },
   actions: { display: 'flex', flexWrap: 'wrap', gap: touchTarget.gap },
 });
 

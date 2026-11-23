@@ -4,7 +4,7 @@ import { aviationVars } from '@remote-cockpit/ui';
 import { IconHeading } from '../../../shared/components/IconHeading';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
-import { useFlightPlan } from '../../navigation';
+import { SimBriefLoadBar, useFlightPlan } from '../../navigation';
 import {
   formatDuration,
   formatUtc,
@@ -131,13 +131,14 @@ export function OfpPage() {
   const plan = useFlightPlan().data ?? null;
   return (
     <section className={styles.root} aria-label="Operational flight plan">
+      <SimBriefLoadBar />
       {plan?.ofp ? (
         <OfpCards plan={plan} ofp={plan.ofp} />
       ) : (
         <Body1>
           {plan
-            ? 'This plan has no OFP: import it from SimBrief (Flight › F-PLN) to see fuel, weights and planned weather.'
-            : 'No flight plan. Import your SimBrief OFP in Flight › F-PLN.'}
+            ? 'This plan has no OFP: load it from SimBrief to see fuel, weights and planned weather.'
+            : 'No flight plan. Load your latest SimBrief OFP.'}
         </Body1>
       )}
     </section>

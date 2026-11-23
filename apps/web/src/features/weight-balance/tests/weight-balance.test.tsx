@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { QueryClient } from '@tanstack/react-query';
 import { A320NEO_WEIGHT_BALANCE as A320 } from '@remote-cockpit/performance';
 import type { AircraftIdentityDto, AircraftLoadDto, FlightPlanDto } from '@remote-cockpit/shared';
+import { MemoryRouter } from 'react-router';
 import { AppProviders } from '../../../app/AppProviders';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { usePairingStore } from '../../../shared/state/pairing-store';
@@ -164,9 +165,11 @@ function renderPage(options: { readonly plannedLoad?: boolean } = {}) {
     options.plannedLoad ? { plannedLoad: PLANNED } : null,
   );
   render(
-    <AppProviders queryClient={queryClient}>
-      <WeightBalancePage />
-    </AppProviders>,
+    <MemoryRouter>
+      <AppProviders queryClient={queryClient}>
+        <WeightBalancePage />
+      </AppProviders>
+    </MemoryRouter>,
   );
   return queryClient;
 }

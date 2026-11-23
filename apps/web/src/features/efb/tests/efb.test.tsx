@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { buildFlightPlan, type FlightPlan, type Ofp } from '@remote-cockpit/domain';
 import type { MetarResponse } from '@remote-cockpit/shared';
+import { MemoryRouter } from 'react-router';
 import { AppProviders } from '../../../app/AppProviders';
 import { usePairingStore } from '../../../shared/state/pairing-store';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
@@ -122,9 +123,11 @@ let current: FlightPlan | null = null;
 function renderPage(page: 'ofp' | 'brief') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <AppProviders queryClient={queryClient}>
-      {page === 'ofp' ? <OfpPage /> : <BriefingPage />}
-    </AppProviders>,
+    <MemoryRouter>
+      <AppProviders queryClient={queryClient}>
+        {page === 'ofp' ? <OfpPage /> : <BriefingPage />}
+      </AppProviders>
+    </MemoryRouter>,
   );
 }
 

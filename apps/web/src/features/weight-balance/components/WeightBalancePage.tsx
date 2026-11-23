@@ -7,7 +7,7 @@ import {
 import { useMemo } from 'react';
 import { useAircraftIdentity } from '../../../shared/api/use-telemetry-queries';
 import { CommandStatus, GuardDialog, useFlightDeckCommands, useSystems } from '../../flight-deck';
-import { useFlightPlan } from '../../navigation';
+import { SimBriefLoadBar, useFlightPlan } from '../../navigation';
 import { useAircraftLoad } from '../hooks/use-aircraft-load';
 import { envelopeChart } from '../models/envelope-chart';
 import {
@@ -35,6 +35,7 @@ const useStyles = makeStyles({
     alignItems: 'start',
     '@media (min-width: 900px)': { gridTemplateColumns: 'minmax(0, 5fr) minmax(0, 6fr)' },
   },
+  wide: { gridColumn: '1 / -1' },
   column: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM, minWidth: 0 },
 });
 
@@ -91,6 +92,9 @@ export function WeightBalancePage() {
       : null;
   return (
     <div className={styles.root}>
+      <div className={styles.wide}>
+        <SimBriefLoadBar />
+      </div>
       <div className={styles.column}>
         <LoadEntryPanel
           draft={draft}
