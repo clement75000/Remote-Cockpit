@@ -28,8 +28,10 @@ const useStyles = makeStyles({
   heading: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
   card: { width: '100%', maxWidth: '420px', padding: tokens.spacingHorizontalXL },
   form: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalL },
-  code: {
-    minHeight: touchTarget.flightControl,
+  code: { width: '100%', minWidth: 0, minHeight: touchTarget.flightControl },
+  codeInput: {
+    width: '100%',
+    minWidth: 0,
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeHero700,
     letterSpacing: '0.3em',
@@ -68,6 +70,7 @@ export function PairingScreen() {
           <Field label="Pairing code" required>
             <Input
               className={styles.code}
+              input={{ className: styles.codeInput }}
               value={code}
               onChange={(_, data) => {
                 setCode(normalizePairingCode(data.value));
