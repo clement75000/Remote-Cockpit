@@ -1,10 +1,10 @@
-# Opt-in: asks Remote-Cockpit-Installer to build and publish this branch after each push.
+# Opt-in: asks App-Installer to build and publish this branch after each push.
 # Off by default. To turn it on (Settings → Secrets and variables → Actions):
 #   - variable INSTALLER_AUTOBUILD = true
-#   - secret INSTALLER_DISPATCH_TOKEN = fine-grained token on Remote-Cockpit-Installer,
+#   - secret INSTALLER_DISPATCH_TOKEN = fine-grained token on App-Installer,
 #     Contents: Read and write
 #   - optional variable INSTALLER_AUTOBUILD_BRANCHES = comma-separated list (default: main,dev)
-# Setup guide: Remote-Cockpit-Installer/docs/auto-build.md
+# Setup guide: App-Installer/docs/auto-build.md
 name: Notify installer
 
 on:
@@ -34,6 +34,6 @@ jobs:
           curl --fail-with-body -sS -X POST \
             -H "Authorization: Bearer $TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            https://api.github.com/repos/clement75000/Remote-Cockpit-Installer/dispatches \
-            -d "{\"event_type\":\"app-pushed\",\"client_payload\":{\"branch\":\"$BRANCH\",\"sha\":\"$SHA\"}}"
+            https://api.github.com/repos/clement75000/App-Installer/dispatches \
+            -d "{\"event_type\":\"app-pushed\",\"client_payload\":{\"app\":\"remote-cockpit\",\"branch\":\"$BRANCH\",\"sha\":\"$SHA\"}}"
           echo "Requested an installer build of $BRANCH ($SHA)."
