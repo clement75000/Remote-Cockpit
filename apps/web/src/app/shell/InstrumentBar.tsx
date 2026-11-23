@@ -2,12 +2,14 @@ import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { STALE_AFTER_MS } from '@remote-cockpit/domain';
 import { aviationVars } from '@remote-cockpit/ui';
 import { useSystems } from '../../features/flight-deck';
+import { activeWaypoint, useFlightPlan, useFlightPlanProgress } from '../../features/navigation';
 import { useAircraftState } from '../../shared/api/use-telemetry-queries';
 import { useNow } from '../../shared/hooks/use-now';
 import {
   flightIndicators,
   slotWidth,
   systemIndicators,
+  waypointIndicator,
   type BarIndicator,
   type IndicatorSeverity,
 } from './instrument-bar-model';
@@ -78,6 +80,8 @@ export function InstrumentBar() {
   const styles = useStyles();
   const state = useAircraftState().data ?? null;
   const systems = useSystems().data ?? null;
+  const plan = useFlightPlan().data ?? null;
+  const progress = useFlightPlanProgress();
   const now = useNow(1_000);
   const stateStale = state !== null && now - state.sampledAt > STALE_AFTER_MS;
   const systemsStale = systems !== null && now - systems.sampledAt > STALE_AFTER_MS;
@@ -89,6 +93,8 @@ export function InstrumentBar() {
       {flight.map((i) => (
         <Indicator key={i.id} indicator={i} />
       ))}
+      <span className={styles.separator} aria-hidden="true" />
+      <Indicator indicator={waypointIndicator(activeWaypoint(plan, progress))} />
       <span className={styles.separator} aria-hidden="true" />
       {config.map((i) => (
         <Indicator key={i.id} indicator={i} />

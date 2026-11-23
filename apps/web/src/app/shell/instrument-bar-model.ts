@@ -38,6 +38,7 @@ export const SLOT_WIDTH: Readonly<Record<string, number>> = {
   brk: 3,
   'a/brk': 3,
   eng: 3,
+  wpt: 11,
 };
 
 /** Slot width of an indicator: its fixed width, or its own length when it has none (FIRE). */
@@ -168,4 +169,19 @@ export function systemIndicators(
     },
   );
   return indicators;
+}
+
+/** TO waypoint and its distance, e.g. `LACOU 12.4`. No plan: a plain dash, not an amber fault. */
+export function waypointIndicator(
+  waypoint: { readonly ident: string; readonly distanceNm: number } | null,
+): BarIndicator {
+  return {
+    id: 'wpt',
+    label: 'TO',
+    accessibleLabel: waypoint
+      ? `Next waypoint ${waypoint.ident}, ${waypoint.distanceNm.toFixed(1)} nautical miles`
+      : 'Next waypoint: no active flight plan',
+    value: waypoint ? `${waypoint.ident} ${waypoint.distanceNm.toFixed(1)}` : '—',
+    severity: 'neutral',
+  };
 }

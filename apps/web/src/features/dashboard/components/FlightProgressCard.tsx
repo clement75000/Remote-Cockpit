@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useNow } from '../../../shared/hooks/use-now';
-import { useFlightPlan, useFlightPlanProgress } from '../../navigation';
+import { activeWaypoint, useFlightPlan, useFlightPlanProgress } from '../../navigation';
 import { PhaseTimeline, type OperationalPhase } from '../../phase';
 import { progressView } from '../models/dashboard-view';
 import { useCardStyles } from './dashboard-styles';
@@ -50,6 +50,20 @@ const useStyles = makeStyles({
     fontFamily: tokens.fontFamilyMonospace,
     color: tokens.colorNeutralForeground2,
   },
+  waypoint: {
+    display: 'flex',
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    columnGap: tokens.spacingHorizontalM,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontVariantNumeric: 'tabular-nums',
+  },
+  waypointLabel: { color: tokens.colorNeutralForeground3, fontWeight: tokens.fontWeightSemibold },
+  waypointIdent: {
+    color: aviationVars.avManaged,
+    fontSize: tokens.fontSizeBase400,
+    fontWeight: tokens.fontWeightBold,
+  },
   load: {
     display: 'inline-grid',
     placeItems: 'center',
@@ -73,6 +87,7 @@ export function FlightProgressCard({ phase }: { readonly phase: OperationalPhase
   const progress = useFlightPlanProgress();
   const position = useAircraftState().data?.position ?? null;
   const now = useNow(10_000);
+  const waypoint = activeWaypoint(plan, progress);
   const view = progressView(plan, progress, position, now);
   const percent = `${String(Math.round((view?.fraction ?? 0) * 100))}%`;
   return (
@@ -94,6 +109,14 @@ export function FlightProgressCard({ phase }: { readonly phase: OperationalPhase
             </div>
             <span>{view.destination}</span>
           </div>
+          {waypoint ? (
+            <div className={styles.waypoint} aria-label="Next waypoint">
+              <span className={styles.waypointLabel}>TO</span>
+              <span className={styles.waypointIdent}>{waypoint.ident}</span>
+              <span>{waypoint.distanceNm.toFixed(1)} NM</span>
+              {waypoint.ete ? <span>{waypoint.ete}</span> : null}
+            </div>
+          ) : null}
           <div className={styles.facts}>
             <span>{view.toGoNm === null ? '— NM to go' : `${String(view.toGoNm)} NM to go`}</span>
             <span>ETA {view.eta ?? '--:--Z'}</span>

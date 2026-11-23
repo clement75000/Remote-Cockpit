@@ -60,3 +60,41 @@ export function formatDuration(seconds: number | null): string | null {
     return `${String(Math.floor(minutes / 60))}h${String(minutes % 60).padStart(2, '0')}`;
   return `${String(minutes)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
 }
+
+export interface ActiveWaypoint {
+  /** MCDU-style ident of the TO waypoint, e.g. `LACOU` or `(1900)`. */
+  readonly ident: string;
+  readonly distanceNm: number;
+  /** min:s or `1h05`; `null` when the ground speed is too low for an ETE. */
+  readonly ete: string | null;
+}
+
+interface PlanLegs {
+  readonly id: string;
+  readonly legs: readonly {
+    readonly to: { readonly ident: string };
+    readonly legType: string | null;
+  }[];
+}
+interface LegProgress {
+  readonly planId: string;
+  readonly activeLegIndex: number;
+  readonly distanceToNextNm: number;
+  readonly timeToNextS: number | null;
+  readonly complete: boolean;
+}
+
+/** The waypoint the aircraft is flying to, or `null` with no matching plan or once complete. */
+export function activeWaypoint(
+  plan: PlanLegs | null,
+  progress: LegProgress | null,
+): ActiveWaypoint | null {
+  if (!plan || progress?.planId !== plan.id || progress.complete) return null;
+  const leg = plan.legs[progress.activeLegIndex];
+  if (!leg) return null;
+  return {
+    ident: legIdent(leg.to.ident, leg.legType),
+    distanceNm: progress.distanceToNextNm,
+    ete: formatDuration(progress.timeToNextS),
+  };
+}
