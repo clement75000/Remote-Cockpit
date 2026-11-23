@@ -39,7 +39,8 @@ const ROUTES = [
 ];
 
 // Each test sets its own viewport: running it under both projects would only double the time.
-test.beforeEach((_, testInfo) => {
+// eslint-disable-next-line no-empty-pattern -- Playwright requires a destructuring pattern
+test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== 'tablet-landscape', 'viewport set per test');
 });
 
