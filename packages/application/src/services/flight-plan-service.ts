@@ -159,8 +159,32 @@ export class FlightPlanService {
 
   /** The live FMS plan when available, otherwise the imported one. */
   current(): FlightPlan | null {
-    return this.fmsAuthoritative ? (this.live?.plan ?? null) : this.imported;
+    if (!this.fmsAuthoritative) return this.imported;
+    const live = this.live?.plan ?? null;
+    const imported = this.imported;
+    if (!live || !imported) return live;
+    // The FMS has no OFP: keep the imported briefing data when both describe the same flight.
+    const sameFlight =
+      live.origin.icao === imported.origin.icao &&
+      live.destination.icao === imported.destination.icao;
+    if (!sameFlight || (imported.ofp === null && imported.plannedLoad === null)) return live;
+    const cached = this.enriched;
+    if (cached?.live === live && cached.imported === imported) return cached.plan;
+    const plan: FlightPlan = {
+      ...live,
+      ofp: live.ofp ?? imported.ofp,
+      plannedLoad: live.plannedLoad ?? imported.plannedLoad,
+    };
+    this.enriched = { live, imported, plan };
+    return plan;
   }
+
+  /** The live plan enriched with the imported OFP; memoised so its identity stays stable. */
+  private enriched: {
+    readonly live: FlightPlan;
+    readonly imported: FlightPlan;
+    readonly plan: FlightPlan;
+  } | null = null;
 
   progress(): FlightPlanProgress | null {
     return this.current() ? this.progressState : null;
@@ -276,10 +300,13 @@ export class FlightPlanService {
 
   private async replaceImported(plan: FlightPlan | null): Promise<void> {
     await this.loaded;
+    const before = this.current();
     this.imported = plan;
     if (!this.fmsAuthoritative) {
       this.progressState = null; // a new plan starts sequencing afresh
       this.announce();
+    } else if (this.current() !== before) {
+      this.announce(); // the live plan gained or lost the imported OFP
     }
     try {
       await this.options.repository.save(plan);

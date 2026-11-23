@@ -219,10 +219,11 @@ describe('FlightPlanService with a live FMS link', () => {
     const clock = new ManualClock(0);
     const scheduler = new ManualScheduler(clock);
     const reader = new ScriptedReader();
+    const simBrief = new FakeSimBriefSource();
     const service = new FlightPlanService({
       eventBus,
       repository: new InMemoryFlightPlanRepository(),
-      simBrief: new FakeSimBriefSource(),
+      simBrief,
       parsePlanFile: fakePlanFileParser,
       clock,
       fms: { reader, scheduler, intervalMs: 2_000, offlineIntervalMs: 5_000 },
@@ -232,7 +233,7 @@ describe('FlightPlanService with a live FMS link', () => {
       scheduler.advance(ms);
       for (let i = 0; i < 5; i++) await Promise.resolve();
     };
-    return { eventBus, events, scheduler, reader, service, changes, flush };
+    return { eventBus, events, scheduler, reader, simBrief, service, changes, flush };
   }
 
   it('reports the link state, and that it is off without a reader', async () => {
@@ -265,6 +266,36 @@ describe('FlightPlanService with a live FMS link', () => {
     // Importing while the FMS is connected stores the import but keeps the FMS plan active.
     await service.importPlanFile('PLAN:later');
     expect(service.current()?.id).toBe('fms-EDDM-LFPG');
+    service.dispose();
+  });
+
+  it('keeps the SimBrief briefing data on the FMS plan of the same flight', async () => {
+    const { service, simBrief, reader, changes, flush } = setupLive();
+    const load = {
+      passengers: 150,
+      passengerMassKg: 12_600,
+      baggageMassKg: 2_000,
+      freightKg: 500,
+      blockFuelKg: 6_000,
+      taxiFuelKg: 200,
+      tripFuelKg: 2_800,
+    };
+    reader.next = connected('fms-plan');
+    service.start();
+    await flush(0);
+    const announced = changes().length;
+    simBrief.next = { ok: true, value: { ...sampleFlightPlanInput('sb'), plannedLoad: load } };
+    await service.importSimBrief({ username: 'pilot' });
+    expect(changes()).toHaveLength(announced + 1); // clients see the OFP data appear
+    const plan = service.current();
+    expect(plan).toMatchObject({ id: 'fms-plan', source: 'fms', plannedLoad: load });
+    await flush(2_000);
+    expect(service.current()).toBe(plan); // stable identity: no re-announce
+    reader.next = connected('fms-other', 0, {
+      destination: { ...sampleFlightPlanInput('x').destination, icao: 'EGLL' },
+    });
+    await flush(2_000);
+    expect(service.current()?.plannedLoad).toBeNull(); // another flight: no stale OFP
     service.dispose();
   });
 
