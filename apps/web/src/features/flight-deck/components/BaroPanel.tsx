@@ -41,7 +41,7 @@ export function BaroPanel({ side, title, owner, efis, commands }: BaroPanelProps
         }}
       />
       {efis.baroMode === 'std' ? null : (
-        <div>
+        <CommandStatus lifecycle={commands.lifecycle([target('baro')])} control={`${owner} QNH`}>
           <EntryField
             label={`QNH (${efis.baroUnit})`}
             placeholder={efis.baroUnit === 'hPa' ? '1013' : '29.92'}
@@ -53,11 +53,7 @@ export function BaroPanel({ side, title, owner, efis, commands }: BaroPanelProps
               return { ok: true };
             }}
           />
-          <CommandStatus
-            lifecycle={commands.lifecycle([target('baro')])}
-            control={`${owner} QNH`}
-          />
-        </div>
+        </CommandStatus>
       )}
       <SwitchControl
         label="BARO UNIT"

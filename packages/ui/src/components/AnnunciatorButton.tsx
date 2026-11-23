@@ -1,6 +1,7 @@
 import { makeStyles, mergeClasses, shorthands, tokens } from '@fluentui/react-components';
 import { aviationVars } from '../theme/themes';
 import { touchTarget } from '../theme/sizing';
+import { useSettleFlash } from './settle-flash';
 
 /**
  * Lighted pushbutton state, read back from the aircraft (docs/architecture/09-design-system.md §12.4).
@@ -95,6 +96,7 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
   const armed = props.armed ?? false;
   const lit = props.lit ?? state === 'on';
   const styles = useStyles();
+  const flash = useSettleFlash(state === 'pending', state === 'failed');
   const barClass = mergeClasses(
     styles.bar,
     lit && !armed && state !== 'fault' && styles.barOn,
@@ -120,6 +122,7 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
         props.size === 'critical' && styles.critical,
         state === 'pending' && styles.pending,
         state === 'failed' && styles.failed,
+        flash,
       )}
       aria-label={`${accessibleName}, ${description}`}
       aria-pressed={lit}

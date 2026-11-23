@@ -28,7 +28,12 @@ export function PanelLightKnobs({ lights, values, commands }: PanelLightKnobsPro
           });
         };
         return (
-          <div key={id} className={control.stepRow}>
+          <CommandStatus
+            key={id}
+            className={control.stepRow}
+            lifecycle={commands.lifecycle([`panelLight.${id}`])}
+            control={name}
+          >
             <StepControl
               label={label}
               name={name}
@@ -36,8 +41,7 @@ export function PanelLightKnobs({ lights, values, commands }: PanelLightKnobsPro
               onDecrease={value <= 0 ? null : turn(-BRIGHTNESS_STEP)}
               onIncrease={value >= 100 ? null : turn(BRIGHTNESS_STEP)}
             />
-            <CommandStatus lifecycle={commands.lifecycle([`panelLight.${id}`])} control={name} />
-          </div>
+          </CommandStatus>
         );
       })}
     </>

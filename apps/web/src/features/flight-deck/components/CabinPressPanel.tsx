@@ -33,7 +33,11 @@ export function CabinPressPanel({ pressure, crossfeed, commands }: CabinPressPan
   };
   return (
     <ControlPanel title="CABIN PRESS" id="cabin-press-title">
-      <div className={control.stepRow}>
+      <CommandStatus
+        className={control.stepRow}
+        lifecycle={commands.lifecycle(['press.landingElevation'])}
+        control="Landing elevation"
+      >
         <StepControl
           label="LDG ELEV"
           name="Landing elevation"
@@ -41,11 +45,7 @@ export function CabinPressPanel({ pressure, crossfeed, commands }: CabinPressPan
           onDecrease={elevation === null ? null : turn(-1)}
           onIncrease={elevation !== null && elevation >= 14_000 ? null : turn(1)}
         />
-        <CommandStatus
-          lifecycle={commands.lifecycle(['press.landingElevation'])}
-          control="Landing elevation"
-        />
-      </div>
+      </CommandStatus>
       <ControlGroup title="MANUAL CONTROL">
         <SwitchControl
           label="MODE SEL"
@@ -61,27 +61,29 @@ export function CabinPressPanel({ pressure, crossfeed, commands }: CabinPressPan
           <span className={control.legend} aria-hidden="true">
             MAN V/S CTL
           </span>
-          <div role="group" aria-label="Manual vertical speed control" className={control.row}>
-            {MAN_VS_KEYS.map(({ direction, label }) => (
-              <button
-                key={direction}
-                type="button"
-                className={control.button}
-                aria-pressed={pressure.manVs === direction}
-                aria-label={`Manual V/S control ${label}`}
-                disabled={pressure.modeSelAuto}
-                onClick={() => {
-                  commands.send({ type: 'press.manVs', direction });
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
           <CommandStatus
             lifecycle={commands.lifecycle(['press.manVs'])}
             control="Manual V/S control"
-          />
+            className={control.row}
+          >
+            <div role="group" aria-label="Manual vertical speed control" className={control.row}>
+              {MAN_VS_KEYS.map(({ direction, label }) => (
+                <button
+                  key={direction}
+                  type="button"
+                  className={control.button}
+                  aria-pressed={pressure.manVs === direction}
+                  aria-label={`Manual V/S control ${label}`}
+                  disabled={pressure.modeSelAuto}
+                  onClick={() => {
+                    commands.send({ type: 'press.manVs', direction });
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </CommandStatus>
         </div>
         {pressure.modeSelAuto ? (
           <p className={control.notice}>MAN V/S CTL works with MODE SEL on MAN.</p>

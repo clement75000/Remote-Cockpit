@@ -73,18 +73,19 @@ export function CameraPage() {
           }}
         />
         <div className={control.row}>
-          <Button
-            icon={<ArrowCounterclockwise20Regular />}
-            onClick={() => {
-              commands.send({ type: 'camera.reset' });
-            }}
-          >
-            Reset view
-          </Button>
+          <CommandStatus lifecycle={commands.lifecycle(['camera.reset'])} control="Camera reset">
+            <Button
+              icon={<ArrowCounterclockwise20Regular />}
+              onClick={() => {
+                commands.send({ type: 'camera.reset' });
+              }}
+            >
+              Reset view
+            </Button>
+          </CommandStatus>
           <Button icon={<ArrowUndo20Regular />} disabled={!back} onClick={back ?? undefined}>
             Return
           </Button>
-          <CommandStatus lifecycle={commands.lifecycle(['camera.reset'])} control="Camera reset" />
         </div>
       </ControlPanel>
       {VIEW_PANELS.map(({ type, title, icon }) => (

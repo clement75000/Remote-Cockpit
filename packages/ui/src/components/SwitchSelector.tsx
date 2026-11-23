@@ -1,6 +1,8 @@
 import { makeStyles, mergeClasses, shorthands, tokens } from '@fluentui/react-components';
+import { Fragment, type ReactNode } from 'react';
 import { aviationVars } from '../theme/themes';
 import { touchTarget } from '../theme/sizing';
+import { useSettleFlash } from './settle-flash';
 
 export interface SwitchOption<V extends string> {
   readonly value: V;
@@ -83,6 +85,24 @@ const useStyles = makeStyles({
   dense: { minWidth: touchTarget.standard, paddingInline: tokens.spacingHorizontalS },
 });
 
+/**
+ * A legend such as "FLX/MCT" has no space to wrap at, so on a narrow card it ran out of its
+ * button: a <wbr> after each slash lets it break there without changing the accessible name.
+ */
+function breakAfterSlashes(label: string): ReactNode {
+  const parts = label.split('/');
+  return parts.map((part, index) => (
+    <Fragment key={index}>
+      {part}
+      {index < parts.length - 1 ? (
+        <>
+          /<wbr />
+        </>
+      ) : null}
+    </Fragment>
+  ));
+}
+
 /** From this many positions, buttons narrow to the standard touch width. */
 const DENSE_FROM = 4;
 
@@ -94,6 +114,7 @@ export function SwitchSelector<V extends string>(props: SwitchSelectorProps<V>) 
   const { label, accessibleLabel = label, options, value, onSelect } = props;
   const { state = 'idle', disabled = false, hideLabel = false, stretch = false } = props;
   const styles = useStyles();
+  const flash = useSettleFlash(state === 'pending', state === 'failed');
   return (
     <div className={styles.root}>
       {hideLabel ? null : (
@@ -122,12 +143,13 @@ export function SwitchSelector<V extends string>(props: SwitchSelectorProps<V>) 
                 selected && styles.selected,
                 selected && state === 'pending' && styles.pending,
                 selected && state === 'failed' && styles.failed,
+                selected && flash,
               )}
               onClick={() => {
                 onSelect(option.value);
               }}
             >
-              {option.label}
+              {breakAfterSlashes(option.label)}
             </button>
           );
         })}

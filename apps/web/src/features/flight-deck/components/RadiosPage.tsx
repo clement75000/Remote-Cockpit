@@ -77,21 +77,22 @@ export function RadiosPage() {
             </output>
           </div>
         </div>
-        <EntryField
-          label={`${label} STBY`}
-          placeholder={radio.startsWith('com') ? '121.805' : '110.30'}
-          inputMode="decimal"
-          onSubmit={(text) => {
-            const parsed = parseFrequency(radio, text);
-            if (!parsed.ok) return parsed;
-            commands.send({ type: 'radio.setStandby', radio, frequency: parsed.frequency });
-            return { ok: true };
-          }}
-        />
         <CommandStatus
           lifecycle={commands.lifecycle([`radio.${radio}.standby`, `radio.${radio}.swap`])}
           control={label}
-        />
+        >
+          <EntryField
+            label={`${label} STBY`}
+            placeholder={radio.startsWith('com') ? '121.805' : '110.30'}
+            inputMode="decimal"
+            onSubmit={(text) => {
+              const parsed = parseFrequency(radio, text);
+              if (!parsed.ok) return parsed;
+              commands.send({ type: 'radio.setStandby', radio, frequency: parsed.frequency });
+              return { ok: true };
+            }}
+          />
+        </CommandStatus>
       </section>
     );
   };

@@ -1,6 +1,6 @@
 import { mergeClasses } from '@fluentui/react-components';
 import { useId, type KeyboardEvent } from 'react';
-import { StepKey } from '@remote-cockpit/ui';
+import { StepKey, useSettleFlash } from '@remote-cockpit/ui';
 import type { ControlLifecycle } from '../models/command-lifecycle';
 import { splitSteps, type FcuWindowView } from '../models/fcu';
 import { useFcuStyles } from './fcu-styles';
@@ -57,6 +57,8 @@ export function FcuWindow(props: FcuWindowProps) {
   const { view, lifecycle, disabled, onStep, onPush, onPull, haptics = false } = props;
   const styles = useFcuStyles();
   const titleId = useId();
+  const failed = lifecycle.status === 'failed' || lifecycle.status === 'rejected';
+  const flash = useSettleFlash(lifecycle.status === 'pending', failed);
   const { coarse, fine } = splitSteps(view.steps);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
@@ -89,7 +91,7 @@ export function FcuWindow(props: FcuWindowProps) {
     <div
       role="group"
       aria-labelledby={titleId}
-      className={mergeClasses(styles.window, lifecycleBorder(styles, lifecycle))}
+      className={mergeClasses(styles.window, lifecycleBorder(styles, lifecycle), flash)}
     >
       <h2 id={titleId} className={styles.legends}>
         {view.legends.map((legend) => (

@@ -67,7 +67,12 @@ export function EfisPage() {
               });
             };
             return (
-              <div key={id} className={control.stepRow}>
+              <CommandStatus
+                key={id}
+                className={control.stepRow}
+                lifecycle={commands.lifecycle([`display.${id}`])}
+                control={name}
+              >
                 <StepControl
                   label={label}
                   name={name}
@@ -87,15 +92,9 @@ export function EfisPage() {
                         }
                   }
                 />
-              </div>
+              </CommandStatus>
             );
           })}
-          <div className={control.fill}>
-            <CommandStatus
-              lifecycle={commands.lifecycle(DISPLAYS.map(({ id }) => `display.${id}`))}
-              control="Brightness"
-            />
-          </div>
         </ControlPanel>
         <EcamPanel commands={commands} />
       </div>

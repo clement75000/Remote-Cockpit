@@ -56,47 +56,49 @@ export function TrimPanel({ pitch, rudder, commands, only }: TrimPanelProps) {
                   }
             }
           />
-          <EntryField
-            label="T.O. TRIM"
-            placeholder="1.2 UP"
-            inputMode="decimal"
-            onSubmit={(text) => {
-              const parsed = parsePitchTrim(text);
-              if (!parsed.ok) return parsed;
-              commands.send({ type: 'trim.pitch', angle: parsed.angle });
-              return { ok: true };
-            }}
-          />
-          <CommandStatus lifecycle={commands.lifecycle(['trim.pitch'])} control="Pitch trim" />
+          <CommandStatus lifecycle={commands.lifecycle(['trim.pitch'])} control="Pitch trim">
+            <EntryField
+              label="T.O. TRIM"
+              placeholder="1.2 UP"
+              inputMode="decimal"
+              onSubmit={(text) => {
+                const parsed = parsePitchTrim(text);
+                if (!parsed.ok) return parsed;
+                commands.send({ type: 'trim.pitch', angle: parsed.angle });
+                return { ok: true };
+              }}
+            />
+          </CommandStatus>
         </ControlPanel>
       )}
       {only === 'pitch' ? null : (
         <ControlPanel title="RUDDER TRIM" id="rudder-trim-title">
-          <StepControl
-            label="RUDDER"
-            name="Rudder trim"
-            value={formatRudderTrim(rudder)}
-            decreaseLabel="L"
-            increaseLabel="R"
-            onDecrease={
-              rudder <= -RUDDER_TRIM_LIMIT
-                ? null
-                : () => {
-                    setRudder(-TRIM_STEP);
-                  }
-            }
-            onIncrease={
-              rudder >= RUDDER_TRIM_LIMIT
-                ? null
-                : () => {
-                    setRudder(TRIM_STEP);
-                  }
-            }
-            onReset={() => {
-              commands.send({ type: 'trim.rudder', angle: trimAngle(0) });
-            }}
-          />
-          <CommandStatus lifecycle={commands.lifecycle(['trim.rudder'])} control="Rudder trim" />
+          <CommandStatus lifecycle={commands.lifecycle(['trim.rudder'])} control="Rudder trim">
+            <StepControl
+              label="RUDDER"
+              name="Rudder trim"
+              value={formatRudderTrim(rudder)}
+              decreaseLabel="L"
+              increaseLabel="R"
+              onDecrease={
+                rudder <= -RUDDER_TRIM_LIMIT
+                  ? null
+                  : () => {
+                      setRudder(-TRIM_STEP);
+                    }
+              }
+              onIncrease={
+                rudder >= RUDDER_TRIM_LIMIT
+                  ? null
+                  : () => {
+                      setRudder(TRIM_STEP);
+                    }
+              }
+              onReset={() => {
+                commands.send({ type: 'trim.rudder', angle: trimAngle(0) });
+              }}
+            />
+          </CommandStatus>
         </ControlPanel>
       )}
     </>

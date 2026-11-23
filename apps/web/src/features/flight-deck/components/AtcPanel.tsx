@@ -28,29 +28,28 @@ export function AtcPanel({ radios, commands }: AtcPanelProps) {
     <ControlPanel title="ATC · TCAS" id="xpdr-title" icon="transponder" wide>
       <ControlGroup title="CODE" inline>
         <div className={control.column}>
-          <output className={control.readout} aria-label={`Squawk ${radios.transponderCode}`}>
-            {radios.transponderCode}
-          </output>
-          <CommandStatus
-            lifecycle={commands.lifecycle(['transponder.code'])}
-            control="Transponder"
-          />
+          <CommandStatus lifecycle={commands.lifecycle(['transponder.code'])} control="Transponder">
+            <output className={control.readout} aria-label={`Squawk ${radios.transponderCode}`}>
+              {radios.transponderCode}
+            </output>
+          </CommandStatus>
         </div>
         <div className={control.column}>
           <span className={control.legend} aria-hidden="true">
             IDENT
           </span>
-          <button
-            type="button"
-            className={control.button}
-            aria-pressed={atc.ident}
-            onClick={() => {
-              commands.send({ type: 'transponder.ident' });
-            }}
-          >
-            IDENT
-          </button>
-          <CommandStatus lifecycle={commands.lifecycle(['transponder.ident'])} control="IDENT" />
+          <CommandStatus lifecycle={commands.lifecycle(['transponder.ident'])} control="IDENT">
+            <button
+              type="button"
+              className={control.button}
+              aria-pressed={atc.ident}
+              onClick={() => {
+                commands.send({ type: 'transponder.ident' });
+              }}
+            >
+              IDENT
+            </button>
+          </CommandStatus>
         </div>
         <EntryField
           label="SQUAWK"
