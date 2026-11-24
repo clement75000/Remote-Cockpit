@@ -1,5 +1,6 @@
 {
   "name": "@remote-cockpit/simconnect",
+  "license": "GPL-3.0-only",
   "version": "0.0.0",
   "private": true,
   "description": "Adapter: SimConnect transport (node-simconnect) and aircraft profiles.",

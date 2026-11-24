@@ -41,4 +41,8 @@ Start with [docs/README.md](docs/README.md). It covers the 21 architecture deliv
 
 Remote-Cockpit is free, with no paid version. If you'd like to support it, there's a Ko-fi link under **Settings › About**.
 
+## License
+
+Remote-Cockpit is free software under the [GNU GPL v3.0](LICENSE). Third-party components and credits are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 _For simulation use only._

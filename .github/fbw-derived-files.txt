@@ -1,0 +1,4 @@
+# Files that contain code taken or adapted from FlyByWire Simulations (GPL-3.0).
+# One repository-relative path per line. Each file keeps FlyByWire's copyright header, and its
+# source is credited in THIRD-PARTY-NOTICES.md. Checked by `pnpm check:fbw` in CI.
+# None today.

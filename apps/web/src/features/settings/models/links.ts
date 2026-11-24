@@ -6,6 +6,9 @@ export const KOFI_URL = `https://ko-fi.com/${KOFI_USERNAME}`;
 /** Source code of Remote Cockpit. */
 export const PROJECT_URL = 'https://github.com/clement75000/Remote-Cockpit';
 
+/** Licence texts of the included packages, written into the web build by `pnpm build`. */
+export const LICENSES_URL = '/THIRD-PARTY-LICENSES.txt';
+
 /** Data and projects the app is built on, credited on the About page. */
 export const CREDITS: readonly { readonly name: string; readonly use: string }[] = [
   { name: 'OpenStreetMap contributors', use: 'airport layouts and map data' },

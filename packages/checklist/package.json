@@ -1,5 +1,6 @@
 {
   "name": "@remote-cockpit/checklist",
+  "license": "GPL-3.0-only",
   "version": "0.0.0",
   "private": true,
   "description": "Checklist bounded context (pure). Implemented in Phase 8.",

@@ -51,5 +51,6 @@
 | [0019](adr/0019-pilot-first-navigation-and-home.md)        | Pilot-first navigation: six sections, Home, section table  |
 | [0020](adr/0020-briefings-from-ofp-and-weather.md)         | Briefings from the OFP and the METARs, on the client       |
 | [0021](adr/0021-simulator-cameras.md)                      | Simulator cameras: SimVar commands, views saved per card   |
+| [0022](adr/0022-gpl-3-licence-and-third-party-code.md)     | GPL-3.0 licence; third-party code and licences checked     |
 
 To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.
