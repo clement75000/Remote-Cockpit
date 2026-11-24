@@ -11,6 +11,7 @@
  *   node scripts/dev.mjs --mock    # API with the simulated A32NX (apps/api/.env.mock) + web
  */
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,6 +41,36 @@ for (const task of tasks)
     console.error(`Missing ${task.args[0] ?? ''} in ${task.cwd}: run pnpm install first.`);
     process.exit(1);
   }
+
+/**
+ * Refuses to start when the API port is taken, usually by a leftover API (e.g. a background
+ * `dev:mock` whose shell is gone). Otherwise `tsx watch` would keep a crashed API alive while the
+ * web app silently talks to the old server.
+ */
+const apiPort = Number(process.env.RC_PORT ?? 4380);
+const apiHost = process.env.RC_HOST ?? '127.0.0.1';
+const portFree = await new Promise((resolve) => {
+  const probe = createServer()
+    .once('error', () => {
+      resolve(false);
+    })
+    .once('listening', () => {
+      probe.close(() => {
+        resolve(true);
+      });
+    });
+  probe.listen(apiPort, apiHost);
+});
+if (!portFree) {
+  console.error(
+    `Port ${String(apiPort)} is already in use, probably by an API left running (mock or not).
+` +
+      `Find it:  Get-NetTCPConnection -LocalPort ${String(apiPort)} -State Listen | % { Get-CimInstance Win32_Process -Filter "ProcessId=$($_.OwningProcess)" | Select ProcessId,CommandLine }
+` +
+      'Stop it, then start again.',
+  );
+  process.exit(1);
+}
 
 /** Prefixes every line of a stream with the task name, like turbo does. */
 function pipe(stream, out, prefix) {
