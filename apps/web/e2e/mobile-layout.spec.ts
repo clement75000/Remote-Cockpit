@@ -36,6 +36,7 @@ const ROUTES = [
   '/settings/preferences',
   '/settings/connections',
   '/settings/diagnostics',
+  '/settings/about',
 ];
 
 // Each test sets its own viewport: running it under both projects would only double the time.
