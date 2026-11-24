@@ -1,5 +1,6 @@
 {
   "name": "remote-cockpit",
+  "license": "GPL-3.0-only",
   "private": true,
   "description": "Pilot Operations Platform for Microsoft Flight Simulator",
   "type": "module",
@@ -20,6 +21,9 @@
     "e2e": "pnpm --filter @remote-cockpit/web e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "check:fbw": "node scripts/compliance.mjs fbw",
+    "licenses:check": "node scripts/compliance.mjs licenses --prod",
+    "licenses:report": "node scripts/compliance.mjs report apps/web/dist/THIRD-PARTY-LICENSES.txt --prod",
     "prepare": "husky"
   },
   "devDependencies": {

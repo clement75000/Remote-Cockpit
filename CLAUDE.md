@@ -25,7 +25,7 @@ pnpm format:check
 
 - To run a single test file: `pnpm vitest run packages/maps/src/core/airport/airport.test.ts`. Filter by test name with `-t "name"`, and pick a project with `--project node`.
 - To run Playwright on isolated servers: `E2E_WEB_PORT=5183 E2E_API_PORT=4390 pnpm e2e`. The taxi e2e flow needs `RC_MOCK_SCENARIO=ground`, and isolated servers set it automatically.
-- CI runs, in order: format:check → lint → typecheck → test:coverage → build → audit, then e2e. The pre-commit hook runs lint-staged (eslint --fix + prettier).
+- CI runs, in order: format:check → check:fbw → licenses:check → lint → typecheck → test:coverage → build → audit, then e2e. The pre-commit hook runs lint-staged (eslint --fix + prettier).
 - The backend is configured through `RC_*` env vars; see `.env.example`. Key ones: `RC_SIM_PROVIDER=none|mock|simbridge`, `RC_AIRPORT_DATA=overpass|mock|none`, `RC_MOCK_SCENARIO=flight|ground`.
 
 ## Architecture
@@ -57,4 +57,5 @@ How the pieces fit:
 - Tests sit next to the code (`*.test.ts`) or in the feature's `tests/`. Node-package tests must match the include glob of the `node` project in `vitest.config.ts`.
 - Units: every card that shows a weight has a kg/lb `UnitSwitch` (`apps/web/src/shared/components/UnitSwitch.tsx`) in its header, and every card that shows a distance or length has an m/ft switch. Data stays in kg and m (altitudes and flight levels stay in ft); convert only for display and entry with `shared/format/units.ts`. The choice is one shared preference (`massUnit`, `lengthUnit`).
 - React: functional components, each under 200 lines (target under 100). The UI must be keyboard-accessible, with screen-reader names and contrast that works in all themes.
+- Licence (ADR-0022): the project is GPL-3.0-only. FlyByWire code may be reused only with its header kept, the file listed in `.github/fbw-derived-files.txt` and credited in `THIRD-PARTY-NOTICES.md` (`pnpm check:fbw`). Never add FlyByWire 3D models, liveries or logos, or Airbus proprietary data. New dependencies need a GPL-3.0-compatible licence (`pnpm licenses:check`).
 - Commits use Conventional Commits with a scope, e.g. `feat(navigation): …`. Each phase ends with a docs update and an ADR for any decision that is hard to reverse.

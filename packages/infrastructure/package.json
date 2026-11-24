@@ -1,5 +1,6 @@
 {
   "name": "@remote-cockpit/infrastructure",
+  "license": "GPL-3.0-only",
   "version": "0.0.0",
   "private": true,
   "description": "Adapters: crypto, timers, device persistence, Mock simulator provider; later weather, SimBrief, logging.",

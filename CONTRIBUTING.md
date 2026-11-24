@@ -12,17 +12,19 @@
 
 ## Commands
 
-| Command              | Purpose                                                                                                                                                                                                                                                     |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm install`       | Install all workspaces                                                                                                                                                                                                                                      |
-| `pnpm dev`           | Run api + web in watch mode (`scripts/dev.mjs`; Ctrl+C stops both at once)                                                                                                                                                                                  |
-| `pnpm lint`          | ESLint (includes architecture boundary rules)                                                                                                                                                                                                               |
-| `pnpm typecheck`     | `tsc --noEmit` for every workspace                                                                                                                                                                                                                          |
-| `pnpm test`          | Vitest (unit + integration)                                                                                                                                                                                                                                 |
-| `pnpm test:coverage` | Vitest with coverage thresholds                                                                                                                                                                                                                             |
-| `pnpm build`         | Production builds                                                                                                                                                                                                                                           |
-| `pnpm e2e`           | Playwright end-to-end tests. Reuses a running `pnpm dev`; set `E2E_WEB_PORT=5183 E2E_API_PORT=4390` to run on fresh, isolated servers. The taxi flow needs the ground-only mock loop (`RC_MOCK_SCENARIO=ground`), which isolated servers set automatically. |
-| `pnpm format`        | Prettier write                                                                                                                                                                                                                                              |
+| Command               | Purpose                                                                                                                                                                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm install`        | Install all workspaces                                                                                                                                                                                                                                      |
+| `pnpm dev`            | Run api + web in watch mode (`scripts/dev.mjs`; Ctrl+C stops both at once)                                                                                                                                                                                  |
+| `pnpm lint`           | ESLint (includes architecture boundary rules)                                                                                                                                                                                                               |
+| `pnpm typecheck`      | `tsc --noEmit` for every workspace                                                                                                                                                                                                                          |
+| `pnpm test`           | Vitest (unit + integration)                                                                                                                                                                                                                                 |
+| `pnpm test:coverage`  | Vitest with coverage thresholds                                                                                                                                                                                                                             |
+| `pnpm build`          | Production builds                                                                                                                                                                                                                                           |
+| `pnpm e2e`            | Playwright end-to-end tests. Reuses a running `pnpm dev`; set `E2E_WEB_PORT=5183 E2E_API_PORT=4390` to run on fresh, isolated servers. The taxi flow needs the ground-only mock loop (`RC_MOCK_SCENARIO=ground`), which isolated servers set automatically. |
+| `pnpm check:fbw`      | Fails on undeclared FlyByWire code ([licence rules](#licence-and-third-party-code))                                                                                                                                                                         |
+| `pnpm licenses:check` | Fails on a dependency licence that is not GPL-3.0-compatible                                                                                                                                                                                                |
+| `pnpm format`         | Prettier write                                                                                                                                                                                                                                              |
 
 ## Feature workflow
 
@@ -37,6 +39,17 @@ For every feature:
 7. **Implement UI**
 8. **Validate architecture**
 9. **Document decisions** (ADR when a decision is hard to reverse)
+
+## Licence and third-party code
+
+Remote-Cockpit is licensed under the [GPL-3.0](LICENSE); contributions are made under the same licence. The rules ([ADR-0022](docs/adr/0022-gpl-3-licence-and-third-party-code.md)):
+
+- **FlyByWire code** (GPL-3.0) may be reused only if you keep its copyright and licence header, list the file in `.github/fbw-derived-files.txt` and credit the source in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). `pnpm check:fbw` fails otherwise.
+- **Never** add FlyByWire 3D models, textures, liveries or logos, or Airbus proprietary documents and tables. Aircraft facts (variable and event names, positions, limits) are fine.
+- **Dependencies** need a GPL-3.0-compatible licence. `pnpm licenses:check` lists any that is not on the allow-list in `scripts/compliance.mjs`.
+- Credit any new data source or bundled asset in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+Both checks run in CI.
 
 ## Coding standards
 

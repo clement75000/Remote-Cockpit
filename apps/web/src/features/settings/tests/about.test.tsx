@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { FluentProvider } from '@fluentui/react-components';
 import { getTheme } from '@remote-cockpit/ui';
 import { AboutPage } from '../components/AboutPage';
-import { KOFI_URL, PROJECT_URL } from '../models/links';
+import { KOFI_URL, LICENSES_URL, PROJECT_URL } from '../models/links';
 
 const renderAbout = () =>
   render(
@@ -24,7 +24,11 @@ describe('Settings › About', () => {
 
   it('says the app is free and links to the source', () => {
     renderAbout();
+    expect(screen.getByText(/GNU GPL v3\.0/)).toBeTruthy();
     expect(screen.getByText(/no paid version/i)).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Licences of included software' }).getAttribute('href'),
+    ).toBe(LICENSES_URL);
     expect(screen.getByRole('link', { name: 'Source code on GitHub' }).getAttribute('href')).toBe(
       PROJECT_URL,
     );

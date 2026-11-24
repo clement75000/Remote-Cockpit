@@ -2,7 +2,7 @@ import { Body1, Button, Card, Link, makeStyles, tokens } from '@fluentui/react-c
 import { touchTarget } from '@remote-cockpit/ui';
 import { IconHeading } from '../../../shared/components/IconHeading';
 import { ICONS } from '../../../shared/icons';
-import { CREDITS, KOFI_URL, PROJECT_URL } from '../models/links';
+import { CREDITS, KOFI_URL, LICENSES_URL, PROJECT_URL } from '../models/links';
 
 const useStyles = makeStyles({
   root: {
@@ -40,7 +40,8 @@ export function AboutPage() {
           screen.
         </Body1>
         <Body1 as="p" className={styles.text}>
-          It is free. There is no paid version and nothing to unlock.{' '}
+          It is free software under the GNU GPL v3.0. There is no paid version and nothing to
+          unlock.{' '}
           <Link href={PROJECT_URL} target="_blank" rel="noopener noreferrer">
             Source code on GitHub
           </Link>
@@ -85,6 +86,11 @@ export function AboutPage() {
         </ul>
         <Body1 as="p" className={styles.text}>
           Not affiliated with Microsoft, Asobo, FlyByWire, Navigraph/SimBrief or VATSIM.
+        </Body1>
+        <Body1 as="p" className={styles.text}>
+          <Link href={LICENSES_URL} target="_blank" rel="noopener noreferrer">
+            Licences of included software
+          </Link>
         </Body1>
       </Card>
     </section>

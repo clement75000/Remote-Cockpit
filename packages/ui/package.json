@@ -1,5 +1,6 @@
 {
   "name": "@remote-cockpit/ui",
+  "license": "GPL-3.0-only",
   "version": "0.0.0",
   "private": true,
   "description": "Fluent UI v9 themes (Day/Dark/Night) and aviation UI primitives.",

@@ -1,5 +1,6 @@
 {
   "name": "@remote-cockpit/vatsim",
+  "license": "GPL-3.0-only",
   "version": "0.0.0",
   "private": true,
   "description": "Adapter: VATSIM data feed v3, VATSpy airports and sectors, METAR service, public member API (Phase 9).",

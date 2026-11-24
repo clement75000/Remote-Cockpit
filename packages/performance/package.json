@@ -1,5 +1,6 @@
 {
   "name": "@remote-cockpit/performance",
+  "license": "GPL-3.0-only",
   "version": "0.0.0",
   "private": true,
   "description": "Weight & balance and takeoff/landing performance bounded context (pure). Phase 10: loadsheet and CG envelopes; Phase 11: takeoff and landing performance.",
