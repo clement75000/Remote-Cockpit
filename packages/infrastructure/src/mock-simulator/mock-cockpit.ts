@@ -18,6 +18,7 @@ import {
   type PositionState,
   type Timestamp,
   GEAR_DOWN_LOCKED,
+  volts,
 } from '@remote-cockpit/domain';
 import { assertNever } from '@remote-cockpit/shared';
 import { initialMockLoading } from './mock-load';
@@ -89,6 +90,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       fuelCrossfeed: false,
       adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
       batteries: { bat1: true, bat2: true },
+      batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
       externalPower: { available: false, on: false },
       crewOxygen: true,
       calls: { mech: false, all: false, fwd: false, aft: false },

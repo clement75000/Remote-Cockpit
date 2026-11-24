@@ -14,6 +14,10 @@ export interface AviationTokens {
   readonly avNeutral: string;
   /** Taxiway centrelines and taxiway signs (ICAO Annex 14: taxiway markings are yellow). */
   readonly avTaxiway: string;
+  /** Lettering printed on the overhead panel (e.g. "1 BAT 2"). Decorative replica, no status meaning. */
+  readonly avPanelLegend: string;
+  /** Digits of the panel's segment displays (e.g. the BAT voltmeters). No status meaning. */
+  readonly avDisplay: string;
 }
 
 export const AVIATION_TOKEN_KEYS: readonly (keyof AviationTokens)[] = [
@@ -25,6 +29,8 @@ export const AVIATION_TOKEN_KEYS: readonly (keyof AviationTokens)[] = [
   'avAdvisory',
   'avNeutral',
   'avTaxiway',
+  'avPanelLegend',
+  'avDisplay',
 ];
 
 /** CSS variable references for `makeStyles`. FluentProvider emits every theme key as a variable. */
@@ -37,6 +43,8 @@ export const aviationVars: Readonly<Record<keyof AviationTokens, string>> = {
   avAdvisory: 'var(--avAdvisory)',
   avNeutral: 'var(--avNeutral)',
   avTaxiway: 'var(--avTaxiway)',
+  avPanelLegend: 'var(--avPanelLegend)',
+  avDisplay: 'var(--avDisplay)',
 };
 
 /** Base palettes per surface lightness. Starting points: the builder enforces contrast. */
@@ -50,6 +58,8 @@ export const AVIATION_PALETTES = {
     avAdvisory: '#5E35B1',
     avNeutral: '#455A64',
     avTaxiway: '#8A6A00',
+    avPanelLegend: '#8A4B2A',
+    avDisplay: '#8A6100',
   },
   dark: {
     avWarning: '#FF4D4D',
@@ -60,6 +70,8 @@ export const AVIATION_PALETTES = {
     avAdvisory: '#B39DDB',
     avNeutral: '#B0BEC5',
     avTaxiway: '#FFD54F',
+    avPanelLegend: '#E0A07C',
+    avDisplay: '#FFC21A',
   },
   /**
    * Okabe-Ito based, for red-green colour blindness: engaged is a bluish green, warning a
@@ -75,6 +87,8 @@ export const AVIATION_PALETTES = {
     avAdvisory: '#B39DDB',
     avNeutral: '#B0BEC5',
     avTaxiway: '#F0E442',
+    avPanelLegend: '#E0A07C',
+    avDisplay: '#FFC21A',
   },
   /** Red-shifted for dark adaptation. */
   night: {
@@ -86,5 +100,7 @@ export const AVIATION_PALETTES = {
     avAdvisory: '#9C8AC4',
     avNeutral: '#8C7B70',
     avTaxiway: '#C9A227',
+    avPanelLegend: '#B07A5A',
+    avDisplay: '#D99A1E',
   },
 } as const satisfies Record<string, AviationTokens>;

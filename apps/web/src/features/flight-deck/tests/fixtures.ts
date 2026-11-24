@@ -74,6 +74,7 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     fuelCrossfeed: false,
     adirs: { ir1: 'nav', ir2: 'nav', ir3: 'att' },
     batteries: { bat1: true, bat2: true },
+    batteryVoltage: { bat1: 28, bat2: 27.6 },
     externalPower: { available: false, on: false },
     crewOxygen: true,
     calls: { mech: false, all: false, fwd: false, aft: false },

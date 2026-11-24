@@ -7,6 +7,7 @@ import {
   kilograms,
   knots,
   timestamp,
+  volts,
 } from '../units';
 import {
   commandGuard,
@@ -102,6 +103,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     fuelCrossfeed: false,
     adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
     batteries: { bat1: true, bat2: true },
+    batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
     externalPower: { available: false, on: false },
     crewOxygen: true,
     calls: { mech: false, all: false, fwd: false, aft: false },
@@ -597,6 +599,7 @@ describe('overhead, EFIS and brake commands', () => {
         packs: { pack1: false, pack2: true },
         crewOxygen: false,
         batteries: { bat1: false, bat2: true },
+        batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
         externalPower: { available: true, on: true },
       },
     });

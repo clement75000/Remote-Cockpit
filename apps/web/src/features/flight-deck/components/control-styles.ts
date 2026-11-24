@@ -193,6 +193,14 @@ export const useControlStyles = makeStyles({
     letterSpacing: '0.08em',
     color: tokens.colorNeutralForeground2,
   },
+  /** ELEC panel BAT row, as on the aircraft: BAT 1 voltmeter, BAT 1/2 pushbuttons, BAT 2 voltmeter. */
+  elecBatRow: {
+    display: 'flex',
+    flexWrap: 'nowrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: tokens.spacingHorizontalM,
+  },
   row: { display: 'flex', flexWrap: 'wrap', gap: touchTarget.gap, alignItems: 'center' },
   /**
    * The controls of a panel side by side, wrapping to the card width, so a page fits on one

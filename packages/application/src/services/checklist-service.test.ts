@@ -12,6 +12,7 @@ import {
   timestamp,
   type CockpitState,
   type DomainEvent,
+  volts,
 } from '@remote-cockpit/domain';
 import { EventBus } from '../events/event-bus';
 import { sampleAircraftState, sampleDetectedA32nx } from '../testing/builders';
@@ -59,6 +60,7 @@ const atGateBatteriesOff = (): CockpitState => {
     overhead: {
       ...state.overhead,
       batteries: { bat1: false, bat2: false },
+      batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
       adirs: { ir1: 'off', ir2: 'off', ir3: 'off' },
     },
   };

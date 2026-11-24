@@ -35,6 +35,7 @@ import {
   TCAS_MODES,
   TCAS_TRAFFIC,
   TRANSPONDER_MODES,
+  volts,
 } from '@remote-cockpit/domain';
 import type { SimVarDefinition, SimVarValue } from '../../session';
 import { A32NX_LOADING_VARIABLES, toA32nxLoadingState } from './a32nx-loading';
@@ -316,6 +317,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['adirs3', lvar('A32NX_OVHD_ADIRS_IR_3_MODE_SELECTOR_KNOB')],
   ['bat1', lvar('A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO')],
   ['bat2', lvar('A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO')],
+  ['bat1Volts', lvar('A32NX_ELEC_BAT_1_POTENTIAL')],
+  ['bat2Volts', lvar('A32NX_ELEC_BAT_2_POTENTIAL')],
   ['extPwrAvailable', lvar('A32NX_EXT_PWR_AVAIL:1')],
   ['extPwrOn', lvar('A32NX_OVHD_ELEC_EXT_PWR_PB_IS_ON')],
   // 1 = pushbutton out (OFF light): no oxygen to the crew masks.
@@ -602,6 +605,7 @@ export function toA32nxCockpitState(
       fuelCrossfeed: on('fuelXfeed'),
       adirs: { ir1: adirs1, ir2: adirs2, ir3: adirs3 },
       batteries: { bat1: on('bat1'), bat2: on('bat2') },
+      batteryVoltage: { bat1: volts(v('bat1Volts')), bat2: volts(v('bat2Volts')) },
       externalPower: { available: on('extPwrAvailable'), on: on('extPwrOn') },
       crewOxygen: !on('crewOxygenOff'),
       calls: { mech: on('callMech'), all: on('callAll'), fwd: on('callFwd'), aft: on('callAft') },

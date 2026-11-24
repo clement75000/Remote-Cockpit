@@ -14,6 +14,7 @@ export type DegreesTrue = Brand<number, 'DegreesTrue'>;
 export type DegreesMagnetic = Brand<number, 'DegreesMagnetic'>;
 export type Hectopascals = Brand<number, 'Hectopascals'>;
 export type Celsius = Brand<number, 'Celsius'>;
+export type Volts = Brand<number, 'Volts'>;
 /** Milliseconds since the Unix epoch. */
 export type Timestamp = Brand<number, 'Timestamp'>;
 /**
@@ -42,6 +43,7 @@ export const feetPerMinute = (value: number): FeetPerMinute =>
 export const kilograms = (value: number): Kilograms => finite(value, 'Kilograms') as Kilograms;
 export const hectopascals = (value: number): Hectopascals =>
   finite(value, 'Hectopascals') as Hectopascals;
+export const volts = (value: number): Volts => finite(value, 'Volts') as Volts;
 export const celsius = (value: number): Celsius => finite(value, 'Celsius') as Celsius;
 export const timestamp = (value: number): Timestamp => finite(value, 'Timestamp') as Timestamp;
 export const percentMac = (value: number): PercentMac => finite(value, 'PercentMac') as PercentMac;

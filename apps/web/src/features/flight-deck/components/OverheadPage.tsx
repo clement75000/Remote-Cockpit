@@ -8,7 +8,6 @@ import {
   ANTI_ICE,
   BATTERIES,
   FUEL_PUMPS,
-  OFF_AUTO_OPTIONS,
   PACKS,
   PROBE_HEAT_OPTIONS,
   WIPERS,
@@ -16,13 +15,17 @@ import {
   type Labelled,
 } from '../models/overhead';
 import { ON_OFF_OPTIONS, onOff } from '../models/panels';
+import { BATTERY_PB } from '../models/pushbuttons';
 import { CabinPressPanel } from './CabinPressPanel';
 import { ControlGroup } from './ControlGroup';
 import { ControlPanel } from './ControlPanel';
 import { IntLightsPanel } from './IntLightsPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { GuardDialog } from './GuardDialog';
+import { PushbuttonControl } from './PushbuttonControl';
+import { PushbuttonPair } from './PushbuttonPair';
 import { SwitchControl } from './SwitchControl';
+import { Voltmeter } from './Voltmeter';
 import { useControlStyles } from './control-styles';
 
 /** FUEL panel sections, left to right: left wing tank, centre tank transfer, right wing tank. */
@@ -94,19 +97,26 @@ export function OverheadPage() {
         ) : null}
         {can('elecSystem') ? (
           <ControlPanel title="ELEC" id="elec-title">
-            {BATTERIES.map(({ id, label, name }) => (
-              <SwitchControl
-                key={id}
-                label={label}
-                accessibleLabel={name}
-                options={OFF_AUTO_OPTIONS}
-                value={overhead.batteries[id] ? 'auto' : 'off'}
-                lifecycle={commands.lifecycle([`elec.${id}`])}
-                onSelect={(position) => {
-                  commands.send({ type: 'elec.battery', battery: id, on: position === 'auto' });
-                }}
-              />
-            ))}
+            <div className={control.elecBatRow}>
+              <Voltmeter label="BAT 1" name="Battery 1" value={overhead.batteryVoltage.bat1} />
+              <PushbuttonPair title="BAT" numbers={['1', '2']}>
+                {BATTERIES.map(({ id, label, name }) => (
+                  <PushbuttonControl
+                    key={id}
+                    label={label}
+                    accessibleLabel={name}
+                    spec={BATTERY_PB}
+                    hideLabel
+                    on={overhead.batteries[id]}
+                    lifecycle={commands.lifecycle([`elec.${id}`])}
+                    onToggle={(on) => {
+                      commands.send({ type: 'elec.battery', battery: id, on });
+                    }}
+                  />
+                ))}
+              </PushbuttonPair>
+              <Voltmeter label="BAT 2" name="Battery 2" value={overhead.batteryVoltage.bat2} />
+            </div>
             <SwitchControl
               label="EXT PWR"
               accessibleLabel="External power"

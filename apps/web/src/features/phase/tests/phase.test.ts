@@ -27,6 +27,7 @@ const dark = systems((s) => ({
   overhead: {
     ...s.overhead,
     batteries: { bat1: false, bat2: false },
+    batteryVoltage: { bat1: 28, bat2: 27.6 },
     externalPower: { available: true, on: false },
   },
 }));

@@ -12,6 +12,7 @@ import {
   type CockpitState,
   type DetectedAircraft,
   GEAR_DOWN_LOCKED,
+  volts,
 } from '@remote-cockpit/domain';
 
 type CockpitOverrides = { readonly sampledAt?: number } & Partial<Omit<CockpitState, 'sampledAt'>>;
@@ -84,6 +85,7 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       fuelCrossfeed: false,
       adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
       batteries: { bat1: true, bat2: true },
+      batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
       externalPower: { available: false, on: false },
       crewOxygen: true,
       calls: { mech: false, all: false, fwd: false, aft: false },

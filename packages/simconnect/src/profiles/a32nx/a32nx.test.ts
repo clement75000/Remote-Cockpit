@@ -15,6 +15,7 @@ import {
   timestamp,
   type AircraftCommand,
   type CockpitState,
+  volts,
 } from '@remote-cockpit/domain';
 import { SimConnectTransport } from '../../simconnect-transport';
 import {
@@ -99,6 +100,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
       fuelCrossfeed: false,
       adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
       batteries: { bat1: true, bat2: true },
+      batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
       externalPower: { available: false, on: false },
       crewOxygen: true,
       calls: { mech: false, all: false, fwd: false, aft: false },

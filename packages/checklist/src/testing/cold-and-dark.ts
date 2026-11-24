@@ -13,6 +13,7 @@ import {
   type CockpitState,
   type PositionState,
   GEAR_DOWN_LOCKED,
+  volts,
 } from '@remote-cockpit/domain';
 import type { SensingState } from '../predicate';
 
@@ -83,6 +84,7 @@ export function coldAndDarkCockpit(): CockpitState {
       fuelCrossfeed: false,
       adirs: { ir1: 'off', ir2: 'off', ir3: 'off' },
       batteries: { bat1: false, bat2: false },
+      batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
       externalPower: { available: true, on: false },
       crewOxygen: false,
       calls: { mech: false, all: false, fwd: false, aft: false },

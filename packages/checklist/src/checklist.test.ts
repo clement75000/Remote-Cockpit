@@ -4,6 +4,7 @@ import {
   flightPhaseOrder,
   timestamp,
   type CockpitState,
+  volts,
 } from '@remote-cockpit/domain';
 import {
   A320_NORMAL_CHECKLISTS as A320,
@@ -45,6 +46,7 @@ const poweredUp = (cockpit: CockpitState): CockpitState => ({
   overhead: {
     ...cockpit.overhead,
     batteries: { bat1: true, bat2: true },
+    batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
     externalPower: { available: true, on: true },
   },
 });

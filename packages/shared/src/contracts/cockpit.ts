@@ -200,6 +200,8 @@ export const systemsDtoSchema = z
       fuelCrossfeed: z.boolean(),
       adirs: z.record(adirsIdSchema, adirsModeSchema),
       batteries: z.record(batteryIdSchema, z.boolean()),
+      /** V. */
+      batteryVoltage: z.record(batteryIdSchema, z.number()),
       externalPower: z.object({ available: z.boolean(), on: z.boolean() }),
       crewOxygen: z.boolean(),
       calls: z.record(callIdSchema, z.boolean()),

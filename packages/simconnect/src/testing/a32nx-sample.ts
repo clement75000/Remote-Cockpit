@@ -99,6 +99,8 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   adirs3: 1,
   bat1: 1,
   bat2: 1,
+  bat1Volts: 28,
+  bat2Volts: 27.6,
   extPwrAvailable: 0,
   extPwrOn: 0,
   crewOxygenOff: 0,

@@ -8,6 +8,7 @@ import type {
   Kilograms,
   Knots,
   Timestamp,
+  Volts,
 } from '../units';
 
 /** Mach number (dimensionless, but never mixed with knots). */
@@ -281,6 +282,8 @@ export interface OverheadState {
   readonly adirs: Readonly<Record<AdirsId, AdirsMode>>;
   /** BAT pushbutton AUTO (in). */
   readonly batteries: Readonly<Record<BatteryId, boolean>>;
+  /** BAT voltmeters on the ELEC panel (shown whatever the pushbutton position). */
+  readonly batteryVoltage: Readonly<Record<BatteryId, Volts>>;
   /** EXT PWR: a ground power unit is connected (AVAIL), and the pushbutton is ON. */
   readonly externalPower: { readonly available: boolean; readonly on: boolean };
   /** CREW SUPPLY pushbutton in (oxygen supplied to the crew masks). */

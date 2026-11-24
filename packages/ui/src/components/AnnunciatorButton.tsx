@@ -9,6 +9,25 @@ import { useSettleFlash } from './settle-flash';
  */
 export type AnnunciatorState = 'off' | 'on' | 'pending' | 'failed' | 'fault';
 
+/**
+ * Colour of a legend when lit, as on the A320 overhead: white = abnormal position (OFF, MAN),
+ * blue = normal-but-selected (ON), green = available/open (AVAIL), amber = FAULT.
+ */
+export type LegendTone = 'off' | 'on' | 'avail' | 'fault';
+
+/** One half of the legend window. Unlit legends stay faintly visible, like the real lens. */
+export interface LegendLight {
+  readonly text: string;
+  readonly tone: LegendTone;
+  readonly lit: boolean;
+}
+
+/** The two-row lens of an overhead pushbutton (upper: FAULT/AVAIL, lower: OFF/ON/MAN). */
+export interface PushbuttonLights {
+  readonly upper?: LegendLight;
+  readonly lower?: LegendLight;
+}
+
 export interface AnnunciatorButtonProps {
   /** Panel legend, e.g. "AP1". */
   readonly label: string;
@@ -29,6 +48,14 @@ export interface AnnunciatorButtonProps {
   readonly armed?: boolean;
   /** Second legend line under the label, e.g. "ACTIVE" / "ARMED". */
   readonly legend?: string;
+  /**
+   * Overhead-style lens instead of the light bar: one button whose legend changes with the state.
+   */
+  readonly lights?: PushbuttonLights;
+  /** Lens buttons only: the panel prints the name above the button, so the lens shows no label. */
+  readonly hideLabel?: boolean;
+  /** Spoken read-back when lit, e.g. "auto". Defaults to "engaged" (or "armed"). */
+  readonly litDescription?: string;
   /** `critical` (72 px) for AP1, AP2, A/THR, LOC, APPR; `control` (64 px) otherwise. */
   readonly size?: 'control' | 'critical';
 }
@@ -62,7 +89,49 @@ const useStyles = makeStyles({
     cursor: 'pointer',
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
     ':disabled': { cursor: 'not-allowed', opacity: 0.5 },
+    '@media (prefers-reduced-motion: no-preference)': {
+      transitionProperty: 'transform, box-shadow',
+      transitionDuration: tokens.durationUltraFast,
+    },
+    ':active:not(:disabled)': {
+      transform: 'translateY(1px) scale(0.96)',
+      boxShadow: tokens.shadow2,
+    },
   },
+  lensButton: {
+    width: touchTarget.flightControl,
+    height: touchTarget.flightControl,
+    padding: tokens.spacingVerticalXS,
+    backgroundColor: tokens.colorNeutralBackground1,
+    ...shorthands.borderColor(tokens.colorNeutralStroke2),
+  },
+  lens: {
+    width: '100%',
+    flexGrow: 1,
+    display: 'grid',
+    gridTemplateRows: '1fr 1fr',
+    alignItems: 'center',
+    justifyItems: 'center',
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightBold,
+    letterSpacing: '0.08em',
+    lineHeight: tokens.lineHeightBase200,
+  },
+  lensRow: { minHeight: '1.25em', opacity: 0.3, color: tokens.colorNeutralForeground3 },
+  /** Lower legends (OFF, ON, MAN) sit in an outlined box, like the real lens. */
+  lensBox: {
+    width: '80%',
+    textAlign: 'center',
+    border: `${tokens.strokeWidthThick} solid currentColor`,
+    borderRadius: '2px',
+  },
+  lensLit: { opacity: 1, textShadow: '0 0 6px currentColor' },
+  lensBoxLit: { boxShadow: '0 0 6px currentColor, inset 0 0 4px currentColor' },
+  toneOff: { color: tokens.colorNeutralForeground1 },
+  toneOn: { color: aviationVars.avSelected },
+  toneAvail: { color: aviationVars.avNormal },
+  toneFault: { color: aviationVars.avCaution },
   bar: { width: '70%', height: '6px', borderRadius: '2px', backgroundColor: 'transparent' },
   barOn: { backgroundColor: aviationVars.avNormal },
   barArmed: {
@@ -91,6 +160,37 @@ const useStyles = makeStyles({
   failed: { ...shorthands.borderColor(aviationVars.avCaution), color: aviationVars.avCaution },
 });
 
+const TONE_CLASS = {
+  off: 'toneOff',
+  on: 'toneOn',
+  avail: 'toneAvail',
+  fault: 'toneFault',
+} as const satisfies Record<LegendTone, string>;
+
+function Lens({ lights }: { readonly lights: PushbuttonLights }) {
+  const styles = useStyles();
+  const row = (light: LegendLight | undefined, boxed: boolean) => (
+    <span
+      className={mergeClasses(
+        styles.lensRow,
+        light && boxed && styles.lensBox,
+        light?.lit && styles[TONE_CLASS[light.tone]],
+        light?.lit && styles.lensLit,
+        light?.lit && boxed && styles.lensBoxLit,
+      )}
+      data-lit={light?.lit ?? false}
+    >
+      {light?.text ?? ''}
+    </span>
+  );
+  return (
+    <span className={styles.lens} data-testid="annunciator-lens" aria-hidden="true">
+      {row(lights.upper, false)}
+      {row(lights.lower, true)}
+    </span>
+  );
+}
+
 export function AnnunciatorButton(props: AnnunciatorButtonProps) {
   const { label, state, onPress, accessibleName = label, disabled = false } = props;
   const armed = props.armed ?? false;
@@ -104,7 +204,7 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
     state === 'fault' && styles.barFault,
   );
   // With an explicit read-back, a pending or failed command is announced next to the real state.
-  const readBack = lit ? (armed ? 'armed' : 'engaged') : 'off';
+  const readBack = lit ? (props.litDescription ?? (armed ? 'armed' : 'engaged')) : 'off';
   const description =
     props.lit === undefined
       ? state === 'on' && armed
@@ -120,6 +220,7 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
       className={mergeClasses(
         styles.root,
         props.size === 'critical' && styles.critical,
+        props.lights && styles.lensButton,
         state === 'pending' && styles.pending,
         state === 'failed' && styles.failed,
         flash,
@@ -130,7 +231,7 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
       disabled={disabled}
       onClick={onPress}
     >
-      <span>{label}</span>
+      {props.lights && props.hideLabel ? null : <span>{label}</span>}
       {props.legend ? (
         <span
           className={mergeClasses(
@@ -142,7 +243,11 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
           {props.legend}
         </span>
       ) : null}
-      <span className={barClass} data-testid="annunciator-bar" aria-hidden="true" />
+      {props.lights ? (
+        <Lens lights={props.lights} />
+      ) : (
+        <span className={barClass} data-testid="annunciator-bar" aria-hidden="true" />
+      )}
     </button>
   );
 }
