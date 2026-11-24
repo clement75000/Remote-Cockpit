@@ -70,6 +70,8 @@ import {
   Highway20Regular,
   Navigation20Regular,
   Sparkle20Regular,
+  DrinkCoffee20Regular,
+  PeopleCommunity20Regular,
   type FluentIcon,
 } from '@fluentui/react-icons';
 
@@ -161,6 +163,9 @@ export const ICONS = {
   device: Tablet20Regular,
   diagnostics: Stethoscope20Regular,
   roundTrip: ArrowSwap20Regular,
+  about: Info20Regular,
+  support: DrinkCoffee20Regular,
+  credits: PeopleCommunity20Regular,
 } as const satisfies Record<string, FluentIcon>;
 
 export type IconName = keyof typeof ICONS;

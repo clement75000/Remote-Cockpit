@@ -37,4 +37,8 @@ Start with [docs/README.md](docs/README.md). It covers the 21 architecture deliv
 | `apps/web`   | React + Fluent UI web app, organised in six pilot sections                             |
 | `packages/*` | `domain`, `application`, the pure bounded contexts, the adapters, `ui` and `shared`    |
 
+## Support
+
+Remote-Cockpit is free, with no paid version. If you'd like to support it, there's a Ko-fi link under **Settings › About**.
+
 _For simulation use only._

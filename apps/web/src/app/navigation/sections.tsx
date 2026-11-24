@@ -33,7 +33,7 @@ import {
   VnavRoutePage,
 } from '../../features/navigation';
 import { PerformancePage } from '../../features/performance';
-import { ConnectionsPage, PreferencesPage } from '../../features/settings';
+import { AboutPage, ConnectionsPage, PreferencesPage } from '../../features/settings';
 import {
   AtcAssistantPage,
   AtisPage,
@@ -222,5 +222,6 @@ export const SETTINGS: SectionDef = {
       'diagnostics',
       <StatusPage />,
     ),
+    page('about', 'ABOUT', 'About, credits and support', 'about', <AboutPage />),
   ],
 };
