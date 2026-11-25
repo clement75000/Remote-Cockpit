@@ -107,6 +107,8 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
         packs: { pack1: true, pack2: true },
         antiIce: { wing: false, eng1: false, eng2: false },
         probeWindowHeat: false,
+        crewOxygen: true,
+        cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
       }),
     },
     efis: {
@@ -524,6 +526,8 @@ export function mockLights(
     | 'packs'
     | 'antiIce'
     | 'probeWindowHeat'
+    | 'crewOxygen'
+    | 'cabinPressure'
   >,
 ): CockpitState['overhead']['lights'] {
   const off = (on: boolean) => ({ upper: false, lower: !on });
@@ -550,5 +554,8 @@ export function mockLights(
       eng2: { upper: false, lower: overhead.antiIce.eng2 },
     },
     probeWindowHeat: { upper: false, lower: overhead.probeWindowHeat },
+    crewOxygen: off(overhead.crewOxygen),
+    pressModeSel: off(overhead.cabinPressure.modeSelAuto),
+    ditching: { upper: false, lower: overhead.cabinPressure.ditching },
   };
 }

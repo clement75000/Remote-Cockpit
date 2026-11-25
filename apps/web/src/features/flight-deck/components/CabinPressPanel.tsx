@@ -1,26 +1,24 @@
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import {
-  MAN_VS_KEYS,
-  MODE_SEL_OPTIONS,
-  formatLandingElevation,
-  landingElevationAfter,
-} from '../models/atc';
-import { ON_OFF_OPTIONS, onOff } from '../models/panels';
+import { MAN_VS_KEYS, formatLandingElevation, landingElevationAfter } from '../models/atc';
+import { DITCHING_PB, MODE_SEL_PB } from '../models/pushbuttons';
 import { CommandStatus } from './CommandStatus';
 import { ControlGroup } from './ControlGroup';
 import { ControlPanel } from './ControlPanel';
+import { PushbuttonControl } from './PushbuttonControl';
+import { PushbuttonGroup } from './PushbuttonGroup';
 import { StepControl } from './StepControl';
-import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
 export interface CabinPressPanelProps {
   readonly pressure: NonNullable<SystemsDto>['overhead']['cabinPressure'];
+  /** MODE SEL and DITCHING lenses, as lit in the aircraft. */
+  readonly lights: NonNullable<SystemsDto>['overhead']['lights'];
   readonly commands: FlightDeckCommands;
 }
 
 /** Overhead CABIN PRESS panel: automatic settings, manual control, and ditching. */
-export function CabinPressPanel({ pressure, commands }: CabinPressPanelProps) {
+export function CabinPressPanel({ pressure, lights, commands }: CabinPressPanelProps) {
   const control = useControlStyles();
   const elevation = pressure.landingElevation;
   const turn = (direction: 1 | -1) => () => {
@@ -45,16 +43,21 @@ export function CabinPressPanel({ pressure, commands }: CabinPressPanelProps) {
         />
       </CommandStatus>
       <ControlGroup title="MANUAL CONTROL">
-        <SwitchControl
-          label="MODE SEL"
-          accessibleLabel="Cabin pressure mode selector"
-          options={MODE_SEL_OPTIONS}
-          value={pressure.modeSelAuto ? 'auto' : 'man'}
-          lifecycle={commands.lifecycle(['press.modeSel'])}
-          onSelect={(mode) => {
-            commands.send({ type: 'press.modeSel', auto: mode === 'auto' });
-          }}
-        />
+        <PushbuttonGroup title={['MODE SEL']}>
+          <PushbuttonControl
+            label="MODE SEL"
+            accessibleLabel="Cabin pressure mode selector"
+            spec={MODE_SEL_PB}
+            hideLabel
+            framed
+            on={pressure.modeSelAuto}
+            lights={lights.pressModeSel}
+            lifecycle={commands.lifecycle(['press.modeSel'])}
+            onToggle={(auto) => {
+              commands.send({ type: 'press.modeSel', auto });
+            }}
+          />
+        </PushbuttonGroup>
         <div className={control.column}>
           <span className={control.legend} aria-hidden="true">
             MAN V/S CTL
@@ -87,16 +90,21 @@ export function CabinPressPanel({ pressure, commands }: CabinPressPanelProps) {
           <p className={control.notice}>MAN V/S CTL works with MODE SEL on MAN.</p>
         ) : null}
       </ControlGroup>
-      <SwitchControl
-        label="DITCHING"
-        accessibleLabel="Ditching"
-        options={ON_OFF_OPTIONS}
-        value={onOff(pressure.ditching)}
-        lifecycle={commands.lifecycle(['press.ditching'])}
-        onSelect={(position) => {
-          commands.send({ type: 'press.ditching', on: position === 'on' });
-        }}
-      />
+      <PushbuttonGroup title={['DITCHING']}>
+        <PushbuttonControl
+          label="DITCHING"
+          accessibleLabel="Ditching"
+          spec={DITCHING_PB}
+          hideLabel
+          framed
+          on={pressure.ditching}
+          lights={lights.ditching}
+          lifecycle={commands.lifecycle(['press.ditching'])}
+          onToggle={(on) => {
+            commands.send({ type: 'press.ditching', on });
+          }}
+        />
+      </PushbuttonGroup>
     </ControlPanel>
   );
 }

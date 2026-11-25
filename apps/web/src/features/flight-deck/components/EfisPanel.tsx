@@ -2,8 +2,8 @@ import type { EfisSide } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { ND_MODE_OPTIONS } from '../models/efis';
-import { ON_OFF_OPTIONS, onOff } from '../models/panels';
 import { ControlPanel } from './ControlPanel';
+import { LsButton } from './LsButton';
 import { NdFilterButtons } from './NdFilterButtons';
 import { TerrOnNdButton } from './TerrOnNdButton';
 import { SwitchControl } from './SwitchControl';
@@ -29,16 +29,7 @@ export function EfisPanel({ side, title, owner, efis, commands }: EfisPanelProps
         arpt={efis.arpt}
         commands={commands}
       />
-      <SwitchControl
-        label="LS"
-        accessibleLabel={`${owner} LS`}
-        options={ON_OFF_OPTIONS}
-        value={onOff(efis.ls)}
-        lifecycle={commands.lifecycle([target('ls')])}
-        onSelect={(position) => {
-          commands.send({ type: 'efis.ls', side, on: position === 'on' });
-        }}
-      />
+      <LsButton side={side} owner={owner} on={efis.ls} commands={commands} />
       <SwitchControl
         label="ND MODE"
         accessibleLabel={`${owner} ND mode`}

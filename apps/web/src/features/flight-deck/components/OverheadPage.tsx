@@ -74,7 +74,11 @@ export function OverheadPage() {
         <div className={control.cardRow}>
           {can('overhead') ? <AntiIcePanel overhead={overhead} commands={commands} /> : null}
           {can('overhead') ? (
-            <CabinPressPanel pressure={overhead.cabinPressure} commands={commands} />
+            <CabinPressPanel
+              pressure={overhead.cabinPressure}
+              lights={overhead.lights}
+              commands={commands}
+            />
           ) : null}
         </div>
         {can('lighting') ? <IntLightsPanel systems={systems} commands={commands} /> : null}

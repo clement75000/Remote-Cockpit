@@ -330,6 +330,7 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['acStatInvPowered', lvar('A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED')],
   ['ac1Powered', lvar('A32NX_ELEC_AC_1_BUS_IS_POWERED')],
   ['pack1Fault', lvar('A32NX_OVHD_COND_PACK_1_PB_HAS_FAULT')],
+  ['pressModeSelFault', lvar('A32NX_OVHD_PRESS_MODE_SEL_PB_HAS_FAULT')],
   ['pack2Fault', lvar('A32NX_OVHD_COND_PACK_2_PB_HAS_FAULT')],
   ['wingAntiIceFault', lvar('A32NX_PNEU_WING_ANTI_ICE_HAS_FAULT')],
   ['wingAntiIceSelected', lvar('A32NX_PNEU_WING_ANTI_ICE_SYSTEM_SELECTED')],
@@ -491,6 +492,8 @@ function overheadLights(
   const test = Math.round(v('annLt')) === 0 && on('dc2Powered');
   const lit = (condition: boolean, powered: boolean) => (condition || test) && powered;
   const acEssShed = on('acEssShedPowered');
+  /** CABIN PRESS pushbuttons: AC ESS SHED or the static inverter. */
+  const pressBus = acEssShed || on('acStatInvPowered');
   const batteryFaultBus = acEssShed || on('acStatInvPowered');
   const battery = (auto: VariableKey, fault: VariableKey): LensLights => ({
     upper: lit(on(fault), batteryFaultBus),
@@ -547,6 +550,13 @@ function overheadLights(
       },
     },
     probeWindowHeat: { upper: false, lower: lit(on('probeWindowHeat'), on('ac2Powered')) },
+    // OXYGEN CREW SUPPLY: OFF from PUSH_OVHD_OXYGEN_CREW itself (FBW_Push_Toggle TOGGLE_SIMVAR).
+    crewOxygen: { upper: lit(false, acEssShed), lower: lit(on('crewOxygenOff'), acEssShed) },
+    pressModeSel: {
+      upper: lit(on('pressModeSelFault'), pressBus),
+      lower: lit(!on('pressModeSelAuto'), pressBus),
+    },
+    ditching: { upper: false, lower: lit(on('pressDitching'), pressBus) },
   };
 }
 

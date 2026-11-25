@@ -54,8 +54,3 @@ export const MAN_VS_KEYS: readonly {
   { direction: 'up', label: 'UP' },
   { direction: 'dn', label: 'DN' },
 ];
-
-export const MODE_SEL_OPTIONS: readonly SwitchOption<'auto' | 'man'>[] = [
-  { value: 'auto', label: 'AUTO' },
-  { value: 'man', label: 'MAN' },
-];

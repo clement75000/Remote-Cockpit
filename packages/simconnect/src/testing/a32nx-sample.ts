@@ -107,6 +107,7 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   acStatInvPowered: 0,
   ac1Powered: 1,
   pack1Fault: 0,
+  pressModeSelFault: 0,
   pack2Fault: 0,
   wingAntiIceFault: 0,
   wingAntiIceSelected: 0,

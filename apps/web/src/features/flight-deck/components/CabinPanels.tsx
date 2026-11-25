@@ -3,10 +3,13 @@ import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { annunciator } from '../models/command-lifecycle';
 import { CALLS } from '../models/overhead';
-import { CABIN_SIGNS, ON_OFF_OPTIONS, lightOptions, onOff } from '../models/panels';
+import { CABIN_SIGNS, lightOptions } from '../models/panels';
+import { CREW_SUPPLY_PB } from '../models/pushbuttons';
 import { CommandStatus } from './CommandStatus';
 import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
+import { PushbuttonControl } from './PushbuttonControl';
+import { PushbuttonGroup } from './PushbuttonGroup';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
@@ -65,16 +68,21 @@ export function CabinPanels({ className }: { readonly className?: string }) {
       ) : null}
       {can('overhead') ? (
         <ControlPanel title="OXYGEN" id="oxygen-title">
-          <SwitchControl
-            label="CREW SUPPLY"
-            accessibleLabel="Crew oxygen supply"
-            options={ON_OFF_OPTIONS}
-            value={onOff(overhead.crewOxygen)}
-            lifecycle={commands.lifecycle(['oxygen.crewSupply'])}
-            onSelect={(position) => {
-              commands.send({ type: 'oxygen.crewSupply', on: position === 'on' });
-            }}
-          />
+          <PushbuttonGroup title={['CREW', 'SUPPLY']}>
+            <PushbuttonControl
+              label="CREW SUPPLY"
+              accessibleLabel="Crew oxygen supply"
+              spec={CREW_SUPPLY_PB}
+              hideLabel
+              framed
+              on={overhead.crewOxygen}
+              lights={overhead.lights.crewOxygen}
+              lifecycle={commands.lifecycle(['oxygen.crewSupply'])}
+              onToggle={(on) => {
+                commands.send({ type: 'oxygen.crewSupply', on });
+              }}
+            />
+          </PushbuttonGroup>
         </ControlPanel>
       ) : null}
     </div>

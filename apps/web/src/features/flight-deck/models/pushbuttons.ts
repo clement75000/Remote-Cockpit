@@ -76,3 +76,23 @@ export const PROBE_HEAT_PB: PushbuttonSpec = {
   lower: { text: 'ON', tone: 'blue' },
   onDescription: 'on',
 };
+
+/** OXYGEN CREW SUPPLY: blank when supplying, white OFF. */
+export const CREW_SUPPLY_PB: PushbuttonSpec = {
+  upper: { text: 'FAULT', tone: 'amber' },
+  lower: { text: 'OFF', tone: 'white' },
+  onDescription: 'on',
+};
+
+/** CABIN PRESS MODE SEL: blank in AUTO, white MAN, amber FAULT. */
+export const MODE_SEL_PB: PushbuttonSpec = {
+  upper: { text: 'FAULT', tone: 'amber' },
+  lower: { text: 'MAN', tone: 'white' },
+  onDescription: 'auto',
+};
+
+/** DITCHING (guarded): blue ON. */
+export const DITCHING_PB: PushbuttonSpec = {
+  lower: { text: 'ON', tone: 'blue' },
+  onDescription: 'on',
+};

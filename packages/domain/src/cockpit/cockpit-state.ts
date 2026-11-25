@@ -291,6 +291,9 @@ export interface OverheadLights {
   readonly packs: Readonly<Record<PackId, LensLights>>;
   readonly antiIce: Readonly<Record<AntiIceId, LensLights>>;
   readonly probeWindowHeat: LensLights;
+  readonly crewOxygen: LensLights;
+  readonly pressModeSel: LensLights;
+  readonly ditching: LensLights;
 }
 
 export interface OverheadState {

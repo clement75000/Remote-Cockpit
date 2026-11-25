@@ -73,6 +73,16 @@ describe('A32NX pushbutton lens lights', () => {
     expect(lights({ probeWindowHeat: 1, ac2Powered: 0 })?.probeWindowHeat.lower).toBe(false);
   });
 
+  it('lights CREW SUPPLY OFF, MODE SEL MAN and DITCHING ON on their buses', () => {
+    expect(lights({ crewOxygenOff: 1 })?.crewOxygen.lower).toBe(true);
+    expect(lights({ crewOxygenOff: 1, acEssShedPowered: 0 })?.crewOxygen.lower).toBe(false);
+    expect(lights({ pressModeSelAuto: 0 })?.pressModeSel.lower).toBe(true);
+    expect(lights({ pressModeSelFault: 1 })?.pressModeSel.upper).toBe(true);
+    const ditching = { pressDitching: 1, acEssShedPowered: 0 };
+    expect(lights({ ...ditching, acStatInvPowered: 0 })?.ditching.lower).toBe(false);
+    expect(lights({ ...ditching, acStatInvPowered: 1 })?.ditching.lower).toBe(true);
+  });
+
   it('shows X FEED OPEN from the valve and ON from the switch', () => {
     expect(lights({ fuelXfeed: 1, fuelXfeedOpen: 0 })?.crossfeed).toEqual({
       upper: false,
