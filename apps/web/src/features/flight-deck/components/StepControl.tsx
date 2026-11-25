@@ -17,6 +17,16 @@ const useStyles = makeStyles({
   },
   /** Step down, read-back, step up, RESET: the card title names the control. */
   withReset: { gridTemplateColumns: 'auto minmax(64px, 1fr) auto auto' },
+  /**
+   * Caption on its own line above the keys, as an entry field's label, so the two share a
+   * baseline in one row. The read-back has a fixed width: the keys never move with the digits.
+   */
+  captionAbove: {
+    gridTemplateColumns: 'auto 5.5rem auto',
+    rowGap: tokens.spacingVerticalXXS,
+    width: 'auto',
+    '& > :first-child': { gridColumn: '1 / -1', lineHeight: tokens.lineHeightBase300 },
+  },
   label: { overflowWrap: 'anywhere' },
   value: {
     fontFamily: tokens.fontFamilyMonospace,
@@ -44,11 +54,13 @@ export interface StepControlProps {
   readonly onIncrease: (() => void) | null;
   /** A RESET key at the end of the line (rudder trim); the legend then gives way to it. */
   readonly onReset?: () => void;
+  /** The legend as a caption above the keys instead of beside them (not with `onReset`). */
+  readonly captionAbove?: boolean;
 }
 
 /** A control turned in steps (knob, trim switch), showing the aircraft's read-back between. */
 export function StepControl(props: StepControlProps) {
-  const { label, name, value, onDecrease, onIncrease, onReset } = props;
+  const { label, name, value, onDecrease, onIncrease, onReset, captionAbove = false } = props;
   const { decreaseLabel = '−', increaseLabel = '+' } = props;
   const styles = useStyles();
   const control = useControlStyles();
@@ -56,7 +68,11 @@ export function StepControl(props: StepControlProps) {
     <div
       role="group"
       aria-label={name}
-      className={mergeClasses(styles.root, onReset && styles.withReset)}
+      className={mergeClasses(
+        styles.root,
+        onReset && styles.withReset,
+        captionAbove && !onReset && styles.captionAbove,
+      )}
     >
       {onReset ? null : (
         <span className={mergeClasses(control.caption, styles.label)} aria-hidden="true">

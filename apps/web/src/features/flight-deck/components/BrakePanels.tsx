@@ -38,6 +38,7 @@ export function BrakePanels({ ground, commands, only }: BrakePanelsProps) {
       {show('auto') ? (
         <ControlPanel title="AUTO BRK" id="autobrake-title">
           <SwitchControl
+            stretch
             label="AUTO BRK"
             hideLabel
             accessibleLabel="Autobrake"

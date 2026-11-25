@@ -36,7 +36,9 @@ export const useControlStyles = makeStyles({
     flexWrap: 'nowrap',
     alignItems: 'center',
     '& > :first-child': { flex: '1 1 auto', minWidth: 0 },
-    '& > svg': { flex: '0 1 150px', minWidth: '56px' },
+    // 120px, not 150: at 150 a 477px FLAPS row left the five keys exactly their 312px, and
+    // sub-pixel rounding wrapped FULL. Shrinks ~100× faster than the switch, so it gives way first.
+    '& > svg': { flex: '0 100 120px', minWidth: '56px' },
   },
   /** F/CTL: tighter spacing; the gear & brakes row sits beside the quadrant, under the other cards. */
   quadrantSpan3: {
@@ -101,7 +103,9 @@ export const useControlStyles = makeStyles({
     '& section': {
       gap: tokens.spacingVerticalS,
       paddingTop: tokens.spacingVerticalS,
-      paddingBottom: tokens.spacingVerticalS,
+      // As the sides (M), not S: the bottom lenses of ELEC sat 8px off the border, tighter than
+      // the card's 12px sides. The header row gives the top its own room.
+      paddingBottom: tokens.spacingVerticalM,
     },
   },
   /**
@@ -230,8 +234,40 @@ export const useControlStyles = makeStyles({
     display: 'flex',
     flexWrap: 'wrap',
     gap: tokens.spacingHorizontalM,
+    // Cards keep their own height: stretched to a taller neighbour they showed an empty bottom.
+    alignItems: 'flex-start',
     '& > *': { flex: '0 1 auto', minWidth: 0 },
     '& > :first-child': { flex: '1 1 20rem' },
+  },
+  /**
+   * SPEED BRAKE: HANDLE and GND SPLR side by side, keys bottom-aligned on one baseline, the
+   * spoiler drawing after them; the drawing wraps below first, the switches only on a phone.
+   */
+  speedbrakeLine: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    columnGap: tokens.spacingHorizontalL,
+    rowGap: tokens.spacingVerticalXS,
+    '& > svg': { flex: '1 100 120px', minWidth: '56px', maxWidth: '150px' },
+  },
+  /** An `fctlRow` whose cards share one height (SPEED BRAKE and AUTO BRK end on one line). */
+  fctlRowEven: { alignItems: 'stretch' },
+  /**
+   * The SPEED BRAKE, FLAPS and PITCH TRIM rows: the card after the lead one (AUTO BRK, PARK BRK,
+   * RUDDER TRIM + A/SKID) has one fixed width, RUDDER TRIM's L · value · R · RESET, so the three
+   * lead cards share one width and right edge.
+   */
+  // A fixed column, never wider than a phone's content area.
+  fctlPair: {
+    // border-box: the brake cards' padding and border count in the 20rem, as in the RUDDER TRIM
+    // column (no padding); content-box made them 26px wider and broke the shared edge.
+    '& > :nth-child(2)': {
+      flex: '0 0 min(20rem, 100%)',
+      minWidth: 0,
+      maxWidth: '100%',
+      boxSizing: 'border-box',
+    },
   },
   /** F/CTL cards sharing one cell of the block beside the quadrant (RUDDER TRIM, A/SKID). */
   fctlStack: {
@@ -241,17 +277,10 @@ export const useControlStyles = makeStyles({
     minWidth: 0,
   },
   /**
-   * F/CTL, under the quadrant and the block beside it: AUTO BRK, LDG GEAR and ENGINES in one row,
-   * as wide as their keys with ENGINES taking the rest; wraps when narrow.
+   * An `fctlStack` whose last card (ENGINES) takes the column's spare height, so the column ends
+   * level with the one beside it instead of leaving a hole under the card above.
    */
-  fctlCentre: {
-    gridColumn: '1 / -1',
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: tokens.spacingHorizontalM,
-    '& > *': { flex: '0 1 auto', minWidth: 0 },
-    '& > :last-child': { flex: '1 1 26rem' },
-  },
+  fctlFill: { '& > :last-child': { flexGrow: 1 } },
   /** Cards side by side, each as wide as its controls, sharing the leftover width; wraps when narrow. */
   cardRow: {
     display: 'flex',

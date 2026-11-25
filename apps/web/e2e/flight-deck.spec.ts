@@ -31,18 +31,25 @@ test('asks for confirmation before a guarded engine command', async ({ page }) =
     );
   });
   await pairDevice(page);
-  await page.getByTitle('Aircraft').click();
-  await page.getByRole('navigation', { name: 'Aircraft pages' }).getByText('ENG').click();
+  // ENGINES sits beside LDG GEAR on F/CTL.
+  await page.goto('/aircraft/controls');
 
   const master = page.getByRole('group', { name: 'Engine 1 master' });
-  await expect(master.getByRole('button', { name: 'ON' })).toHaveAttribute('aria-pressed', 'true');
-  await master.getByRole('button', { name: 'OFF' }).click();
+  await expect(master.getByRole('button', { name: 'ON', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  // The lever's lower half moves it to OFF.
+  await master.getByRole('button', { name: 'Engine 1 master: off' }).click();
   const dialog = page.getByRole('alertdialog');
   await expect(dialog.getByText('ENG 1 MASTER OFF')).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
   // Nothing was sent: the engine keeps running.
-  await expect(master.getByRole('button', { name: 'ON' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(master.getByRole('button', { name: 'ON', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 test('switches a light and reads the new position back', async ({ page }, testInfo) => {
@@ -50,14 +57,17 @@ test('switches a light and reads the new position back', async ({ page }, testIn
   const light =
     testInfo.project.name === 'tablet-portrait' ? 'Runway turn-off lights' : 'Wing lights';
   await pairDevice(page);
-  await page.getByTitle('Aircraft').click();
-  await page.getByRole('navigation', { name: 'Aircraft pages' }).getByText('LIGHTS').click();
+  // The exterior lights are on the overhead's lower tab, as toggle levers.
+  await page.goto('/overhead/press-lt');
 
   const control = page.getByRole('group', { name: light });
-  const on = control.getByRole('button', { name: 'ON' });
+  const on = control.getByRole('button', { name: 'ON', exact: true });
   const target = (await on.getAttribute('aria-pressed')) === 'true' ? 'OFF' : 'ON';
-  await control.getByRole('button', { name: target }).click();
-  await expect(control.getByRole('button', { name: target })).toHaveAttribute(
+  // A tap on the lever's upper half moves it up (to ON), on its lower half down (to OFF).
+  await page
+    .getByRole('button', { name: `${light}: ${target === 'ON' ? 'move up' : 'move down'}` })
+    .click();
+  await expect(control.getByRole('button', { name: target, exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );

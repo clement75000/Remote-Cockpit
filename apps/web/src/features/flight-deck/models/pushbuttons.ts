@@ -96,3 +96,13 @@ export const DITCHING_PB: PushbuttonSpec = {
   lower: { text: 'ON', tone: 'blue' },
   onDescription: 'on',
 };
+
+/**
+ * Pedestal ENG panel light under each master: red FIRE (engine fire, from the aircraft) over an
+ * amber FAULT (start fault: not sent by the API yet, so it stays dark). A light, not a switch.
+ */
+export const ENG_FIRE_FAULT_LIGHT: PushbuttonSpec = {
+  upper: { text: 'FIRE', tone: 'red' },
+  lower: { text: 'FAULT', tone: 'amber' },
+  onDescription: 'fire',
+};

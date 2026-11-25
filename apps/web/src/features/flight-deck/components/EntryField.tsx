@@ -8,6 +8,8 @@ const useStyles = makeStyles({
   // Lines SET up with the input, not the label above it (Field label line + its row gap); a
   // validation message below the input then doesn't move the button.
   submit: { marginTop: `calc(${tokens.lineHeightBase300} + ${tokens.spacingVerticalXXS})` },
+  /** The label as a control caption, on the Field label's line height (so SET stays aligned). */
+  caption: { lineHeight: tokens.lineHeightBase300 },
   input: {
     minHeight: touchTarget.flightControl,
     fontFamily: tokens.fontFamilyMonospace,
@@ -24,10 +26,13 @@ export interface EntryFieldProps {
   /** Validates and sends the entry; a failure message keeps the draft. */
   readonly onSubmit: (text: string) => EntryResult;
   readonly inputMode: 'decimal' | 'numeric';
+  /** Label in the control caption style, to match a `StepControl` caption beside it. */
+  readonly caption?: boolean;
 }
 
 /** A typed value (frequency, squawk) with an explicit SET, like the RMP/ATC panel keys. */
-export function EntryField({ label, placeholder, onSubmit, inputMode }: EntryFieldProps) {
+export function EntryField(props: EntryFieldProps) {
+  const { label, placeholder, onSubmit, inputMode, caption = false } = props;
   const styles = useStyles();
   const control = useControlStyles();
   const [draft, setDraft] = useState('');
@@ -43,7 +48,11 @@ export function EntryField({ label, placeholder, onSubmit, inputMode }: EntryFie
   return (
     <form className={styles.form} onSubmit={submit}>
       <Field
-        label={label}
+        label={
+          caption
+            ? { children: label, className: mergeClasses(control.caption, styles.caption) }
+            : label
+        }
         validationState={error ? 'error' : 'none'}
         {...(error ? { validationMessage: error } : {})}
       >

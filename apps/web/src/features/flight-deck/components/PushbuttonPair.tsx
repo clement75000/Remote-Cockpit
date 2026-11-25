@@ -9,6 +9,11 @@ const useStyles = makeStyles({
     display: 'grid',
     gridTemplateColumns: '1fr auto 1fr',
     justifyItems: 'center',
+    // Two printed lines' room, less the frame's padding, text at the bottom: the pair's lenses
+    // (BAT 1 / 2) then sit on the same line as a PushbuttonGroup's lenses (measured equal).
+    alignItems: 'end',
+    lineHeight: tokens.lineHeightBase200,
+    minHeight: `calc(${tokens.lineHeightBase200} * 2 - ${tokens.spacingVerticalXS})`,
     marginBottom: tokens.spacingVerticalXXS,
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase200,

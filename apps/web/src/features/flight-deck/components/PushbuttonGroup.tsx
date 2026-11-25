@@ -8,6 +8,10 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
+    // Two printed lines' room, text at the bottom: one-line titles (MODE SEL) put their lens on
+    // the same line as two-line ones (CREW SUPPLY, PROBE/WINDOW HEAT), across cards too.
+    justifyContent: 'flex-end',
+    minHeight: `calc(${tokens.lineHeightBase200} * 2)`,
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase200,
     fontWeight: tokens.fontWeightBold,

@@ -16,6 +16,8 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     gap: tokens.spacingVerticalM,
+    // Size container: from 40rem the rows share seven columns (below, they wrap as before).
+    containerType: 'inline-size',
   },
   /** Upper half: COMMERCIAL / GALY & CAB, the batteries, AC ESS FEED. */
   upper: {
@@ -24,6 +26,17 @@ const useStyles = makeStyles({
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: tokens.spacingHorizontalM,
+    // Seven columns, as the lower row: COMMERCIAL over IDG 1, the BAT pair over BUS TIE, AC ESS
+    // FEED over IDG 2. The wrappers dissolve so their items take the columns.
+    '@container (min-width: 40rem)': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+      justifyItems: 'center',
+      alignItems: 'start',
+      '& > :nth-child(1), & > :nth-child(2)': { display: 'contents' },
+      '& > :nth-child(2) > :nth-child(odd)': { alignSelf: 'center' },
+      '& > :last-child': { gridColumn: '7' },
+    },
   },
   /** COMMERCIAL and GALY & CAB side by side, within the BAT row's height. */
   stack: { display: 'flex', gap: tokens.spacingHorizontalS, alignItems: 'flex-end' },
@@ -42,6 +55,13 @@ const useStyles = makeStyles({
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: tokens.spacingHorizontalS,
+    // Seven equal columns: even spacing, and each button centred under the one above it.
+    '@container (min-width: 40rem)': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+      justifyItems: 'center',
+      alignItems: 'start',
+    },
   },
 });
 

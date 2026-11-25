@@ -1,4 +1,4 @@
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import { useSystems } from '../hooks/use-cockpit';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
@@ -12,7 +12,34 @@ import { PushbuttonControl } from './PushbuttonControl';
 import { PushbuttonGroup } from './PushbuttonGroup';
 
 const useStyles = makeStyles({
-  layout: { width: '100%', display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
+  layout: {
+    width: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalM,
+    // Size container: from 40rem the rows share seven columns with ELEC above (wrap below).
+    containerType: 'inline-size',
+  },
+  /**
+   * Seven equal columns, as ELEC: PACK FLOW · – · COCKPIT · FWD CABIN · AFT CABIN · – · HOT AIR,
+   * then PACK 1 · ENG 1 BLEED · RAM AIR · APU BLEED · X BLEED · ENG 2 BLEED · PACK 2. Wrappers
+   * (zone knobs, bleeds) dissolve so their items take the columns.
+   */
+  columns: {
+    '@container (min-width: 40rem)': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+      justifyItems: 'center',
+      alignItems: 'start',
+      columnGap: tokens.spacingHorizontalS,
+      '& > :nth-child(2)': { display: 'contents' },
+      '& > :last-child': { gridColumn: '7' },
+    },
+  },
+  /** Top row: the zone knobs from column 3, so FWD CABIN is the middle column. */
+  zonesFrom3: {
+    '@container (min-width: 40rem)': { '& > :nth-child(2) > :first-child': { gridColumn: '3' } },
+  },
   /**
    * Rows as on the overhead: PACK FLOW | the three zone knobs | HOT AIR, then PACK 1 | the bleed
    * row | PACK 2. When the card is too narrow, the middle part wraps under the outer ones.
@@ -20,7 +47,9 @@ const useStyles = makeStyles({
   row: {
     display: 'flex',
     flexWrap: 'wrap',
-    alignItems: 'flex-end',
+    // Top-aligned: titles share one line, and since every pushbutton title reserves two lines
+    // (PushbuttonGroup) the lenses do too, beside knobs of other heights (PACK FLOW, X BLEED).
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: tokens.spacingHorizontalL,
   },
@@ -29,7 +58,7 @@ const useStyles = makeStyles({
     flexGrow: 1,
     display: 'flex',
     flexWrap: 'wrap',
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
     justifyContent: 'space-around',
     gap: tokens.spacingHorizontalS,
   },
@@ -71,12 +100,12 @@ export function AirCondPanel({ overhead, commands }: AirCondPanelProps) {
   return (
     <ControlPanel title="AIR COND" id="aircond-title">
       <div className={styles.layout}>
-        <div className={styles.row}>
+        <div className={mergeClasses(styles.row, styles.columns, styles.zonesFrom3)}>
           <PackFlowKnob airCond={overhead.airCond} commands={commands} />
           <ZoneTempKnobs airCond={overhead.airCond} commands={commands} />
           <OverheadButton id="hotAir" overhead={overhead} commands={commands} />
         </div>
-        <div className={styles.row}>
+        <div className={mergeClasses(styles.row, styles.columns)}>
           {pack(0)}
           <div className={styles.bleeds}>
             <OverheadButton id="engBleed1" overhead={overhead} commands={commands} />

@@ -11,9 +11,9 @@ export type AnnunciatorState = 'off' | 'on' | 'pending' | 'failed' | 'fault';
 
 /**
  * Colour of a lit legend, as printed on the A320 lens: white (OFF, MAN, X FEED ON), blue (a
- * temporarily selected system: anti-ice ON), green (AVAIL, OPEN), amber (FAULT).
+ * temporarily selected system: anti-ice ON), green (AVAIL, OPEN), amber (FAULT), red (FIRE).
  */
-export type LegendTone = 'white' | 'blue' | 'green' | 'amber';
+export type LegendTone = 'white' | 'blue' | 'green' | 'amber' | 'red';
 
 /** One half of the legend window. Unlit legends stay faintly visible, like the real lens. */
 export interface LegendLight {
@@ -132,6 +132,8 @@ const useStyles = makeStyles({
   toneBlue: { color: aviationVars.avSelected },
   toneGreen: { color: aviationVars.avNormal },
   toneAmber: { color: aviationVars.avCaution },
+  /** Warning legends (ENG FIRE): red is the warning colour, never decoration. */
+  toneRed: { color: aviationVars.avWarning },
   bar: { width: '70%', height: '6px', borderRadius: '2px', backgroundColor: 'transparent' },
   barOn: { backgroundColor: aviationVars.avNormal },
   barArmed: {
@@ -165,6 +167,7 @@ const TONE_CLASS = {
   blue: 'toneBlue',
   green: 'toneGreen',
   amber: 'toneAmber',
+  red: 'toneRed',
 } as const satisfies Record<LegendTone, string>;
 
 function Lens({ lights }: { readonly lights: PushbuttonLights }) {
