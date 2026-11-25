@@ -9,7 +9,14 @@ const guardTint = `color-mix(in srgb, ${aviationVars.avWarning} 24%, transparent
  * at the top with a locking tab at the bottom. The guard swings up when lifted.
  */
 export const useFireHandleStyles = makeStyles({
-  root: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
+  // The gap clears the lifted guard (it stands ~8 px above the housing) off the title, open or
+  // closed, so nothing moves when the guard swings.
+  root: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: tokens.spacingVerticalM,
+  },
   title: {
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase400,
@@ -109,13 +116,40 @@ export const useFireHandleStyles = makeStyles({
     borderRadius: '50%',
     backgroundColor: tokens.colorNeutralBackground1,
   },
+  /** The housing and its close badge, so the badge sits on the corner without moving anything. */
+  frame: { position: 'relative' },
+  /**
+   * Close the guard: a small × on the guard's top-right corner, over the layout (nothing shifts
+   * when it appears). The hit area keeps the 44 px touch target around the small icon.
+   */
   close: {
+    position: 'absolute',
+    top: `calc(${touchTarget.minimum} / -2)`,
+    right: `calc(${touchTarget.minimum} / -2)`,
+    width: touchTarget.minimum,
+    height: touchTarget.minimum,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 0,
     border: 'none',
     background: 'none',
-    color: tokens.colorNeutralForeground2,
-    fontSize: tokens.fontSizeBase100,
-    textDecoration: 'underline',
     cursor: 'pointer',
-    minHeight: touchTarget.minimum,
+    touchAction: 'manipulation',
+    zIndex: 1,
+    ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '-6px' },
+  },
+  closeIcon: {
+    width: '24px',
+    height: '24px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '50%',
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
+    backgroundColor: tokens.colorNeutralBackground3,
+    color: tokens.colorNeutralForeground1,
+    fontSize: tokens.fontSizeBase300,
+    lineHeight: '1',
   },
 });

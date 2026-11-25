@@ -36,38 +36,50 @@ export function FireHandle(props: FireHandleProps) {
       <span className={styles.title} aria-hidden="true">
         {props.title}
       </span>
-      <button
-        type="button"
-        className={styles.housing}
-        aria-label={`${props.name}, ${state}${lit ? ', FIRE light on' : ''}`}
-        aria-pressed={released}
-        onClick={press}
-      >
-        <span
-          className={mergeClasses(styles.lens, lit && styles.lensLit, released && styles.released)}
-          aria-hidden="true"
-        >
-          <span className={styles.fire}>FIRE</span>
-          <span className={styles.push}>PUSH</span>
-        </span>
-        <span className={mergeClasses(styles.guard, !covered && styles.guardUp)} aria-hidden="true">
-          <span className={styles.hinge} />
-          <span className={styles.tab}>
-            <span className={styles.hole} />
-          </span>
-        </span>
-      </button>
-      {guardOpen && !released ? (
+      <span className={styles.frame}>
         <button
           type="button"
-          className={styles.close}
-          onClick={() => {
-            commands.send({ type: 'fire.guard', zone, open: false });
-          }}
+          className={styles.housing}
+          aria-label={`${props.name}, ${state}${lit ? ', FIRE light on' : ''}`}
+          aria-pressed={released}
+          onClick={press}
         >
-          Close guard
+          <span
+            className={mergeClasses(
+              styles.lens,
+              lit && styles.lensLit,
+              released && styles.released,
+            )}
+            aria-hidden="true"
+          >
+            <span className={styles.fire}>FIRE</span>
+            <span className={styles.push}>PUSH</span>
+          </span>
+          <span
+            className={mergeClasses(styles.guard, !covered && styles.guardUp)}
+            aria-hidden="true"
+          >
+            <span className={styles.hinge} />
+            <span className={styles.tab}>
+              <span className={styles.hole} />
+            </span>
+          </span>
         </button>
-      ) : null}
+        {guardOpen && !released ? (
+          <button
+            type="button"
+            className={styles.close}
+            aria-label={`Close the ${props.title} fire guard`}
+            onClick={() => {
+              commands.send({ type: 'fire.guard', zone, open: false });
+            }}
+          >
+            <span className={styles.closeIcon} aria-hidden="true">
+              ×
+            </span>
+          </button>
+        ) : null}
+      </span>
     </div>
   );
 }

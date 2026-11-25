@@ -12,21 +12,25 @@ import { PushbuttonControl } from './PushbuttonControl';
 import { PushbuttonGroup } from './PushbuttonGroup';
 
 const useStyles = makeStyles({
-  layout: { width: '100%', display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS },
-  /** PACK FLOW, the zone temperature knobs and HOT AIR, left to right as on the overhead. */
-  upper: {
+  layout: { width: '100%', display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
+  /**
+   * Rows as on the overhead: PACK FLOW | the three zone knobs | HOT AIR, then PACK 1 | the bleed
+   * row | PACK 2. When the card is too narrow, the middle part wraps under the outer ones.
+   */
+  row: {
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    gap: tokens.spacingHorizontalM,
+    gap: tokens.spacingHorizontalL,
   },
-  /** Left to right as on the overhead: PACK 1 … PACK 2. */
-  lower: {
+  /** ENG 1 BLEED, RAM AIR, APU BLEED, X BLEED, ENG 2 BLEED. */
+  bleeds: {
+    flexGrow: 1,
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'flex-end',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
     gap: tokens.spacingHorizontalS,
   },
 });
@@ -67,32 +71,34 @@ export function AirCondPanel({ overhead, commands }: AirCondPanelProps) {
   return (
     <ControlPanel title="AIR COND" id="aircond-title">
       <div className={styles.layout}>
-        <div className={styles.upper}>
+        <div className={styles.row}>
           <PackFlowKnob airCond={overhead.airCond} commands={commands} />
           <ZoneTempKnobs airCond={overhead.airCond} commands={commands} />
           <OverheadButton id="hotAir" overhead={overhead} commands={commands} />
         </div>
-        <div className={styles.lower}>
+        <div className={styles.row}>
           {pack(0)}
-          <OverheadButton id="engBleed1" overhead={overhead} commands={commands} />
-          <OverheadButton id="ramAir" overhead={overhead} commands={commands} />
-          <PushbuttonGroup title={apu.title}>
-            <PushbuttonControl
-              label={apu.title.join(' ')}
-              accessibleLabel={apu.name}
-              spec={apu.spec}
-              hideLabel
-              framed
-              on={apuBleed}
-              lights={overhead.lights.pushbuttons.apuBleed}
-              lifecycle={commands.lifecycle(['apu.bleed'])}
-              onToggle={(on) => {
-                commands.send({ type: 'apu.bleed', on });
-              }}
-            />
-          </PushbuttonGroup>
-          <XBleedKnob airCond={overhead.airCond} commands={commands} />
-          <OverheadButton id="engBleed2" overhead={overhead} commands={commands} />
+          <div className={styles.bleeds}>
+            <OverheadButton id="engBleed1" overhead={overhead} commands={commands} />
+            <OverheadButton id="ramAir" overhead={overhead} commands={commands} />
+            <PushbuttonGroup title={apu.title}>
+              <PushbuttonControl
+                label={apu.title.join(' ')}
+                accessibleLabel={apu.name}
+                spec={apu.spec}
+                hideLabel
+                framed
+                on={apuBleed}
+                lights={overhead.lights.pushbuttons.apuBleed}
+                lifecycle={commands.lifecycle(['apu.bleed'])}
+                onToggle={(on) => {
+                  commands.send({ type: 'apu.bleed', on });
+                }}
+              />
+            </PushbuttonGroup>
+            <XBleedKnob airCond={overhead.airCond} commands={commands} />
+            <OverheadButton id="engBleed2" overhead={overhead} commands={commands} />
+          </div>
           {pack(1)}
         </div>
       </div>

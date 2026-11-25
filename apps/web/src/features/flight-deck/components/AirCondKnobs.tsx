@@ -15,7 +15,13 @@ import { SwitchControl } from './SwitchControl';
 type AirCond = NonNullable<SystemsDto>['overhead']['airCond'];
 
 const useStyles = makeStyles({
-  zones: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalM },
+  /** COCKPIT | FWD CABIN | AFT CABIN side by side, as on the panel. */
+  zones: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: tokens.spacingHorizontalL,
+  },
 });
 
 export interface AirCondKnobProps {
