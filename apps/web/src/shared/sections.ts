@@ -1,5 +1,5 @@
 /**
- * The seven sections (docs/architecture/17-pilot-ux-redesign.md §3.1). Section ids double as the
+ * The eight sections (docs/architecture/17-pilot-ux-redesign.md §3.1). Section ids double as the
  * first URL segment; Home is `/`. Each section holds at most `MAX_PAGES_PER_SECTION` pages, so
  * its page keys fit one row at 360 px (tested on the section table).
  */
@@ -7,6 +7,7 @@ export const SECTION_IDS = [
   'home',
   'flight',
   'aircraft',
+  'overhead',
   'airport',
   'ops',
   'online',

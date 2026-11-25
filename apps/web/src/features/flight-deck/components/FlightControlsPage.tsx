@@ -12,6 +12,7 @@ import {
 import { BrakePanels } from './BrakePanels';
 import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
+import { EnginesCard } from './EnginesCard';
 import { FlapsIndicator } from './FlapsIndicator';
 import { GuardDialog } from './GuardDialog';
 import { TransitBadge } from './TransitBadge';
@@ -43,7 +44,7 @@ export function FlightControlsPage() {
   return (
     <div className={mergeClasses(control.grid3, control.quadrantSpan3)}>
       <ThrustPanel levers={thrustLevers} commands={commands} />
-      <div className={control.besideTall}>
+      <div className={control.besideTall} data-fctl="">
         <ControlPanel title="SPEED BRAKE" id="speedbrake-title">
           <SwitchControl
             label="HANDLE"
@@ -70,33 +71,52 @@ export function FlightControlsPage() {
             <SpoilerIndicator handle={speedbrake.handle} armed={speedbrake.groundSpoilersArmed} />
           </div>
         </ControlPanel>
-        <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="pitch" />
-        <ControlPanel title="FLAPS" id="flaps-title">
-          <div className={mergeClasses(control.inlineIndicator, control.indicatorRight)}>
-            <SwitchControl
-              label="FLAPS"
-              accessibleLabel="Flaps lever"
-              hideLabel
-              options={FLAPS_OPTIONS}
-              value={flaps}
-              lifecycle={commands.lifecycle(['flaps'])}
-              onSelect={(position) => {
-                commands.send({ type: 'flaps.set', position });
-              }}
-            />
-            <FlapsIndicator
-              surface={systems.flightControls.flapsSurface}
-              lever={flaps}
-              moving={flapsMoving}
-            />
-          </div>
-          {flapsMoving ? <TransitBadge what="Flaps" /> : null}
-        </ControlPanel>
-        <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="rudder" />
-        <div className={control.centrePanel}>
-          <LandingGearPanel gear={landingGear} commands={commands} />
-          {can('brakes') ? <BrakePanels ground={systems.ground} commands={commands} /> : null}
+        <div className={control.fctlRow}>
+          <ControlPanel title="FLAPS" id="flaps-title">
+            <div className={mergeClasses(control.inlineIndicator, control.indicatorRight)}>
+              <SwitchControl
+                label="FLAPS"
+                accessibleLabel="Flaps lever"
+                hideLabel
+                options={FLAPS_OPTIONS}
+                value={flaps}
+                lifecycle={commands.lifecycle(['flaps'])}
+                onSelect={(position) => {
+                  commands.send({ type: 'flaps.set', position });
+                }}
+              />
+              <FlapsIndicator
+                surface={systems.flightControls.flapsSurface}
+                lever={flaps}
+                moving={flapsMoving}
+              />
+            </div>
+            {flapsMoving ? <TransitBadge what="Flaps" /> : null}
+          </ControlPanel>
+          {/* PARK BRK and A/SKID fill the room beside FLAPS and under RUDDER TRIM, so the row
+            under the quadrant holds AUTO BRK, the gear and ENGINES and the page fits one screen. */}
+          {can('brakes') ? (
+            <BrakePanels ground={systems.ground} commands={commands} only="park" />
+          ) : null}
         </div>
+        <div className={control.fctlRow}>
+          <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="pitch" />
+          <div className={control.fctlStack}>
+            <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="rudder" />
+            {can('brakes') ? (
+              <BrakePanels ground={systems.ground} commands={commands} only="antiskid" />
+            ) : null}
+          </div>
+        </div>
+      </div>
+      {/* Under the quadrant and the block beside it, the whole width, as the A320 centre panel. */}
+      <div className={control.fctlCentre}>
+        {can('brakes') ? (
+          <BrakePanels ground={systems.ground} commands={commands} only="auto" />
+        ) : null}
+        {/* ENGINES beside the landing gear: start and taxi controls together. */}
+        <LandingGearPanel gear={landingGear} commands={commands} />
+        {can('engines') ? <EnginesCard engines={systems.engines} commands={commands} /> : null}
       </div>
       <GuardDialog
         request={commands.guardRequest}

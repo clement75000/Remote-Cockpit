@@ -1,13 +1,12 @@
 import type { SystemsDto } from '@remote-cockpit/shared';
-import { AnnunciatorButton } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import { annunciator } from '../models/command-lifecycle';
 import { CALLS } from '../models/overhead';
 import { CREW_SUPPLY_PB } from '../models/pushbuttons';
 import { CommandStatus } from './CommandStatus';
 import { ControlPanel } from './ControlPanel';
 import { PushbuttonControl } from './PushbuttonControl';
 import { PushbuttonGroup } from './PushbuttonGroup';
+import { RoundKey } from './RoundKey';
 import { useControlStyles } from './control-styles';
 
 type Overhead = NonNullable<SystemsDto>['overhead'];
@@ -40,27 +39,24 @@ export function OxygenPanel({ overhead, commands }: OverheadCardProps) {
   );
 }
 
-/** Overhead CALLS panel: MECH, ALL, FWD, AFT (momentary). */
+/** Overhead CALLS panel: MECH, ALL, FWD, AFT, round momentary push buttons as on the overhead. */
 export function CallsPanel({ overhead, commands }: OverheadCardProps) {
   const control = useControlStyles();
   return (
     <ControlPanel title="CALLS" id="calls-title">
       <div className={control.row}>
-        {CALLS.map(({ id, label, name }) => {
-          const shown = annunciator(overhead.calls[id], commands.lifecycle([`calls.${id}`]));
-          return (
-            <AnnunciatorButton
-              key={id}
-              label={label}
-              accessibleName={name}
-              state={shown.state}
-              lit={shown.lit}
-              onPress={() => {
-                commands.send({ type: 'calls.press', call: id });
-              }}
-            />
-          );
-        })}
+        {CALLS.map(({ id, label, name }) => (
+          <RoundKey
+            key={id}
+            legend={label}
+            name={name}
+            size="large"
+            held={overhead.calls[id]}
+            onPress={() => {
+              commands.send({ type: 'calls.press', call: id });
+            }}
+          />
+        ))}
       </div>
       <CommandStatus
         lifecycle={commands.lifecycle(CALLS.map(({ id }) => `calls.${id}`))}

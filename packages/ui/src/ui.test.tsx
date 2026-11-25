@@ -6,6 +6,7 @@ import { AnnunciatorButton } from './components/AnnunciatorButton';
 import { StatusLight } from './components/StatusLight';
 import { ValueReadout } from './components/ValueReadout';
 import { SwitchSelector } from './components/SwitchSelector';
+import { RotarySelector } from './components/RotarySelector';
 import { getTheme } from './theme/themes';
 import { DENSITY_CSS, isDensity, touchTarget } from './theme/sizing';
 import { BottomSheet } from './components/BottomSheet';
@@ -224,5 +225,61 @@ describe('ProgressSegments and caution readouts', () => {
     expect(screen.getByRole('group', { name: 'Ground speed, 35, caution' }).textContent).toContain(
       '⚠',
     );
+  });
+});
+
+describe('RotarySelector', () => {
+  const options = [
+    { value: 'off', label: 'OFF' },
+    { value: 'nav', label: 'NAV' },
+    { value: 'att', label: 'ATT' },
+  ] as const;
+
+  it('checks the read-back position and selects by legend, knob tap and arrow keys', () => {
+    const onSelect = vi.fn();
+    renderWithTheme(
+      <RotarySelector
+        label="IR 1"
+        accessibleLabel="ADIRS 1"
+        options={options}
+        value="att"
+        onSelect={onSelect}
+        protectFirst
+      />,
+    );
+    expect(screen.getByRole('radiogroup', { name: 'ADIRS 1' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'ATT' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'OFF' }));
+    expect(onSelect).toHaveBeenLastCalledWith('off');
+    const knob = screen.getByTestId('rotary-knob');
+    knob.setPointerCapture = vi.fn();
+    fireEvent.pointerDown(knob, { pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerUp(knob, { pointerId: 1, clientX: 0, clientY: 0 });
+    expect(onSelect).toHaveBeenLastCalledWith('nav');
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'ATT' }), { key: 'ArrowLeft' });
+    expect(onSelect).toHaveBeenCalledTimes(3);
+  });
+
+  it('marks a pending target and ignores input when disabled', () => {
+    const onSelect = vi.fn();
+    const { rerender } = renderWithTheme(
+      <RotarySelector label="IR 2" options={options} value={null} onSelect={onSelect} />,
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'NAV' }));
+    expect(onSelect).toHaveBeenCalledWith('nav');
+    rerender(
+      <RotarySelector
+        label="IR 2"
+        options={options}
+        value={null}
+        onSelect={onSelect}
+        state="pending"
+        disabled
+      />,
+    );
+    expect(screen.getByRole('radiogroup').getAttribute('aria-busy')).toBe('true');
+    expect(
+      screen.getAllByRole('radio').every((radio) => radio.getAttribute('aria-checked') === 'false'),
+    ).toBe(true);
   });
 });

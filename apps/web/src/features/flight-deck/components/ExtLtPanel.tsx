@@ -3,16 +3,19 @@ import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { EXTERIOR_LIGHTS, lightOptions } from '../models/panels';
 import { ControlPanel } from './ControlPanel';
-import { SwitchControl } from './SwitchControl';
+import { ToggleSwitchControl } from './ToggleSwitch';
 
 const useStyles = makeStyles({
   /** The overhead EXT LT panel's switches, in its order, as many per row as fit. */
   grid: {
     width: '100%',
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 11rem), 1fr))',
+    // 6.5rem holds a switch and its widest legend (RETRACT): four per row instead of three.
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 6.5rem), 1fr))',
     gap: tokens.spacingHorizontalM,
-    alignItems: 'end',
+    // Top-aligned: switch titles share one line (bottom-aligned, the 3-position switches pushed
+    // their 2-position neighbours' titles ~30 px lower).
+    alignItems: 'start',
   },
 });
 
@@ -28,7 +31,7 @@ export function ExtLtPanel({ systems, commands }: ExtLtPanelProps) {
     <ControlPanel title="EXT LT" id="ext-lt-title">
       <div className={styles.grid}>
         {EXTERIOR_LIGHTS.map(({ light, label, accessibleLabel }) => (
-          <SwitchControl
+          <ToggleSwitchControl
             key={light}
             label={label}
             accessibleLabel={accessibleLabel}

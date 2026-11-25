@@ -279,7 +279,8 @@ describe('guards, availability and pages', () => {
   it('hides pages the aircraft cannot use', () => {
     const only = (caps: readonly Capability[]) => (c: Capability) => caps.includes(c);
     expect(visiblePages(only(['radios'])).map((p) => p.label)).toEqual(['RADIO']);
-    expect(visiblePages(() => true)).toHaveLength(7); // LIGHTS moved to the overhead (OVHD › PRESS/LT)
+    // LIGHTS moved to the overhead (OVHD › PRESS/LT), ENG into F/CTL beside the landing gear.
+    expect(visiblePages(() => true)).toHaveLength(6);
     expect(visiblePages(only(['camera'])).map((p) => p.label)).toEqual(['VIEWS']);
     // The overhead is its own section now (OVERHEAD_PAGES), no longer a flight deck page.
     expect(visiblePages(only(['fuelSystem']))).toEqual([]);

@@ -37,3 +37,20 @@ export const pageVisibleFor = (
 /** URL of a page. */
 export const pageUrl = (section: Pick<SectionDef, 'id'>, page: Pick<PageDef, 'path'>): string =>
   section.id === 'home' ? '/' : `/${section.id}/${page.path}`;
+
+/**
+ * Where a section key leads: the page the pilot left there, if that page still belongs to the
+ * section (pages move between sections, e.g. the overhead left ACFT), else the section itself.
+ */
+export function resumePath(
+  section: Pick<SectionDef, 'id'> & { readonly pages: readonly Pick<PageDef, 'path'>[] },
+  remembered: string | undefined,
+  base: string,
+): string {
+  if (remembered === undefined) return base;
+  const known = section.pages.some((page) => {
+    const url = pageUrl(section, page);
+    return remembered === url || remembered.startsWith(`${url}/`);
+  });
+  return known ? remembered : base;
+}

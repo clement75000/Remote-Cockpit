@@ -132,7 +132,7 @@ describe('Flight Deck › FCU', () => {
 
 describe('Flight Deck › guarded actions', () => {
   it('asks before an engine master command and sends it only when confirmed', async () => {
-    renderPage('/aircraft/engines');
+    renderPage('/aircraft/controls');
     const master = screen.getByRole('group', { name: 'Engine 1 master' });
     fireEvent.click(within(master).getByRole('button', { name: 'OFF' }));
     const dialog = await screen.findByRole('alertdialog');
@@ -213,8 +213,8 @@ describe('Flight Deck › systems pages', () => {
     });
   });
 
-  it('shows engine states on ENG, the APU being on the overhead', () => {
-    renderPage('/aircraft/engines');
+  it('shows engine states on F/CTL, the APU being on the overhead', () => {
+    renderPage('/aircraft/controls');
     expect(screen.getByText('ENG 2 STARTING')).toBeDefined();
     expect(screen.queryByRole('button', { name: /^APU master switch/ })).toBeNull();
   });
@@ -351,7 +351,7 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
 
   it('calls the cabin and sets the signs from the overhead', async () => {
     renderPage('/overhead/press-lt');
-    fireEvent.click(screen.getByRole('button', { name: 'Call the mechanic, off' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Call the mechanic' }));
     const belts = screen.getByRole('group', { name: 'Seat belt signs' });
     fireEvent.click(within(belts).getByRole('button', { name: 'OFF' }));
     await waitFor(() => {

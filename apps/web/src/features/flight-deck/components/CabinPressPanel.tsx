@@ -1,13 +1,19 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
+import { feet } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import { MAN_VS_KEYS, formatLandingElevation, landingElevationAfter } from '../models/atc';
+import {
+  LDG_ELEV_OPTIONS,
+  MAN_VS_OPTIONS,
+  formatLandingElevation,
+  ldgElevDetent,
+} from '../models/atc';
 import { DITCHING_PB, MODE_SEL_PB } from '../models/pushbuttons';
-import { CommandStatus } from './CommandStatus';
 import { ControlPanel } from './ControlPanel';
 import { PushbuttonControl } from './PushbuttonControl';
 import { PushbuttonGroup } from './PushbuttonGroup';
-import { StepControl } from './StepControl';
+import { RotaryControl } from './RotaryControl';
+import { ToggleSwitchControl } from './ToggleSwitch';
 import { useControlStyles } from './control-styles';
 
 export interface CabinPressPanelProps {
@@ -18,11 +24,25 @@ export interface CabinPressPanelProps {
 }
 
 const useStyles = makeStyles({
+  knob: { display: 'flex', flexDirection: 'column', alignItems: 'center' },
+  header: {
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    letterSpacing: '0.06em',
+    color: tokens.colorNeutralForeground2,
+  },
+  readout: {
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground1,
+  },
   line: {
     width: '100%',
     display: 'flex',
     flexWrap: 'wrap',
-    alignItems: 'flex-end',
+    // Top-aligned: MAN V/S CTL, MODE SEL, LDG ELEV and DITCHING titles share one line.
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: tokens.spacingHorizontalL,
   },
@@ -33,44 +53,22 @@ export function CabinPressPanel({ pressure, lights, commands }: CabinPressPanelP
   const control = useControlStyles();
   const styles = useStyles();
   const elevation = pressure.landingElevation;
-  const turn = (direction: 1 | -1) => () => {
-    commands.send({
-      type: 'press.landingElevation',
-      elevation: landingElevationAfter(elevation, direction),
-    });
-  };
   return (
     <ControlPanel title="CABIN PRESS" id="cabin-press-title">
       {/* One line, left to right as on the overhead: MAN V/S CTL, MODE SEL, LDG ELEV, DITCHING. */}
       <div className={styles.line}>
-        <div className={control.column}>
-          <span className={control.legend} aria-hidden="true">
-            MAN V/S CTL
-          </span>
-          <CommandStatus
-            lifecycle={commands.lifecycle(['press.manVs'])}
-            control="Manual V/S control"
-            className={control.row}
-          >
-            <div role="group" aria-label="Manual vertical speed control" className={control.row}>
-              {MAN_VS_KEYS.map(({ direction, label }) => (
-                <button
-                  key={direction}
-                  type="button"
-                  className={control.button}
-                  aria-pressed={pressure.manVs === direction}
-                  aria-label={`Manual V/S control ${label}`}
-                  disabled={pressure.modeSelAuto}
-                  onClick={() => {
-                    commands.send({ type: 'press.manVs', direction });
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </CommandStatus>
-        </div>
+        <ToggleSwitchControl
+          label="MAN V/S CTL"
+          accessibleLabel="Manual vertical speed control"
+          options={MAN_VS_OPTIONS}
+          value={pressure.manVs ?? 'neutral'}
+          disabled={pressure.modeSelAuto}
+          lifecycle={commands.lifecycle(['press.manVs'])}
+          onSelect={(position) => {
+            // Spring-loaded: UP or DN is held a moment, then the lever returns to neutral.
+            if (position !== 'neutral') commands.send({ type: 'press.manVs', direction: position });
+          }}
+        />
         <PushbuttonGroup title={['MODE SEL']}>
           <PushbuttonControl
             label="MODE SEL"
@@ -86,19 +84,27 @@ export function CabinPressPanel({ pressure, lights, commands }: CabinPressPanelP
             }}
           />
         </PushbuttonGroup>
-        <CommandStatus
-          className={control.stepRow}
-          lifecycle={commands.lifecycle(['press.landingElevation'])}
-          control="Landing elevation"
-        >
-          <StepControl
+        <div className={styles.knob}>
+          {/* The setting is printed beside the name, so nothing sits under the dial's legends. */}
+          <span className={styles.header} aria-hidden="true">
+            LDG ELEV <span className={styles.readout}>{formatLandingElevation(elevation)}</span>
+          </span>
+          <RotaryControl
             label="LDG ELEV"
-            name="Landing elevation"
-            value={formatLandingElevation(elevation)}
-            onDecrease={elevation === null ? null : turn(-1)}
-            onIncrease={elevation !== null && elevation >= 14_000 ? null : turn(1)}
+            accessibleLabel={`Landing elevation, ${formatLandingElevation(elevation)}`}
+            options={LDG_ELEV_OPTIONS}
+            value={ldgElevDetent(elevation)}
+            sweep={270}
+            hideLabel
+            lifecycle={commands.lifecycle(['press.landingElevation'])}
+            onSelect={(value) => {
+              commands.send({
+                type: 'press.landingElevation',
+                elevation: value === 'auto' ? null : feet(Number(value)),
+              });
+            }}
           />
-        </CommandStatus>
+        </div>
         <PushbuttonGroup title={['DITCHING']}>
           <PushbuttonControl
             label="DITCHING"

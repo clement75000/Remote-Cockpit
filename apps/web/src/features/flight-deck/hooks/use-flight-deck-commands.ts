@@ -5,6 +5,7 @@ import { submitCommandResponseSchema } from '@remote-cockpit/shared';
 import { ApiError, postJson } from '../../../shared/api/http-client';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { controlLifecycle, type ControlLifecycle } from '../models/command-lifecycle';
 import { guardFor, serverGuard } from '../models/guard';
 import { useCommandLog } from './use-cockpit';
@@ -42,6 +43,7 @@ const without = (list: readonly string[], item: string): readonly string[] => {
 export function useFlightDeckCommands(): FlightDeckCommands {
   const position = useAircraftState().data?.position;
   const log = useCommandLog().data;
+  const confirmDestructive = usePreferencesStore((state) => state.confirmDestructive);
   const [guardRequest, setGuardRequest] = useState<GuardRequest | null>(null);
   const [sending, setSending] = useState<readonly string[]>([]);
   /** Failures the server never saw (offline): refusals are in the server's log instead. */
@@ -59,7 +61,9 @@ export function useFlightDeckCommands(): FlightDeckCommands {
     },
     onError: (error, { command, guardConfirmed }) => {
       if (error instanceof ApiError && error.code === 'GUARD_CONFIRMATION_REQUIRED') {
-        if (!guardConfirmed) setGuardRequest({ command, guard: serverGuard(error.message) });
+        if (guardConfirmed) return;
+        if (confirmDestructive) setGuardRequest({ command, guard: serverGuard(error.message) });
+        else mutate({ command, guardConfirmed: true });
         return;
       }
       if (error instanceof ApiError && error.status !== null && error.status < 500) return;
@@ -84,10 +88,10 @@ export function useFlightDeckCommands(): FlightDeckCommands {
   const send = useCallback(
     (command: AircraftCommand) => {
       const guard = guardFor(command, position);
-      if (guard) setGuardRequest({ command, guard });
-      else submit(command, false);
+      if (guard && confirmDestructive) setGuardRequest({ command, guard });
+      else submit(command, guard !== null);
     },
-    [position, submit],
+    [position, submit, confirmDestructive],
   );
 
   const lifecycle = useCallback(

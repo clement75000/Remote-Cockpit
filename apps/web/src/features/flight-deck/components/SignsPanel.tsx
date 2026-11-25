@@ -1,9 +1,21 @@
+import { makeStyles, tokens } from '@fluentui/react-components';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { CABIN_SIGNS, lightOptions } from '../models/panels';
 import { ControlPanel } from './ControlPanel';
-import { SwitchControl } from './SwitchControl';
-import { useControlStyles } from './control-styles';
+import { ToggleSwitchControl } from './ToggleSwitch';
+
+/** The three signs spread over the card in equal columns, titles on one line (was bunched left). */
+const useStyles = makeStyles({
+  grid: {
+    width: '100%',
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 7rem), 1fr))',
+    columnGap: tokens.spacingHorizontalXL,
+    rowGap: tokens.spacingVerticalM,
+    alignItems: 'start',
+  },
+});
 
 export interface SignsPanelProps {
   readonly systems: NonNullable<SystemsDto>;
@@ -12,12 +24,12 @@ export interface SignsPanelProps {
 
 /** Overhead SIGNS panel, under INT LT: SEAT BELTS, NO SMOKING, EMER EXIT LT. */
 export function SignsPanel({ systems, commands }: SignsPanelProps) {
-  const control = useControlStyles();
+  const styles = useStyles();
   return (
     <ControlPanel title="SIGNS" id="signs-title">
-      <div className={control.row}>
+      <div className={styles.grid}>
         {CABIN_SIGNS.map(({ light, label, accessibleLabel }) => (
-          <SwitchControl
+          <ToggleSwitchControl
             key={light}
             label={label}
             accessibleLabel={accessibleLabel}

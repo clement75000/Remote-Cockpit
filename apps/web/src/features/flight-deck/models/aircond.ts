@@ -38,3 +38,22 @@ export function zoneTempAfter(current: number, direction: 1 | -1): Celsius | nul
 }
 
 export const formatZoneTemp = (temperature: number): string => `${temperature.toFixed(1)} °C`;
+
+/**
+ * Zone knob detents, COLD 18 °C to HOT 30 °C every half degree: only the ends carry a printed
+ * legend, as on the panel; the others are graduations.
+ */
+export const ZONE_TEMP_OPTIONS: readonly SwitchOption<string>[] = Array.from(
+  { length: Math.round((MAX - MIN) / STEP) + 1 },
+  (_, i) => {
+    const temperature = MIN + i * STEP;
+    const label = temperature === MIN ? 'COLD' : temperature === MAX ? 'HOT' : '';
+    return { value: temperature.toFixed(1), label };
+  },
+);
+
+/** The detent showing a read-back temperature (the knob reads in 0.2 °C steps). */
+export function zoneTempDetent(temperature: number): string {
+  const snapped = Math.min(MAX, Math.max(MIN, Math.round(temperature / STEP) * STEP));
+  return snapped.toFixed(1);
+}

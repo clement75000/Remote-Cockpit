@@ -1,103 +1,52 @@
-import { mergeClasses } from '@fluentui/react-components';
+import { makeStyles, mergeClasses } from '@fluentui/react-components';
+import { useCardCameraFollow } from '../hooks/use-camera';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import { ADIRS, ADIRS_OPTIONS, WIPERS, WIPER_OPTIONS } from '../models/overhead';
-import { AirCondPanel } from './AirCondPanel';
-import { AntiIcePanel } from './AntiIcePanel';
-import { CabinPressPanel } from './CabinPressPanel';
-import { ControlPanel } from './ControlPanel';
+import type { OverheadTab } from '../models/overhead-tabs';
+import { CameraShortcut } from './CameraShortcut';
+import { CardCameraContext } from './card-camera-context';
 import { ControlsUnavailable } from './ControlsUnavailable';
-import { ElecPanel } from './ElecPanel';
-import { FirePanel } from './FirePanel';
-import { FuelPanel } from './FuelPanel';
 import { GuardDialog } from './GuardDialog';
-import { HydPanel } from './HydPanel';
-import { IntLightsPanel } from './IntLightsPanel';
-import { RotaryControl } from './RotaryControl';
+import { OverheadGroup } from './OverheadGroup';
 import { useControlStyles } from './control-styles';
 
+const useStyles = makeStyles({
+  camera: { display: 'flex', justifyContent: 'flex-end', gridColumn: '1 / -1' },
+});
+
+/** Where the OVHD section's camera views are saved: one set for all its pages and cards. */
+const OVERHEAD_CARD = 'overhead-page';
+
+export interface OverheadPageProps {
+  /** The overhead group this page shows (one OVHD page key each). */
+  readonly group: OverheadTab;
+}
+
 /**
- * Flight Deck › Overhead, placed as on the A320 overhead so pilots find each panel by habit:
- * ADIRS and WIPERS on the left; FIRE, HYD, FUEL, ELEC, AIR COND, ANTI ICE with CABIN PRESS, and INT LT down
- * the centre. Pushbuttons are lit exactly as the aircraft lights them.
+ * OVHD section page: one group of the A320 overhead (ADIRS, FIRE, HYD/FUEL, ELEC, AIR), sized to
+ * fit one screen. Panels keep their overhead order; pushbuttons are lit exactly as the aircraft
+ * lights them. One camera shortcut serves the whole section; the cards carry none.
  */
-export function OverheadPage() {
+export function OverheadPage({ group }: OverheadPageProps) {
   const control = useControlStyles();
+  const styles = useStyles();
+  const follow = useCardCameraFollow(OVERHEAD_CARD);
   const systems = useSystems().data;
   const can = useCapability();
   const commands = useFlightDeckCommands();
   if (!systems) return <ControlsUnavailable />;
-  const { overhead } = systems;
 
   return (
-    <div className={mergeClasses(control.overheadLayout, control.compactCards)}>
-      {/* Left of the overhead: ADIRS on top, wipers at the bottom. */}
-      <div className={control.columnStack}>
-        {can('overhead') ? (
-          <ControlPanel title="ADIRS" id="adirs-title">
-            <div className={control.rotaryRow}>
-              {ADIRS.map(({ id, label, name }) => (
-                <RotaryControl
-                  key={id}
-                  label={label}
-                  accessibleLabel={name}
-                  options={ADIRS_OPTIONS}
-                  value={overhead.adirs[id]}
-                  protectFirst
-                  lifecycle={commands.lifecycle([`adirs.${id}`])}
-                  onSelect={(mode) => {
-                    commands.send({ type: 'adirs.mode', adirs: id, mode });
-                  }}
-                />
-              ))}
-            </div>
-          </ControlPanel>
-        ) : null}
-        {can('overhead') ? (
-          <ControlPanel title="WIPERS" id="wipers-title">
-            <div className={control.rotaryRow}>
-              {WIPERS.map(({ id, label, name }) => (
-                <RotaryControl
-                  key={id}
-                  label={label}
-                  accessibleLabel={name}
-                  options={WIPER_OPTIONS}
-                  value={overhead.wipers[id]}
-                  lifecycle={commands.lifecycle([`wiper.${id}`])}
-                  onSelect={(speed) => {
-                    commands.send({ type: 'wiper.set', wiper: id, speed });
-                  }}
-                />
-              ))}
-            </div>
-          </ControlPanel>
-        ) : null}
+    <div
+      className={mergeClasses(control.overheadGroup, control.compactCards)}
+      onClickCapture={follow}
+    >
+      <div className={styles.camera}>
+        <CameraShortcut card={OVERHEAD_CARD} title="OVHD" />
       </div>
-      {/* Centre column, top to bottom as in the aircraft. */}
-      <div className={control.overheadCentre}>
-        <div className={control.overheadCentreGrid}>
-          {can('engines') || can('apu') ? (
-            <ControlPanel title="FIRE" id="fire-title">
-              <FirePanel systems={systems} commands={commands} can={can} />
-            </ControlPanel>
-          ) : null}
-          {can('overhead') ? <HydPanel overhead={overhead} commands={commands} /> : null}
-          {can('fuelSystem') ? <FuelPanel overhead={overhead} commands={commands} /> : null}
-          {can('elecSystem') ? <ElecPanel overhead={overhead} commands={commands} /> : null}
-          {can('bleedSystem') ? <AirCondPanel overhead={overhead} commands={commands} /> : null}
-          <div className={control.cardRow}>
-            {can('overhead') ? <AntiIcePanel overhead={overhead} commands={commands} /> : null}
-            {can('overhead') ? (
-              <CabinPressPanel
-                pressure={overhead.cabinPressure}
-                lights={overhead.lights}
-                commands={commands}
-              />
-            ) : null}
-          </div>
-          {can('lighting') ? <IntLightsPanel systems={systems} commands={commands} /> : null}
-        </div>
-      </div>
+      <CardCameraContext.Provider value={false}>
+        <OverheadGroup tab={group} systems={systems} commands={commands} can={can} />
+      </CardCameraContext.Provider>
       <GuardDialog
         request={commands.guardRequest}
         onConfirm={commands.confirmGuard}

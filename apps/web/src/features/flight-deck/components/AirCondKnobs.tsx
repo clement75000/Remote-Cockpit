@@ -1,3 +1,4 @@
+import { celsius } from '@remote-cockpit/domain';
 import { makeStyles, tokens } from '@fluentui/react-components';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
@@ -5,13 +6,11 @@ import {
   AIR_COND_ZONES,
   PACK_FLOW_OPTIONS,
   X_BLEED_OPTIONS,
+  ZONE_TEMP_OPTIONS,
   formatZoneTemp,
-  zoneTempAfter,
+  zoneTempDetent,
 } from '../models/aircond';
-import { CommandStatus } from './CommandStatus';
-import { PushbuttonGroup } from './PushbuttonGroup';
-import { SwitchControl } from './SwitchControl';
-import { useControlStyles } from './control-styles';
+import { RotaryControl } from './RotaryControl';
 
 type AirCond = NonNullable<SystemsDto>['overhead']['airCond'];
 
@@ -23,8 +22,8 @@ const useStyles = makeStyles({
     justifyContent: 'center',
     gap: tokens.spacingHorizontalL,
   },
-  /** Colder, the selected temperature, hotter: the zone name is printed above, as over the knob. */
-  zone: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalXS },
+  /** The zone knob, its selected temperature read under it. */
+  zone: { display: 'flex', flexDirection: 'column', alignItems: 'center' },
   temp: {
     minWidth: '4.5em',
     textAlign: 'center',
@@ -41,14 +40,15 @@ export interface AirCondKnobProps {
   readonly commands: FlightDeckCommands;
 }
 
-/** PACK FLOW selector: LO / NORM / HI. */
+/** PACK FLOW rotary selector: LO / NORM / HI, as on the overhead. */
 export function PackFlowKnob({ airCond, commands }: AirCondKnobProps) {
   return (
-    <SwitchControl
+    <RotaryControl
       label="PACK FLOW"
       accessibleLabel="Pack flow"
       options={PACK_FLOW_OPTIONS}
       value={airCond.packFlow}
+      compact
       lifecycle={commands.lifecycle(['aircond.packFlow'])}
       onSelect={(flow) => {
         commands.send({ type: 'aircond.packFlow', flow });
@@ -57,14 +57,15 @@ export function PackFlowKnob({ airCond, commands }: AirCondKnobProps) {
   );
 }
 
-/** X BLEED selector: SHUT / AUTO / OPEN. */
+/** X BLEED rotary selector: SHUT / AUTO / OPEN, as on the overhead. */
 export function XBleedKnob({ airCond, commands }: AirCondKnobProps) {
   return (
-    <SwitchControl
+    <RotaryControl
       label="X BLEED"
       accessibleLabel="Crossbleed"
       options={X_BLEED_OPTIONS}
       value={airCond.xBleed}
+      compact
       lifecycle={commands.lifecycle(['aircond.xBleed'])}
       onSelect={(position) => {
         commands.send({ type: 'aircond.xBleed', position });
@@ -73,50 +74,36 @@ export function XBleedKnob({ airCond, commands }: AirCondKnobProps) {
   );
 }
 
-/** COCKPIT, FWD CABIN and AFT CABIN temperature selectors, COLD (−) to HOT (+). */
+/** COCKPIT, FWD CABIN and AFT CABIN temperature knobs, COLD to HOT, as on the overhead. */
 export function ZoneTempKnobs({ airCond, commands }: AirCondKnobProps) {
   const styles = useStyles();
-  const control = useControlStyles();
   return (
     <div className={styles.zones}>
       {AIR_COND_ZONES.map(({ id, label, name }) => {
         const current = airCond.zoneTemps[id];
-        const turn = (direction: 1 | -1) => {
-          const temperature = zoneTempAfter(current, direction);
-          return temperature === null
-            ? null
-            : () => {
-                commands.send({ type: 'aircond.zoneTemp', zone: id, temperature });
-              };
-        };
         return (
-          <PushbuttonGroup key={id} title={[label]}>
-            <CommandStatus lifecycle={commands.lifecycle([`aircond.${id}`])} control={name}>
-              <div role="group" aria-label={name} className={styles.zone}>
-                <button
-                  type="button"
-                  className={control.button}
-                  aria-label={`${name}: colder`}
-                  disabled={turn(-1) === null}
-                  onClick={turn(-1) ?? undefined}
-                >
-                  −
-                </button>
-                <output className={styles.temp} aria-label={`${name} ${formatZoneTemp(current)}`}>
-                  {formatZoneTemp(current)}
-                </output>
-                <button
-                  type="button"
-                  className={control.button}
-                  aria-label={`${name}: hotter`}
-                  disabled={turn(1) === null}
-                  onClick={turn(1) ?? undefined}
-                >
-                  +
-                </button>
-              </div>
-            </CommandStatus>
-          </PushbuttonGroup>
+          <div key={id} className={styles.zone}>
+            <RotaryControl
+              label={label}
+              accessibleLabel={name}
+              options={ZONE_TEMP_OPTIONS}
+              value={zoneTempDetent(current)}
+              compact
+              sweep={240}
+              framedLabel
+              lifecycle={commands.lifecycle([`aircond.${id}`])}
+              onSelect={(value) => {
+                commands.send({
+                  type: 'aircond.zoneTemp',
+                  zone: id,
+                  temperature: celsius(Number(value)),
+                });
+              }}
+            />
+            <output className={styles.temp} aria-label={`${name} ${formatZoneTemp(current)}`}>
+              {formatZoneTemp(current)}
+            </output>
+          </div>
         );
       })}
     </div>

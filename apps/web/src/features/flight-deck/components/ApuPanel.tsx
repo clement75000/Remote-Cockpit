@@ -1,10 +1,24 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import type { SystemsDto } from '@remote-cockpit/shared';
-import { AnnunciatorButton } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import { annunciator } from '../models/command-lifecycle';
-import { CommandStatus } from './CommandStatus';
+import type { PushbuttonSpec } from '../models/pushbuttons';
 import { ControlPanel } from './ControlPanel';
+import { PushbuttonControl } from './PushbuttonControl';
+import { PushbuttonGroup } from './PushbuttonGroup';
+
+/** MASTER SW: amber FAULT, blue ON. */
+const MASTER_PB: PushbuttonSpec = {
+  upper: { text: 'FAULT', tone: 'amber' },
+  lower: { text: 'ON', tone: 'blue' },
+  onDescription: 'on',
+};
+
+/** START: green AVAIL once the APU runs, blue ON while starting. */
+const START_PB: PushbuttonSpec = {
+  upper: { text: 'AVAIL', tone: 'green' },
+  lower: { text: 'ON', tone: 'blue' },
+  onDescription: 'pushed',
+};
 
 const useStyles = makeStyles({
   /** MASTER SW above START, as on the overhead. */
@@ -21,33 +35,45 @@ export interface ApuPanelProps {
   readonly commands: FlightDeckCommands;
 }
 
-/** Overhead APU panel: MASTER SW and START (AVAIL once running). APU BLEED is in AIR COND. */
+/**
+ * Overhead APU panel: MASTER SW and START lighted pushbuttons. Their legends follow the APU's
+ * read-back (master, start, AVAIL); APU BLEED is in AIR COND.
+ */
 export function ApuPanel({ apu, commands }: ApuPanelProps) {
   const styles = useStyles();
-  const master = annunciator(apu.master, commands.lifecycle(['apu.master']));
-  const start = annunciator(apu.startPushed || apu.available, commands.lifecycle(['apu.start']));
   return (
     <ControlPanel title="APU" id="ovhd-apu-title">
       <div className={styles.stack}>
-        <AnnunciatorButton
-          label="MASTER SW"
-          accessibleName="APU master switch"
-          state={master.state}
-          lit={master.lit}
-          onPress={() => {
-            commands.send({ type: 'apu.master', on: !apu.master });
-          }}
-        />
-        <AnnunciatorButton
-          label={apu.available ? 'AVAIL' : 'START'}
-          accessibleName="APU start"
-          state={start.state}
-          lit={start.lit}
-          onPress={() => {
-            commands.send({ type: 'apu.start' });
-          }}
-        />
-        <CommandStatus lifecycle={commands.lifecycle(['apu.master', 'apu.start'])} control="APU" />
+        <PushbuttonGroup title={['MASTER SW']}>
+          <PushbuttonControl
+            label="MASTER SW"
+            accessibleLabel="APU master switch"
+            spec={MASTER_PB}
+            hideLabel
+            framed
+            on={apu.master}
+            lights={{ upper: false, lower: apu.master }}
+            lifecycle={commands.lifecycle(['apu.master'])}
+            onToggle={(on) => {
+              commands.send({ type: 'apu.master', on });
+            }}
+          />
+        </PushbuttonGroup>
+        <PushbuttonGroup title={['START']}>
+          <PushbuttonControl
+            label="START"
+            accessibleLabel="APU start"
+            spec={START_PB}
+            hideLabel
+            framed
+            on={apu.startPushed || apu.available}
+            lights={{ upper: apu.available, lower: apu.startPushed && !apu.available }}
+            lifecycle={commands.lifecycle(['apu.start'])}
+            onToggle={() => {
+              commands.send({ type: 'apu.start' });
+            }}
+          />
+        </PushbuttonGroup>
       </div>
     </ControlPanel>
   );

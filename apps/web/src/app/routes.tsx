@@ -25,6 +25,8 @@ export const routes: RouteObject[] = [
         path: `${section.id}/*`,
         element: <SectionLayout section={section} />,
       })),
+      // The overhead was an ACFT page before it became the OVHD section: keep old links working.
+      { path: 'aircraft/overhead', element: <Navigate to="/overhead/adirs" replace /> },
       { path: 'settings/*', element: <SectionLayout section={SETTINGS} /> },
       { path: '*', element: <LegacyOrHome /> },
     ],

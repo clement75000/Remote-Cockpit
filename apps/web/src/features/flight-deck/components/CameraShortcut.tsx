@@ -12,6 +12,7 @@ import {
   tokens,
 } from '@fluentui/react-components';
 import { ArrowUndo20Regular, Camera20Regular } from '@fluentui/react-icons';
+import { touchTarget } from '@remote-cockpit/ui';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { useCameraJump } from '../hooks/use-camera';
 import {
@@ -34,6 +35,12 @@ import { CameraAddMenu } from './CameraAddMenu';
 const useStyles = makeStyles({
   root: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalXXS },
   chip: { minWidth: 0, paddingInline: tokens.spacingHorizontalS },
+  /** 44 px touch area (NFR-05) that overhangs the 24 px icon, so the card heading keeps its height. */
+  menuKey: {
+    minWidth: touchTarget.minimum,
+    minHeight: touchTarget.minimum,
+    marginBlock: `calc((24px - ${touchTarget.minimum}) / 2)`,
+  },
 });
 
 export interface CameraShortcutProps {
@@ -94,6 +101,7 @@ export function CameraShortcut({ card, title }: CameraShortcutProps) {
           <Button
             size="small"
             appearance="subtle"
+            className={styles.menuKey}
             icon={<Camera20Regular />}
             aria-label={`Camera views for ${title}`}
           />

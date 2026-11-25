@@ -39,13 +39,6 @@ export const FLIGHT_DECK_PAGES: readonly FlightDeckPage[] = [
   },
   {
     section: 'aircraft',
-    path: 'engines',
-    label: 'ENG',
-    title: 'Engine masters and mode',
-    needs: ['engines'],
-  },
-  {
-    section: 'aircraft',
     path: 'controls',
     label: 'F/CTL',
     title: 'Thrust levers, speed brake, flaps, trims and brakes',

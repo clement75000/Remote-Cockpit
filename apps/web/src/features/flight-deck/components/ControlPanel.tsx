@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { IconName } from '../../../shared/icons';
 import { useCardCameraFollow } from '../hooks/use-camera';
 import { CardHeading } from './CardHeading';
+import { useCardCameraDefault } from './card-camera-context';
 import { useControlStyles } from './control-styles';
 
 /** The icon of each panel legend, so panels are told apart at a glance (docs/architecture/17 §6). */
@@ -61,7 +62,7 @@ export interface ControlPanelProps {
   readonly wide?: boolean;
   /** Overrides the icon looked up from the legend. */
   readonly icon?: IconName;
-  /** Camera views saved on the card (default on; off for diagnostics). */
+  /** Camera views saved on the card (default on; off for diagnostics and on OVHD pages). */
   readonly camera?: boolean;
 }
 
@@ -73,9 +74,10 @@ export function ControlPanel({
   tall = false,
   wide = false,
   icon,
-  camera = true,
+  camera: cameraProp,
 }: ControlPanelProps) {
   const control = useControlStyles();
+  const camera = useCardCameraDefault() && cameraProp !== false;
   const follow = useCardCameraFollow(id);
   return (
     <section
