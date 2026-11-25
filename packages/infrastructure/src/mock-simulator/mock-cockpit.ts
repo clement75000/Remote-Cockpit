@@ -126,6 +126,12 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
         hydYellowElecPump: true,
         hydPtu: true,
         fuelModeSel: true,
+        adirsIr1: true,
+        adirsIr2: true,
+        adirsIr3: true,
+        adirsAdr1: true,
+        adirsAdr2: true,
+        adirsAdr3: true,
       },
       externalPower: { available: false, on: false },
       crewOxygen: true,
@@ -158,6 +164,12 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
           hydYellowElecPump: true,
           hydPtu: true,
           fuelModeSel: true,
+          adirsIr1: true,
+          adirsIr2: true,
+          adirsIr3: true,
+          adirsAdr1: true,
+          adirsAdr2: true,
+          adirsAdr3: true,
         },
         cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
       }),
@@ -639,6 +651,7 @@ export function mockLights(
       ...mapPushbuttons(overhead.pushbuttons, off),
       idg1: { upper: false, lower: false },
       idg2: { upper: false, lower: false },
+      adirsOnBat: { upper: false, lower: false },
     },
   };
 }
@@ -661,6 +674,12 @@ function mapPushbuttons(
     hydYellowElecPump: light(p.hydYellowElecPump),
     hydPtu: light(p.hydPtu),
     fuelModeSel: light(p.fuelModeSel),
+    adirsIr1: light(p.adirsIr1),
+    adirsIr2: light(p.adirsIr2),
+    adirsIr3: light(p.adirsIr3),
+    adirsAdr1: light(p.adirsAdr1),
+    adirsAdr2: light(p.adirsAdr2),
+    adirsAdr3: light(p.adirsAdr3),
   };
 }
 

@@ -596,6 +596,12 @@ const OVERHEAD_PUSHBUTTON_LVARS: Readonly<
   hydBlueElecPump: 'A32NX_OVHD_HYD_EPUMPB_PB_IS_AUTO',
   hydYellowElecPump: 'A32NX_OVHD_HYD_EPUMPY_PB_IS_AUTO',
   hydPtu: 'A32NX_OVHD_HYD_PTU_PB_IS_AUTO',
+  adirsIr1: 'A32NX_OVHD_ADIRS_IR_1_PB_IS_ON',
+  adirsAdr1: 'A32NX_OVHD_ADIRS_ADR_1_PB_IS_ON',
+  adirsIr2: 'A32NX_OVHD_ADIRS_IR_2_PB_IS_ON',
+  adirsAdr2: 'A32NX_OVHD_ADIRS_ADR_2_PB_IS_ON',
+  adirsIr3: 'A32NX_OVHD_ADIRS_IR_3_PB_IS_ON',
+  adirsAdr3: 'A32NX_OVHD_ADIRS_ADR_3_PB_IS_ON',
 };
 
 /**
@@ -625,6 +631,12 @@ function overheadPushbutton(
     case 'hydBlueElecPump':
     case 'hydYellowElecPump':
     case 'hydPtu':
+    case 'adirsIr1':
+    case 'adirsIr2':
+    case 'adirsIr3':
+    case 'adirsAdr1':
+    case 'adirsAdr2':
+    case 'adirsAdr3':
       return [lvar(OVERHEAD_PUSHBUTTON_LVARS[button], flag(on))];
     default:
       return assertNever(button);

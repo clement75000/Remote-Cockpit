@@ -14,7 +14,6 @@ import { GuardDialog } from './GuardDialog';
 import { HydPanel } from './HydPanel';
 import { IntLightsPanel } from './IntLightsPanel';
 import { RotaryControl } from './RotaryControl';
-import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
 /**
@@ -56,44 +55,48 @@ export function OverheadPage() {
         ) : null}
         {can('overhead') ? (
           <ControlPanel title="WIPERS" id="wipers-title">
-            {WIPERS.map(({ id, label, name }) => (
-              <SwitchControl
-                key={id}
-                label={label}
-                accessibleLabel={name}
-                options={WIPER_OPTIONS}
-                value={overhead.wipers[id]}
-                lifecycle={commands.lifecycle([`wiper.${id}`])}
-                onSelect={(speed) => {
-                  commands.send({ type: 'wiper.set', wiper: id, speed });
-                }}
-              />
-            ))}
+            <div className={control.rotaryRow}>
+              {WIPERS.map(({ id, label, name }) => (
+                <RotaryControl
+                  key={id}
+                  label={label}
+                  accessibleLabel={name}
+                  options={WIPER_OPTIONS}
+                  value={overhead.wipers[id]}
+                  lifecycle={commands.lifecycle([`wiper.${id}`])}
+                  onSelect={(speed) => {
+                    commands.send({ type: 'wiper.set', wiper: id, speed });
+                  }}
+                />
+              ))}
+            </div>
           </ControlPanel>
         ) : null}
       </div>
       {/* Centre column, top to bottom as in the aircraft. */}
-      <div className={control.columnStack}>
-        {can('engines') || can('apu') ? (
-          <ControlPanel title="FIRE" id="fire-title">
-            <FirePanel systems={systems} commands={commands} can={can} />
-          </ControlPanel>
-        ) : null}
-        {can('overhead') ? <HydPanel overhead={overhead} commands={commands} /> : null}
-        {can('fuelSystem') ? <FuelPanel overhead={overhead} commands={commands} /> : null}
-        {can('elecSystem') ? <ElecPanel overhead={overhead} commands={commands} /> : null}
-        {can('bleedSystem') ? <AirCondPanel overhead={overhead} commands={commands} /> : null}
-        <div className={control.cardRow}>
-          {can('overhead') ? <AntiIcePanel overhead={overhead} commands={commands} /> : null}
-          {can('overhead') ? (
-            <CabinPressPanel
-              pressure={overhead.cabinPressure}
-              lights={overhead.lights}
-              commands={commands}
-            />
+      <div className={control.overheadCentre}>
+        <div className={control.overheadCentreGrid}>
+          {can('engines') || can('apu') ? (
+            <ControlPanel title="FIRE" id="fire-title">
+              <FirePanel systems={systems} commands={commands} can={can} />
+            </ControlPanel>
           ) : null}
+          {can('overhead') ? <HydPanel overhead={overhead} commands={commands} /> : null}
+          {can('fuelSystem') ? <FuelPanel overhead={overhead} commands={commands} /> : null}
+          {can('elecSystem') ? <ElecPanel overhead={overhead} commands={commands} /> : null}
+          {can('bleedSystem') ? <AirCondPanel overhead={overhead} commands={commands} /> : null}
+          <div className={control.cardRow}>
+            {can('overhead') ? <AntiIcePanel overhead={overhead} commands={commands} /> : null}
+            {can('overhead') ? (
+              <CabinPressPanel
+                pressure={overhead.cabinPressure}
+                lights={overhead.lights}
+                commands={commands}
+              />
+            ) : null}
+          </div>
+          {can('lighting') ? <IntLightsPanel systems={systems} commands={commands} /> : null}
         </div>
-        {can('lighting') ? <IntLightsPanel systems={systems} commands={commands} /> : null}
       </div>
       <GuardDialog
         request={commands.guardRequest}

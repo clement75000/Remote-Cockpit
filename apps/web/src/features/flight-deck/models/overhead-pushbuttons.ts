@@ -45,6 +45,17 @@ export const OVERHEAD_BUTTONS: Readonly<
     spec: { upper: fault, lower: { text: 'ON', tone: 'blue' }, onDescription: 'auto' },
   },
   hydPtu: { title: ['PTU'], name: 'Power transfer unit', spec: faultOffAuto },
+  adirsIr1: { title: ['IR 1'], name: 'Inertial reference 1', spec: faultOff },
+  adirsIr2: { title: ['IR 2'], name: 'Inertial reference 2', spec: faultOff },
+  adirsIr3: { title: ['IR 3'], name: 'Inertial reference 3', spec: faultOff },
+  adirsAdr1: { title: ['ADR 1'], name: 'Air data reference 1', spec: faultOff },
+  adirsAdr2: { title: ['ADR 2'], name: 'Air data reference 2', spec: faultOff },
+  adirsAdr3: { title: ['ADR 3'], name: 'Air data reference 3', spec: faultOff },
+  adirsOnBat: {
+    title: ['ON BAT'],
+    name: 'ADIRS on battery',
+    spec: { upper: { text: 'ON BAT', tone: 'amber' }, onDescription: 'on' },
+  },
   fuelModeSel: {
     title: ['MODE SEL'],
     name: 'Fuel mode selector',

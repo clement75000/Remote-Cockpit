@@ -277,10 +277,16 @@ export const OVERHEAD_PUSHBUTTON_IDS = [
   'hydYellowElecPump',
   'hydPtu',
   'fuelModeSel',
+  'adirsIr1',
+  'adirsIr2',
+  'adirsIr3',
+  'adirsAdr1',
+  'adirsAdr2',
+  'adirsAdr3',
 ] as const;
 export type OverheadPushbuttonId = (typeof OVERHEAD_PUSHBUTTON_IDS)[number];
 /** Read-only lenses: guarded IDG disconnects (irreversible in flight, never commanded here). */
-export type OverheadIndicatorId = 'idg1' | 'idg2';
+export type OverheadIndicatorId = 'idg1' | 'idg2' | 'adirsOnBat';
 export type PackId = 'pack1' | 'pack2';
 export type AntiIceId = 'wing' | 'eng1' | 'eng2';
 /** CALLS panel momentary pushbuttons. */

@@ -396,7 +396,7 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'overhead.pushbutton':
       return command.button === 'fuelModeSel'
         ? 'fuelSystem'
-        : command.button.startsWith('hyd')
+        : command.button.startsWith('hyd') || command.button.startsWith('adirs')
           ? 'overhead'
           : 'elecSystem';
     case 'aircond.pack':

@@ -10,6 +10,7 @@ import { CardHeading } from './CardHeading';
 import { CommandStatus } from './CommandStatus';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { GuardDialog } from './GuardDialog';
+import { RotaryControl } from './RotaryControl';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
@@ -86,7 +87,8 @@ export function EnginesPage() {
             <div className={styles.master1}>{master(1)}</div>
             <div className={styles.master2}>{master(2)}</div>
             <div className={styles.mode}>
-              <SwitchControl
+              <RotaryControl
+                protectFirst
                 label="ENG MODE"
                 accessibleLabel="Engine mode selector"
                 options={ENGINE_MODE_OPTIONS}

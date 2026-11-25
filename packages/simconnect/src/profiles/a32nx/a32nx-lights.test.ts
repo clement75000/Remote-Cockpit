@@ -116,6 +116,13 @@ describe('A32NX pushbutton lens lights', () => {
     expect(fire({ fireGuardEng1: 1 })?.guards.eng1).toBe(true);
   });
 
+  it('lights ADIRS IR/ADR OFF and FAULT on their AC bus, and ON BAT', () => {
+    expect(lights({ adirsIr2: 0 })?.pushbuttons.adirsIr2.lower).toBe(true);
+    expect(lights({ adirsIr2: 0, ac2Powered: 0 })?.pushbuttons.adirsIr2.lower).toBe(false);
+    expect(lights({ adirsAdr3Fault: 1 })?.pushbuttons.adirsAdr3.upper).toBe(true);
+    expect(lights({ adirsOnBat: 1 })?.pushbuttons.adirsOnBat.upper).toBe(true);
+  });
+
   it('shows X FEED OPEN from the valve and ON from the switch', () => {
     expect(lights({ fuelXfeed: 1, fuelXfeedOpen: 0 })?.crossfeed).toEqual({
       upper: false,

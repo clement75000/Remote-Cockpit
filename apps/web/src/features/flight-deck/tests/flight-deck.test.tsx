@@ -305,14 +305,14 @@ describe('Flight Deck › systems pages', () => {
 describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
   it('works the overhead panels from their read-back', async () => {
     renderPage('/aircraft/overhead');
-    const ir3 = screen.getByRole('group', { name: 'ADIRS 3 mode selector' });
-    expect(within(ir3).getByRole('button', { name: 'ATT' }).getAttribute('aria-pressed')).toBe(
+    const ir3 = screen.getByRole('radiogroup', { name: 'ADIRS 3 mode selector' });
+    expect(within(ir3).getByRole('radio', { name: 'ATT' }).getAttribute('aria-checked')).toBe(
       'true',
     );
-    fireEvent.click(within(ir3).getByRole('button', { name: 'NAV' }));
+    fireEvent.click(within(ir3).getByRole('radio', { name: 'NAV' }));
     fireEvent.click(screen.getByRole('button', { name: /^Centre tank left transfer, off/ }));
-    const wiper = screen.getByRole('group', { name: "First officer's wiper" });
-    fireEvent.click(within(wiper).getByRole('button', { name: 'FAST' }));
+    const wiper = screen.getByRole('radiogroup', { name: "First officer's wiper" });
+    fireEvent.click(within(wiper).getByRole('radio', { name: 'FAST' }));
     // EXT PWR is one lighted pushbutton; its AVAIL/ON legends come from the aircraft.
     expect(screen.getByRole('button', { name: /^External power, off/ })).toBeDefined();
     await waitFor(() => {
