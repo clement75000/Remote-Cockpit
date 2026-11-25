@@ -75,7 +75,7 @@ function renderPage(
 
 beforeEach(() => {
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
-  usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' } });
+  usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' }, confirmDestructive: true });
   answer = () => Response.json({ commandId: 'c1', status: 'pending' }, { status: 202 });
   fetchMock = vi.fn<Fetch>((url, init) =>
     url === '/api/v1/commands' && init?.method === 'POST'
@@ -132,7 +132,7 @@ describe('Flight Deck › FCU', () => {
 
 describe('Flight Deck › guarded actions', () => {
   it('asks before an engine master command and sends it only when confirmed', async () => {
-    renderPage('/aircraft/engines');
+    renderPage('/aircraft/controls');
     const master = screen.getByRole('group', { name: 'Engine 1 master' });
     fireEvent.click(within(master).getByRole('button', { name: 'OFF' }));
     const dialog = await screen.findByRole('alertdialog');
@@ -197,7 +197,7 @@ describe('Flight Deck › guarded actions', () => {
 
 describe('Flight Deck › systems pages', () => {
   it('sets lights from overhead-style switches', async () => {
-    renderPage('/aircraft/lighting');
+    renderPage('/overhead/press-lt');
     const strobe = screen.getByRole('group', { name: 'Strobe lights' });
     expect(within(strobe).getByRole('button', { name: 'AUTO' }).getAttribute('aria-pressed')).toBe(
       'true',
@@ -213,15 +213,28 @@ describe('Flight Deck › systems pages', () => {
     });
   });
 
-  it('works the APU and shows engine states', async () => {
-    renderPage('/aircraft/engines');
+  it('shows engine states on F/CTL, the APU being on the overhead', () => {
+    renderPage('/aircraft/controls');
     expect(screen.getByText('ENG 2 STARTING')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'APU bleed, off' }));
-    fireEvent.click(screen.getByRole('button', { name: 'APU fire pushbutton, off' }));
-    expect(within(await screen.findByRole('alertdialog')).getByText('APU FIRE PUSH')).toBeDefined();
+    expect(screen.queryByRole('button', { name: /^APU master switch/ })).toBeNull();
+  });
+
+  it('works APU BLEED in AIR COND on the overhead', async () => {
+    renderPage('/overhead/elec-air');
+    fireEvent.click(screen.getByRole('button', { name: /^APU bleed, off/ }));
     await waitFor(() => {
       expect(posted()).toEqual([
         { command: { type: 'apu.bleed', on: true }, guardConfirmed: false },
+      ]);
+    });
+  });
+
+  it('keeps the FIRE panel on the overhead, the first press lifting the guard', async () => {
+    renderPage('/overhead/adirs');
+    fireEvent.click(screen.getByRole('button', { name: 'APU fire pushbutton, guarded' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'fire.guard', zone: 'apu', open: true }, guardConfirmed: false },
       ]);
     });
   });
@@ -295,30 +308,50 @@ describe('Flight Deck › systems pages', () => {
 });
 
 describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
-  it('works the overhead panels from their read-back', async () => {
-    renderPage('/aircraft/overhead');
-    const ir3 = screen.getByRole('group', { name: 'ADIRS 3 mode selector' });
-    expect(within(ir3).getByRole('button', { name: 'ATT' }).getAttribute('aria-pressed')).toBe(
+  it('works the ADIRS page from its read-back', async () => {
+    renderPage('/overhead/adirs');
+    const ir3 = screen.getByRole('radiogroup', { name: 'ADIRS 3 mode selector' });
+    expect(within(ir3).getByRole('radio', { name: 'ATT' }).getAttribute('aria-checked')).toBe(
       'true',
     );
-    fireEvent.click(within(ir3).getByRole('button', { name: 'NAV' }));
-    const ctr = screen.getByRole('group', { name: 'Centre tank left transfer' });
-    fireEvent.click(within(ctr).getByRole('button', { name: 'ON' }));
-    const wiper = screen.getByRole('group', { name: "First officer's wiper" });
-    fireEvent.click(within(wiper).getByRole('button', { name: 'FAST' }));
-    expect(screen.getByText('NO GROUND POWER')).toBeDefined();
+    fireEvent.click(within(ir3).getByRole('radio', { name: 'NAV' }));
     await waitFor(() => {
       expect(posted()).toEqual([
         { command: { type: 'adirs.mode', adirs: 'ir3', mode: 'nav' }, guardConfirmed: false },
-        { command: { type: 'fuel.pump', pump: 'c1', on: true }, guardConfirmed: false },
+      ]);
+    });
+  });
+
+  it('works the wipers on PRESS/LT', async () => {
+    renderPage('/overhead/press-lt');
+    const wiper = screen.getByRole('radiogroup', { name: "First officer's wiper" });
+    fireEvent.click(within(wiper).getByRole('radio', { name: 'FAST' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
         { command: { type: 'wiper.set', wiper: 'right', speed: 'fast' }, guardConfirmed: false },
       ]);
     });
   });
 
-  it('calls the cabin and sets the signs from the Lights page', async () => {
-    renderPage('/aircraft/lighting');
-    fireEvent.click(screen.getByRole('button', { name: 'Call the mechanic, off' }));
+  it('works the fuel pumps on the OVHD page', async () => {
+    renderPage('/overhead/adirs');
+    fireEvent.click(screen.getByRole('button', { name: /^Centre tank left transfer, off/ }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'fuel.pump', pump: 'c1', on: true }, guardConfirmed: false },
+      ]);
+    });
+  });
+
+  it('shows EXT PWR as one lighted pushbutton on ELEC/AIR', () => {
+    renderPage('/overhead/elec-air');
+    // Its AVAIL/ON legends come from the aircraft.
+    expect(screen.getByRole('button', { name: /^External power, off/ })).toBeDefined();
+  });
+
+  it('calls the cabin and sets the signs from the overhead', async () => {
+    renderPage('/overhead/press-lt');
+    fireEvent.click(screen.getByRole('button', { name: 'Call the mechanic' }));
     const belts = screen.getByRole('group', { name: 'Seat belt signs' });
     fireEvent.click(within(belts).getByRole('button', { name: 'OFF' }));
     await waitFor(() => {

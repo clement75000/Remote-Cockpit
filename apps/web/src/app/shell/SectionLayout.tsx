@@ -16,7 +16,16 @@ const useStyles = makeStyles({
     minHeight: 0,
   },
   // The page keys never scroll away: only the page region scrolls (docs/architecture/17 §7).
-  page: { flexGrow: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' },
+  // `position: relative` makes it the containing block of absolutely positioned content (visually
+  // hidden labels, knob legends): without it they are placed against the page, escape this
+  // region's clipping and stretch the document, so the whole window scrolls.
+  page: {
+    position: 'relative',
+    flexGrow: 1,
+    minHeight: 0,
+    overflowY: 'auto',
+    overflowX: 'hidden',
+  },
   srOnly: {
     position: 'absolute',
     width: '1px',

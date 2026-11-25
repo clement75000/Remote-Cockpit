@@ -23,6 +23,7 @@ import {
 } from '../hooks/use-checklists';
 import { ChecklistIndex } from './ChecklistIndex';
 import { ChecklistView } from './ChecklistView';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { FocusChecklist } from './FocusChecklist';
 
@@ -63,7 +64,12 @@ export function ChecklistsPage() {
   const definitions = useChecklistDefinitions();
   const session = useChecklistSession().data ?? null;
   const actions = useChecklistActions();
-  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
+  const confirmDestructive = usePreferencesStore((state) => state.confirmDestructive);
+  const [confirm, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+  const setConfirm = (request: ConfirmRequest | null) => {
+    if (request && !confirmDestructive) request.onConfirm();
+    else setConfirmRequest(request);
+  };
   // Phones read checklists in focus mode by default (docs/architecture/17 §8.3.2).
   const phone = useMediaQuery(MEDIA.phone);
   const [focus, setFocus] = useState<boolean | null>(null);

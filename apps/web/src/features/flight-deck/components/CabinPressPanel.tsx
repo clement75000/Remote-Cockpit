@@ -1,114 +1,136 @@
+import { makeStyles, tokens } from '@fluentui/react-components';
+import { feet } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import {
-  MAN_VS_KEYS,
-  MODE_SEL_OPTIONS,
+  LDG_ELEV_OPTIONS,
+  MAN_VS_OPTIONS,
   formatLandingElevation,
-  landingElevationAfter,
+  ldgElevDetent,
 } from '../models/atc';
-import { ON_OFF_OPTIONS, onOff } from '../models/panels';
-import { CommandStatus } from './CommandStatus';
-import { ControlGroup } from './ControlGroup';
+import { DITCHING_PB, MODE_SEL_PB } from '../models/pushbuttons';
 import { ControlPanel } from './ControlPanel';
-import { StepControl } from './StepControl';
-import { SwitchControl } from './SwitchControl';
+import { PushbuttonControl } from './PushbuttonControl';
+import { PushbuttonGroup } from './PushbuttonGroup';
+import { RotaryControl } from './RotaryControl';
+import { ToggleSwitchControl } from './ToggleSwitch';
 import { useControlStyles } from './control-styles';
 
 export interface CabinPressPanelProps {
   readonly pressure: NonNullable<SystemsDto>['overhead']['cabinPressure'];
-  /** FUEL X FEED, shown beside DITCHING. */
-  readonly crossfeed: boolean;
+  /** MODE SEL and DITCHING lenses, as lit in the aircraft. */
+  readonly lights: NonNullable<SystemsDto>['overhead']['lights'];
   readonly commands: FlightDeckCommands;
 }
 
+const useStyles = makeStyles({
+  knob: { display: 'flex', flexDirection: 'column', alignItems: 'center' },
+  header: {
+    // Two pushbutton-title lines' room, text at the bottom: LDG ELEV shares the title line of
+    // MAN V/S CTL, MODE SEL and DITCHING.
+    display: 'flex',
+    alignItems: 'flex-end',
+    gap: '0.4em',
+    minHeight: `calc(${tokens.lineHeightBase200} * 2)`,
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    letterSpacing: '0.06em',
+    color: tokens.colorNeutralForeground2,
+  },
+  readout: {
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground1,
+  },
+  line: {
+    width: '100%',
+    display: 'flex',
+    flexWrap: 'wrap',
+    // Top-aligned: MAN V/S CTL, MODE SEL, LDG ELEV and DITCHING titles share one line.
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: tokens.spacingHorizontalL,
+  },
+});
+
 /** Overhead CABIN PRESS panel: automatic settings, manual control, and ditching. */
-export function CabinPressPanel({ pressure, crossfeed, commands }: CabinPressPanelProps) {
+export function CabinPressPanel({ pressure, lights, commands }: CabinPressPanelProps) {
   const control = useControlStyles();
+  const styles = useStyles();
   const elevation = pressure.landingElevation;
-  const turn = (direction: 1 | -1) => () => {
-    commands.send({
-      type: 'press.landingElevation',
-      elevation: landingElevationAfter(elevation, direction),
-    });
-  };
   return (
     <ControlPanel title="CABIN PRESS" id="cabin-press-title">
-      <CommandStatus
-        className={control.stepRow}
-        lifecycle={commands.lifecycle(['press.landingElevation'])}
-        control="Landing elevation"
-      >
-        <StepControl
-          label="LDG ELEV"
-          name="Landing elevation"
-          value={formatLandingElevation(elevation)}
-          onDecrease={elevation === null ? null : turn(-1)}
-          onIncrease={elevation !== null && elevation >= 14_000 ? null : turn(1)}
-        />
-      </CommandStatus>
-      <ControlGroup title="MANUAL CONTROL">
-        <SwitchControl
-          label="MODE SEL"
-          accessibleLabel="Cabin pressure mode selector"
-          options={MODE_SEL_OPTIONS}
-          value={pressure.modeSelAuto ? 'auto' : 'man'}
-          lifecycle={commands.lifecycle(['press.modeSel'])}
-          onSelect={(mode) => {
-            commands.send({ type: 'press.modeSel', auto: mode === 'auto' });
+      {/* One line, left to right as on the overhead: MAN V/S CTL, MODE SEL, LDG ELEV, DITCHING. */}
+      <div className={styles.line}>
+        <ToggleSwitchControl
+          twoLineTitle
+          label="MAN V/S CTL"
+          accessibleLabel="Manual vertical speed control"
+          options={MAN_VS_OPTIONS}
+          value={pressure.manVs ?? 'neutral'}
+          disabled={pressure.modeSelAuto}
+          lifecycle={commands.lifecycle(['press.manVs'])}
+          onSelect={(position) => {
+            // Spring-loaded: UP or DN is held a moment, then the lever returns to neutral.
+            if (position !== 'neutral') commands.send({ type: 'press.manVs', direction: position });
           }}
         />
-        <div className={control.column}>
-          <span className={control.legend} aria-hidden="true">
-            MAN V/S CTL
+        <PushbuttonGroup title={['MODE SEL']}>
+          <PushbuttonControl
+            label="MODE SEL"
+            accessibleLabel="Cabin pressure mode selector"
+            spec={MODE_SEL_PB}
+            hideLabel
+            framed
+            on={pressure.modeSelAuto}
+            lights={lights.pressModeSel}
+            lifecycle={commands.lifecycle(['press.modeSel'])}
+            onToggle={(auto) => {
+              commands.send({ type: 'press.modeSel', auto });
+            }}
+          />
+        </PushbuttonGroup>
+        <div className={styles.knob}>
+          {/* The setting is printed beside the name, so nothing sits under the dial's legends. */}
+          <span className={styles.header} aria-hidden="true">
+            LDG ELEV <span className={styles.readout}>{formatLandingElevation(elevation)}</span>
           </span>
-          <CommandStatus
-            lifecycle={commands.lifecycle(['press.manVs'])}
-            control="Manual V/S control"
-            className={control.row}
-          >
-            <div role="group" aria-label="Manual vertical speed control" className={control.row}>
-              {MAN_VS_KEYS.map(({ direction, label }) => (
-                <button
-                  key={direction}
-                  type="button"
-                  className={control.button}
-                  aria-pressed={pressure.manVs === direction}
-                  aria-label={`Manual V/S control ${label}`}
-                  disabled={pressure.modeSelAuto}
-                  onClick={() => {
-                    commands.send({ type: 'press.manVs', direction });
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </CommandStatus>
+          <RotaryControl
+            label="LDG ELEV"
+            accessibleLabel={`Landing elevation, ${formatLandingElevation(elevation)}`}
+            options={LDG_ELEV_OPTIONS}
+            value={ldgElevDetent(elevation)}
+            sweep={270}
+            hideLabel
+            lifecycle={commands.lifecycle(['press.landingElevation'])}
+            onSelect={(value) => {
+              commands.send({
+                type: 'press.landingElevation',
+                elevation: value === 'auto' ? null : feet(Number(value)),
+              });
+            }}
+          />
         </div>
-        {pressure.modeSelAuto ? (
-          <p className={control.notice}>MAN V/S CTL works with MODE SEL on MAN.</p>
-        ) : null}
-      </ControlGroup>
-      <SwitchControl
-        label="DITCHING"
-        accessibleLabel="Ditching"
-        options={ON_OFF_OPTIONS}
-        value={onOff(pressure.ditching)}
-        lifecycle={commands.lifecycle(['press.ditching'])}
-        onSelect={(position) => {
-          commands.send({ type: 'press.ditching', on: position === 'on' });
-        }}
-      />
-      <SwitchControl
-        label="X FEED"
-        accessibleLabel="Fuel crossfeed"
-        options={ON_OFF_OPTIONS}
-        value={onOff(crossfeed)}
-        lifecycle={commands.lifecycle(['fuel.crossfeed'])}
-        onSelect={(position) => {
-          commands.send({ type: 'fuel.crossfeed', on: position === 'on' });
-        }}
-      />
+        <PushbuttonGroup title={['DITCHING']}>
+          <PushbuttonControl
+            label="DITCHING"
+            accessibleLabel="Ditching"
+            spec={DITCHING_PB}
+            hideLabel
+            framed
+            on={pressure.ditching}
+            lights={lights.ditching}
+            lifecycle={commands.lifecycle(['press.ditching'])}
+            onToggle={(on) => {
+              commands.send({ type: 'press.ditching', on });
+            }}
+          />
+        </PushbuttonGroup>
+      </div>
+      {pressure.modeSelAuto ? (
+        <p className={control.notice}>MAN V/S CTL works with MODE SEL on MAN.</p>
+      ) : null}
     </ControlPanel>
   );
 }

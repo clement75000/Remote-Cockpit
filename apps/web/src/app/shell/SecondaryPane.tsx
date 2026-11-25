@@ -26,7 +26,8 @@ const useStyles = makeStyles({
     letterSpacing: '0.08em',
     color: tokens.colorNeutralForeground2,
   },
-  body: { flexGrow: 1, minHeight: 0, overflowY: 'auto' },
+  // Containing block for absolutely positioned content, so it scrolls and clips with the pane.
+  body: { position: 'relative', flexGrow: 1, minHeight: 0, overflowY: 'auto' },
   close: { minWidth: touchTarget.standard, minHeight: touchTarget.standard },
 });
 

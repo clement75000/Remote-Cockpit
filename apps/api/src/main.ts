@@ -27,7 +27,17 @@ const shutdown = async (signal: string): Promise<void> => {
 process.once('SIGINT', () => void shutdown('SIGINT'));
 process.once('SIGTERM', () => void shutdown('SIGTERM'));
 
-await server.listen({ host, port });
+try {
+  await server.listen({ host, port });
+} catch (error) {
+  const inUse = error instanceof Error && 'code' in error && error.code === 'EADDRINUSE';
+  server.log.fatal(
+    inUse
+      ? `Port ${String(port)} is already in use: another Remote Cockpit API (maybe a leftover mock) is running. Stop it and start again.`
+      : error,
+  );
+  process.exit(1);
+}
 server.log.info(
   { simProvider, webApp: servesWebApp ? `http://${host}:${String(port)}` : 'not built' },
   'Remote Cockpit API ready',

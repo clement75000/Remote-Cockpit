@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { SECTION_IDS, sectionBase, sectionOf } from '../../shared/sections';
 import { useLayoutStore } from '../../shared/state/layout-store';
 import { SECTIONS } from '../navigation/sections';
-import { pageUrl, pageVisibleFor } from '../navigation/section-model';
+import { pageUrl, pageVisibleFor, resumePath } from '../navigation/section-model';
 import { useCapability } from '../../features/flight-deck';
 
 /** Keys typed into a field never navigate. */
@@ -54,7 +54,9 @@ export function useGlobalShortcuts(): void {
       event.preventDefault();
       if (action.kind === 'section') {
         const id = SECTION_IDS[action.index];
-        if (id) void navigate(lastPage[id] ?? sectionBase(id));
+        if (!id) return;
+        const target = SECTIONS.find((candidate) => candidate.id === id);
+        void navigate(target ? resumePath(target, lastPage[id], sectionBase(id)) : sectionBase(id));
         return;
       }
       const current = sectionOf(pathname);

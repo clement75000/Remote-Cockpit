@@ -12,6 +12,7 @@ import {
 import { BrakePanels } from './BrakePanels';
 import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
+import { EnginesCard } from './EnginesCard';
 import { FlapsIndicator } from './FlapsIndicator';
 import { GuardDialog } from './GuardDialog';
 import { TransitBadge } from './TransitBadge';
@@ -43,59 +44,87 @@ export function FlightControlsPage() {
   return (
     <div className={mergeClasses(control.grid3, control.quadrantSpan3)}>
       <ThrustPanel levers={thrustLevers} commands={commands} />
-      <div className={control.besideTall}>
-        <ControlPanel title="SPEED BRAKE" id="speedbrake-title">
-          <SwitchControl
-            label="HANDLE"
-            accessibleLabel="Speed brake handle"
-            options={SPEEDBRAKE_OPTIONS}
-            value={handleStep}
-            {...(handleStep === null ? { note: `${String(Math.round(speedbrake.handle))} %` } : {})}
-            lifecycle={commands.lifecycle(['speedbrake.handle'])}
-            onSelect={(step) => {
-              commands.send({ type: 'speedbrake.set', handle: speedbrakeHandle(step) });
-            }}
-          />
-          <div className={control.inlineIndicator}>
-            <SwitchControl
-              label="GND SPLR"
-              accessibleLabel="Ground spoilers"
-              options={ARM_OPTIONS}
-              value={speedbrake.groundSpoilersArmed ? 'armed' : 'disarmed'}
-              lifecycle={commands.lifecycle(['speedbrake.arm'])}
-              onSelect={(position) => {
-                commands.send({ type: 'speedbrake.arm', armed: position === 'armed' });
-              }}
-            />
-            <SpoilerIndicator handle={speedbrake.handle} armed={speedbrake.groundSpoilersArmed} />
+      {/* Everything beside the quadrant, so THRUST LEVERS gets the page's full height. */}
+      <div className={control.besideTall} data-fctl="">
+        {/* AUTO BRK in the room SPEED BRAKE leaves on its row. */}
+        <div className={mergeClasses(control.fctlRow, control.fctlRowEven, control.fctlPair)}>
+          <ControlPanel title="SPEED BRAKE" id="speedbrake-title">
+            {/* HANDLE and GND SPLR on one line, keys on one baseline; the drawing after them. */}
+            <div className={control.speedbrakeLine}>
+              <SwitchControl
+                label="HANDLE"
+                accessibleLabel="Speed brake handle"
+                options={SPEEDBRAKE_OPTIONS}
+                value={handleStep}
+                {...(handleStep === null
+                  ? { note: `${String(Math.round(speedbrake.handle))} %` }
+                  : {})}
+                lifecycle={commands.lifecycle(['speedbrake.handle'])}
+                onSelect={(step) => {
+                  commands.send({ type: 'speedbrake.set', handle: speedbrakeHandle(step) });
+                }}
+              />
+              <SwitchControl
+                label="GND SPLR"
+                accessibleLabel="Ground spoilers"
+                options={ARM_OPTIONS}
+                value={speedbrake.groundSpoilersArmed ? 'armed' : 'disarmed'}
+                lifecycle={commands.lifecycle(['speedbrake.arm'])}
+                onSelect={(position) => {
+                  commands.send({ type: 'speedbrake.arm', armed: position === 'armed' });
+                }}
+              />
+              <SpoilerIndicator handle={speedbrake.handle} armed={speedbrake.groundSpoilersArmed} />
+            </div>
+          </ControlPanel>
+          {can('brakes') ? (
+            <BrakePanels ground={systems.ground} commands={commands} only="auto" />
+          ) : null}
+        </div>
+        <div className={mergeClasses(control.fctlRow, control.fctlPair)}>
+          <ControlPanel title="FLAPS" id="flaps-title">
+            <div className={mergeClasses(control.inlineIndicator, control.indicatorRight)}>
+              <SwitchControl
+                label="FLAPS"
+                accessibleLabel="Flaps lever"
+                hideLabel
+                options={FLAPS_OPTIONS}
+                value={flaps}
+                lifecycle={commands.lifecycle(['flaps'])}
+                onSelect={(position) => {
+                  commands.send({ type: 'flaps.set', position });
+                }}
+              />
+              <FlapsIndicator
+                surface={systems.flightControls.flapsSurface}
+                lever={flaps}
+                moving={flapsMoving}
+              />
+            </div>
+            {flapsMoving ? <TransitBadge what="Flaps" /> : null}
+          </ControlPanel>
+          {/* PARK BRK and A/SKID fill the room beside FLAPS and under RUDDER TRIM. */}
+          {can('brakes') ? (
+            <BrakePanels ground={systems.ground} commands={commands} only="park" />
+          ) : null}
+        </div>
+        {/* Two columns to the bottom: PITCH TRIM then ENGINES, which grows to the right column's
+            height (its lever masters use the room); RUDDER TRIM, A/SKID, then LDG GEAR at the
+            bottom right, beside ENGINES (start and taxi controls together). */}
+        <div className={mergeClasses(control.fctlRow, control.fctlRowEven, control.fctlPair)}>
+          <div className={mergeClasses(control.fctlStack, control.fctlFill)}>
+            <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="pitch" />
+            {can('engines') ? (
+              <EnginesCard engines={systems.engines} fire={systems.fire} commands={commands} />
+            ) : null}
           </div>
-        </ControlPanel>
-        <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="pitch" />
-        <ControlPanel title="FLAPS" id="flaps-title">
-          <div className={mergeClasses(control.inlineIndicator, control.indicatorRight)}>
-            <SwitchControl
-              label="FLAPS"
-              accessibleLabel="Flaps lever"
-              hideLabel
-              options={FLAPS_OPTIONS}
-              value={flaps}
-              lifecycle={commands.lifecycle(['flaps'])}
-              onSelect={(position) => {
-                commands.send({ type: 'flaps.set', position });
-              }}
-            />
-            <FlapsIndicator
-              surface={systems.flightControls.flapsSurface}
-              lever={flaps}
-              moving={flapsMoving}
-            />
+          <div className={control.fctlStack}>
+            <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="rudder" />
+            {can('brakes') ? (
+              <BrakePanels ground={systems.ground} commands={commands} only="antiskid" />
+            ) : null}
+            <LandingGearPanel gear={landingGear} commands={commands} />
           </div>
-          {flapsMoving ? <TransitBadge what="Flaps" /> : null}
-        </ControlPanel>
-        <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="rudder" />
-        <div className={control.centrePanel}>
-          <LandingGearPanel gear={landingGear} commands={commands} />
-          {can('brakes') ? <BrakePanels ground={systems.ground} commands={commands} /> : null}
         </div>
       </div>
       <GuardDialog

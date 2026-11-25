@@ -1,6 +1,7 @@
 import type { CommandLatencyStats } from '@remote-cockpit/application';
 import {
   degreesMagnetic,
+  celsius,
   feet,
   feetPerMinute,
   hectopascals,
@@ -48,6 +49,8 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
       return { type: dto.type, display: dto.display, brightness: percent(dto.brightness) };
     case 'panelLight.brightness':
       return { type: dto.type, light: dto.light, brightness: percent(dto.brightness) };
+    case 'aircond.zoneTemp':
+      return { type: dto.type, zone: dto.zone, temperature: celsius(dto.temperature) };
     case 'press.landingElevation':
       return {
         type: dto.type,
@@ -86,6 +89,9 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'apu.start':
     case 'apu.bleed':
     case 'fire.pushButton':
+    case 'fire.guard':
+    case 'fire.agent':
+    case 'fire.test':
     case 'radio.swap':
     case 'transponder.setCode':
     case 'ground.parkingBrake':
@@ -97,12 +103,15 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'adirs.mode':
     case 'elec.battery':
     case 'elec.externalPower':
+    case 'overhead.pushbutton':
     case 'oxygen.crewSupply':
     case 'calls.press':
     case 'wiper.set':
     case 'antiIce.set':
     case 'antiIce.probeWindowHeat':
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
     case 'efis.baroMode':
     case 'efis.baroUnit':
     case 'efis.ls':
@@ -179,6 +188,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     engines,
     apu,
     fire,
+    firePanel,
     radios,
     ground,
     overhead,
@@ -196,6 +206,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     engines,
     apu,
     fire,
+    firePanel,
     radios,
     ground,
     overhead,

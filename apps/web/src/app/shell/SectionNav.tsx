@@ -4,6 +4,7 @@ import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { useChecklistSession } from '../../features/checklist';
 import { sectionBase, sectionOf, type SectionId } from '../../shared/sections';
 import { useLayoutStore } from '../../shared/state/layout-store';
+import { resumePath } from '../navigation/section-model';
 import { SECTIONS } from '../navigation/sections';
 
 /** Phones and short (landscape phone) screens: a narrow rail of small keys. */
@@ -96,7 +97,7 @@ export function SectionNav() {
         return (
           <Link
             key={id}
-            to={active ? base : (lastPage[id] ?? base)}
+            to={active ? base : resumePath(section, lastPage[id], base)}
             title={section.label}
             aria-label={badge ? `${section.label}, ${badge}` : section.label}
             aria-current={active ? 'page' : undefined}

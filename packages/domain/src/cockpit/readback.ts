@@ -94,6 +94,9 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'apu.start':
     case 'apu.bleed':
     case 'fire.pushButton':
+    case 'fire.guard':
+    case 'fire.agent':
+    case 'fire.test':
     case 'radio.setStandby':
     case 'radio.swap':
     case 'transponder.setCode':
@@ -110,12 +113,16 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'adirs.mode':
     case 'elec.battery':
     case 'elec.externalPower':
+    case 'overhead.pushbutton':
     case 'oxygen.crewSupply':
     case 'calls.press':
     case 'wiper.set':
     case 'antiIce.set':
     case 'antiIce.probeWindowHeat':
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
+    case 'aircond.zoneTemp':
     case 'efis.baroMode':
     case 'efis.baroUnit':
     case 'efis.ls':
@@ -226,6 +233,13 @@ export function expectedReadback(
       return (state) => state.apu.bleed === command.on;
     case 'fire.pushButton':
       return (state) => state.fire[command.zone] === command.released;
+    case 'fire.guard':
+      return (state) => state.firePanel.guards[command.zone] === command.open;
+    case 'fire.agent':
+      return (state) => state.firePanel.agentsDischarged[command.agent];
+    case 'fire.test':
+      // Momentary: confirmed once the FIRE pushbutton lights up for the test.
+      return (state) => state.firePanel.lights.handles[command.zone];
     case 'radio.setStandby':
       return (state) => state.radios[command.radio].standby === command.frequency;
     case 'radio.swap': {
@@ -280,6 +294,8 @@ export function expectedReadback(
       return (state) => state.overhead.batteries[command.battery] === command.on;
     case 'elec.externalPower':
       return (state) => state.overhead.externalPower.on === command.on;
+    case 'overhead.pushbutton':
+      return (state) => state.overhead.pushbuttons[command.button] === command.on;
     case 'oxygen.crewSupply':
       return (state) => state.overhead.crewOxygen === command.on;
     case 'calls.press':
@@ -293,6 +309,14 @@ export function expectedReadback(
       return (state) => state.overhead.probeWindowHeat === command.on;
     case 'aircond.pack':
       return (state) => state.overhead.packs[command.pack] === command.on;
+    case 'aircond.packFlow':
+      return (state) => state.overhead.airCond.packFlow === command.flow;
+    case 'aircond.xBleed':
+      return (state) => state.overhead.airCond.xBleed === command.position;
+    case 'aircond.zoneTemp':
+      // The knob moves in 5/300 steps (0.2 °C): within one step.
+      return (state) =>
+        Math.abs(state.overhead.airCond.zoneTemps[command.zone] - command.temperature) < 0.25;
     case 'efis.setBaro':
       return (state) => {
         const { baro } = state.efis[command.side];

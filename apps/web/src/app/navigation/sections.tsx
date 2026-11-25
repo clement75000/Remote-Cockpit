@@ -7,6 +7,7 @@ import {
   Camera24Regular,
   Settings24Regular,
   WrenchScrewdriver24Regular,
+  Grid24Regular,
 } from '@fluentui/react-icons';
 import type { ReactElement } from 'react';
 import { ChecklistsPage } from '../../features/checklist';
@@ -15,14 +16,14 @@ import { BriefingPage, FlightWeatherPage, OfpPage } from '../../features/efb';
 import {
   CameraPage,
   EfisPage,
-  EnginesPage,
   FLIGHT_DECK_PAGES,
   FcuPage,
   FlightControlsPage,
   GroundPage,
-  LightingPage,
+  OVERHEAD_PAGES,
   OverheadPage,
   RadiosPage,
+  type OverheadTab,
   StatusPage,
 } from '../../features/flight-deck';
 import {
@@ -57,6 +58,13 @@ const DECK_ICONS: Readonly<Record<string, IconName>> = {
   controls: 'flightControls',
   lighting: 'lighting',
   services: 'services',
+};
+
+/** Icon of each OVHD page key, after its lead panel. */
+const OVERHEAD_ICONS: Readonly<Record<OverheadTab, IconName>> = {
+  adirs: 'adirs',
+  elecAir: 'electrical',
+  pressLt: 'antiIce',
 };
 
 function deckPage(path: string, element: ReactElement): PageDef {
@@ -116,12 +124,22 @@ export const SECTIONS: readonly SectionDef[] = [
     key: 'ACFT',
     label: 'Aircraft',
     icon: <WrenchScrewdriver24Regular />,
-    pages: [
-      deckPage('overhead', <OverheadPage />),
-      deckPage('engines', <EnginesPage />),
-      deckPage('controls', <FlightControlsPage />),
-      deckPage('lighting', <LightingPage />),
-    ],
+    pages: [deckPage('controls', <FlightControlsPage />)],
+  },
+  {
+    // The overhead has its own section: its groups are the page keys, each filling one screen.
+    id: 'overhead',
+    key: 'OVHD',
+    label: 'Overhead',
+    icon: <Grid24Regular />,
+    pages: OVERHEAD_PAGES.map((group) => ({
+      path: group.path,
+      key: group.label,
+      title: group.title,
+      needs: group.needs,
+      element: <OverheadPage group={group.id} />,
+      icon: OVERHEAD_ICONS[group.id],
+    })),
   },
   {
     id: 'airport',

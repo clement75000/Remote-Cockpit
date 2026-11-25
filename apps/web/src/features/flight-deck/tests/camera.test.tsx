@@ -191,12 +191,12 @@ describe('Cameras › VIEWS', () => {
 
 describe('camera shortcuts on cards', () => {
   it('saves the current view on a card and brings it back with one press', async () => {
-    renderPage('/aircraft/lighting');
-    fireEvent.click(screen.getByRole('button', { name: 'Camera views for STROBE' }));
+    renderPage('/overhead/press-lt');
+    fireEvent.click(screen.getByRole('button', { name: 'Camera views for OVHD' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Save current view (PILOT)' }));
-    const chip = await screen.findByRole('button', { name: 'Show PILOT camera view for STROBE' });
+    const chip = await screen.findByRole('button', { name: 'Show PILOT camera view for OVHD' });
     await waitFor(() => {
-      expect(saved()).toEqual([['ext-lt-strobe-title', ['pilot:2']]]);
+      expect(saved()).toEqual([['overhead-page', ['pilot:2']]]);
     });
     expect(chip.getAttribute('aria-pressed')).toBe('true');
     // Showing already: nothing to send.
@@ -205,12 +205,12 @@ describe('camera shortcuts on cards', () => {
   });
 
   it('switches to a saved view, and FOLLOW switches before a control is used', async () => {
-    serverViews = { 'ext-lt-strobe-title': ['instrument:4'] };
+    serverViews = { 'overhead-page': ['instrument:4'] };
     useCameraShortcutsStore.setState({ follow: true });
-    renderPage('/aircraft/lighting');
+    renderPage('/overhead/press-lt');
     const strobe = screen.getByRole('group', { name: 'Strobe lights' });
     fireEvent.click(within(strobe).getByRole('button', { name: 'ON' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Show INSTR 5 camera view for STROBE' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show INSTR 5 camera view for OVHD' }));
     await waitFor(() => {
       expect(posted()).toEqual([
         { type: 'camera.selectView', view: 'instrument', index: 4 },
@@ -221,13 +221,13 @@ describe('camera shortcuts on cards', () => {
   });
 
   it('adds any view by name without switching to it', async () => {
-    renderPage('/aircraft/lighting');
-    fireEvent.click(screen.getByRole('button', { name: 'Camera views for STROBE' }));
+    renderPage('/overhead/press-lt');
+    fireEvent.click(screen.getByRole('button', { name: 'Camera views for OVHD' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Add a view' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Instruments' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'INSTR 4' }));
     await waitFor(() => {
-      expect(saved()).toEqual([['ext-lt-strobe-title', ['instrument:3']]]);
+      expect(saved()).toEqual([['overhead-page', ['instrument:3']]]);
     });
     expect(posted()).toEqual([]);
   });
@@ -242,12 +242,12 @@ describe('camera shortcuts on cards', () => {
   });
 
   it('removes a saved view', async () => {
-    serverViews = { 'ext-lt-strobe-title': ['mode:drone'] };
-    renderPage('/aircraft/lighting');
-    fireEvent.click(screen.getByRole('button', { name: 'Camera views for STROBE' }));
+    serverViews = { 'overhead-page': ['mode:drone'] };
+    renderPage('/overhead/press-lt');
+    fireEvent.click(screen.getByRole('button', { name: 'Camera views for OVHD' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove DRONE' }));
     await waitFor(() => {
-      expect(saved()).toEqual([['ext-lt-strobe-title', []]]);
+      expect(saved()).toEqual([['overhead-page', []]]);
     });
     expect(screen.queryByRole('button', { name: /Show DRONE/ })).toBeNull();
   });
@@ -257,7 +257,7 @@ describe('camera shortcuts on cards', () => {
     useCameraShortcutsStore.setState({
       local: { 'fcu-page': ['instrument:1'], 'eng-title': ['mode:drone'] },
     });
-    renderPage('/aircraft/lighting');
+    renderPage('/overhead/press-lt');
     await waitFor(() => {
       expect(saved()).toEqual([['eng-title', ['mode:drone']]]);
     });
@@ -265,8 +265,8 @@ describe('camera shortcuts on cards', () => {
   });
 
   it('shows no camera buttons without the camera capability', () => {
-    renderPage('/aircraft/lighting', { identity: IDENTITY });
-    expect(screen.queryByRole('button', { name: 'Camera views for STROBE' })).toBeNull();
+    renderPage('/overhead/press-lt', { identity: IDENTITY });
+    expect(screen.queryByRole('button', { name: 'Camera views for OVHD' })).toBeNull();
   });
 });
 

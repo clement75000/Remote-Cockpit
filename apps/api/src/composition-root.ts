@@ -137,6 +137,8 @@ interface ProviderDeps {
   readonly config: AppConfig;
   readonly clock: Clock;
   readonly scheduler: Scheduler;
+  /** Logs a warning; bound to the server logger once it exists. */
+  readonly warn?: (details: object, message: string) => void;
 }
 
 /** One factory per `RC_SIM_PROVIDER` value; the Record type makes the mapping exhaustive. */
@@ -150,13 +152,16 @@ const providerFactories: Readonly<
       scheduler,
       scenario: config.mockScenario === 'ground' ? MOCK_GROUND_SCENARIO : MOCK_SCENARIO,
     }),
-  simbridge: ({ config, clock, scheduler }) =>
+  simbridge: ({ config, clock, scheduler, warn }) =>
     new SimBridgeProvider({
       stateTransport: new SimConnectTransport({
         connector: new NodeSimConnectConnector(),
         clock,
         scheduler,
         traffic: { scheduler }, // AI and multiplayer traffic within 40 NM, every 2 s
+        onRejectedSample: (changed) => {
+          warn?.({ changed }, 'cockpit sample rejected: the app keeps the last good state');
+        },
       }),
       simBridge: new SimBridgeClient({ baseUrl: config.simBridgeUrl }),
       scheduler,
@@ -253,14 +258,25 @@ export async function composeApp(
 ): Promise<ComposedApp> {
   const clock = overrides.clock ?? systemClock;
   const scheduler = overrides.scheduler ?? systemScheduler;
+  let warn: NonNullable<ProviderDeps['warn']> = () => undefined;
   const provider =
     overrides.provider === undefined
-      ? providerFactories[config.simProvider]({ config, clock, scheduler })
+      ? providerFactories[config.simProvider]({
+          config,
+          clock,
+          scheduler,
+          warn: (details, message) => {
+            warn(details, message);
+          },
+        })
       : overrides.provider;
 
   const server = Fastify({
     logger: config.logLevel === 'silent' ? false : { level: config.logLevel },
   });
+  warn = (details, message) => {
+    server.log.warn(details, message);
+  };
   const eventBus = new EventBus({
     onHandlerError: (error, event) => {
       server.log.error({ err: error, event: event.type }, 'event handler failed');

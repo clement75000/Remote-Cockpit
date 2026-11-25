@@ -7,7 +7,9 @@ import type {
   Hectopascals,
   Kilograms,
   Knots,
+  Celsius,
   Timestamp,
+  Volts,
 } from '../units';
 
 /** Mach number (dimensionless, but never mixed with knots). */
@@ -155,6 +157,33 @@ export type FireZone = 'eng1' | 'eng2' | 'apu';
 /** `true` = the fire pushbutton is released (pushed out): the zone is isolated. */
 export type FireState = Readonly<Record<FireZone, boolean>>;
 
+/** Fire extinguisher bottles: two per engine, one for the APU. */
+export const FIRE_AGENT_IDS = [
+  'eng1Agent1',
+  'eng1Agent2',
+  'apuAgent',
+  'eng2Agent1',
+  'eng2Agent2',
+] as const;
+export type FireAgentId = (typeof FIRE_AGENT_IDS)[number];
+
+/** The zone a fire bottle discharges into. */
+export const fireAgentZone = (agent: FireAgentId): FireZone =>
+  agent === 'apuAgent' ? 'apu' : agent.startsWith('eng1') ? 'eng1' : 'eng2';
+
+/** FIRE panel as read from the aircraft. */
+export interface FirePanelState {
+  /** Guard over each FIRE pushbutton lifted (the button can only be released then). */
+  readonly guards: Readonly<Record<FireZone, boolean>>;
+  /** Bottles discharged (DISCH). */
+  readonly agentsDischarged: Readonly<Record<FireAgentId, boolean>>;
+  /** Lights as lit in the aircraft: the red FIRE pushbutton, and each AGENT's SQUIB/DISCH. */
+  readonly lights: {
+    readonly handles: Readonly<Record<FireZone, boolean>>;
+    readonly agents: Readonly<Record<FireAgentId, LensLights>>;
+  };
+}
+
 // ── Radios ───────────────────────────────────────────────────────────────────
 
 export type RadioId = 'com1' | 'com2' | 'nav1' | 'nav2';
@@ -229,7 +258,59 @@ export type AdirsId = (typeof ADIRS_IDS)[number];
 export type AdirsMode = 'off' | 'nav' | 'att';
 
 export type BatteryId = 'bat1' | 'bat2';
+
+/**
+ * Two-position overhead pushbuttons worked through `overhead.pushbutton`. `true` is the normal
+ * position (GEN on, BUS TIE AUTO, RAM AIR off, AC ESS FEED NORM, HYD pumps AUTO, fuel MODE SEL AUTO…); the
+ * lower legend (OFF, ALTN, MAN) lights when it is out of it.
+ */
+export const OVERHEAD_PUSHBUTTON_IDS = [
+  'gen1',
+  'gen2',
+  'apuGen',
+  'busTie',
+  'acEssFeed',
+  'commercial',
+  'galyCab',
+  'hydEng1Pump',
+  'hydEng2Pump',
+  'hydBlueElecPump',
+  'hydYellowElecPump',
+  'hydPtu',
+  'fuelModeSel',
+  'adirsIr1',
+  'adirsIr2',
+  'adirsIr3',
+  'adirsAdr1',
+  'adirsAdr2',
+  'adirsAdr3',
+  'engBleed1',
+  'engBleed2',
+  'hotAir',
+  'ramAir',
+] as const;
+export type OverheadPushbuttonId = (typeof OVERHEAD_PUSHBUTTON_IDS)[number];
+/** Read-only lenses: guarded IDG disconnects (irreversible in flight, never commanded here). */
+/** `apuBleed` is worked through `apu.bleed`; only its lens lives here. */
+export type OverheadIndicatorId = 'idg1' | 'idg2' | 'adirsOnBat' | 'apuBleed';
 export type PackId = 'pack1' | 'pack2';
+
+/** PACK FLOW selector (pack flow valves). */
+export const PACK_FLOW_POSITIONS = ['lo', 'norm', 'hi'] as const;
+export type PackFlow = (typeof PACK_FLOW_POSITIONS)[number];
+/** X BLEED selector (crossbleed valve). */
+export const X_BLEED_POSITIONS = ['shut', 'auto', 'open'] as const;
+export type XBleed = (typeof X_BLEED_POSITIONS)[number];
+export type AirCondZone = 'cockpit' | 'fwdCabin' | 'aftCabin';
+/** Zone temperature selectors: COLD 18 °C to HOT 30 °C, 24 °C at the 12 o'clock mark. */
+export const ZONE_TEMP_RANGE = { min: 18, max: 30, step: 0.2 } as const;
+
+/** AIR COND knobs, as read from the aircraft. */
+export interface AirCondKnobs {
+  readonly packFlow: PackFlow;
+  readonly xBleed: XBleed;
+  readonly zoneTemps: Readonly<Record<AirCondZone, Celsius>>;
+}
 export type AntiIceId = 'wing' | 'eng1' | 'eng2';
 /** CALLS panel momentary pushbuttons. */
 export const CALL_IDS = ['mech', 'all', 'fwd', 'aft'] as const;
@@ -273,6 +354,29 @@ export interface CabinPressureState {
   readonly ditching: boolean;
 }
 
+/** The two halves of a pushbutton lens, as lit in the aircraft (power and ANN LT TEST included). */
+export interface LensLights {
+  /** Upper legend: FAULT, OPEN, AVAIL… */
+  readonly upper: boolean;
+  /** Lower legend: OFF, ON, MAN… */
+  readonly lower: boolean;
+}
+
+/** Lens lights read from the aircraft, never derived from the switch positions by the app. */
+export interface OverheadLights {
+  readonly batteries: Readonly<Record<BatteryId, LensLights>>;
+  readonly fuelPumps: Readonly<Record<FuelPumpId, LensLights>>;
+  readonly crossfeed: LensLights;
+  readonly externalPower: LensLights;
+  readonly packs: Readonly<Record<PackId, LensLights>>;
+  readonly antiIce: Readonly<Record<AntiIceId, LensLights>>;
+  readonly probeWindowHeat: LensLights;
+  readonly crewOxygen: LensLights;
+  readonly pressModeSel: LensLights;
+  readonly ditching: LensLights;
+  readonly pushbuttons: Readonly<Record<OverheadPushbuttonId | OverheadIndicatorId, LensLights>>;
+}
+
 export interface OverheadState {
   /** Pushbutton in (pump or transfer valve selected on). */
   readonly fuelPumps: Readonly<Record<FuelPumpId, boolean>>;
@@ -281,6 +385,8 @@ export interface OverheadState {
   readonly adirs: Readonly<Record<AdirsId, AdirsMode>>;
   /** BAT pushbutton AUTO (in). */
   readonly batteries: Readonly<Record<BatteryId, boolean>>;
+  /** BAT voltmeters on the ELEC panel (shown whatever the pushbutton position). */
+  readonly batteryVoltage: Readonly<Record<BatteryId, Volts>>;
   /** EXT PWR: a ground power unit is connected (AVAIL), and the pushbutton is ON. */
   readonly externalPower: { readonly available: boolean; readonly on: boolean };
   /** CREW SUPPLY pushbutton in (oxygen supplied to the crew masks). */
@@ -292,7 +398,11 @@ export interface OverheadState {
   /** PROBE/WINDOW HEAT ON (manual); off = automatic, heated with an engine running. */
   readonly probeWindowHeat: boolean;
   readonly packs: Readonly<Record<PackId, boolean>>;
+  readonly airCond: AirCondKnobs;
   readonly cabinPressure: CabinPressureState;
+  /** Normal position of each `OverheadPushbuttonId` (see there). */
+  readonly pushbuttons: Readonly<Record<OverheadPushbuttonId, boolean>>;
+  readonly lights: OverheadLights;
 }
 
 // ── Flight controls (pedestal) ───────────────────────────────────────────────
@@ -499,6 +609,7 @@ export interface CockpitState {
   readonly engines: EnginesState;
   readonly apu: ApuState;
   readonly fire: FireState;
+  readonly firePanel: FirePanelState;
   readonly radios: RadiosState;
   readonly ground: GroundState;
   readonly overhead: OverheadState;

@@ -28,6 +28,13 @@ async function resetChecklist(page: Page, title: string): Promise<void> {
 }
 
 test('completes a checklist and keeps it complete after a reload', async ({ page }, testInfo) => {
+  // RESET asks first only with "Confirm destructive actions" on (off by default).
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'rc.preferences',
+      JSON.stringify({ state: { confirmDestructive: true }, version: 2 }),
+    );
+  });
   const checklist = CHECKLIST[testInfo.project.name] ?? { id: 'cruise', title: 'CRUISE' };
   await pairDevice(page);
   await page.getByTitle('Operations').click();

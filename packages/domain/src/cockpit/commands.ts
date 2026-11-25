@@ -1,6 +1,7 @@
 import { assertNever } from '@remote-cockpit/shared';
 import type { Capability } from '../aircraft/capabilities';
 import type {
+  Celsius,
   DegreesMagnetic,
   Feet,
   FeetPerMinute,
@@ -11,10 +12,12 @@ import type {
 import type {
   AdirsId,
   AdirsMode,
+  AirCondZone,
   AntiIceId,
   AutobrakeMode,
   BaroUnit,
   BatteryId,
+  OverheadPushbuttonId,
   CallId,
   EcamButton,
   DisplayId,
@@ -28,13 +31,16 @@ import type {
   TrimAngle,
   EngineModeSelector,
   EngineNumber,
+  FireAgentId,
   FireZone,
   Kilohertz,
   LightId,
   LightPosition,
   Mach,
   NdMode,
+  PackFlow,
   PackId,
+  XBleed,
   Percent,
   RadioId,
   SpeedUnit,
@@ -80,6 +86,12 @@ export type AircraftCommand =
   | { readonly type: 'apu.start' }
   | { readonly type: 'apu.bleed'; readonly on: boolean }
   | { readonly type: 'fire.pushButton'; readonly zone: FireZone; readonly released: boolean }
+  /** Lifts (or closes) the guard over a FIRE pushbutton. */
+  | { readonly type: 'fire.guard'; readonly zone: FireZone; readonly open: boolean }
+  /** Discharges a fire bottle (AGENT pushbutton): only once its FIRE pushbutton is released. */
+  | { readonly type: 'fire.agent'; readonly agent: FireAgentId }
+  /** Holds the TEST pushbutton of a zone for a few seconds. */
+  | { readonly type: 'fire.test'; readonly zone: FireZone }
   | { readonly type: 'radio.setStandby'; readonly radio: RadioId; readonly frequency: Kilohertz }
   | { readonly type: 'radio.swap'; readonly radio: RadioId }
   | { readonly type: 'transponder.setCode'; readonly code: string }
@@ -100,12 +112,22 @@ export type AircraftCommand =
   | { readonly type: 'adirs.mode'; readonly adirs: AdirsId; readonly mode: AdirsMode }
   | { readonly type: 'elec.battery'; readonly battery: BatteryId; readonly on: boolean }
   | { readonly type: 'elec.externalPower'; readonly on: boolean }
+  /** An overhead pushbutton to its normal position (`on`) or out of it. */
+  | {
+      readonly type: 'overhead.pushbutton';
+      readonly button: OverheadPushbuttonId;
+      readonly on: boolean;
+    }
   | { readonly type: 'oxygen.crewSupply'; readonly on: boolean }
   /** A momentary CALLS pushbutton: pressed, held briefly, released. */
   | { readonly type: 'calls.press'; readonly call: CallId }
   | { readonly type: 'wiper.set'; readonly wiper: WiperId; readonly speed: WiperSpeed }
   | { readonly type: 'antiIce.set'; readonly system: AntiIceId; readonly on: boolean }
   | { readonly type: 'antiIce.probeWindowHeat'; readonly on: boolean }
+  | { readonly type: 'aircond.packFlow'; readonly flow: PackFlow }
+  | { readonly type: 'aircond.xBleed'; readonly position: XBleed }
+  /** A zone temperature selector, in °C (COLD 18 to HOT 30). */
+  | { readonly type: 'aircond.zoneTemp'; readonly zone: AirCondZone; readonly temperature: Celsius }
   | { readonly type: 'aircond.pack'; readonly pack: PackId; readonly on: boolean }
   // CABIN PRESS panel
   | { readonly type: 'press.modeSel'; readonly auto: boolean }
@@ -210,6 +232,12 @@ export function commandTarget(command: AircraftCommand): string {
       return 'apu.bleed';
     case 'fire.pushButton':
       return `fire.${command.zone}`;
+    case 'fire.guard':
+      return `fire.${command.zone}.guard`;
+    case 'fire.agent':
+      return `fire.${command.agent}`;
+    case 'fire.test':
+      return `fire.${command.zone}.test`;
     case 'radio.setStandby':
       return `radio.${command.radio}.standby`;
     case 'radio.swap':
@@ -248,6 +276,8 @@ export function commandTarget(command: AircraftCommand): string {
       return `elec.${command.battery}`;
     case 'elec.externalPower':
       return 'elec.externalPower';
+    case 'overhead.pushbutton':
+      return `overhead.${command.button}`;
     case 'oxygen.crewSupply':
       return 'oxygen.crewSupply';
     case 'calls.press':
@@ -260,6 +290,12 @@ export function commandTarget(command: AircraftCommand): string {
       return 'antiIce.probeWindowHeat';
     case 'aircond.pack':
       return `aircond.${command.pack}`;
+    case 'aircond.packFlow':
+      return 'aircond.packFlow';
+    case 'aircond.xBleed':
+      return 'aircond.xBleed';
+    case 'aircond.zoneTemp':
+      return `aircond.${command.zone}`;
     case 'efis.setBaro':
       return `efis.${command.side}.baro`;
     case 'efis.baroMode':
@@ -337,7 +373,11 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'apu.bleed':
       return 'apu';
     case 'fire.pushButton':
+    case 'fire.guard':
+    case 'fire.test':
       return command.zone === 'apu' ? 'apu' : 'engines';
+    case 'fire.agent':
+      return command.agent === 'apuAgent' ? 'apu' : 'engines';
     case 'radio.setStandby':
     case 'radio.swap':
     case 'transponder.setCode':
@@ -367,7 +407,18 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'elec.battery':
     case 'elec.externalPower':
       return 'elecSystem';
+    case 'overhead.pushbutton':
+      return ['engBleed1', 'engBleed2', 'hotAir', 'ramAir'].includes(command.button)
+        ? 'bleedSystem'
+        : command.button === 'fuelModeSel'
+          ? 'fuelSystem'
+          : command.button.startsWith('hyd') || command.button.startsWith('adirs')
+            ? 'overhead'
+            : 'elecSystem';
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
+    case 'aircond.zoneTemp':
       return 'bleedSystem';
     case 'adirs.mode':
     case 'oxygen.crewSupply':

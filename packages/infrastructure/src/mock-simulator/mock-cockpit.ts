@@ -18,6 +18,9 @@ import {
   type PositionState,
   type Timestamp,
   GEAR_DOWN_LOCKED,
+  type OverheadPushbuttonId,
+  celsius,
+  volts,
 } from '@remote-cockpit/domain';
 import { assertNever } from '@remote-cockpit/shared';
 import { initialMockLoading } from './mock-load';
@@ -68,6 +71,26 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
     },
     apu: { master: false, startPushed: false, available: false, bleed: false },
     fire: { eng1: false, eng2: false, apu: false },
+    firePanel: {
+      guards: { eng1: false, eng2: false, apu: false },
+      agentsDischarged: {
+        eng1Agent1: false,
+        eng1Agent2: false,
+        apuAgent: false,
+        eng2Agent1: false,
+        eng2Agent2: false,
+      },
+      lights: {
+        handles: { eng1: false, eng2: false, apu: false },
+        agents: {
+          eng1Agent1: { upper: false, lower: false },
+          eng1Agent2: { upper: false, lower: false },
+          apuAgent: { upper: false, lower: false },
+          eng2Agent1: { upper: false, lower: false },
+          eng2Agent2: { upper: false, lower: false },
+        },
+      },
+    },
     radios: {
       com1: { active: kilohertz(121_805), standby: kilohertz(119_255) },
       com2: { active: kilohertz(121_500), standby: kilohertz(122_800) },
@@ -89,6 +112,32 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       fuelCrossfeed: false,
       adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
       batteries: { bat1: true, bat2: true },
+      batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
+      pushbuttons: {
+        gen1: true,
+        gen2: true,
+        apuGen: true,
+        busTie: true,
+        acEssFeed: true,
+        commercial: true,
+        galyCab: true,
+        hydEng1Pump: true,
+        hydEng2Pump: true,
+        hydBlueElecPump: true,
+        hydYellowElecPump: true,
+        hydPtu: true,
+        fuelModeSel: true,
+        adirsIr1: true,
+        adirsIr2: true,
+        adirsIr3: true,
+        adirsAdr1: true,
+        adirsAdr2: true,
+        adirsAdr3: true,
+        engBleed1: true,
+        engBleed2: true,
+        hotAir: true,
+        ramAir: true,
+      },
       externalPower: { available: false, on: false },
       crewOxygen: true,
       calls: { mech: false, all: false, fwd: false, aft: false },
@@ -96,7 +145,48 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       antiIce: { wing: false, eng1: false, eng2: false },
       probeWindowHeat: false,
       packs: { pack1: true, pack2: true },
+      airCond: {
+        packFlow: 'norm',
+        xBleed: 'auto',
+        zoneTemps: { cockpit: celsius(24), fwdCabin: celsius(24), aftCabin: celsius(24) },
+      },
       cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
+      lights: mockLights({
+        batteries: { bat1: true, bat2: true },
+        fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
+        fuelCrossfeed: false,
+        externalPower: { available: false, on: false },
+        packs: { pack1: true, pack2: true },
+        antiIce: { wing: false, eng1: false, eng2: false },
+        probeWindowHeat: false,
+        crewOxygen: true,
+        pushbuttons: {
+          gen1: true,
+          gen2: true,
+          apuGen: true,
+          busTie: true,
+          acEssFeed: true,
+          commercial: true,
+          galyCab: true,
+          hydEng1Pump: true,
+          hydEng2Pump: true,
+          hydBlueElecPump: true,
+          hydYellowElecPump: true,
+          hydPtu: true,
+          fuelModeSel: true,
+          adirsIr1: true,
+          adirsIr2: true,
+          adirsIr3: true,
+          adirsAdr1: true,
+          adirsAdr2: true,
+          adirsAdr3: true,
+          engBleed1: true,
+          engBleed2: true,
+          hotAir: true,
+          ramAir: true,
+        },
+        cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
+      }),
     },
     efis: {
       capt: {
@@ -182,8 +272,10 @@ export function applyMockCommand(
   const fc = state.flightControls;
   const controls = (patch: Partial<CockpitState['flightControls']>) =>
     with_({ flightControls: { ...fc, ...patch } });
-  const ovhd = (patch: Partial<CockpitState['overhead']>) =>
-    with_({ overhead: { ...o, ...patch } });
+  const ovhd = (patch: Partial<CockpitState['overhead']>) => {
+    const next = { ...o, ...patch };
+    return with_({ overhead: { ...next, lights: mockLights(next) } });
+  };
   const efis = (side: EfisSide, patch: Partial<EfisState>) =>
     with_({ efis: { ...state.efis, [side]: { ...state.efis[side], ...patch } } });
   switch (command.type) {
@@ -289,9 +381,42 @@ export function applyMockCommand(
     case 'apu.start':
       return state.apu.master ? with_({ apu: { ...state.apu, startPushed: true } }) : state;
     case 'apu.bleed':
-      return with_({ apu: { ...state.apu, bleed: command.on } });
-    case 'fire.pushButton':
-      return with_({ fire: { ...state.fire, [command.zone]: command.released } });
+      return with_({
+        apu: { ...state.apu, bleed: command.on },
+        overhead: {
+          ...o,
+          lights: {
+            ...o.lights,
+            pushbuttons: { ...o.lights.pushbuttons, apuBleed: { upper: false, lower: command.on } },
+          },
+        },
+      });
+    case 'fire.pushButton': {
+      const fire = { ...state.fire, [command.zone]: command.released };
+      return with_({ fire, firePanel: mockFirePanel(state.firePanel, fire) });
+    }
+    case 'fire.guard':
+      return with_({
+        firePanel: mockFirePanel(
+          {
+            ...state.firePanel,
+            guards: { ...state.firePanel.guards, [command.zone]: command.open },
+          },
+          state.fire,
+        ),
+      });
+    case 'fire.agent':
+      return with_({
+        firePanel: mockFirePanel(
+          {
+            ...state.firePanel,
+            agentsDischarged: { ...state.firePanel.agentsDischarged, [command.agent]: true },
+          },
+          state.fire,
+        ),
+      });
+    case 'fire.test': // the simulated aircraft has no fire loops to test
+      return state;
     case 'radio.setStandby':
       return with_({
         radios: {
@@ -365,6 +490,8 @@ export function applyMockCommand(
       return ovhd({ adirs: { ...o.adirs, [command.adirs]: command.mode } });
     case 'elec.battery':
       return ovhd({ batteries: { ...o.batteries, [command.battery]: command.on } });
+    case 'overhead.pushbutton':
+      return ovhd({ pushbuttons: { ...o.pushbuttons, [command.button]: command.on } });
     case 'elec.externalPower':
       return o.externalPower.available
         ? ovhd({ externalPower: { available: true, on: command.on } })
@@ -381,6 +508,17 @@ export function applyMockCommand(
       return ovhd({ probeWindowHeat: command.on });
     case 'aircond.pack':
       return ovhd({ packs: { ...o.packs, [command.pack]: command.on } });
+    case 'aircond.packFlow':
+      return ovhd({ airCond: { ...o.airCond, packFlow: command.flow } });
+    case 'aircond.xBleed':
+      return ovhd({ airCond: { ...o.airCond, xBleed: command.position } });
+    case 'aircond.zoneTemp':
+      return ovhd({
+        airCond: {
+          ...o.airCond,
+          zoneTemps: { ...o.airCond.zoneTemps, [command.zone]: command.temperature },
+        },
+      });
     case 'efis.setBaro':
       return efis(command.side, { baro: hectopascals(Math.round(command.pressure)) });
     case 'efis.baroMode':
@@ -497,5 +635,114 @@ export function seededRandom(seed: number): () => number {
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+/** The simulated aircraft: every bus powered, no fault, ANN LT not on TEST, valves move at once. */
+export function mockLights(
+  overhead: Pick<
+    CockpitState['overhead'],
+    | 'batteries'
+    | 'fuelPumps'
+    | 'fuelCrossfeed'
+    | 'externalPower'
+    | 'packs'
+    | 'antiIce'
+    | 'probeWindowHeat'
+    | 'crewOxygen'
+    | 'cabinPressure'
+    | 'pushbuttons'
+  >,
+): CockpitState['overhead']['lights'] {
+  const off = (on: boolean) => ({ upper: false, lower: !on });
+  const { batteries: b, fuelPumps: f } = overhead;
+  return {
+    batteries: { bat1: off(b.bat1), bat2: off(b.bat2) },
+    fuelPumps: {
+      l1: off(f.l1),
+      l2: off(f.l2),
+      c1: off(f.c1),
+      c2: off(f.c2),
+      r1: off(f.r1),
+      r2: off(f.r2),
+    },
+    crossfeed: { upper: overhead.fuelCrossfeed, lower: overhead.fuelCrossfeed },
+    externalPower: {
+      upper: overhead.externalPower.available && !overhead.externalPower.on,
+      lower: overhead.externalPower.available && overhead.externalPower.on,
+    },
+    packs: { pack1: off(overhead.packs.pack1), pack2: off(overhead.packs.pack2) },
+    antiIce: {
+      wing: { upper: false, lower: overhead.antiIce.wing },
+      eng1: { upper: false, lower: overhead.antiIce.eng1 },
+      eng2: { upper: false, lower: overhead.antiIce.eng2 },
+    },
+    probeWindowHeat: { upper: false, lower: overhead.probeWindowHeat },
+    crewOxygen: off(overhead.crewOxygen),
+    pressModeSel: off(overhead.cabinPressure.modeSelAuto),
+    ditching: { upper: false, lower: overhead.cabinPressure.ditching },
+    pushbuttons: {
+      ...mapPushbuttons(overhead.pushbuttons, off),
+      idg1: { upper: false, lower: false },
+      idg2: { upper: false, lower: false },
+      adirsOnBat: { upper: false, lower: false },
+      apuBleed: { upper: false, lower: false },
+    },
+  };
+}
+
+function mapPushbuttons(
+  p: CockpitState['overhead']['pushbuttons'],
+  light: (on: boolean) => { readonly upper: boolean; readonly lower: boolean },
+): Record<OverheadPushbuttonId, { readonly upper: boolean; readonly lower: boolean }> {
+  return {
+    gen1: light(p.gen1),
+    gen2: light(p.gen2),
+    apuGen: light(p.apuGen),
+    busTie: light(p.busTie),
+    acEssFeed: light(p.acEssFeed),
+    commercial: light(p.commercial),
+    galyCab: light(p.galyCab),
+    hydEng1Pump: light(p.hydEng1Pump),
+    hydEng2Pump: light(p.hydEng2Pump),
+    hydBlueElecPump: light(p.hydBlueElecPump),
+    hydYellowElecPump: light(p.hydYellowElecPump),
+    hydPtu: light(p.hydPtu),
+    fuelModeSel: light(p.fuelModeSel),
+    adirsIr1: light(p.adirsIr1),
+    adirsIr2: light(p.adirsIr2),
+    adirsIr3: light(p.adirsIr3),
+    adirsAdr1: light(p.adirsAdr1),
+    adirsAdr2: light(p.adirsAdr2),
+    adirsAdr3: light(p.adirsAdr3),
+    engBleed1: light(p.engBleed1),
+    engBleed2: light(p.engBleed2),
+    hotAir: light(p.hotAir),
+    ramAir: light(p.ramAir),
+  };
+}
+
+/** The simulated aircraft: SQUIB once the FIRE pushbutton is released, DISCH once discharged. */
+function mockFirePanel(
+  panel: CockpitState['firePanel'],
+  fire: CockpitState['fire'],
+): CockpitState['firePanel'] {
+  const agent = (released: boolean, discharged: boolean) => ({
+    upper: released,
+    lower: discharged,
+  });
+  const d = panel.agentsDischarged;
+  return {
+    ...panel,
+    lights: {
+      handles: { eng1: false, eng2: false, apu: false },
+      agents: {
+        eng1Agent1: agent(fire.eng1, d.eng1Agent1),
+        eng1Agent2: agent(fire.eng1, d.eng1Agent2),
+        apuAgent: agent(fire.apu, d.apuAgent),
+        eng2Agent1: agent(fire.eng2, d.eng2Agent1),
+        eng2Agent2: agent(fire.eng2, d.eng2Agent2),
+      },
+    },
   };
 }

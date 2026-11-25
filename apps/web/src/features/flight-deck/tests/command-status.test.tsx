@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { CommandStatus } from '../components/CommandStatus';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { CommandStatus, PROBLEM_VISIBLE_MS } from '../components/CommandStatus';
 import type { ControlLifecycle } from '../models/command-lifecycle';
 
 const at = (
@@ -45,5 +45,23 @@ describe('CommandStatus', () => {
   it('writes out a failure with its reason', () => {
     setup(at('rejected', 'Engine running'));
     expect(screen.getByText('REFUSED: Engine running')).toBeTruthy();
+  });
+
+  it('writes a refusal for a few seconds, then hides it until the next one', () => {
+    vi.useFakeTimers();
+    try {
+      const { update } = setup(at('rejected', 'No ground power unit is connected'));
+      expect(screen.getByText(/^REFUSED/)).toBeDefined();
+      act(() => {
+        vi.advanceTimersByTime(PROBLEM_VISIBLE_MS);
+      });
+      expect(screen.queryByText(/^REFUSED/)).toBeNull();
+      // The same refusal again, after a new command: written again.
+      update(at('pending'));
+      update(at('rejected', 'No ground power unit is connected'));
+      expect(screen.getByText(/^REFUSED/)).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

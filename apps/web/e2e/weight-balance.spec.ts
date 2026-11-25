@@ -8,6 +8,12 @@ import { pairDevice } from './fixtures';
  * read-back lifecycle working.
  */
 test('computes a loadsheet and sends it to the aircraft behind the guard', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'rc.preferences',
+      JSON.stringify({ state: { confirmDestructive: true }, version: 2 }),
+    );
+  });
   await pairDevice(page);
   await page.goto('/ops/weight-balance');
   await expect(page.getByRole('heading', { name: 'LOADSHEET' })).toBeVisible();

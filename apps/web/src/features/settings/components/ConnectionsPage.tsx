@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { StatusLight, touchTarget } from '@remote-cockpit/ui';
 import { useSimulatorConnection } from '../../../shared/api/use-telemetry-queries';
 import { usePairingStore } from '../../../shared/state/pairing-store';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
@@ -48,6 +49,7 @@ export function ConnectionsPage() {
   const connection = useSimulatorConnection();
   const deviceId = usePairingStore((state) => state.deviceId);
   const clearPairing = usePairingStore((state) => state.clearPairing);
+  const confirmDestructive = usePreferencesStore((state) => state.confirmDestructive);
   const [confirming, setConfirming] = useState(false);
   const simulator = connection.data;
 
@@ -91,7 +93,8 @@ export function ConnectionsPage() {
           className={styles.button}
           disabled={deviceId === null}
           onClick={() => {
-            setConfirming(true);
+            if (confirmDestructive) setConfirming(true);
+            else clearPairing();
           }}
         >
           Unpair this device…
