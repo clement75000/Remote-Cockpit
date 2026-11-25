@@ -1,15 +1,27 @@
-import { makeStyles } from '@fluentui/react-components';
+import { makeStyles, tokens } from '@fluentui/react-components';
 import type { SystemsDto } from '@remote-cockpit/shared';
+import { useSystems } from '../hooks/use-cockpit';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { PACKS } from '../models/overhead';
+import { OVERHEAD_BUTTONS } from '../models/overhead-pushbuttons';
 import { PACK_PB } from '../models/pushbuttons';
 import { ControlPanel } from './ControlPanel';
+import { OverheadButton } from './OverheadButton';
 import { PushbuttonControl } from './PushbuttonControl';
 import { PushbuttonGroup } from './PushbuttonGroup';
 
 const useStyles = makeStyles({
-  /** PACK 1 on the left, PACK 2 on the right of the AIR COND panel. */
-  packs: { width: '100%', display: 'flex', justifyContent: 'space-between' },
+  layout: { width: '100%', display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS },
+  /** HOT AIR at the upper right, by the zone temperature knobs. */
+  upper: { display: 'flex', justifyContent: 'flex-end' },
+  /** Left to right as on the overhead: PACK 1 … PACK 2. */
+  lower: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: tokens.spacingHorizontalS,
+  },
 });
 
 export interface AirCondPanelProps {
@@ -17,29 +29,62 @@ export interface AirCondPanelProps {
   readonly commands: FlightDeckCommands;
 }
 
-/** Overhead AIR COND panel: the two pack pushbuttons. */
+/** Overhead AIR COND panel, lit as the aircraft lights it. */
 export function AirCondPanel({ overhead, commands }: AirCondPanelProps) {
   const styles = useStyles();
+  // APU BLEED is worked through the APU state.
+  const apuBleed = useSystems().data?.apu.bleed ?? false;
+  const pack = (index: 0 | 1) => {
+    const info = PACKS[index];
+    if (!info) return null;
+    const { id, label, name } = info;
+    return (
+      <PushbuttonGroup title={[label]}>
+        <PushbuttonControl
+          label={label}
+          accessibleLabel={name}
+          spec={PACK_PB}
+          hideLabel
+          framed
+          on={overhead.packs[id]}
+          lights={overhead.lights.packs[id]}
+          lifecycle={commands.lifecycle([`aircond.${id}`])}
+          onToggle={(on) => {
+            commands.send({ type: 'aircond.pack', pack: id, on });
+          }}
+        />
+      </PushbuttonGroup>
+    );
+  };
+  const apu = OVERHEAD_BUTTONS.apuBleed;
   return (
     <ControlPanel title="AIR COND" id="aircond-title">
-      <div className={styles.packs}>
-        {PACKS.map(({ id, label, name }) => (
-          <PushbuttonGroup key={id} title={[label]}>
+      <div className={styles.layout}>
+        <div className={styles.upper}>
+          <OverheadButton id="hotAir" overhead={overhead} commands={commands} />
+        </div>
+        <div className={styles.lower}>
+          {pack(0)}
+          <OverheadButton id="engBleed1" overhead={overhead} commands={commands} />
+          <OverheadButton id="ramAir" overhead={overhead} commands={commands} />
+          <PushbuttonGroup title={apu.title}>
             <PushbuttonControl
-              label={label}
-              accessibleLabel={name}
-              spec={PACK_PB}
+              label={apu.title.join(' ')}
+              accessibleLabel={apu.name}
+              spec={apu.spec}
               hideLabel
               framed
-              on={overhead.packs[id]}
-              lights={overhead.lights.packs[id]}
-              lifecycle={commands.lifecycle([`aircond.${id}`])}
+              on={apuBleed}
+              lights={overhead.lights.pushbuttons.apuBleed}
+              lifecycle={commands.lifecycle(['apu.bleed'])}
               onToggle={(on) => {
-                commands.send({ type: 'aircond.pack', pack: id, on });
+                commands.send({ type: 'apu.bleed', on });
               }}
             />
           </PushbuttonGroup>
-        ))}
+          <OverheadButton id="engBleed2" overhead={overhead} commands={commands} />
+          {pack(1)}
+        </div>
       </div>
     </ControlPanel>
   );

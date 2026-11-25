@@ -132,6 +132,10 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
         adirsAdr1: true,
         adirsAdr2: true,
         adirsAdr3: true,
+        engBleed1: true,
+        engBleed2: true,
+        hotAir: true,
+        ramAir: true,
       },
       externalPower: { available: false, on: false },
       crewOxygen: true,
@@ -170,6 +174,10 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
           adirsAdr1: true,
           adirsAdr2: true,
           adirsAdr3: true,
+          engBleed1: true,
+          engBleed2: true,
+          hotAir: true,
+          ramAir: true,
         },
         cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
       }),
@@ -367,7 +375,16 @@ export function applyMockCommand(
     case 'apu.start':
       return state.apu.master ? with_({ apu: { ...state.apu, startPushed: true } }) : state;
     case 'apu.bleed':
-      return with_({ apu: { ...state.apu, bleed: command.on } });
+      return with_({
+        apu: { ...state.apu, bleed: command.on },
+        overhead: {
+          ...o,
+          lights: {
+            ...o.lights,
+            pushbuttons: { ...o.lights.pushbuttons, apuBleed: { upper: false, lower: command.on } },
+          },
+        },
+      });
     case 'fire.pushButton': {
       const fire = { ...state.fire, [command.zone]: command.released };
       return with_({ fire, firePanel: mockFirePanel(state.firePanel, fire) });
@@ -652,6 +669,7 @@ export function mockLights(
       idg1: { upper: false, lower: false },
       idg2: { upper: false, lower: false },
       adirsOnBat: { upper: false, lower: false },
+      apuBleed: { upper: false, lower: false },
     },
   };
 }
@@ -680,6 +698,10 @@ function mapPushbuttons(
     adirsAdr1: light(p.adirsAdr1),
     adirsAdr2: light(p.adirsAdr2),
     adirsAdr3: light(p.adirsAdr3),
+    engBleed1: light(p.engBleed1),
+    engBleed2: light(p.engBleed2),
+    hotAir: light(p.hotAir),
+    ramAir: light(p.ramAir),
   };
 }
 

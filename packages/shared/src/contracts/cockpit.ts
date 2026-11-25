@@ -72,8 +72,12 @@ export const overheadPushbuttonIdSchema = z.enum([
   'adirsAdr1',
   'adirsAdr2',
   'adirsAdr3',
+  'engBleed1',
+  'engBleed2',
+  'hotAir',
+  'ramAir',
 ]);
-const overheadIndicatorIdSchema = z.enum(['idg1', 'idg2', 'adirsOnBat']);
+const overheadIndicatorIdSchema = z.enum(['idg1', 'idg2', 'adirsOnBat', 'apuBleed']);
 export const packIdSchema = z.enum(['pack1', 'pack2']);
 export const antiIceIdSchema = z.enum(['wing', 'eng1', 'eng2']);
 export const callIdSchema = z.enum(['mech', 'all', 'fwd', 'aft']);

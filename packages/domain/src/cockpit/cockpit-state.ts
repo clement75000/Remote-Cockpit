@@ -260,7 +260,7 @@ export type BatteryId = 'bat1' | 'bat2';
 
 /**
  * Two-position overhead pushbuttons worked through `overhead.pushbutton`. `true` is the normal
- * position (GEN on, BUS TIE AUTO, AC ESS FEED NORM, HYD pumps AUTO, fuel MODE SEL AUTO…); the
+ * position (GEN on, BUS TIE AUTO, RAM AIR off, AC ESS FEED NORM, HYD pumps AUTO, fuel MODE SEL AUTO…); the
  * lower legend (OFF, ALTN, MAN) lights when it is out of it.
  */
 export const OVERHEAD_PUSHBUTTON_IDS = [
@@ -283,10 +283,15 @@ export const OVERHEAD_PUSHBUTTON_IDS = [
   'adirsAdr1',
   'adirsAdr2',
   'adirsAdr3',
+  'engBleed1',
+  'engBleed2',
+  'hotAir',
+  'ramAir',
 ] as const;
 export type OverheadPushbuttonId = (typeof OVERHEAD_PUSHBUTTON_IDS)[number];
 /** Read-only lenses: guarded IDG disconnects (irreversible in flight, never commanded here). */
-export type OverheadIndicatorId = 'idg1' | 'idg2' | 'adirsOnBat';
+/** `apuBleed` is worked through `apu.bleed`; only its lens lives here. */
+export type OverheadIndicatorId = 'idg1' | 'idg2' | 'adirsOnBat' | 'apuBleed';
 export type PackId = 'pack1' | 'pack2';
 export type AntiIceId = 'wing' | 'eng1' | 'eng2';
 /** CALLS panel momentary pushbuttons. */

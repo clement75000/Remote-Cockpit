@@ -585,7 +585,10 @@ export function translateA32nxCommand(
 
 /** LVAR of each overhead pushbutton set directly (1 = normal position). */
 const OVERHEAD_PUSHBUTTON_LVARS: Readonly<
-  Record<Exclude<OverheadPushbuttonId, 'gen1' | 'gen2' | 'apuGen' | 'fuelModeSel'>, string>
+  Record<
+    Exclude<OverheadPushbuttonId, 'gen1' | 'gen2' | 'apuGen' | 'fuelModeSel' | 'ramAir'>,
+    string
+  >
 > = {
   busTie: 'A32NX_OVHD_ELEC_BUS_TIE_PB_IS_AUTO',
   acEssFeed: 'A32NX_OVHD_ELEC_AC_ESS_FEED_PB_IS_NORMAL',
@@ -602,6 +605,9 @@ const OVERHEAD_PUSHBUTTON_LVARS: Readonly<
   adirsAdr2: 'A32NX_OVHD_ADIRS_ADR_2_PB_IS_ON',
   adirsIr3: 'A32NX_OVHD_ADIRS_IR_3_PB_IS_ON',
   adirsAdr3: 'A32NX_OVHD_ADIRS_ADR_3_PB_IS_ON',
+  engBleed1: 'A32NX_OVHD_PNEU_ENG_1_BLEED_PB_IS_AUTO',
+  engBleed2: 'A32NX_OVHD_PNEU_ENG_2_BLEED_PB_IS_AUTO',
+  hotAir: 'A32NX_OVHD_COND_HOT_AIR_PB_IS_ON',
 };
 
 /**
@@ -622,6 +628,8 @@ function overheadPushbutton(
       return current.apuGen === on ? [] : [event('APU_GENERATOR_SWITCH_TOGGLE', 1)];
     case 'fuelModeSel':
       return [lvar('A32NX_OVHD_FUEL_MODESEL_MANUAL', flag(!on))];
+    case 'ramAir': // normal position = off
+      return [lvar('A32NX_AIRCOND_RAMAIR_TOGGLE', flag(!on))];
     case 'busTie':
     case 'acEssFeed':
     case 'commercial':
@@ -637,6 +645,9 @@ function overheadPushbutton(
     case 'adirsAdr1':
     case 'adirsAdr2':
     case 'adirsAdr3':
+    case 'engBleed1':
+    case 'engBleed2':
+    case 'hotAir':
       return [lvar(OVERHEAD_PUSHBUTTON_LVARS[button], flag(on))];
     default:
       return assertNever(button);

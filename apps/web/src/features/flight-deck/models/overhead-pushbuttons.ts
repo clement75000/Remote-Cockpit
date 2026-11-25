@@ -51,6 +51,19 @@ export const OVERHEAD_BUTTONS: Readonly<
   adirsAdr1: { title: ['ADR 1'], name: 'Air data reference 1', spec: faultOff },
   adirsAdr2: { title: ['ADR 2'], name: 'Air data reference 2', spec: faultOff },
   adirsAdr3: { title: ['ADR 3'], name: 'Air data reference 3', spec: faultOff },
+  engBleed1: { title: ['ENG 1', 'BLEED'], name: 'Engine 1 bleed', spec: faultOffAuto },
+  engBleed2: { title: ['ENG 2', 'BLEED'], name: 'Engine 2 bleed', spec: faultOffAuto },
+  hotAir: { title: ['HOT AIR'], name: 'Hot air', spec: faultOff },
+  ramAir: {
+    title: ['RAM AIR'],
+    name: 'Ram air',
+    spec: { lower: { text: 'ON', tone: 'blue' }, onDescription: 'off' },
+  },
+  apuBleed: {
+    title: ['APU', 'BLEED'],
+    name: 'APU bleed',
+    spec: { upper: fault, lower: { text: 'ON', tone: 'blue' }, onDescription: 'on' },
+  },
   adirsOnBat: {
     title: ['ON BAT'],
     name: 'ADIRS on battery',

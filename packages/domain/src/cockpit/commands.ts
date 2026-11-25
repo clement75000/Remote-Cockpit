@@ -394,11 +394,13 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'elec.externalPower':
       return 'elecSystem';
     case 'overhead.pushbutton':
-      return command.button === 'fuelModeSel'
-        ? 'fuelSystem'
-        : command.button.startsWith('hyd') || command.button.startsWith('adirs')
-          ? 'overhead'
-          : 'elecSystem';
+      return ['engBleed1', 'engBleed2', 'hotAir', 'ramAir'].includes(command.button)
+        ? 'bleedSystem'
+        : command.button === 'fuelModeSel'
+          ? 'fuelSystem'
+          : command.button.startsWith('hyd') || command.button.startsWith('adirs')
+            ? 'overhead'
+            : 'elecSystem';
     case 'aircond.pack':
       return 'bleedSystem';
     case 'adirs.mode':
