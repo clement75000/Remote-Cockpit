@@ -47,6 +47,32 @@ describe('A32NX pushbutton lens lights', () => {
     expect(lights({ fuelL2: 1, fuelLineL2: 20 })?.fuelPumps.l2.upper).toBe(false);
   });
 
+  it('shows EXT PWR AVAIL until selected, then ON on AC 1', () => {
+    expect(lights({ extPwrAvailable: 1, extPwrOn: 0 })?.externalPower).toEqual({
+      upper: true,
+      lower: false,
+    });
+    expect(lights({ extPwrAvailable: 1, extPwrOn: 1 })?.externalPower).toEqual({
+      upper: false,
+      lower: true,
+    });
+    expect(lights({ extPwrAvailable: 1, extPwrOn: 1, ac1Powered: 0 })?.externalPower.lower).toBe(
+      false,
+    );
+  });
+
+  it('lights PACK OFF on its bus and WING ON from the selected system', () => {
+    expect(lights({ pack1: 0 })?.packs.pack1.lower).toBe(true);
+    expect(lights({ pack1: 0, acEssShedPowered: 0 })?.packs.pack1.lower).toBe(false);
+    // PACK 2 also lights on the static inverter bus.
+    expect(lights({ pack2: 0, acEssShedPowered: 0, acStatInvPowered: 1 })?.packs.pack2.lower).toBe(
+      true,
+    );
+    expect(lights({ antiIceWing: 1, wingAntiIceSelected: 0 })?.antiIce.wing.lower).toBe(false);
+    expect(lights({ wingAntiIceSelected: 1 })?.antiIce.wing.lower).toBe(true);
+    expect(lights({ probeWindowHeat: 1, ac2Powered: 0 })?.probeWindowHeat.lower).toBe(false);
+  });
+
   it('shows X FEED OPEN from the valve and ON from the switch', () => {
     expect(lights({ fuelXfeed: 1, fuelXfeedOpen: 0 })?.crossfeed).toEqual({
       upper: false,

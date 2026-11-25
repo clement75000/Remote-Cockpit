@@ -329,6 +329,10 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['acEssShedPowered', lvar('A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED')],
   ['acStatInvPowered', lvar('A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED')],
   ['ac1Powered', lvar('A32NX_ELEC_AC_1_BUS_IS_POWERED')],
+  ['pack1Fault', lvar('A32NX_OVHD_COND_PACK_1_PB_HAS_FAULT')],
+  ['pack2Fault', lvar('A32NX_OVHD_COND_PACK_2_PB_HAS_FAULT')],
+  ['wingAntiIceFault', lvar('A32NX_PNEU_WING_ANTI_ICE_HAS_FAULT')],
+  ['wingAntiIceSelected', lvar('A32NX_PNEU_WING_ANTI_ICE_SYSTEM_SELECTED')],
   ['ac2Powered', lvar('A32NX_ELEC_AC_2_BUS_IS_POWERED')],
   // Tank pump FAULT: pump on and its line under 6 psi (FUEL_LINE in A320_NEO_INTERIOR.xml).
   ['fuelLineL1', simvar(`FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.l1)}`, 'psi')],
@@ -516,6 +520,33 @@ function overheadLights(
       upper: lit(on('fuelXfeedOpen'), acEssShed),
       lower: lit(on('fuelXfeed'), acEssShed),
     },
+    // FBW_Airbus_External_Power_Switch: AVAIL unpowered by default, ON on AC 1.
+    externalPower: {
+      upper: lit(on('extPwrAvailable') && !on('extPwrOn'), true),
+      lower: lit(on('extPwrAvailable') && on('extPwrOn'), on('ac1Powered')),
+    },
+    packs: {
+      pack1: { upper: lit(on('pack1Fault'), acEssShed), lower: lit(!on('pack1'), acEssShed) },
+      pack2: {
+        upper: lit(on('pack2Fault'), acEssShed || on('acStatInvPowered')),
+        lower: lit(!on('pack2'), acEssShed || on('acStatInvPowered')),
+      },
+    },
+    antiIce: {
+      wing: {
+        upper: lit(on('wingAntiIceFault'), acEssShed),
+        lower: lit(on('wingAntiIceSelected'), acEssShed),
+      },
+      eng1: {
+        upper: lit(false, on('ac1Powered')),
+        lower: lit(on('antiIceEng1'), on('ac1Powered')),
+      },
+      eng2: {
+        upper: lit(false, on('ac2Powered')),
+        lower: lit(on('antiIceEng2'), on('ac2Powered')),
+      },
+    },
+    probeWindowHeat: { upper: false, lower: lit(on('probeWindowHeat'), on('ac2Powered')) },
   };
 }
 

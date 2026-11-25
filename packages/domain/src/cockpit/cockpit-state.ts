@@ -287,6 +287,10 @@ export interface OverheadLights {
   readonly batteries: Readonly<Record<BatteryId, LensLights>>;
   readonly fuelPumps: Readonly<Record<FuelPumpId, LensLights>>;
   readonly crossfeed: LensLights;
+  readonly externalPower: LensLights;
+  readonly packs: Readonly<Record<PackId, LensLights>>;
+  readonly antiIce: Readonly<Record<AntiIceId, LensLights>>;
+  readonly probeWindowHeat: LensLights;
 }
 
 export interface OverheadState {

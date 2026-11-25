@@ -103,6 +103,10 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
         batteries: { bat1: true, bat2: true },
         fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
         fuelCrossfeed: false,
+        externalPower: { available: false, on: false },
+        packs: { pack1: true, pack2: true },
+        antiIce: { wing: false, eng1: false, eng2: false },
+        probeWindowHeat: false,
       }),
     },
     efis: {
@@ -511,7 +515,16 @@ export function seededRandom(seed: number): () => number {
 
 /** The simulated aircraft: every bus powered, no fault, ANN LT not on TEST, valves move at once. */
 export function mockLights(
-  overhead: Pick<CockpitState['overhead'], 'batteries' | 'fuelPumps' | 'fuelCrossfeed'>,
+  overhead: Pick<
+    CockpitState['overhead'],
+    | 'batteries'
+    | 'fuelPumps'
+    | 'fuelCrossfeed'
+    | 'externalPower'
+    | 'packs'
+    | 'antiIce'
+    | 'probeWindowHeat'
+  >,
 ): CockpitState['overhead']['lights'] {
   const off = (on: boolean) => ({ upper: false, lower: !on });
   const { batteries: b, fuelPumps: f } = overhead;
@@ -526,5 +539,16 @@ export function mockLights(
       r2: off(f.r2),
     },
     crossfeed: { upper: overhead.fuelCrossfeed, lower: overhead.fuelCrossfeed },
+    externalPower: {
+      upper: overhead.externalPower.available && !overhead.externalPower.on,
+      lower: overhead.externalPower.available && overhead.externalPower.on,
+    },
+    packs: { pack1: off(overhead.packs.pack1), pack2: off(overhead.packs.pack2) },
+    antiIce: {
+      wing: { upper: false, lower: overhead.antiIce.wing },
+      eng1: { upper: false, lower: overhead.antiIce.eng1 },
+      eng2: { upper: false, lower: overhead.antiIce.eng2 },
+    },
+    probeWindowHeat: { upper: false, lower: overhead.probeWindowHeat },
   };
 }

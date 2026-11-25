@@ -305,7 +305,8 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Centre tank left transfer, off/ }));
     const wiper = screen.getByRole('group', { name: "First officer's wiper" });
     fireEvent.click(within(wiper).getByRole('button', { name: 'FAST' }));
-    expect(screen.getByText('NO GROUND POWER')).toBeDefined();
+    // EXT PWR is one lighted pushbutton; its AVAIL/ON legends come from the aircraft.
+    expect(screen.getByRole('button', { name: /^External power, off/ })).toBeDefined();
     await waitFor(() => {
       expect(posted()).toEqual([
         { command: { type: 'adirs.mode', adirs: 'ir3', mode: 'nav' }, guardConfirmed: false },

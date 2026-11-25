@@ -49,3 +49,30 @@ export const X_FEED_PB: PushbuttonSpec = {
   lower: { text: 'ON', tone: 'white' },
   onDescription: 'on',
 };
+
+/** EXT PWR: green AVAIL when a ground unit is connected, blue ON once selected. */
+export const EXT_PWR_PB: PushbuttonSpec = {
+  upper: { text: 'AVAIL', tone: 'green' },
+  lower: { text: 'ON', tone: 'blue' },
+  onDescription: 'on',
+};
+
+/** PACK 1/2: blank when on, white OFF, amber FAULT. */
+export const PACK_PB: PushbuttonSpec = {
+  upper: { text: 'FAULT', tone: 'amber' },
+  lower: { text: 'OFF', tone: 'white' },
+  onDescription: 'on',
+};
+
+/** WING, ENG 1/2 anti-ice: blue ON, amber FAULT. */
+export const ANTI_ICE_PB: PushbuttonSpec = {
+  upper: { text: 'FAULT', tone: 'amber' },
+  lower: { text: 'ON', tone: 'blue' },
+  onDescription: 'on',
+};
+
+/** PROBE/WINDOW HEAT: blue ON when forced on; blank in AUTO. */
+export const PROBE_HEAT_PB: PushbuttonSpec = {
+  lower: { text: 'ON', tone: 'blue' },
+  onDescription: 'on',
+};
