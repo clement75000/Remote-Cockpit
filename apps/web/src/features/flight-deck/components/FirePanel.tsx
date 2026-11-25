@@ -36,7 +36,7 @@ const useStyles = makeStyles({
     flexWrap: 'wrap',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: tokens.spacingHorizontalL,
+    gap: tokens.spacingHorizontalS,
   },
   zone: {
     display: 'flex',
