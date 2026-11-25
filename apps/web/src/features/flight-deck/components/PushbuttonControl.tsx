@@ -20,6 +20,8 @@ const useStyles = makeStyles({
     border: `${tokens.strokeWidthThick} solid ${aviationVars.avPanelLegend}`,
     borderRadius: tokens.borderRadiusMedium,
   },
+  /** A refusal wraps under the button instead of widening it and breaking the panel layout. */
+  status: { width: 0, minWidth: '100%', textAlign: 'center', overflowWrap: 'break-word' },
 });
 
 export interface PushbuttonControlProps {
@@ -41,6 +43,8 @@ export interface PushbuttonControlProps {
   readonly framed?: boolean;
   /** Shown but not pressable from here (a guarded control kept to the aircraft). */
   readonly readOnly?: boolean;
+  /** The panel shows one status line for all its buttons instead. */
+  readonly hideStatus?: boolean;
 }
 
 /** One overhead pushbutton whose lens changes with its state, with its command's fate below. */
@@ -70,9 +74,11 @@ export function PushbuttonControl(props: PushbuttonControlProps) {
           }}
         />
       </span>
-      <div>
-        <CommandStatus lifecycle={lifecycle} control={props.accessibleLabel} />
-      </div>
+      {props.hideStatus ? null : (
+        <div className={styles.status}>
+          <CommandStatus lifecycle={lifecycle} control={props.accessibleLabel} />
+        </div>
+      )}
     </div>
   );
 }

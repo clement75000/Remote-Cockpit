@@ -2,7 +2,6 @@ import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import type { FireZone } from '@remote-cockpit/domain';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import { CommandStatus } from './CommandStatus';
 
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
@@ -69,12 +68,12 @@ export interface FireHandleProps {
 
 /**
  * A guarded FIRE pushbutton as on the overhead: the first press lifts the red guard, the next one
- * releases the pushbutton (confirmed first). Its light is the aircraft's.
+ * releases the pushbutton (confirmed first). Its light is the aircraft's; the FIRE panel shows the
+ * fate of its commands.
  */
 export function FireHandle(props: FireHandleProps) {
   const { zone, released, guardOpen, lit, commands } = props;
   const styles = useStyles();
-  const targets = [`fire.${zone}`, `fire.${zone}.guard`];
   const press = () => {
     if (!guardOpen && !released) commands.send({ type: 'fire.guard', zone, open: true });
     else commands.send({ type: 'fire.pushButton', zone, released: !released });
@@ -114,7 +113,6 @@ export function FireHandle(props: FireHandleProps) {
           Close guard
         </button>
       ) : null}
-      <CommandStatus lifecycle={commands.lifecycle(targets)} control={props.name} />
     </div>
   );
 }

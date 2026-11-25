@@ -75,7 +75,7 @@ function renderPage(
 
 beforeEach(() => {
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
-  usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' } });
+  usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' }, confirmDestructive: true });
   answer = () => Response.json({ commandId: 'c1', status: 'pending' }, { status: 202 });
   fetchMock = vi.fn<Fetch>((url, init) =>
     url === '/api/v1/commands' && init?.method === 'POST'
@@ -217,11 +217,18 @@ describe('Flight Deck › systems pages', () => {
     renderPage('/aircraft/engines');
     expect(screen.getByText('ENG 2 STARTING')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'APU bleed, off' }));
-    // As in the aircraft: the first press lifts the red guard over FIRE PUSH.
-    fireEvent.click(screen.getByRole('button', { name: 'APU fire pushbutton, guarded' }));
     await waitFor(() => {
       expect(posted()).toEqual([
         { command: { type: 'apu.bleed', on: true }, guardConfirmed: false },
+      ]);
+    });
+  });
+
+  it('keeps the FIRE panel on the overhead, the first press lifting the guard', async () => {
+    renderPage('/aircraft/overhead');
+    fireEvent.click(screen.getByRole('button', { name: 'APU fire pushbutton, guarded' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
         { command: { type: 'fire.guard', zone: 'apu', open: true }, guardConfirmed: false },
       ]);
     });

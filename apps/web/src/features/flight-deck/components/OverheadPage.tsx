@@ -8,6 +8,7 @@ import { CabinPressPanel } from './CabinPressPanel';
 import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { ElecPanel } from './ElecPanel';
+import { FirePanel } from './FirePanel';
 import { FuelPanel } from './FuelPanel';
 import { GuardDialog } from './GuardDialog';
 import { HydPanel } from './HydPanel';
@@ -17,7 +18,7 @@ import { useControlStyles } from './control-styles';
 
 /**
  * Flight Deck › Overhead, placed as on the A320 overhead so pilots find each panel by habit:
- * ADIRS and WIPERS on the left; HYD, FUEL, ELEC, AIR COND, ANTI ICE with CABIN PRESS, and INT LT down
+ * ADIRS and WIPERS on the left; FIRE, HYD, FUEL, ELEC, AIR COND, ANTI ICE with CABIN PRESS, and INT LT down
  * the centre. Pushbuttons are lit exactly as the aircraft lights them.
  */
 export function OverheadPage() {
@@ -69,6 +70,11 @@ export function OverheadPage() {
       </div>
       {/* Centre column, top to bottom as in the aircraft. */}
       <div className={control.columnStack}>
+        {can('engines') || can('apu') ? (
+          <ControlPanel title="FIRE" id="fire-title">
+            <FirePanel systems={systems} commands={commands} can={can} />
+          </ControlPanel>
+        ) : null}
         {can('overhead') ? <HydPanel overhead={overhead} commands={commands} /> : null}
         {can('fuelSystem') ? <FuelPanel overhead={overhead} commands={commands} /> : null}
         {can('elecSystem') ? <ElecPanel overhead={overhead} commands={commands} /> : null}

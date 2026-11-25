@@ -9,7 +9,6 @@ import { ENGINE_MODE_OPTIONS, ENGINE_STATE_LABELS, ON_OFF_OPTIONS, onOff } from 
 import { CardHeading } from './CardHeading';
 import { CommandStatus } from './CommandStatus';
 import { ControlsUnavailable } from './ControlsUnavailable';
-import { FirePanel } from './FirePanel';
 import { GuardDialog } from './GuardDialog';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
@@ -27,7 +26,7 @@ const useStyles = makeStyles({
   mode: { gridColumn: '1 / -1', justifySelf: 'center' },
 });
 
-/** Flight Deck › Engines (FR-FD-05): ENG MODE, ENG MASTERs (guarded), APU, fire pushbuttons. */
+/** Flight Deck › Engines (FR-FD-05): ENG MODE, ENG MASTERs (guarded) and APU; FIRE is on the overhead. */
 export function EnginesPage() {
   const styles = useStyles();
   const control = useControlStyles();
@@ -36,7 +35,6 @@ export function EnginesPage() {
   const commands = useFlightDeckCommands();
   const followEng = useCardCameraFollow('eng-title');
   const followApu = useCardCameraFollow('apu-title');
-  const followFire = useCardCameraFollow('fire-title');
   if (!systems) return <ControlsUnavailable />;
   const { engines, apu } = systems;
 
@@ -130,12 +128,6 @@ export function EnginesPage() {
           />
         </section>
       ) : null}
-      <section className={control.panel} aria-labelledby="fire-title" onClickCapture={followFire}>
-        <CardHeading icon="fire" id="fire-title" title="FIRE">
-          FIRE
-        </CardHeading>
-        <FirePanel systems={systems} commands={commands} can={can} />
-      </section>
       <GuardDialog
         request={commands.guardRequest}
         onConfirm={commands.confirmGuard}

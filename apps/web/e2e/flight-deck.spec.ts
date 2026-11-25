@@ -24,6 +24,12 @@ test('sends an FCU command and shows its read-back confirmation', async ({ page 
 });
 
 test('asks for confirmation before a guarded engine command', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'rc.preferences',
+      JSON.stringify({ state: { confirmDestructive: true }, version: 2 }),
+    );
+  });
   await pairDevice(page);
   await page.getByTitle('Aircraft').click();
   await page.getByRole('navigation', { name: 'Aircraft pages' }).getByText('ENG').click();

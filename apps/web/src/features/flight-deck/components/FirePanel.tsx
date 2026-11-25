@@ -1,9 +1,10 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
-import type { FireAgentId, FireZone } from '@remote-cockpit/domain';
+import { FIRE_AGENT_IDS, type FireAgentId, type FireZone } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import { touchTarget } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import type { PushbuttonSpec } from '../models/pushbuttons';
+import { CommandStatus } from './CommandStatus';
 import { FireHandle } from './FireHandle';
 import { PushbuttonControl } from './PushbuttonControl';
 import { PushbuttonGroup } from './PushbuttonGroup';
@@ -16,7 +17,18 @@ const AGENT_PB: PushbuttonSpec = {
   onDescription: 'discharged',
 };
 
+/** Every command the FIRE panel sends, for its single status line. */
+const FIRE_TARGETS: readonly string[] = [
+  ...(['eng1', 'eng2', 'apu'] as const).flatMap((zone) => [
+    `fire.${zone}`,
+    `fire.${zone}.guard`,
+    `fire.${zone}.test`,
+  ]),
+  ...FIRE_AGENT_IDS.map((agent) => `fire.${agent}`),
+];
+
 const useStyles = makeStyles({
+  panel: { width: '100%', display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS },
   /** ENG 1 | APU | ENG 2, left to right as on the overhead. */
   row: {
     width: '100%',
@@ -58,6 +70,7 @@ export function FirePanel({ systems, commands, can }: FirePanelProps) {
         on={firePanel.agentsDischarged[id]}
         lights={firePanel.lights.agents[id]}
         lifecycle={commands.lifecycle([`fire.${id}`])}
+        hideStatus
         onToggle={() => {
           if (!firePanel.agentsDischarged[id]) commands.send({ type: 'fire.agent', agent: id });
         }}
@@ -88,36 +101,40 @@ export function FirePanel({ systems, commands, can }: FirePanelProps) {
     />
   );
   return (
-    <div className={styles.row}>
-      {can('engines') ? (
-        <div className={styles.zone}>
-          <div className={styles.side}>
-            {agent('eng1Agent1', 'AGENT 1')}
-            {test('eng1')}
-          </div>
-          {handle('eng1', 'ENG 1', 'Engine 1 fire pushbutton')}
-          {agent('eng1Agent2', 'AGENT 2')}
-        </div>
-      ) : null}
-      {can('apu') ? (
-        <div className={styles.apu}>
-          {handle('apu', 'APU', 'APU fire pushbutton')}
+    <div className={styles.panel}>
+      <div className={styles.row}>
+        {can('engines') ? (
           <div className={styles.zone}>
-            {agent('apuAgent', 'AGENT')}
-            {test('apu')}
+            <div className={styles.side}>
+              {agent('eng1Agent1', 'AGENT 1')}
+              {test('eng1')}
+            </div>
+            {handle('eng1', 'ENG 1', 'Engine 1 fire pushbutton')}
+            {agent('eng1Agent2', 'AGENT 2')}
           </div>
-        </div>
-      ) : null}
-      {can('engines') ? (
-        <div className={styles.zone}>
-          {agent('eng2Agent1', 'AGENT 1')}
-          {handle('eng2', 'ENG 2', 'Engine 2 fire pushbutton')}
-          <div className={styles.side}>
-            {agent('eng2Agent2', 'AGENT 2')}
-            {test('eng2')}
+        ) : null}
+        {can('apu') ? (
+          <div className={styles.apu}>
+            {handle('apu', 'APU', 'APU fire pushbutton')}
+            <div className={styles.zone}>
+              {agent('apuAgent', 'AGENT')}
+              {test('apu')}
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+        {can('engines') ? (
+          <div className={styles.zone}>
+            {agent('eng2Agent1', 'AGENT 1')}
+            {handle('eng2', 'ENG 2', 'Engine 2 fire pushbutton')}
+            <div className={styles.side}>
+              {agent('eng2Agent2', 'AGENT 2')}
+              {test('eng2')}
+            </div>
+          </div>
+        ) : null}
+      </div>
+      {/* One line for the whole panel, so a refusal never moves the buttons. */}
+      <CommandStatus lifecycle={commands.lifecycle(FIRE_TARGETS)} control="Fire" />
     </div>
   );
 }
