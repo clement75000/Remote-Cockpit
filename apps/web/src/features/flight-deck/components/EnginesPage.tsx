@@ -1,13 +1,10 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
-import { AnnunciatorButton } from '@remote-cockpit/ui';
 import type { EngineNumber } from '@remote-cockpit/domain';
 import { useCardCameraFollow } from '../hooks/use-camera';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import { annunciator } from '../models/command-lifecycle';
 import { ENGINE_MODE_OPTIONS, ENGINE_STATE_LABELS, ON_OFF_OPTIONS, onOff } from '../models/panels';
 import { CardHeading } from './CardHeading';
-import { CommandStatus } from './CommandStatus';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { GuardDialog } from './GuardDialog';
 import { RotaryControl } from './RotaryControl';
@@ -27,7 +24,7 @@ const useStyles = makeStyles({
   mode: { gridColumn: '1 / -1', justifySelf: 'center' },
 });
 
-/** Flight Deck › Engines (FR-FD-05): ENG MODE, ENG MASTERs (guarded) and APU; FIRE is on the overhead. */
+/** Flight Deck › Engines (FR-FD-05): ENG MODE and the ENG MASTERs (guarded); APU and FIRE are on the overhead. */
 export function EnginesPage() {
   const styles = useStyles();
   const control = useControlStyles();
@@ -35,9 +32,8 @@ export function EnginesPage() {
   const can = useCapability();
   const commands = useFlightDeckCommands();
   const followEng = useCardCameraFollow('eng-title');
-  const followApu = useCardCameraFollow('apu-title');
   if (!systems) return <ControlsUnavailable />;
-  const { engines, apu } = systems;
+  const { engines } = systems;
 
   const master = (engine: EngineNumber) => {
     const state = engine === 1 ? engines.engine1 : engines.engine2;
@@ -53,25 +49,6 @@ export function EnginesPage() {
         onSelect={(position) => {
           commands.send({ type: 'engine.master', engine, on: position === 'on' });
         }}
-      />
-    );
-  };
-  const pushbutton = (
-    target: string,
-    label: string,
-    name: string,
-    lit: boolean,
-    press: () => void,
-  ) => {
-    const shown = annunciator(lit, commands.lifecycle([target]));
-    return (
-      <AnnunciatorButton
-        key={target}
-        label={label}
-        accessibleName={name}
-        state={shown.state}
-        lit={shown.lit}
-        onPress={press}
       />
     );
   };
@@ -100,34 +77,6 @@ export function EnginesPage() {
               />
             </div>
           </div>
-        </section>
-      ) : null}
-      {can('apu') ? (
-        <section className={control.panel} aria-labelledby="apu-title" onClickCapture={followApu}>
-          <CardHeading icon="apu" id="apu-title" title="APU">
-            APU
-          </CardHeading>
-          <div className={control.row}>
-            {pushbutton('apu.master', 'MASTER SW', 'APU master switch', apu.master, () => {
-              commands.send({ type: 'apu.master', on: !apu.master });
-            })}
-            {pushbutton(
-              'apu.start',
-              apu.available ? 'AVAIL' : 'START',
-              'APU start',
-              apu.startPushed || apu.available,
-              () => {
-                commands.send({ type: 'apu.start' });
-              },
-            )}
-            {pushbutton('apu.bleed', 'APU BLEED', 'APU bleed', apu.bleed, () => {
-              commands.send({ type: 'apu.bleed', on: !apu.bleed });
-            })}
-          </div>
-          <CommandStatus
-            lifecycle={commands.lifecycle(['apu.master', 'apu.start', 'apu.bleed'])}
-            control="APU"
-          />
         </section>
       ) : null}
       <GuardDialog

@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { lifecycleText, type ControlLifecycle } from '../models/command-lifecycle';
 
 /** How long a failure or refusal stays written under its control. */
-export const PROBLEM_VISIBLE_MS = 6_000;
+export const PROBLEM_VISIBLE_MS = 4_000;
 
 /**
  * Shows the problem bubble for each new failure or refusal, then hides it after
@@ -47,26 +47,46 @@ const useStyles = makeStyles({
    * Why a command failed or was refused, floating just under the control above the layout, so a
    * message never moves or reflows anything. Taps pass through it.
    */
+  /**
+   * A small caution pill over the bottom of the control: ⚠ and the reason on one line, tinted with the
+   * caution colour. It fades in, holds, and fades out before it is removed.
+   */
   problem: {
+    // Over the lower edge of its own control, so the card never clips it.
     position: 'absolute',
-    top: tokens.spacingVerticalXXS,
+    bottom: '4px',
     left: '50%',
     transform: 'translateX(-50%)',
     zIndex: 2,
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalXS,
     width: 'max-content',
     maxWidth: 'min(18rem, 80vw)',
     padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS}`,
     border: `${tokens.strokeWidthThin} solid ${aviationVars.avCaution}`,
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground1,
+    borderRadius: tokens.borderRadiusCircular,
+    backgroundColor: `color-mix(in srgb, ${aviationVars.avCaution} 14%, ${tokens.colorNeutralBackground1})`,
     boxShadow: tokens.shadow8,
     pointerEvents: 'none',
-    textAlign: 'center',
-    fontSize: tokens.fontSizeBase200,
+    fontSize: tokens.fontSizeBase100,
+    lineHeight: tokens.lineHeightBase100,
     fontWeight: tokens.fontWeightSemibold,
-    letterSpacing: '0.04em',
+    letterSpacing: '0.02em',
     color: aviationVars.avCaution,
+    '@media (prefers-reduced-motion: no-preference)': {
+      animationName: {
+        '0%': { opacity: 0, transform: 'translate(-50%, 4px)' },
+        '5%': { opacity: 1, transform: 'translate(-50%, 0)' },
+        '88%': { opacity: 1, transform: 'translate(-50%, 0)' },
+        '100%': { opacity: 0, transform: 'translate(-50%, 0)' },
+      },
+      animationDuration: `${String(PROBLEM_VISIBLE_MS)}ms`,
+      animationFillMode: 'forwards',
+    },
   },
+  problemIcon: { flexShrink: 0, fontSize: tokens.fontSizeBase200 },
+  problemText: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
   frame: { borderRadius: tokens.borderRadiusMedium },
   pending: { boxShadow: `0 0 0 2px ${aviationVars.avSelected}` },
   failed: { outline: `2px solid ${aviationVars.avCaution}` },
@@ -106,7 +126,10 @@ export function CommandStatus({ lifecycle, control, children, className }: Comma
       </span>
       {showProblem ? (
         <span className={styles.anchor} aria-hidden="true">
-          <span className={styles.problem}>{text}</span>
+          <span className={styles.problem}>
+            <span className={styles.problemIcon}>⚠</span>
+            <span className={styles.problemText}>{text}</span>
+          </span>
         </span>
       ) : null}
     </>

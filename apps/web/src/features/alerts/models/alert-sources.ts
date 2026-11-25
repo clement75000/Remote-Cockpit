@@ -83,7 +83,7 @@ const PAGE_OF_TARGET: readonly (readonly [string, string])[] = [
   ['transponder', '/flight/radio'],
   ['light', '/overhead/press-lt'],
   ['engine', '/aircraft/engines'],
-  ['apu', '/aircraft/engines'],
+  ['apu', '/overhead/press-lt'],
   ['door', '/airport/services'],
   ['ground', '/aircraft/controls'],
   ['brakes', '/aircraft/controls'],

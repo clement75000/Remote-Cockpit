@@ -39,17 +39,10 @@ export const FLIGHT_DECK_PAGES: readonly FlightDeckPage[] = [
   },
   {
     section: 'aircraft',
-    path: 'overhead',
-    label: 'OVHD',
-    title: 'ADIRS, elec, fuel, air cond, anti-ice, wipers, cabin press and INT LT',
-    needs: ['overhead', 'elecSystem', 'fuelSystem', 'bleedSystem'],
-  },
-  {
-    section: 'aircraft',
     path: 'engines',
     label: 'ENG',
-    title: 'Engines, APU and fire',
-    needs: ['engines', 'apu'],
+    title: 'Engine masters and mode',
+    needs: ['engines'],
   },
   {
     section: 'aircraft',
@@ -57,13 +50,6 @@ export const FLIGHT_DECK_PAGES: readonly FlightDeckPage[] = [
     label: 'F/CTL',
     title: 'Thrust levers, speed brake, flaps, trims and brakes',
     needs: ['flightControls'],
-  },
-  {
-    section: 'aircraft',
-    path: 'lighting',
-    label: 'LIGHTS',
-    title: 'Exterior lighting, signs, cabin calls and crew oxygen',
-    needs: ['lighting'],
   },
   {
     section: 'camera',
