@@ -217,11 +217,12 @@ describe('Flight Deck › systems pages', () => {
     renderPage('/aircraft/engines');
     expect(screen.getByText('ENG 2 STARTING')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'APU bleed, off' }));
-    fireEvent.click(screen.getByRole('button', { name: 'APU fire pushbutton, off' }));
-    expect(within(await screen.findByRole('alertdialog')).getByText('APU FIRE PUSH')).toBeDefined();
+    // As in the aircraft: the first press lifts the red guard over FIRE PUSH.
+    fireEvent.click(screen.getByRole('button', { name: 'APU fire pushbutton, guarded' }));
     await waitFor(() => {
       expect(posted()).toEqual([
         { command: { type: 'apu.bleed', on: true }, guardConfirmed: false },
+        { command: { type: 'fire.guard', zone: 'apu', open: true }, guardConfirmed: false },
       ]);
     });
   });

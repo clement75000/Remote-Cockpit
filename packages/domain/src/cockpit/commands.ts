@@ -29,6 +29,7 @@ import type {
   TrimAngle,
   EngineModeSelector,
   EngineNumber,
+  FireAgentId,
   FireZone,
   Kilohertz,
   LightId,
@@ -81,6 +82,12 @@ export type AircraftCommand =
   | { readonly type: 'apu.start' }
   | { readonly type: 'apu.bleed'; readonly on: boolean }
   | { readonly type: 'fire.pushButton'; readonly zone: FireZone; readonly released: boolean }
+  /** Lifts (or closes) the guard over a FIRE pushbutton. */
+  | { readonly type: 'fire.guard'; readonly zone: FireZone; readonly open: boolean }
+  /** Discharges a fire bottle (AGENT pushbutton): only once its FIRE pushbutton is released. */
+  | { readonly type: 'fire.agent'; readonly agent: FireAgentId }
+  /** Holds the TEST pushbutton of a zone for a few seconds. */
+  | { readonly type: 'fire.test'; readonly zone: FireZone }
   | { readonly type: 'radio.setStandby'; readonly radio: RadioId; readonly frequency: Kilohertz }
   | { readonly type: 'radio.swap'; readonly radio: RadioId }
   | { readonly type: 'transponder.setCode'; readonly code: string }
@@ -217,6 +224,12 @@ export function commandTarget(command: AircraftCommand): string {
       return 'apu.bleed';
     case 'fire.pushButton':
       return `fire.${command.zone}`;
+    case 'fire.guard':
+      return `fire.${command.zone}.guard`;
+    case 'fire.agent':
+      return `fire.${command.agent}`;
+    case 'fire.test':
+      return `fire.${command.zone}.test`;
     case 'radio.setStandby':
       return `radio.${command.radio}.standby`;
     case 'radio.swap':
@@ -346,7 +359,11 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'apu.bleed':
       return 'apu';
     case 'fire.pushButton':
+    case 'fire.guard':
+    case 'fire.test':
       return command.zone === 'apu' ? 'apu' : 'engines';
+    case 'fire.agent':
+      return command.agent === 'apuAgent' ? 'apu' : 'engines';
     case 'radio.setStandby':
     case 'radio.swap':
     case 'transponder.setCode':

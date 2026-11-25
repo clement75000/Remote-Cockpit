@@ -1,6 +1,6 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { AnnunciatorButton } from '@remote-cockpit/ui';
-import type { EngineNumber, FireZone } from '@remote-cockpit/domain';
+import type { EngineNumber } from '@remote-cockpit/domain';
 import { useCardCameraFollow } from '../hooks/use-camera';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
@@ -9,6 +9,7 @@ import { ENGINE_MODE_OPTIONS, ENGINE_STATE_LABELS, ON_OFF_OPTIONS, onOff } from 
 import { CardHeading } from './CardHeading';
 import { CommandStatus } from './CommandStatus';
 import { ControlsUnavailable } from './ControlsUnavailable';
+import { FirePanel } from './FirePanel';
 import { GuardDialog } from './GuardDialog';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
@@ -26,12 +27,6 @@ const useStyles = makeStyles({
   mode: { gridColumn: '1 / -1', justifySelf: 'center' },
 });
 
-const FIRE_BUTTONS: readonly { zone: FireZone; label: string; name: string }[] = [
-  { zone: 'eng1', label: 'ENG 1 FIRE', name: 'Engine 1 fire pushbutton' },
-  { zone: 'apu', label: 'APU FIRE', name: 'APU fire pushbutton' },
-  { zone: 'eng2', label: 'ENG 2 FIRE', name: 'Engine 2 fire pushbutton' },
-];
-
 /** Flight Deck › Engines (FR-FD-05): ENG MODE, ENG MASTERs (guarded), APU, fire pushbuttons. */
 export function EnginesPage() {
   const styles = useStyles();
@@ -43,7 +38,7 @@ export function EnginesPage() {
   const followApu = useCardCameraFollow('apu-title');
   const followFire = useCardCameraFollow('fire-title');
   if (!systems) return <ControlsUnavailable />;
-  const { engines, apu, fire } = systems;
+  const { engines, apu } = systems;
 
   const master = (engine: EngineNumber) => {
     const state = engine === 1 ? engines.engine1 : engines.engine2;
@@ -139,18 +134,7 @@ export function EnginesPage() {
         <CardHeading icon="fire" id="fire-title" title="FIRE">
           FIRE
         </CardHeading>
-        <div className={control.row}>
-          {FIRE_BUTTONS.filter(({ zone }) => can(zone === 'apu' ? 'apu' : 'engines')).map(
-            ({ zone, label, name }) =>
-              pushbutton(`fire.${zone}`, label, name, fire[zone], () => {
-                commands.send({ type: 'fire.pushButton', zone, released: !fire[zone] });
-              }),
-          )}
-        </div>
-        <CommandStatus
-          lifecycle={commands.lifecycle(FIRE_BUTTONS.map(({ zone }) => `fire.${zone}`))}
-          control="Fire"
-        />
+        <FirePanel systems={systems} commands={commands} can={can} />
       </section>
       <GuardDialog
         request={commands.guardRequest}

@@ -70,6 +70,26 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
     },
     apu: { master: false, startPushed: false, available: false, bleed: false },
     fire: { eng1: false, eng2: false, apu: false },
+    firePanel: {
+      guards: { eng1: false, eng2: false, apu: false },
+      agentsDischarged: {
+        eng1Agent1: false,
+        eng1Agent2: false,
+        apuAgent: false,
+        eng2Agent1: false,
+        eng2Agent2: false,
+      },
+      lights: {
+        handles: { eng1: false, eng2: false, apu: false },
+        agents: {
+          eng1Agent1: { upper: false, lower: false },
+          eng1Agent2: { upper: false, lower: false },
+          apuAgent: { upper: false, lower: false },
+          eng2Agent1: { upper: false, lower: false },
+          eng2Agent2: { upper: false, lower: false },
+        },
+      },
+    },
     radios: {
       com1: { active: kilohertz(121_805), standby: kilohertz(119_255) },
       com2: { active: kilohertz(121_500), standby: kilohertz(122_800) },
@@ -336,8 +356,32 @@ export function applyMockCommand(
       return state.apu.master ? with_({ apu: { ...state.apu, startPushed: true } }) : state;
     case 'apu.bleed':
       return with_({ apu: { ...state.apu, bleed: command.on } });
-    case 'fire.pushButton':
-      return with_({ fire: { ...state.fire, [command.zone]: command.released } });
+    case 'fire.pushButton': {
+      const fire = { ...state.fire, [command.zone]: command.released };
+      return with_({ fire, firePanel: mockFirePanel(state.firePanel, fire) });
+    }
+    case 'fire.guard':
+      return with_({
+        firePanel: mockFirePanel(
+          {
+            ...state.firePanel,
+            guards: { ...state.firePanel.guards, [command.zone]: command.open },
+          },
+          state.fire,
+        ),
+      });
+    case 'fire.agent':
+      return with_({
+        firePanel: mockFirePanel(
+          {
+            ...state.firePanel,
+            agentsDischarged: { ...state.firePanel.agentsDischarged, [command.agent]: true },
+          },
+          state.fire,
+        ),
+      });
+    case 'fire.test': // the simulated aircraft has no fire loops to test
+      return state;
     case 'radio.setStandby':
       return with_({
         radios: {
@@ -617,5 +661,30 @@ function mapPushbuttons(
     hydYellowElecPump: light(p.hydYellowElecPump),
     hydPtu: light(p.hydPtu),
     fuelModeSel: light(p.fuelModeSel),
+  };
+}
+
+/** The simulated aircraft: SQUIB once the FIRE pushbutton is released, DISCH once discharged. */
+function mockFirePanel(
+  panel: CockpitState['firePanel'],
+  fire: CockpitState['fire'],
+): CockpitState['firePanel'] {
+  const agent = (released: boolean, discharged: boolean) => ({
+    upper: released,
+    lower: discharged,
+  });
+  const d = panel.agentsDischarged;
+  return {
+    ...panel,
+    lights: {
+      handles: { eng1: false, eng2: false, apu: false },
+      agents: {
+        eng1Agent1: agent(fire.eng1, d.eng1Agent1),
+        eng1Agent2: agent(fire.eng1, d.eng1Agent2),
+        apuAgent: agent(fire.apu, d.apuAgent),
+        eng2Agent1: agent(fire.eng2, d.eng2Agent1),
+        eng2Agent2: agent(fire.eng2, d.eng2Agent2),
+      },
+    },
   };
 }

@@ -36,6 +36,7 @@ import {
   TCAS_TRAFFIC,
   TRANSPONDER_MODES,
   volts,
+  type FirePanelState,
   type LensLights,
   type OverheadIndicatorId,
   type OverheadLights,
@@ -278,6 +279,21 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['fireEng1', lvar('A32NX_FIRE_BUTTON_ENG1')],
   ['fireEng2', lvar('A32NX_FIRE_BUTTON_ENG2')],
   ['fireApu', lvar('A32NX_FIRE_BUTTON_APU')],
+  // FIRE panel (A32NX_Interior_Fire.xml): guards, bottles, TEST, and the fire itself.
+  ['fireGuardEng1', lvar('A32NX_FIRE_GUARD_ENG1')],
+  ['fireGuardEng2', lvar('A32NX_FIRE_GUARD_ENG2')],
+  ['fireGuardApu', lvar('A32NX_FIRE_GUARD_APU')],
+  ['fireTestEng1', lvar('A32NX_FIRE_TEST_ENG1')],
+  ['fireTestEng2', lvar('A32NX_FIRE_TEST_ENG2')],
+  ['fireTestApu', lvar('A32NX_FIRE_TEST_APU')],
+  ['eng1Agent1', lvar('A32NX_FIRE_ENG1_AGENT1_Discharge')],
+  ['eng1Agent2', lvar('A32NX_FIRE_ENG1_AGENT2_Discharge')],
+  ['apuAgent', lvar('A32NX_FIRE_APU_AGENT1_Discharge')],
+  ['eng2Agent1', lvar('A32NX_FIRE_ENG2_AGENT1_Discharge')],
+  ['eng2Agent2', lvar('A32NX_FIRE_ENG2_AGENT2_Discharge')],
+  ['eng1OnFire', simvar('ENG ON FIRE:1', 'bool')],
+  ['eng2OnFire', simvar('ENG ON FIRE:2', 'bool')],
+  ['apuOnFire', simvar('APU ON FIRE DETECTED', 'bool')],
   // Radios (FR-FD-07)
   ['com1Active', simvar('COM ACTIVE FREQUENCY:1', 'kHz')],
   ['com1Standby', simvar('COM STANDBY FREQUENCY:1', 'kHz')],
@@ -631,6 +647,56 @@ function overheadPushbuttonLights(
   };
 }
 
+/**
+ * FIRE panel as the A32NX lights it (A32NX_Interior_Fire.xml): the red FIRE pushbutton on TEST or
+ * a fire; each AGENT's SQUIB once its FIRE pushbutton is released and DISCH once discharged, both
+ * on TEST too. ANN LT TEST lights everything; each light needs its buses (A320_NEO_INTERIOR.xml).
+ */
+function firePanelState(
+  on: (key: VariableKey) => boolean,
+  v: (key: VariableKey) => number,
+): FirePanelState {
+  const annTest = Math.round(v('annLt')) === 0 && on('dc2Powered');
+  const essOrInv = on('acEssShedPowered') || on('acStatInvPowered');
+  const ac1 = on('ac1Powered');
+  const ac2 = on('ac2Powered');
+  const handle = (test: VariableKey, fire: VariableKey, powered: boolean) =>
+    (on(test) || on(fire) || annTest) && powered;
+  const agent = (
+    test: VariableKey,
+    released: VariableKey,
+    discharged: VariableKey,
+    powered: boolean,
+  ): LensLights => ({
+    upper: (on(test) || on(released) || annTest) && powered,
+    lower: (on(test) || on(discharged) || annTest) && powered,
+  });
+  return {
+    guards: { eng1: on('fireGuardEng1'), eng2: on('fireGuardEng2'), apu: on('fireGuardApu') },
+    agentsDischarged: {
+      eng1Agent1: on('eng1Agent1'),
+      eng1Agent2: on('eng1Agent2'),
+      apuAgent: on('apuAgent'),
+      eng2Agent1: on('eng2Agent1'),
+      eng2Agent2: on('eng2Agent2'),
+    },
+    lights: {
+      handles: {
+        eng1: handle('fireTestEng1', 'eng1OnFire', essOrInv || ac2),
+        eng2: handle('fireTestEng2', 'eng2OnFire', essOrInv || ac2),
+        apu: handle('fireTestApu', 'apuOnFire', essOrInv || ac1),
+      },
+      agents: {
+        eng1Agent1: agent('fireTestEng1', 'fireEng1', 'eng1Agent1', essOrInv),
+        eng1Agent2: agent('fireTestEng1', 'fireEng1', 'eng1Agent2', ac2),
+        apuAgent: agent('fireTestApu', 'fireApu', 'apuAgent', essOrInv),
+        eng2Agent1: agent('fireTestEng2', 'fireEng2', 'eng2Agent1', ac2),
+        eng2Agent2: agent('fireTestEng2', 'fireEng2', 'eng2Agent2', essOrInv),
+      },
+    },
+  };
+}
+
 /** Anti-corruption layer: A32NX variables → domain `CockpitState`. `null` if malformed. */
 export function toA32nxCockpitState(
   values: readonly SimVarValue[],
@@ -744,6 +810,7 @@ export function toA32nxCockpitState(
       bleed: on('apuBleed'),
     },
     fire: { eng1: on('fireEng1'), eng2: on('fireEng2'), apu: on('fireApu') },
+    firePanel: firePanelState(on, v),
     radios: {
       com1: { active: khz('com1Active'), standby: khz('com1Standby') },
       com2: { active: khz('com2Active'), standby: khz('com2Standby') },

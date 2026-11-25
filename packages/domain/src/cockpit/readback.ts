@@ -94,6 +94,9 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'apu.start':
     case 'apu.bleed':
     case 'fire.pushButton':
+    case 'fire.guard':
+    case 'fire.agent':
+    case 'fire.test':
     case 'radio.setStandby':
     case 'radio.swap':
     case 'transponder.setCode':
@@ -227,6 +230,13 @@ export function expectedReadback(
       return (state) => state.apu.bleed === command.on;
     case 'fire.pushButton':
       return (state) => state.fire[command.zone] === command.released;
+    case 'fire.guard':
+      return (state) => state.firePanel.guards[command.zone] === command.open;
+    case 'fire.agent':
+      return (state) => state.firePanel.agentsDischarged[command.agent];
+    case 'fire.test':
+      // Momentary: confirmed once the FIRE pushbutton lights up for the test.
+      return (state) => state.firePanel.lights.handles[command.zone];
     case 'radio.setStandby':
       return (state) => state.radios[command.radio].standby === command.frequency;
     case 'radio.swap': {

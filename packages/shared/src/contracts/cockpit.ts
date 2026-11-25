@@ -37,6 +37,13 @@ export const lightPositionSchema = z.enum([
 ]);
 export const engineModeSchema = z.enum(['crank', 'norm', 'ignStart']);
 export const fireZoneSchema = z.enum(['eng1', 'eng2', 'apu']);
+export const fireAgentIdSchema = z.enum([
+  'eng1Agent1',
+  'eng1Agent2',
+  'apuAgent',
+  'eng2Agent1',
+  'eng2Agent2',
+]);
 export const radioIdSchema = z.enum(['com1', 'com2', 'nav1', 'nav2']);
 export const doorIdSchema = z.enum(['main', 'catering', 'cargo']);
 export const autobrakeModeSchema = z.enum(['off', 'lo', 'med', 'max']);
@@ -192,6 +199,14 @@ export const systemsDtoSchema = z
       bleed: z.boolean(),
     }),
     fire: z.record(fireZoneSchema, z.boolean()),
+    firePanel: z.object({
+      guards: z.record(fireZoneSchema, z.boolean()),
+      agentsDischarged: z.record(fireAgentIdSchema, z.boolean()),
+      lights: z.object({
+        handles: z.record(fireZoneSchema, z.boolean()),
+        agents: z.record(fireAgentIdSchema, lensLightsSchema),
+      }),
+    }),
     radios: z.object({
       /** Frequencies in kHz. */
       com1: radioDtoSchema,

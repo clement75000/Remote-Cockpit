@@ -3,6 +3,7 @@ import type { Knots } from '../units';
 import type { CockpitState, Kilohertz, RadioId } from './cockpit-state';
 import {
   LANDING_ELEVATION_RANGE,
+  fireAgentZone,
   LIGHT_POSITIONS,
   PITCH_TRIM_RANGE,
   RUDDER_TRIM_LIMIT,
@@ -32,6 +33,8 @@ export type RejectionCode =
   | 'BRIGHTNESS_OUT_OF_RANGE'
   | 'LDG_ELEV_OUT_OF_RANGE'
   | 'EXT_PWR_NOT_AVAILABLE'
+  | 'FIRE_GUARD_CLOSED'
+  | 'FIRE_PUSHBUTTON_NOT_RELEASED'
   | 'TLA_OUT_OF_RANGE'
   | 'SPEEDBRAKE_OUT_OF_RANGE'
   | 'TRIM_OUT_OF_RANGE'
@@ -207,6 +210,9 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'apu.master':
     case 'apu.start':
     case 'apu.bleed':
+    case 'fire.guard':
+    case 'fire.agent':
+    case 'fire.test':
     case 'fire.pushButton':
     case 'radio.swap':
     case 'ground.parkingBrake':
@@ -378,6 +384,17 @@ export function operationalRejection(
       return command.on && !cockpit.overhead.externalPower.available
         ? reject('EXT_PWR_NOT_AVAILABLE', 'No ground power unit is connected (no AVAIL light).')
         : null;
+    case 'fire.pushButton':
+      return command.released && !cockpit.firePanel.guards[command.zone]
+        ? reject('FIRE_GUARD_CLOSED', 'Lift the guard over the FIRE pushbutton first.')
+        : null;
+    case 'fire.agent':
+      return cockpit.fire[fireAgentZone(command.agent)]
+        ? null
+        : reject(
+            'FIRE_PUSHBUTTON_NOT_RELEASED',
+            'Release the FIRE pushbutton first: it arms the squibs (SQUIB light).',
+          );
     case 'fcu.setSpeedUnit':
     case 'fcu.setTrkFpa':
     case 'fcu.setAltitudeIncrement':
@@ -391,7 +408,8 @@ export function operationalRejection(
     case 'engine.mode':
     case 'apu.master':
     case 'apu.bleed':
-    case 'fire.pushButton':
+    case 'fire.guard':
+    case 'fire.test':
     case 'radio.setStandby':
     case 'radio.swap':
     case 'transponder.setCode':
@@ -486,6 +504,15 @@ export function commandGuard(
             detail: `Shuts down engine ${String(command.engine)} in flight. Only for an ECAM or QRH procedure.`,
           };
     }
+    case 'fire.guard':
+    case 'fire.test':
+      return null;
+    case 'fire.agent':
+      return {
+        severity: 'warning',
+        title: `${command.agent === 'apuAgent' ? 'APU' : `ENG ${command.agent.slice(3, 4)}`} AGENT DISCH`,
+        detail: 'Discharges the fire bottle. It cannot be undone.',
+      };
     case 'fire.pushButton':
       return command.released
         ? {

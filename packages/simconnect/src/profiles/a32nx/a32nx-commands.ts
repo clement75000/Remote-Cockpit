@@ -8,6 +8,7 @@ import type {
   CockpitState,
   EfisSide,
   FcuKnob,
+  FireAgentId,
   FuelPumpId,
   LightId,
   LightPosition,
@@ -394,6 +395,18 @@ export function translateA32nxCommand(
       return [lvar('A32NX_OVHD_PNEU_APU_BLEED_PB_IS_ON', flag(command.on))];
     case 'fire.pushButton':
       return [lvar(`A32NX_FIRE_BUTTON_${command.zone.toUpperCase()}`, flag(command.released))];
+    case 'fire.guard':
+      return [lvar(`A32NX_FIRE_GUARD_${command.zone.toUpperCase()}`, flag(command.open))];
+    case 'fire.agent':
+      return [lvar(FIRE_AGENT_LVARS[command.agent], 1)];
+    case 'fire.test':
+      return [
+        {
+          kind: 'pressLVar',
+          name: `A32NX_FIRE_TEST_${command.zone.toUpperCase()}`,
+          holdMs: FIRE_TEST_HOLD_MS,
+        },
+      ];
     case 'radio.setStandby':
       return [event(STANDBY_EVENTS[command.radio], command.frequency * 1000)];
     case 'radio.swap':
@@ -617,3 +630,15 @@ function overheadPushbutton(
       return assertNever(button);
   }
 }
+
+/** How long the fire TEST pushbutton is held: the handle and SQUIB/DISCH lights come on. */
+export const FIRE_TEST_HOLD_MS = 3_000;
+
+/** Discharge variable of each fire bottle (FBW_Airbus_FIRE_AGENT LEFT_SINGLE_CODE). */
+const FIRE_AGENT_LVARS: Readonly<Record<FireAgentId, string>> = {
+  eng1Agent1: 'A32NX_FIRE_ENG1_AGENT1_Discharge',
+  eng1Agent2: 'A32NX_FIRE_ENG1_AGENT2_Discharge',
+  apuAgent: 'A32NX_FIRE_APU_AGENT1_Discharge',
+  eng2Agent1: 'A32NX_FIRE_ENG2_AGENT1_Discharge',
+  eng2Agent2: 'A32NX_FIRE_ENG2_AGENT2_Discharge',
+};

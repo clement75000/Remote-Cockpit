@@ -86,6 +86,9 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'apu.start':
     case 'apu.bleed':
     case 'fire.pushButton':
+    case 'fire.guard':
+    case 'fire.agent':
+    case 'fire.test':
     case 'radio.swap':
     case 'transponder.setCode':
     case 'ground.parkingBrake':
@@ -180,6 +183,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     engines,
     apu,
     fire,
+    firePanel,
     radios,
     ground,
     overhead,
@@ -197,6 +201,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     engines,
     apu,
     fire,
+    firePanel,
     radios,
     ground,
     overhead,

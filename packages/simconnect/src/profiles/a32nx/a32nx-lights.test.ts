@@ -100,6 +100,22 @@ describe('A32NX pushbutton lens lights', () => {
     expect(lights({ fuelModeSelManual: 1 })?.pushbuttons.fuelModeSel.lower).toBe(true);
   });
 
+  it('lights the FIRE panel as the aircraft: SQUIB once released, DISCH once discharged', () => {
+    const fire = (overrides: Parameters<typeof a32nxCockpitValues>[0]) =>
+      toA32nxCockpitState(a32nxCockpitValues(overrides), timestamp(0))?.firePanel;
+    // Recorded: ENG 1 FIRE pushed (released), both AGENT SQUIB lights on.
+    const released = fire({ fireEng1: 1 });
+    expect(released?.lights.agents.eng1Agent1).toEqual({ upper: true, lower: false });
+    expect(released?.lights.agents.eng1Agent2.upper).toBe(true);
+    expect(released?.lights.agents.eng2Agent1.upper).toBe(false);
+    expect(fire({ eng1Agent2: 1 })?.lights.agents.eng1Agent2.lower).toBe(true);
+    // TEST lights the FIRE pushbutton and both legends; a real fire lights the pushbutton.
+    expect(fire({ fireTestApu: 1 })?.lights.handles.apu).toBe(true);
+    expect(fire({ fireTestApu: 1 })?.lights.agents.apuAgent).toEqual({ upper: true, lower: true });
+    expect(fire({ eng2OnFire: 1 })?.lights.handles.eng2).toBe(true);
+    expect(fire({ fireGuardEng1: 1 })?.guards.eng1).toBe(true);
+  });
+
   it('shows X FEED OPEN from the valve and ON from the switch', () => {
     expect(lights({ fuelXfeed: 1, fuelXfeedOpen: 0 })?.crossfeed).toEqual({
       upper: false,

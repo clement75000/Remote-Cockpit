@@ -64,6 +64,26 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
     },
     apu: { master: false, startPushed: false, available: false, bleed: false },
     fire: { eng1: false, eng2: false, apu: false },
+    firePanel: {
+      guards: { eng1: false, eng2: false, apu: false },
+      agentsDischarged: {
+        eng1Agent1: false,
+        eng1Agent2: false,
+        apuAgent: false,
+        eng2Agent1: false,
+        eng2Agent2: false,
+      },
+      lights: {
+        handles: { eng1: false, eng2: false, apu: false },
+        agents: {
+          eng1Agent1: { upper: false, lower: false },
+          eng1Agent2: { upper: false, lower: false },
+          apuAgent: { upper: false, lower: false },
+          eng2Agent1: { upper: false, lower: false },
+          eng2Agent2: { upper: false, lower: false },
+        },
+      },
+    },
     radios: {
       com1: { active: kilohertz(121_800), standby: kilohertz(118_150) },
       com2: { active: kilohertz(121_500), standby: kilohertz(122_800) },

@@ -156,6 +156,33 @@ export type FireZone = 'eng1' | 'eng2' | 'apu';
 /** `true` = the fire pushbutton is released (pushed out): the zone is isolated. */
 export type FireState = Readonly<Record<FireZone, boolean>>;
 
+/** Fire extinguisher bottles: two per engine, one for the APU. */
+export const FIRE_AGENT_IDS = [
+  'eng1Agent1',
+  'eng1Agent2',
+  'apuAgent',
+  'eng2Agent1',
+  'eng2Agent2',
+] as const;
+export type FireAgentId = (typeof FIRE_AGENT_IDS)[number];
+
+/** The zone a fire bottle discharges into. */
+export const fireAgentZone = (agent: FireAgentId): FireZone =>
+  agent === 'apuAgent' ? 'apu' : agent.startsWith('eng1') ? 'eng1' : 'eng2';
+
+/** FIRE panel as read from the aircraft. */
+export interface FirePanelState {
+  /** Guard over each FIRE pushbutton lifted (the button can only be released then). */
+  readonly guards: Readonly<Record<FireZone, boolean>>;
+  /** Bottles discharged (DISCH). */
+  readonly agentsDischarged: Readonly<Record<FireAgentId, boolean>>;
+  /** Lights as lit in the aircraft: the red FIRE pushbutton, and each AGENT's SQUIB/DISCH. */
+  readonly lights: {
+    readonly handles: Readonly<Record<FireZone, boolean>>;
+    readonly agents: Readonly<Record<FireAgentId, LensLights>>;
+  };
+}
+
 // ── Radios ───────────────────────────────────────────────────────────────────
 
 export type RadioId = 'com1' | 'com2' | 'nav1' | 'nav2';
@@ -552,6 +579,7 @@ export interface CockpitState {
   readonly engines: EnginesState;
   readonly apu: ApuState;
   readonly fire: FireState;
+  readonly firePanel: FirePanelState;
   readonly radios: RadiosState;
   readonly ground: GroundState;
   readonly overhead: OverheadState;

@@ -53,6 +53,26 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
   },
   apu: { master: true, startPushed: false, available: true, bleed: false },
   fire: { eng1: false, eng2: false, apu: false },
+  firePanel: {
+    guards: { eng1: false, eng2: false, apu: false },
+    agentsDischarged: {
+      eng1Agent1: false,
+      eng1Agent2: false,
+      apuAgent: false,
+      eng2Agent1: false,
+      eng2Agent2: false,
+    },
+    lights: {
+      handles: { eng1: false, eng2: false, apu: false },
+      agents: {
+        eng1Agent1: { upper: false, lower: false },
+        eng1Agent2: { upper: false, lower: false },
+        apuAgent: { upper: false, lower: false },
+        eng2Agent1: { upper: false, lower: false },
+        eng2Agent2: { upper: false, lower: false },
+      },
+    },
+  },
   radios: {
     com1: { active: 121_805, standby: 119_255 },
     com2: { active: 121_500, standby: 122_800 },
