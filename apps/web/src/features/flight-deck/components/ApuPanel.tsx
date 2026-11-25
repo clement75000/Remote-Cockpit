@@ -44,7 +44,7 @@ export function ApuPanel({ apu, commands }: ApuPanelProps) {
   return (
     <ControlPanel title="APU" id="ovhd-apu-title">
       <div className={styles.stack}>
-        <PushbuttonGroup title={['MASTER SW']}>
+        <PushbuttonGroup title={['MASTER SW']} oneLine>
           <PushbuttonControl
             label="MASTER SW"
             accessibleLabel="APU master switch"
@@ -59,7 +59,7 @@ export function ApuPanel({ apu, commands }: ApuPanelProps) {
             }}
           />
         </PushbuttonGroup>
-        <PushbuttonGroup title={['START']}>
+        <PushbuttonGroup title={['START']} oneLine>
           <PushbuttonControl
             label="START"
             accessibleLabel="APU start"

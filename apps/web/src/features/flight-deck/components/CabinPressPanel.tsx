@@ -26,6 +26,12 @@ export interface CabinPressPanelProps {
 const useStyles = makeStyles({
   knob: { display: 'flex', flexDirection: 'column', alignItems: 'center' },
   header: {
+    // Two pushbutton-title lines' room, text at the bottom: LDG ELEV shares the title line of
+    // MAN V/S CTL, MODE SEL and DITCHING.
+    display: 'flex',
+    alignItems: 'flex-end',
+    gap: '0.4em',
+    minHeight: `calc(${tokens.lineHeightBase200} * 2)`,
     fontSize: tokens.fontSizeBase300,
     fontWeight: tokens.fontWeightSemibold,
     letterSpacing: '0.06em',
@@ -58,6 +64,7 @@ export function CabinPressPanel({ pressure, lights, commands }: CabinPressPanelP
       {/* One line, left to right as on the overhead: MAN V/S CTL, MODE SEL, LDG ELEV, DITCHING. */}
       <div className={styles.line}>
         <ToggleSwitchControl
+          twoLineTitle
           label="MAN V/S CTL"
           accessibleLabel="Manual vertical speed control"
           options={MAN_VS_OPTIONS}

@@ -16,6 +16,13 @@ const useStyles = makeStyles({
     letterSpacing: '0.06em',
     color: aviationVars.avPanelLegend,
   },
+  /** Two printed lines' room, text at the bottom, as a pushbutton title beside it. */
+  twoLineName: {
+    display: 'flex',
+    alignItems: 'flex-end',
+    lineHeight: tokens.lineHeightBase200,
+    minHeight: `calc(${tokens.lineHeightBase200} * 2)`,
+  },
   body: {
     position: 'relative',
     display: 'flex',
@@ -123,6 +130,8 @@ export interface ToggleSwitchControlProps<V extends string> {
   readonly onSelect: (value: V) => void;
   /** Inactive (e.g. MAN V/S CTL while MODE SEL is on AUTO). */
   readonly disabled?: boolean;
+  /** Title on two lines' room, so it shares a line with pushbutton titles beside it. */
+  readonly twoLineTitle?: boolean;
 }
 
 /**
@@ -148,7 +157,10 @@ export function ToggleSwitchControl<V extends string>(props: ToggleSwitchControl
   const way = at < middle ? 'up' : at > middle ? 'down' : 'mid';
   return (
     <div className={styles.root}>
-      <span className={styles.name} aria-hidden="true">
+      <span
+        className={mergeClasses(styles.name, props.twoLineTitle && styles.twoLineName)}
+        aria-hidden="true"
+      >
         {props.label}
       </span>
       <CommandStatus lifecycle={lifecycle} control={props.accessibleLabel}>

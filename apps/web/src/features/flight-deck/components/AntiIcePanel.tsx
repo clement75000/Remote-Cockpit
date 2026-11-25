@@ -16,6 +16,13 @@ const useStyles = makeStyles({
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: tokens.spacingHorizontalM,
+    // Four equal columns, so the wide PROBE/WINDOW HEAT title doesn't stretch the last gap.
+    '@container (min-width: 22rem)': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+      justifyItems: 'center',
+      alignItems: 'start',
+    },
   },
 });
 
