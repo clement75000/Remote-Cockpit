@@ -1,6 +1,7 @@
 import type { CommandLatencyStats } from '@remote-cockpit/application';
 import {
   degreesMagnetic,
+  celsius,
   feet,
   feetPerMinute,
   hectopascals,
@@ -48,6 +49,8 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
       return { type: dto.type, display: dto.display, brightness: percent(dto.brightness) };
     case 'panelLight.brightness':
       return { type: dto.type, light: dto.light, brightness: percent(dto.brightness) };
+    case 'aircond.zoneTemp':
+      return { type: dto.type, zone: dto.zone, temperature: celsius(dto.temperature) };
     case 'press.landingElevation':
       return {
         type: dto.type,
@@ -107,6 +110,8 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'antiIce.set':
     case 'antiIce.probeWindowHeat':
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
     case 'efis.baroMode':
     case 'efis.baroUnit':
     case 'efis.ls':

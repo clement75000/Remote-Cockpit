@@ -179,6 +179,11 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     antiIce: { wing: false, eng1: true, eng2: false },
     probeWindowHeat: false,
     packs: { pack1: true, pack2: false },
+    airCond: {
+      packFlow: 'norm',
+      xBleed: 'auto',
+      zoneTemps: { cockpit: 24, fwdCabin: 24, aftCabin: 24 },
+    },
     cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
   },
   efis: {

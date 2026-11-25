@@ -79,6 +79,9 @@ export const overheadPushbuttonIdSchema = z.enum([
 ]);
 const overheadIndicatorIdSchema = z.enum(['idg1', 'idg2', 'adirsOnBat', 'apuBleed']);
 export const packIdSchema = z.enum(['pack1', 'pack2']);
+export const packFlowSchema = z.enum(['lo', 'norm', 'hi']);
+export const xBleedSchema = z.enum(['shut', 'auto', 'open']);
+export const airCondZoneSchema = z.enum(['cockpit', 'fwdCabin', 'aftCabin']);
 export const antiIceIdSchema = z.enum(['wing', 'eng1', 'eng2']);
 export const callIdSchema = z.enum(['mech', 'all', 'fwd', 'aft']);
 export const ecamButtonSchema = z.enum([
@@ -254,6 +257,12 @@ export const systemsDtoSchema = z
       antiIce: z.record(antiIceIdSchema, z.boolean()),
       probeWindowHeat: z.boolean(),
       packs: z.record(packIdSchema, z.boolean()),
+      airCond: z.object({
+        packFlow: packFlowSchema,
+        xBleed: xBleedSchema,
+        /** °C */
+        zoneTemps: z.record(airCondZoneSchema, z.number()),
+      }),
       cabinPressure: z.object({
         modeSelAuto: z.boolean(),
         /** ft; `null` = AUTO. */

@@ -7,6 +7,7 @@ import type {
   EcamButton,
   CockpitState,
   EfisSide,
+  AirCondZone,
   FcuKnob,
   FireAgentId,
   FuelPumpId,
@@ -18,10 +19,13 @@ import type {
   WiperSpeed,
 } from '@remote-cockpit/domain';
 import {
+  PACK_FLOW_POSITIONS,
   PITCH_TRIM_RANGE,
   TCAS_MODES,
   TCAS_TRAFFIC,
   TRANSPONDER_MODES,
+  X_BLEED_POSITIONS,
+  ZONE_TEMP_RANGE,
 } from '@remote-cockpit/domain';
 import type { SimAction } from '../aircraft-profile';
 import type { SimVarValue } from '../../session';
@@ -57,6 +61,7 @@ import {
   LDG_ELEV_KNOB_OFFSET,
   MAN_VS_POSITIONS,
   PANEL_LIGHT_POTENTIOMETERS,
+  ZONE_KNOB_MAX,
 } from './a32nx-cockpit-state';
 
 const event = (name: string, value = 0): SimAction => ({ kind: 'sendEvent', name, value });
@@ -496,6 +501,22 @@ export function translateA32nxCommand(
       return [lvar('A32NX_MAN_PITOT_HEAT', flag(command.on))];
     case 'aircond.pack':
       return [lvar(`A32NX_OVHD_COND_PACK_${command.pack.slice(4)}_PB_IS_ON`, flag(command.on))];
+    case 'aircond.packFlow':
+      return [
+        lvar(
+          'A32NX_KNOB_OVHD_AIRCOND_PACKFLOW_Position',
+          PACK_FLOW_POSITIONS.indexOf(command.flow),
+        ),
+      ];
+    case 'aircond.xBleed':
+      return [
+        lvar(
+          'A32NX_KNOB_OVHD_AIRCOND_XBLEED_Position',
+          X_BLEED_POSITIONS.indexOf(command.position),
+        ),
+      ];
+    case 'aircond.zoneTemp':
+      return [lvar(ZONE_KNOB_LVARS[command.zone], zoneKnob(command.temperature))];
     case 'efis.setBaro': // hPa × 16, as KOHLSMAN_SET
       return [
         event(`A32NX.FCU_EFIS_${EFIS[command.side]}_BARO_SET`, Math.round(command.pressure * 16)),
@@ -665,3 +686,15 @@ const FIRE_AGENT_LVARS: Readonly<Record<FireAgentId, string>> = {
   eng2Agent1: 'A32NX_FIRE_ENG2_AGENT1_Discharge',
   eng2Agent2: 'A32NX_FIRE_ENG2_AGENT2_Discharge',
 };
+
+const ZONE_KNOB_LVARS: Readonly<Record<AirCondZone, string>> = {
+  cockpit: 'A32NX_OVHD_COND_CKPT_SELECTOR_KNOB',
+  fwdCabin: 'A32NX_OVHD_COND_FWD_SELECTOR_KNOB',
+  aftCabin: 'A32NX_OVHD_COND_AFT_SELECTOR_KNOB',
+};
+
+/** Temperature to the knob's 0-300 travel, on its 5-unit detents. */
+function zoneKnob(temperature: number): number {
+  const knob = ((temperature - ZONE_TEMP_RANGE.min) / 12) * ZONE_KNOB_MAX;
+  return Math.min(ZONE_KNOB_MAX, Math.max(0, Math.round(knob / 5) * 5));
+}

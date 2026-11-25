@@ -3,6 +3,7 @@ import type { Knots } from '../units';
 import type { CockpitState, Kilohertz, RadioId } from './cockpit-state';
 import {
   LANDING_ELEVATION_RANGE,
+  ZONE_TEMP_RANGE,
   fireAgentZone,
   LIGHT_POSITIONS,
   PITCH_TRIM_RANGE,
@@ -32,6 +33,7 @@ export type RejectionCode =
   | 'BARO_STD'
   | 'BRIGHTNESS_OUT_OF_RANGE'
   | 'LDG_ELEV_OUT_OF_RANGE'
+  | 'ZONE_TEMP_OUT_OF_RANGE'
   | 'EXT_PWR_NOT_AVAILABLE'
   | 'FIRE_GUARD_CLOSED'
   | 'FIRE_PUSHBUTTON_NOT_RELEASED'
@@ -172,6 +174,14 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
         command.brightness <= 100
         ? null
         : reject('BRIGHTNESS_OUT_OF_RANGE', 'Brightness is a whole number from 0 to 100 %.');
+    case 'aircond.zoneTemp':
+      return command.temperature >= ZONE_TEMP_RANGE.min &&
+        command.temperature <= ZONE_TEMP_RANGE.max
+        ? null
+        : reject(
+            'ZONE_TEMP_OUT_OF_RANGE',
+            'Zone temperatures go from 18 °C (COLD) to 30 °C (HOT).',
+          );
     case 'press.landingElevation': {
       const { elevation } = command;
       const { min, max, step } = LANDING_ELEVATION_RANGE;
@@ -231,6 +241,8 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'antiIce.set':
     case 'antiIce.probeWindowHeat':
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
     case 'speedbrake.arm':
     case 'flaps.set':
     case 'gear.lever':
@@ -431,6 +443,9 @@ export function operationalRejection(
     case 'antiIce.set':
     case 'antiIce.probeWindowHeat':
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
+    case 'aircond.zoneTemp':
     case 'efis.baroMode':
     case 'efis.baroUnit':
     case 'efis.ls':
@@ -624,6 +639,9 @@ export function commandGuard(
     case 'antiIce.set':
     case 'antiIce.probeWindowHeat':
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
+    case 'aircond.zoneTemp':
     case 'efis.setBaro':
     case 'efis.baroMode':
     case 'efis.baroUnit':

@@ -279,9 +279,10 @@ describe('guards, availability and pages', () => {
   it('hides pages the aircraft cannot use', () => {
     const only = (caps: readonly Capability[]) => (c: Capability) => caps.includes(c);
     expect(visiblePages(only(['radios'])).map((p) => p.label)).toEqual(['RADIO']);
-    expect(visiblePages(() => true)).toHaveLength(9);
+    expect(visiblePages(() => true)).toHaveLength(8);
     expect(visiblePages(only(['camera'])).map((p) => p.label)).toEqual(['VIEWS']);
-    expect(visiblePages(only(['fuelSystem'])).map((p) => p.label)).toEqual(['OVHD']);
+    // The overhead is its own section now (OVERHEAD_PAGES), no longer a flight deck page.
+    expect(visiblePages(only(['fuelSystem']))).toEqual([]);
     expect(visiblePages(only(['brakes', 'doors'])).map((p) => p.label)).toEqual(['SERVICES']);
     expect(lightOptions('nose').map((o) => o.label)).toEqual(['OFF', 'TAXI', 'T.O.']);
     expect(lightOptions('navLogo').map((o) => o.label)).toEqual(['OFF', '1', '2']);

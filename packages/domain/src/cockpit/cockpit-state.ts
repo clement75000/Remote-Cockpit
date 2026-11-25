@@ -7,6 +7,7 @@ import type {
   Hectopascals,
   Kilograms,
   Knots,
+  Celsius,
   Timestamp,
   Volts,
 } from '../units';
@@ -293,6 +294,23 @@ export type OverheadPushbuttonId = (typeof OVERHEAD_PUSHBUTTON_IDS)[number];
 /** `apuBleed` is worked through `apu.bleed`; only its lens lives here. */
 export type OverheadIndicatorId = 'idg1' | 'idg2' | 'adirsOnBat' | 'apuBleed';
 export type PackId = 'pack1' | 'pack2';
+
+/** PACK FLOW selector (pack flow valves). */
+export const PACK_FLOW_POSITIONS = ['lo', 'norm', 'hi'] as const;
+export type PackFlow = (typeof PACK_FLOW_POSITIONS)[number];
+/** X BLEED selector (crossbleed valve). */
+export const X_BLEED_POSITIONS = ['shut', 'auto', 'open'] as const;
+export type XBleed = (typeof X_BLEED_POSITIONS)[number];
+export type AirCondZone = 'cockpit' | 'fwdCabin' | 'aftCabin';
+/** Zone temperature selectors: COLD 18 °C to HOT 30 °C, 24 °C at the 12 o'clock mark. */
+export const ZONE_TEMP_RANGE = { min: 18, max: 30, step: 0.2 } as const;
+
+/** AIR COND knobs, as read from the aircraft. */
+export interface AirCondKnobs {
+  readonly packFlow: PackFlow;
+  readonly xBleed: XBleed;
+  readonly zoneTemps: Readonly<Record<AirCondZone, Celsius>>;
+}
 export type AntiIceId = 'wing' | 'eng1' | 'eng2';
 /** CALLS panel momentary pushbuttons. */
 export const CALL_IDS = ['mech', 'all', 'fwd', 'aft'] as const;
@@ -380,6 +398,7 @@ export interface OverheadState {
   /** PROBE/WINDOW HEAT ON (manual); off = automatic, heated with an engine running. */
   readonly probeWindowHeat: boolean;
   readonly packs: Readonly<Record<PackId, boolean>>;
+  readonly airCond: AirCondKnobs;
   readonly cabinPressure: CabinPressureState;
   /** Normal position of each `OverheadPushbuttonId` (see there). */
   readonly pushbuttons: Readonly<Record<OverheadPushbuttonId, boolean>>;

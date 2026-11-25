@@ -123,6 +123,16 @@ describe('A32NX pushbutton lens lights', () => {
     expect(lights({ adirsOnBat: 1 })?.pushbuttons.adirsOnBat.upper).toBe(true);
   });
 
+  it('reads the AIR COND knobs: PACK FLOW, X BLEED and zone temperatures', () => {
+    const airCond = toA32nxCockpitState(
+      a32nxCockpitValues({ packFlow: 2, xBleed: 0, zoneCockpit: 0, zoneAftCabin: 300 }),
+      timestamp(0),
+    )?.overhead.airCond;
+    expect(airCond?.packFlow).toBe('hi');
+    expect(airCond?.xBleed).toBe('shut');
+    expect(airCond?.zoneTemps).toEqual({ cockpit: 18, fwdCabin: 24, aftCabin: 30 });
+  });
+
   it('shows X FEED OPEN from the valve and ON from the switch', () => {
     expect(lights({ fuelXfeed: 1, fuelXfeedOpen: 0 })?.crossfeed).toEqual({
       upper: false,

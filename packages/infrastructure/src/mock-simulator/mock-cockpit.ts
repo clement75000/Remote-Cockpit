@@ -19,6 +19,7 @@ import {
   type Timestamp,
   GEAR_DOWN_LOCKED,
   type OverheadPushbuttonId,
+  celsius,
   volts,
 } from '@remote-cockpit/domain';
 import { assertNever } from '@remote-cockpit/shared';
@@ -144,6 +145,11 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       antiIce: { wing: false, eng1: false, eng2: false },
       probeWindowHeat: false,
       packs: { pack1: true, pack2: true },
+      airCond: {
+        packFlow: 'norm',
+        xBleed: 'auto',
+        zoneTemps: { cockpit: celsius(24), fwdCabin: celsius(24), aftCabin: celsius(24) },
+      },
       cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
       lights: mockLights({
         batteries: { bat1: true, bat2: true },
@@ -502,6 +508,17 @@ export function applyMockCommand(
       return ovhd({ probeWindowHeat: command.on });
     case 'aircond.pack':
       return ovhd({ packs: { ...o.packs, [command.pack]: command.on } });
+    case 'aircond.packFlow':
+      return ovhd({ airCond: { ...o.airCond, packFlow: command.flow } });
+    case 'aircond.xBleed':
+      return ovhd({ airCond: { ...o.airCond, xBleed: command.position } });
+    case 'aircond.zoneTemp':
+      return ovhd({
+        airCond: {
+          ...o.airCond,
+          zoneTemps: { ...o.airCond.zoneTemps, [command.zone]: command.temperature },
+        },
+      });
     case 'efis.setBaro':
       return efis(command.side, { baro: hectopascals(Math.round(command.pressure)) });
     case 'efis.baroMode':

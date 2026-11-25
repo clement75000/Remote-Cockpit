@@ -8,6 +8,7 @@ import {
   knots,
   timestamp,
   volts,
+  celsius,
 } from '../units';
 import {
   commandGuard,
@@ -208,6 +209,11 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     antiIce: { wing: false, eng1: false, eng2: false },
     probeWindowHeat: false,
     packs: { pack1: true, pack2: true },
+    airCond: {
+      packFlow: 'norm',
+      xBleed: 'auto',
+      zoneTemps: { cockpit: celsius(24), fwdCabin: celsius(24), aftCabin: celsius(24) },
+    },
     cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
   },
   efis: {
@@ -694,6 +700,11 @@ describe('overhead, EFIS and brake commands', () => {
         antiIce: { wing: true, eng1: false, eng2: false },
         probeWindowHeat: true,
         packs: { pack1: false, pack2: true },
+        airCond: {
+          packFlow: 'norm',
+          xBleed: 'auto',
+          zoneTemps: { cockpit: celsius(24), fwdCabin: celsius(24), aftCabin: celsius(24) },
+        },
         crewOxygen: false,
         batteries: { bat1: false, bat2: true },
         batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },

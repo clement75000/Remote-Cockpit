@@ -1,6 +1,7 @@
 import { assertNever } from '@remote-cockpit/shared';
 import type { Capability } from '../aircraft/capabilities';
 import type {
+  Celsius,
   DegreesMagnetic,
   Feet,
   FeetPerMinute,
@@ -11,6 +12,7 @@ import type {
 import type {
   AdirsId,
   AdirsMode,
+  AirCondZone,
   AntiIceId,
   AutobrakeMode,
   BaroUnit,
@@ -36,7 +38,9 @@ import type {
   LightPosition,
   Mach,
   NdMode,
+  PackFlow,
   PackId,
+  XBleed,
   Percent,
   RadioId,
   SpeedUnit,
@@ -120,6 +124,10 @@ export type AircraftCommand =
   | { readonly type: 'wiper.set'; readonly wiper: WiperId; readonly speed: WiperSpeed }
   | { readonly type: 'antiIce.set'; readonly system: AntiIceId; readonly on: boolean }
   | { readonly type: 'antiIce.probeWindowHeat'; readonly on: boolean }
+  | { readonly type: 'aircond.packFlow'; readonly flow: PackFlow }
+  | { readonly type: 'aircond.xBleed'; readonly position: XBleed }
+  /** A zone temperature selector, in °C (COLD 18 to HOT 30). */
+  | { readonly type: 'aircond.zoneTemp'; readonly zone: AirCondZone; readonly temperature: Celsius }
   | { readonly type: 'aircond.pack'; readonly pack: PackId; readonly on: boolean }
   // CABIN PRESS panel
   | { readonly type: 'press.modeSel'; readonly auto: boolean }
@@ -282,6 +290,12 @@ export function commandTarget(command: AircraftCommand): string {
       return 'antiIce.probeWindowHeat';
     case 'aircond.pack':
       return `aircond.${command.pack}`;
+    case 'aircond.packFlow':
+      return 'aircond.packFlow';
+    case 'aircond.xBleed':
+      return 'aircond.xBleed';
+    case 'aircond.zoneTemp':
+      return `aircond.${command.zone}`;
     case 'efis.setBaro':
       return `efis.${command.side}.baro`;
     case 'efis.baroMode':
@@ -402,6 +416,9 @@ export function requiredCapability(command: AircraftCommand): Capability {
             ? 'overhead'
             : 'elecSystem';
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
+    case 'aircond.zoneTemp':
       return 'bleedSystem';
     case 'adirs.mode':
     case 'oxygen.crewSupply':

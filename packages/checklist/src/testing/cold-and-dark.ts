@@ -14,6 +14,7 @@ import {
   type PositionState,
   GEAR_DOWN_LOCKED,
   volts,
+  celsius,
 } from '@remote-cockpit/domain';
 import type { SensingState } from '../predicate';
 
@@ -189,6 +190,11 @@ export function coldAndDarkCockpit(): CockpitState {
       antiIce: { wing: false, eng1: false, eng2: false },
       probeWindowHeat: false,
       packs: { pack1: true, pack2: true },
+      airCond: {
+        packFlow: 'norm',
+        xBleed: 'auto',
+        zoneTemps: { cockpit: celsius(24), fwdCabin: celsius(24), aftCabin: celsius(24) },
+      },
       cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
     },
     efis: {

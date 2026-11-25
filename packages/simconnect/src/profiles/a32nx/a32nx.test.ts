@@ -16,6 +16,7 @@ import {
   type AircraftCommand,
   type CockpitState,
   volts,
+  celsius,
 } from '@remote-cockpit/domain';
 import { SimConnectTransport } from '../../simconnect-transport';
 import {
@@ -185,6 +186,11 @@ describe('A32NX cockpit read-back (ACL)', () => {
       antiIce: { wing: false, eng1: false, eng2: false },
       probeWindowHeat: false,
       packs: { pack1: true, pack2: true },
+      airCond: {
+        packFlow: 'norm',
+        xBleed: 'auto',
+        zoneTemps: { cockpit: celsius(24), fwdCabin: celsius(24), aftCabin: celsius(24) },
+      },
       cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
     });
     expect(state.efis.capt).toEqual({
@@ -370,6 +376,14 @@ describe('A32NX command translation', () => {
     [{ type: 'fcu.setMach', mach: mach(0.78) }, [ev('A32NX.FCU_SPD_SET', 78)]],
     [{ type: 'fcu.setSpeedUnit', unit: 'mach' }, [ev('A32NX.FCU_SPD_MACH_TOGGLE_PUSH')]],
     [{ type: 'fcu.setSpeedUnit', unit: 'kt' }, []],
+    [
+      { type: 'aircond.xBleed', position: 'open' },
+      [lv('A32NX_KNOB_OVHD_AIRCOND_XBLEED_Position', 2)],
+    ],
+    [
+      { type: 'aircond.zoneTemp', zone: 'fwdCabin', temperature: celsius(25) },
+      [lv('A32NX_OVHD_COND_FWD_SELECTOR_KNOB', 175)],
+    ],
     // GEN and APU GEN are toggles: sent only when the position differs (parked: all on).
     [{ type: 'overhead.pushbutton', button: 'gen1', on: false }, [ev('TOGGLE_ALTERNATOR1')]],
     [{ type: 'overhead.pushbutton', button: 'gen2', on: true }, []],

@@ -5,6 +5,7 @@ import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { PACKS } from '../models/overhead';
 import { OVERHEAD_BUTTONS } from '../models/overhead-pushbuttons';
 import { PACK_PB } from '../models/pushbuttons';
+import { PackFlowKnob, XBleedKnob, ZoneTempKnobs } from './AirCondKnobs';
 import { ControlPanel } from './ControlPanel';
 import { OverheadButton } from './OverheadButton';
 import { PushbuttonControl } from './PushbuttonControl';
@@ -12,8 +13,14 @@ import { PushbuttonGroup } from './PushbuttonGroup';
 
 const useStyles = makeStyles({
   layout: { width: '100%', display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS },
-  /** HOT AIR at the upper right, by the zone temperature knobs. */
-  upper: { display: 'flex', justifyContent: 'flex-end' },
+  /** PACK FLOW, the zone temperature knobs and HOT AIR, left to right as on the overhead. */
+  upper: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: tokens.spacingHorizontalM,
+  },
   /** Left to right as on the overhead: PACK 1 … PACK 2. */
   lower: {
     display: 'flex',
@@ -61,6 +68,8 @@ export function AirCondPanel({ overhead, commands }: AirCondPanelProps) {
     <ControlPanel title="AIR COND" id="aircond-title">
       <div className={styles.layout}>
         <div className={styles.upper}>
+          <PackFlowKnob airCond={overhead.airCond} commands={commands} />
+          <ZoneTempKnobs airCond={overhead.airCond} commands={commands} />
           <OverheadButton id="hotAir" overhead={overhead} commands={commands} />
         </div>
         <div className={styles.lower}>
@@ -82,6 +91,7 @@ export function AirCondPanel({ overhead, commands }: AirCondPanelProps) {
               }}
             />
           </PushbuttonGroup>
+          <XBleedKnob airCond={overhead.airCond} commands={commands} />
           <OverheadButton id="engBleed2" overhead={overhead} commands={commands} />
           {pack(1)}
         </div>

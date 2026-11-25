@@ -35,6 +35,11 @@ import {
   TCAS_MODES,
   TCAS_TRAFFIC,
   TRANSPONDER_MODES,
+  PACK_FLOW_POSITIONS,
+  X_BLEED_POSITIONS,
+  ZONE_TEMP_RANGE,
+  celsius,
+  type Celsius,
   volts,
   type FirePanelState,
   type LensLights,
@@ -387,6 +392,13 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['hotAirFault', lvar('A32NX_OVHD_COND_HOT_AIR_PB_HAS_FAULT')],
   ['ramAir', lvar('A32NX_AIRCOND_RAMAIR_TOGGLE')],
   ['ramAirFault', lvar('A32NX_AIRCOND_RAMAIR_FAULT')],
+  // AIR COND knobs: 3-position selectors (A32NX_AIRBUS_PACK_SELECTOR_TEMPLATE) and the zone
+  // temperature knobs, 0-300 for COLD 18 °C to HOT 30 °C (FBW_AIRLINER_Aircond_Knob_SubTemplate).
+  ['packFlow', lvar('A32NX_KNOB_OVHD_AIRCOND_PACKFLOW_Position')],
+  ['xBleed', lvar('A32NX_KNOB_OVHD_AIRCOND_XBLEED_Position')],
+  ['zoneCockpit', lvar('A32NX_OVHD_COND_CKPT_SELECTOR_KNOB')],
+  ['zoneFwdCabin', lvar('A32NX_OVHD_COND_FWD_SELECTOR_KNOB')],
+  ['zoneAftCabin', lvar('A32NX_OVHD_COND_AFT_SELECTOR_KNOB')],
   ['gen1Fault', lvar('A32NX_OVHD_ELEC_ENG_GEN_1_PB_HAS_FAULT')],
   ['gen2Fault', lvar('A32NX_OVHD_ELEC_ENG_GEN_2_PB_HAS_FAULT')],
   ['apuGenFault', lvar('A32NX_OVHD_ELEC_APU_GEN_PB_HAS_FAULT')],
@@ -735,6 +747,12 @@ function firePanelState(
   };
 }
 
+/** Zone knob (0-300) to its temperature: COLD 18 °C to HOT 30 °C. */
+export const zoneTemp = (knob: number): Celsius =>
+  celsius(Math.round((ZONE_TEMP_RANGE.min + (knob / ZONE_KNOB_MAX) * 12) * 10) / 10);
+/** Full travel of a zone temperature knob. */
+export const ZONE_KNOB_MAX = 300;
+
 /** Anti-corruption layer: A32NX variables → domain `CockpitState`. `null` if malformed. */
 export function toA32nxCockpitState(
   values: readonly SimVarValue[],
@@ -924,6 +942,15 @@ export function toA32nxCockpitState(
       antiIce: { wing: on('antiIceWing'), eng1: on('antiIceEng1'), eng2: on('antiIceEng2') },
       probeWindowHeat: on('probeWindowHeat'),
       packs: { pack1: on('pack1'), pack2: on('pack2') },
+      airCond: {
+        packFlow: pick(PACK_FLOW_POSITIONS, v('packFlow')) ?? 'norm',
+        xBleed: pick(X_BLEED_POSITIONS, v('xBleed')) ?? 'auto',
+        zoneTemps: {
+          cockpit: zoneTemp(v('zoneCockpit')),
+          fwdCabin: zoneTemp(v('zoneFwdCabin')),
+          aftCabin: zoneTemp(v('zoneAftCabin')),
+        },
+      },
       cabinPressure: {
         modeSelAuto: on('pressModeSelAuto'),
         landingElevation:

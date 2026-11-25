@@ -120,6 +120,9 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'antiIce.set':
     case 'antiIce.probeWindowHeat':
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
+    case 'aircond.zoneTemp':
     case 'efis.baroMode':
     case 'efis.baroUnit':
     case 'efis.ls':
@@ -306,6 +309,14 @@ export function expectedReadback(
       return (state) => state.overhead.probeWindowHeat === command.on;
     case 'aircond.pack':
       return (state) => state.overhead.packs[command.pack] === command.on;
+    case 'aircond.packFlow':
+      return (state) => state.overhead.airCond.packFlow === command.flow;
+    case 'aircond.xBleed':
+      return (state) => state.overhead.airCond.xBleed === command.position;
+    case 'aircond.zoneTemp':
+      // The knob moves in 5/300 steps (0.2 °C): within one step.
+      return (state) =>
+        Math.abs(state.overhead.airCond.zoneTemps[command.zone] - command.temperature) < 0.25;
     case 'efis.setBaro':
       return (state) => {
         const { baro } = state.efis[command.side];
