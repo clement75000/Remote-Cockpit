@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 /** Wire vocabulary of the flight deck (mirrors `@remote-cockpit/domain` cockpit types). */
+/** Pushbutton lens halves as lit in the aircraft. */
+const lensLightsSchema = z.object({ upper: z.boolean(), lower: z.boolean() });
+
 export const speedUnitSchema = z.enum(['kt', 'mach']);
 export const altitudeIncrementSchema = z.union([z.literal(100), z.literal(1000)]);
 export const lightIdSchema = z.enum([
@@ -215,6 +218,11 @@ export const systemsDtoSchema = z
         landingElevation: z.number().nullable(),
         manVs: manVsDirectionSchema.nullable(),
         ditching: z.boolean(),
+      }),
+      lights: z.object({
+        batteries: z.record(batteryIdSchema, lensLightsSchema),
+        fuelPumps: z.record(fuelPumpIdSchema, lensLightsSchema),
+        crossfeed: lensLightsSchema,
       }),
     }),
     efis: z.record(efisSideSchema, efisDtoSchema),

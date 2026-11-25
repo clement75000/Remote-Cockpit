@@ -99,6 +99,11 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       probeWindowHeat: false,
       packs: { pack1: true, pack2: true },
       cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
+      lights: mockLights({
+        batteries: { bat1: true, bat2: true },
+        fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
+        fuelCrossfeed: false,
+      }),
     },
     efis: {
       capt: {
@@ -184,8 +189,10 @@ export function applyMockCommand(
   const fc = state.flightControls;
   const controls = (patch: Partial<CockpitState['flightControls']>) =>
     with_({ flightControls: { ...fc, ...patch } });
-  const ovhd = (patch: Partial<CockpitState['overhead']>) =>
-    with_({ overhead: { ...o, ...patch } });
+  const ovhd = (patch: Partial<CockpitState['overhead']>) => {
+    const next = { ...o, ...patch };
+    return with_({ overhead: { ...next, lights: mockLights(next) } });
+  };
   const efis = (side: EfisSide, patch: Partial<EfisState>) =>
     with_({ efis: { ...state.efis, [side]: { ...state.efis[side], ...patch } } });
   switch (command.type) {
@@ -499,5 +506,25 @@ export function seededRandom(seed: number): () => number {
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+/** The simulated aircraft: every bus powered, no fault, ANN LT not on TEST, valves move at once. */
+export function mockLights(
+  overhead: Pick<CockpitState['overhead'], 'batteries' | 'fuelPumps' | 'fuelCrossfeed'>,
+): CockpitState['overhead']['lights'] {
+  const off = (on: boolean) => ({ upper: false, lower: !on });
+  const { batteries: b, fuelPumps: f } = overhead;
+  return {
+    batteries: { bat1: off(b.bat1), bat2: off(b.bat2) },
+    fuelPumps: {
+      l1: off(f.l1),
+      l2: off(f.l2),
+      c1: off(f.c1),
+      c2: off(f.c2),
+      r1: off(f.r1),
+      r2: off(f.r2),
+    },
+    crossfeed: { upper: overhead.fuelCrossfeed, lower: overhead.fuelCrossfeed },
   };
 }

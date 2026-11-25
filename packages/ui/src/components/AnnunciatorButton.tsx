@@ -10,10 +10,10 @@ import { useSettleFlash } from './settle-flash';
 export type AnnunciatorState = 'off' | 'on' | 'pending' | 'failed' | 'fault';
 
 /**
- * Colour of a legend when lit, as on the A320 overhead: white = abnormal position (OFF, MAN),
- * blue = normal-but-selected (ON), green = available/open (AVAIL), amber = FAULT.
+ * Colour of a lit legend, as printed on the A320 lens: white (OFF, MAN, X FEED ON), blue (a
+ * temporarily selected system: anti-ice ON), green (AVAIL, OPEN), amber (FAULT).
  */
-export type LegendTone = 'off' | 'on' | 'avail' | 'fault';
+export type LegendTone = 'white' | 'blue' | 'green' | 'amber';
 
 /** One half of the legend window. Unlit legends stay faintly visible, like the real lens. */
 export interface LegendLight {
@@ -128,10 +128,10 @@ const useStyles = makeStyles({
   },
   lensLit: { opacity: 1, textShadow: '0 0 6px currentColor' },
   lensBoxLit: { boxShadow: '0 0 6px currentColor, inset 0 0 4px currentColor' },
-  toneOff: { color: tokens.colorNeutralForeground1 },
-  toneOn: { color: aviationVars.avSelected },
-  toneAvail: { color: aviationVars.avNormal },
-  toneFault: { color: aviationVars.avCaution },
+  toneWhite: { color: tokens.colorNeutralForeground1 },
+  toneBlue: { color: aviationVars.avSelected },
+  toneGreen: { color: aviationVars.avNormal },
+  toneAmber: { color: aviationVars.avCaution },
   bar: { width: '70%', height: '6px', borderRadius: '2px', backgroundColor: 'transparent' },
   barOn: { backgroundColor: aviationVars.avNormal },
   barArmed: {
@@ -161,10 +161,10 @@ const useStyles = makeStyles({
 });
 
 const TONE_CLASS = {
-  off: 'toneOff',
-  on: 'toneOn',
-  avail: 'toneAvail',
-  fault: 'toneFault',
+  white: 'toneWhite',
+  blue: 'toneBlue',
+  green: 'toneGreen',
+  amber: 'toneAmber',
 } as const satisfies Record<LegendTone, string>;
 
 function Lens({ lights }: { readonly lights: PushbuttonLights }) {

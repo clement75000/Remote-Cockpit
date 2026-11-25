@@ -274,6 +274,21 @@ export interface CabinPressureState {
   readonly ditching: boolean;
 }
 
+/** The two halves of a pushbutton lens, as lit in the aircraft (power and ANN LT TEST included). */
+export interface LensLights {
+  /** Upper legend: FAULT, OPEN, AVAIL… */
+  readonly upper: boolean;
+  /** Lower legend: OFF, ON, MAN… */
+  readonly lower: boolean;
+}
+
+/** Lens lights read from the aircraft, never derived from the switch positions by the app. */
+export interface OverheadLights {
+  readonly batteries: Readonly<Record<BatteryId, LensLights>>;
+  readonly fuelPumps: Readonly<Record<FuelPumpId, LensLights>>;
+  readonly crossfeed: LensLights;
+}
+
 export interface OverheadState {
   /** Pushbutton in (pump or transfer valve selected on). */
   readonly fuelPumps: Readonly<Record<FuelPumpId, boolean>>;
@@ -296,6 +311,7 @@ export interface OverheadState {
   readonly probeWindowHeat: boolean;
   readonly packs: Readonly<Record<PackId, boolean>>;
   readonly cabinPressure: CabinPressureState;
+  readonly lights: OverheadLights;
 }
 
 // ── Flight controls (pedestal) ───────────────────────────────────────────────

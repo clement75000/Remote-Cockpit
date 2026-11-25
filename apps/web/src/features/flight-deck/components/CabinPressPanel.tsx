@@ -16,13 +16,11 @@ import { useControlStyles } from './control-styles';
 
 export interface CabinPressPanelProps {
   readonly pressure: NonNullable<SystemsDto>['overhead']['cabinPressure'];
-  /** FUEL X FEED, shown beside DITCHING. */
-  readonly crossfeed: boolean;
   readonly commands: FlightDeckCommands;
 }
 
 /** Overhead CABIN PRESS panel: automatic settings, manual control, and ditching. */
-export function CabinPressPanel({ pressure, crossfeed, commands }: CabinPressPanelProps) {
+export function CabinPressPanel({ pressure, commands }: CabinPressPanelProps) {
   const control = useControlStyles();
   const elevation = pressure.landingElevation;
   const turn = (direction: 1 | -1) => () => {
@@ -97,16 +95,6 @@ export function CabinPressPanel({ pressure, crossfeed, commands }: CabinPressPan
         lifecycle={commands.lifecycle(['press.ditching'])}
         onSelect={(position) => {
           commands.send({ type: 'press.ditching', on: position === 'on' });
-        }}
-      />
-      <SwitchControl
-        label="X FEED"
-        accessibleLabel="Fuel crossfeed"
-        options={ON_OFF_OPTIONS}
-        value={onOff(crossfeed)}
-        lifecycle={commands.lifecycle(['fuel.crossfeed'])}
-        onSelect={(position) => {
-          commands.send({ type: 'fuel.crossfeed', on: position === 'on' });
         }}
       />
     </ControlPanel>

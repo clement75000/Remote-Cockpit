@@ -302,8 +302,7 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
       'true',
     );
     fireEvent.click(within(ir3).getByRole('button', { name: 'NAV' }));
-    const ctr = screen.getByRole('group', { name: 'Centre tank left transfer' });
-    fireEvent.click(within(ctr).getByRole('button', { name: 'ON' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Centre tank left transfer, off/ }));
     const wiper = screen.getByRole('group', { name: "First officer's wiper" });
     fireEvent.click(within(wiper).getByRole('button', { name: 'FAST' }));
     expect(screen.getByText('NO GROUND POWER')).toBeDefined();

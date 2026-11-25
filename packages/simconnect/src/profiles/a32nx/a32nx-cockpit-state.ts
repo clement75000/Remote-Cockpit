@@ -36,6 +36,8 @@ import {
   TCAS_TRAFFIC,
   TRANSPONDER_MODES,
   volts,
+  type LensLights,
+  type OverheadLights,
 } from '@remote-cockpit/domain';
 import type { SimVarDefinition, SimVarValue } from '../../session';
 import { A32NX_LOADING_VARIABLES, toA32nxLoadingState } from './a32nx-loading';
@@ -147,6 +149,8 @@ export const HPA_PER_INHG = 33.8639;
 /** FUEL panel: tank pumps are `FUELSYSTEM PUMP SWITCH:n`, the centre tank transfer valves `VALVE`. */
 export const FUEL_TANK_PUMPS = { l1: 2, l2: 5, r1: 3, r2: 6 } as const;
 export const FUEL_CENTRE_VALVES = { c1: 9, c2: 10 } as const;
+/** Fuel line read by each tank pump's FAULT legend (A320_NEO_INTERIOR.xml, FUEL_LINE). */
+export const FUEL_PUMP_LINES = { l1: 7, l2: 9, r1: 8, r2: 10 } as const;
 /** FUEL X FEED: `FUELSYSTEM VALVE:3` (A32NX_Interior_Misc.xml, FBW_Airbus_Fuel_Crossfeed). */
 export const FUEL_CROSSFEED_VALVE = 3;
 /** Wiper selectors are electrical circuits; the power setting is the speed (75 = SLOW). */
@@ -318,6 +322,22 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['bat1', lvar('A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO')],
   ['bat2', lvar('A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO')],
   ['bat1Volts', lvar('A32NX_ELEC_BAT_1_POTENTIAL')],
+  // Pushbutton lens lights (ModelBehaviorDefs/A32NX/Airbus.xml, FBW_Push_Toggle): ANN LT on TEST
+  // (0) with DC 2 powered lights every legend; each legend also needs its own bus.
+  ['dc2Powered', lvar('A32NX_ELEC_DC_2_BUS_IS_POWERED')],
+  ['dcBatPowered', lvar('A32NX_ELEC_DC_BAT_BUS_IS_POWERED')],
+  ['acEssShedPowered', lvar('A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED')],
+  ['acStatInvPowered', lvar('A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED')],
+  ['ac1Powered', lvar('A32NX_ELEC_AC_1_BUS_IS_POWERED')],
+  ['ac2Powered', lvar('A32NX_ELEC_AC_2_BUS_IS_POWERED')],
+  // Tank pump FAULT: pump on and its line under 6 psi (FUEL_LINE in A320_NEO_INTERIOR.xml).
+  ['fuelLineL1', simvar(`FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.l1)}`, 'psi')],
+  ['fuelLineL2', simvar(`FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.l2)}`, 'psi')],
+  ['fuelLineR1', simvar(`FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.r1)}`, 'psi')],
+  ['fuelLineR2', simvar(`FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.r2)}`, 'psi')],
+  ['bat1Fault', lvar('A32NX_OVHD_ELEC_BAT_1_PB_HAS_FAULT')],
+  ['bat2Fault', lvar('A32NX_OVHD_ELEC_BAT_2_PB_HAS_FAULT')],
+  ['fuelXfeedOpen', simvar(`FUELSYSTEM VALVE OPEN:${String(FUEL_CROSSFEED_VALVE)}`, 'bool')],
   ['bat2Volts', lvar('A32NX_ELEC_BAT_2_POTENTIAL')],
   ['extPwrAvailable', lvar('A32NX_EXT_PWR_AVAIL:1')],
   ['extPwrOn', lvar('A32NX_OVHD_ELEC_EXT_PWR_PB_IS_ON')],
@@ -452,6 +472,51 @@ const doorPosition = (ratio: number): DoorPosition =>
 
 function pick<T>(table: readonly T[], value: number): T | null {
   return table[Math.round(value)] ?? null;
+}
+
+/**
+ * Lens lights exactly as the A32NX model lights them: FBW_Push_Toggle (ModelBehaviorDefs/A32NX/
+ * Airbus.xml) lights a legend when (its condition OR ANN LT TEST with DC 2) AND its bus is powered.
+ * Conditions come from the templates in A32NX_Interior_Elec.xml / _Misc.xml, and each button's bus
+ * (SEQ_POWERED) from its instance in SimObjects/.../model/A320_NEO_INTERIOR.xml.
+ */
+function overheadLights(
+  on: (key: VariableKey) => boolean,
+  v: (key: VariableKey) => number,
+): OverheadLights {
+  const test = Math.round(v('annLt')) === 0 && on('dc2Powered');
+  const lit = (condition: boolean, powered: boolean) => (condition || test) && powered;
+  const acEssShed = on('acEssShedPowered');
+  const batteryFaultBus = acEssShed || on('acStatInvPowered');
+  const battery = (auto: VariableKey, fault: VariableKey): LensLights => ({
+    upper: lit(on(fault), batteryFaultBus),
+    lower: lit(!on(auto), on('dcBatPowered')),
+  });
+  /** FBW_Airbus_Fuel_Pump: FAULT = on with its line under 6 psi; OFF = switched off. */
+  const pump = (key: VariableKey, line: VariableKey, powered: boolean): LensLights => ({
+    upper: lit(on(key) && v(line) < 6, powered),
+    lower: lit(!on(key), powered),
+  });
+  /** FBW_Airbus_Fuel_Jet_Pump (centre tank transfer valves): OFF only. */
+  const transfer = (key: VariableKey, powered: boolean): LensLights => ({
+    upper: lit(false, powered),
+    lower: lit(!on(key), powered),
+  });
+  return {
+    batteries: { bat1: battery('bat1', 'bat1Fault'), bat2: battery('bat2', 'bat2Fault') },
+    fuelPumps: {
+      l1: pump('fuelL1', 'fuelLineL1', acEssShed),
+      l2: pump('fuelL2', 'fuelLineL2', on('ac2Powered')),
+      c1: transfer('fuelC1', on('ac2Powered')),
+      c2: transfer('fuelC2', on('ac1Powered')),
+      r1: pump('fuelR1', 'fuelLineR1', acEssShed),
+      r2: pump('fuelR2', 'fuelLineR2', on('ac2Powered')),
+    },
+    crossfeed: {
+      upper: lit(on('fuelXfeedOpen'), acEssShed),
+      lower: lit(on('fuelXfeed'), acEssShed),
+    },
+  };
 }
 
 /** Anti-corruption layer: A32NX variables → domain `CockpitState`. `null` if malformed. */
@@ -606,6 +671,7 @@ export function toA32nxCockpitState(
       adirs: { ir1: adirs1, ir2: adirs2, ir3: adirs3 },
       batteries: { bat1: on('bat1'), bat2: on('bat2') },
       batteryVoltage: { bat1: volts(v('bat1Volts')), bat2: volts(v('bat2Volts')) },
+      lights: overheadLights(on, v),
       externalPower: { available: on('extPwrAvailable'), on: on('extPwrOn') },
       crewOxygen: !on('crewOxygenOff'),
       calls: { mech: on('callMech'), all: on('callAll'), fwd: on('callFwd'), aft: on('callAft') },

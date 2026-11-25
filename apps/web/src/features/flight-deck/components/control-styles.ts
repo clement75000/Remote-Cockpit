@@ -104,6 +104,17 @@ export const useControlStyles = makeStyles({
       paddingBottom: tokens.spacingVerticalS,
     },
   },
+  /**
+   * Overhead: a narrow left column (ADIRS, wipers) and the wide centre column, as the A320
+   * overhead panel, so pilots find each panel where their habit puts it. One column when narrow.
+   */
+  overheadLayout: {
+    display: 'grid',
+    gap: tokens.spacingHorizontalL,
+    gridTemplateColumns: 'minmax(0, 1fr)',
+    alignItems: 'start',
+    '@media (min-width: 1024px)': { gridTemplateColumns: 'minmax(240px, 1fr) minmax(0, 3fr)' },
+  },
   /** Cards stacked in one column of `efisRow`, sharing its height. */
   columnStack: {
     display: 'flex',

@@ -1,0 +1,56 @@
+import { timestamp } from '@remote-cockpit/domain';
+import { describe, expect, it } from 'vitest';
+import { a32nxCockpitValues } from '../../testing/a32nx-sample';
+import { toA32nxCockpitState } from './a32nx-cockpit-state';
+
+const lights = (overrides: Parameters<typeof a32nxCockpitValues>[0]) =>
+  toA32nxCockpitState(a32nxCockpitValues(overrides), timestamp(0))?.overhead.lights;
+
+describe('A32NX pushbutton lens lights', () => {
+  it('lights BAT OFF only with the DC BAT bus powered, as the aircraft does', () => {
+    expect(lights({ bat1: 0, dcBatPowered: 1 })?.batteries.bat1).toEqual({
+      upper: false,
+      lower: true,
+    });
+    // External power cut: the bus dies and the lens goes dark, whatever the switch.
+    expect(lights({ bat1: 0, dcBatPowered: 0 })?.batteries.bat1.lower).toBe(false);
+  });
+
+  it('lights BAT FAULT on its bus only', () => {
+    const fault = { bat2Fault: 1, acEssShedPowered: 0, acStatInvPowered: 0 };
+    expect(lights(fault)?.batteries.bat2.upper).toBe(false);
+    expect(lights({ ...fault, acStatInvPowered: 1 })?.batteries.bat2.upper).toBe(true);
+  });
+
+  it('lights every legend on ANN LT TEST with DC 2 powered', () => {
+    const test = lights({ annLt: 0, dc2Powered: 1 });
+    expect(test?.fuelPumps.l1).toEqual({ upper: true, lower: true });
+    expect(test?.crossfeed).toEqual({ upper: true, lower: true });
+    expect(lights({ annLt: 0, dc2Powered: 0 })?.fuelPumps.l1).toEqual({
+      upper: false,
+      lower: false,
+    });
+  });
+
+  it('goes dark with its bus, switch unchanged: X FEED on AC ESS SHED', () => {
+    // Recorded: external power cut, X FEED still selected and open, lens dark in the aircraft.
+    expect(lights({ fuelXfeed: 1, fuelXfeedOpen: 1, acEssShedPowered: 0 })?.crossfeed).toEqual({
+      upper: false,
+      lower: false,
+    });
+    expect(lights({ fuelC2: 0, ac1Powered: 0 })?.fuelPumps.c2.lower).toBe(false);
+    expect(lights({ fuelC2: 0, ac1Powered: 1 })?.fuelPumps.c2.lower).toBe(true);
+  });
+
+  it('lights a tank pump FAULT when on with low line pressure', () => {
+    expect(lights({ fuelL2: 1, fuelLineL2: 2 })?.fuelPumps.l2.upper).toBe(true);
+    expect(lights({ fuelL2: 1, fuelLineL2: 20 })?.fuelPumps.l2.upper).toBe(false);
+  });
+
+  it('shows X FEED OPEN from the valve and ON from the switch', () => {
+    expect(lights({ fuelXfeed: 1, fuelXfeedOpen: 0 })?.crossfeed).toEqual({
+      upper: false,
+      lower: true,
+    });
+  });
+});

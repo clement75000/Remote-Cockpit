@@ -86,6 +86,18 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
       batteries: { bat1: true, bat2: true },
       batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
+      lights: {
+        batteries: { bat1: { upper: false, lower: false }, bat2: { upper: false, lower: false } },
+        fuelPumps: {
+          l1: { upper: false, lower: false },
+          l2: { upper: false, lower: false },
+          c1: { upper: false, lower: false },
+          c2: { upper: false, lower: false },
+          r1: { upper: false, lower: false },
+          r2: { upper: false, lower: false },
+        },
+        crossfeed: { upper: false, lower: false },
+      },
       externalPower: { available: false, on: false },
       crewOxygen: true,
       calls: { mech: false, all: false, fwd: false, aft: false },

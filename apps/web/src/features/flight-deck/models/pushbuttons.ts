@@ -1,11 +1,15 @@
 import type { LegendTone, PushbuttonLights } from '@remote-cockpit/ui';
 
-/** One legend of a pushbutton and the read-back that lights it. */
+/** One legend of a pushbutton: what is printed on the lens and its colour when lit. */
 export interface LegendSpec {
   readonly text: string;
   readonly tone: LegendTone;
-  /** Lit when the system is on (`ON`, `AVAIL`) or when it is off (`OFF`). */
-  readonly litWhen: 'on' | 'off';
+}
+
+/** Which halves the aircraft lights (from the API, never derived from the switch here). */
+export interface LensState {
+  readonly upper: boolean;
+  readonly lower: boolean;
 }
 
 /** How an A320 overhead pushbutton shows its state (FCOM DSC-31: "lights-out" philosophy). */
@@ -18,23 +22,30 @@ export interface PushbuttonSpec {
 
 /** BAT 1/2: blank in AUTO, white OFF when released, amber FAULT. */
 export const BATTERY_PB: PushbuttonSpec = {
-  upper: { text: 'FAULT', tone: 'fault', litWhen: 'on' },
-  lower: { text: 'OFF', tone: 'off', litWhen: 'off' },
+  upper: { text: 'FAULT', tone: 'amber' },
+  lower: { text: 'OFF', tone: 'white' },
   onDescription: 'auto',
 };
 
-/** Lens state for `spec` from the read-back. A FAULT legend lights only on a reported fault. */
-export function pushbuttonLights(
-  spec: PushbuttonSpec,
-  on: boolean,
-  fault = false,
-): PushbuttonLights {
-  const light = (legend: LegendSpec | undefined) => {
-    if (!legend) return undefined;
-    const lit = legend.tone === 'fault' ? fault : (legend.litWhen === 'on') === on;
-    return { text: legend.text, tone: legend.tone, lit };
-  };
-  const upper = light(spec.upper);
-  const lower = light(spec.lower);
+/** The lens of `spec` lit as the aircraft lights it. */
+export function pushbuttonLights(spec: PushbuttonSpec, lit: LensState): PushbuttonLights {
+  const light = (legend: LegendSpec | undefined, on: boolean) =>
+    legend ? { text: legend.text, tone: legend.tone, lit: on } : undefined;
+  const upper = light(spec.upper, lit.upper);
+  const lower = light(spec.lower, lit.lower);
   return { ...(upper ? { upper } : {}), ...(lower ? { lower } : {}) };
 }
+
+/** Fuel pumps and centre-tank transfer valves: blank when on, white OFF, amber FAULT. */
+export const FUEL_PUMP_PB: PushbuttonSpec = {
+  upper: { text: 'FAULT', tone: 'amber' },
+  lower: { text: 'OFF', tone: 'white' },
+  onDescription: 'on',
+};
+
+/** X FEED: white ON when selected, green OPEN when the valve is open. */
+export const X_FEED_PB: PushbuttonSpec = {
+  upper: { text: 'OPEN', tone: 'green' },
+  lower: { text: 'ON', tone: 'white' },
+  onDescription: 'on',
+};

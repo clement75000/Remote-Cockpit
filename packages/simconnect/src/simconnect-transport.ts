@@ -47,6 +47,12 @@ export interface SimConnectTransportOptions {
   readonly appName?: string;
   /** Releases momentary pushbuttons (`pressLVar`); real timers without it. */
   readonly scheduler?: Scheduler;
+  /**
+   * A cockpit sample the profile could not read (unexpected value) is dropped, which freezes the
+   * app on the last good state. This reports which variables changed since that state, once per
+   * distinct set, so the culprit shows in the log.
+   */
+  readonly onRejectedSample?: (changed: readonly { name: string; value: SimVarValue }[]) => void;
   /** Sample every N simulation frames (default 4, ≈ 8-15 Hz). */
   readonly sampleEveryFrames?: number;
   /** Traffic (other aircraft) polling; off without it. */
@@ -278,12 +284,35 @@ export class SimConnectTransport implements StateTransport {
       { kind: 'framesOnChange', every: 1 },
       (values) => {
         const state = mapping.toCockpitState(values, this.options.clock.now());
-        if (!state) return;
+        if (!state) {
+          this.reportRejected(mapping.variables, values);
+          return;
+        }
+        this.lastRejected = '';
         this.cockpit = state;
         this.cockpitRaw = values;
         this.emit({ type: 'aircraft.cockpitSampled', state });
       },
     );
+  }
+
+  private lastRejected = '';
+
+  private reportRejected(
+    variables: readonly { readonly name: string }[],
+    values: readonly SimVarValue[],
+  ): void {
+    const changed = variables.flatMap((variable, index) => {
+      const value = values[index];
+      if (value === undefined) return [];
+      const previous = this.cockpitRaw[index];
+      const suspicious = typeof value === 'number' && !Number.isFinite(value);
+      return suspicious || previous !== value ? [{ name: variable.name, value }] : [];
+    });
+    const key = changed.map(({ name }) => name).join('|');
+    if (key === this.lastRejected) return;
+    this.lastRejected = key;
+    this.options.onRejectedSample?.(changed);
   }
 
   /** Reads what the aircraft carries once per second, on change (Phase 10). */
