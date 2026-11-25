@@ -14,11 +14,14 @@ const useStyles = makeStyles({
     alignItems: 'center',
     gap: tokens.spacingVerticalS,
   },
-  /** Three columns 1 · 3 · 2 as on the overhead: IR on top, the mode knob, ADR below. */
+  /**
+   * Three columns 1 · 3 · 2 as on the overhead: IR on top, the mode knob, ADR below. On a phone
+   * they wrap rather than squeeze the knobs (each needs about 10rem).
+   */
   columns: {
     width: '100%',
     display: 'grid',
-    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))',
     justifyItems: 'center',
     gap: tokens.spacingHorizontalS,
   },
