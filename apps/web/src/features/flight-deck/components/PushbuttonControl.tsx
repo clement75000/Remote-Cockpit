@@ -20,8 +20,8 @@ const useStyles = makeStyles({
     border: `${tokens.strokeWidthThick} solid ${aviationVars.avPanelLegend}`,
     borderRadius: tokens.borderRadiusMedium,
   },
-  /** A refusal wraps under the button instead of widening it and breaking the panel layout. */
-  status: { width: 0, minWidth: '100%', textAlign: 'center', overflowWrap: 'break-word' },
+  /** The command's fate floats under the button (CommandStatus), taking no layout space. */
+  status: { width: '100%' },
 });
 
 export interface PushbuttonControlProps {

@@ -1,7 +1,35 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars, useSettleFlash } from '@remote-cockpit/ui';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { lifecycleText, type ControlLifecycle } from '../models/command-lifecycle';
+
+/** How long a failure or refusal stays written under its control. */
+export const PROBLEM_VISIBLE_MS = 6_000;
+
+/**
+ * Shows the problem bubble for each new failure or refusal, then hides it after
+ * `PROBLEM_VISIBLE_MS`. A new command (pending in between) shows the next one again.
+ */
+function useProblemVisible(failed: boolean, key: string): boolean {
+  const [hidden, setHidden] = useState<string | null>(null);
+  const [wasFailed, setWasFailed] = useState(failed);
+  // A new command is on its way (the failure cleared): its own failure, even an identical one,
+  // shows again. Adjusted during render, as React recommends for state derived from a change.
+  if (wasFailed !== failed) {
+    setWasFailed(failed);
+    if (!failed) setHidden(null);
+  }
+  useEffect(() => {
+    if (!failed) return undefined;
+    const timer = setTimeout(() => {
+      setHidden(key);
+    }, PROBLEM_VISIBLE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [failed, key]);
+  return failed && hidden !== key;
+}
 
 const useStyles = makeStyles({
   // Screen readers hear every step (SENDING…, CONFIRMED); the eye gets the control's own glow.
@@ -13,8 +41,27 @@ const useStyles = makeStyles({
     clipPath: 'inset(50%)',
     whiteSpace: 'nowrap',
   },
+  /** Zero-height anchor under the control: the bubble below never takes layout space. */
+  anchor: { position: 'relative', display: 'block', height: 0, width: '100%' },
+  /**
+   * Why a command failed or was refused, floating just under the control above the layout, so a
+   * message never moves or reflows anything. Taps pass through it.
+   */
   problem: {
-    display: 'block',
+    position: 'absolute',
+    top: tokens.spacingVerticalXXS,
+    left: '50%',
+    transform: 'translateX(-50%)',
+    zIndex: 2,
+    width: 'max-content',
+    maxWidth: 'min(18rem, 80vw)',
+    padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalS}`,
+    border: `${tokens.strokeWidthThin} solid ${aviationVars.avCaution}`,
+    borderRadius: tokens.borderRadiusMedium,
+    backgroundColor: tokens.colorNeutralBackground1,
+    boxShadow: tokens.shadow8,
+    pointerEvents: 'none',
+    textAlign: 'center',
     fontSize: tokens.fontSizeBase200,
     fontWeight: tokens.fontWeightSemibold,
     letterSpacing: '0.04em',
@@ -42,7 +89,7 @@ export interface CommandStatusProps {
 /**
  * Fate of the last command to a control. Success is shown on the control, never as text, so
  * nothing on the page moves; only a failure or refusal is written out, because the pilot must
- * read why. Every step is announced to screen readers.
+ * read why, in a bubble over the layout that never moves anything either. Every step is announced to screen readers.
  */
 export function CommandStatus({ lifecycle, control, children, className }: CommandStatusProps) {
   const styles = useStyles();
@@ -50,15 +97,16 @@ export function CommandStatus({ lifecycle, control, children, className }: Comma
   const failed = lifecycle.status === 'failed' || lifecycle.status === 'rejected';
   const flash = useSettleFlash(pending, failed);
   const text = lifecycleText(lifecycle);
+  const showProblem = useProblemVisible(failed, text);
   const spoken = text === '' ? undefined : `${control}: ${text}`;
   const status = (
     <>
       <span role="status" aria-label={spoken} className={styles.spoken}>
         {spoken}
       </span>
-      {failed ? (
-        <span className={styles.problem} aria-hidden="true">
-          {text}
+      {showProblem ? (
+        <span className={styles.anchor} aria-hidden="true">
+          <span className={styles.problem}>{text}</span>
         </span>
       ) : null}
     </>
