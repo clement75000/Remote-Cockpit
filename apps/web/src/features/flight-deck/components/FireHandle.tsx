@@ -1,57 +1,7 @@
-import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { mergeClasses } from '@fluentui/react-components';
 import type { FireZone } from '@remote-cockpit/domain';
-import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
-
-const useStyles = makeStyles({
-  root: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
-  title: {
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase300,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.08em',
-    color: aviationVars.avPanelLegend,
-  },
-  /** The red guard over the FIRE pushbutton; it is the button itself while closed. */
-  handle: {
-    minWidth: `calc(${touchTarget.critical} * 1.8)`,
-    minHeight: touchTarget.critical,
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    border: `${tokens.strokeWidthThicker} solid ${aviationVars.avWarning}`,
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground1,
-    color: tokens.colorNeutralForeground3,
-    fontFamily: tokens.fontFamilyMonospace,
-    fontWeight: tokens.fontWeightBold,
-    cursor: 'pointer',
-    ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
-    '@media (prefers-reduced-motion: no-preference)': {
-      transitionProperty: 'transform',
-      transitionDuration: tokens.durationUltraFast,
-    },
-    ':active': { transform: 'translateY(1px) scale(0.97)' },
-  },
-  /** Guard closed: a solid cover, the legend seen through it. */
-  closed: { boxShadow: `inset 0 0 0 4px ${aviationVars.avWarning}` },
-  /** The FIRE light, red when the aircraft lights it (fire or TEST). */
-  fire: { fontSize: tokens.fontSizeBase500, opacity: 0.35 },
-  push: { fontSize: tokens.fontSizeBase100, opacity: 0.35 },
-  lit: { color: aviationVars.avWarning, opacity: 1, textShadow: '0 0 6px currentColor' },
-  /** Released: the pushbutton stands out of the panel. */
-  released: { transform: 'translateY(-3px)', boxShadow: tokens.shadow8 },
-  close: {
-    border: 'none',
-    background: 'none',
-    color: tokens.colorNeutralForeground2,
-    fontSize: tokens.fontSizeBase100,
-    textDecoration: 'underline',
-    cursor: 'pointer',
-    minHeight: touchTarget.minimum,
-  },
-});
+import { useFireHandleStyles } from './fire-handle-styles';
 
 export interface FireHandleProps {
   readonly zone: FireZone;
@@ -67,15 +17,17 @@ export interface FireHandleProps {
 }
 
 /**
- * A guarded FIRE pushbutton as on the overhead: the first press lifts the red guard, the next one
- * releases the pushbutton (confirmed first). Its light is the aircraft's; the FIRE panel shows the
- * fate of its commands.
+ * A guarded FIRE pushbutton drawn as on the overhead: a red translucent guard hinged at the top,
+ * with its locking tab, over the FIRE/PUSH pushbutton. The first press swings the guard up, the
+ * next one releases the pushbutton (confirmed first). Its light is the aircraft's; the FIRE panel
+ * shows the fate of its commands.
  */
 export function FireHandle(props: FireHandleProps) {
   const { zone, released, guardOpen, lit, commands } = props;
-  const styles = useStyles();
+  const styles = useFireHandleStyles();
+  const covered = !guardOpen && !released;
   const press = () => {
-    if (!guardOpen && !released) commands.send({ type: 'fire.guard', zone, open: true });
+    if (covered) commands.send({ type: 'fire.guard', zone, open: true });
     else commands.send({ type: 'fire.pushButton', zone, released: !released });
   };
   const state = released ? 'released' : guardOpen ? 'guard open' : 'guarded';
@@ -86,20 +38,23 @@ export function FireHandle(props: FireHandleProps) {
       </span>
       <button
         type="button"
-        className={mergeClasses(
-          styles.handle,
-          !guardOpen && !released && styles.closed,
-          released && styles.released,
-        )}
+        className={styles.housing}
         aria-label={`${props.name}, ${state}${lit ? ', FIRE light on' : ''}`}
         aria-pressed={released}
         onClick={press}
       >
-        <span className={mergeClasses(styles.fire, lit && styles.lit)} aria-hidden="true">
-          FIRE
+        <span
+          className={mergeClasses(styles.lens, lit && styles.lensLit, released && styles.released)}
+          aria-hidden="true"
+        >
+          <span className={styles.fire}>FIRE</span>
+          <span className={styles.push}>PUSH</span>
         </span>
-        <span className={mergeClasses(styles.push, lit && styles.lit)} aria-hidden="true">
-          PUSH
+        <span className={mergeClasses(styles.guard, !covered && styles.guardUp)} aria-hidden="true">
+          <span className={styles.hinge} />
+          <span className={styles.tab}>
+            <span className={styles.hole} />
+          </span>
         </span>
       </button>
       {guardOpen && !released ? (

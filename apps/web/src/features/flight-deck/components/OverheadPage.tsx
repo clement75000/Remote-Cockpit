@@ -13,6 +13,7 @@ import { FuelPanel } from './FuelPanel';
 import { GuardDialog } from './GuardDialog';
 import { HydPanel } from './HydPanel';
 import { IntLightsPanel } from './IntLightsPanel';
+import { RotaryControl } from './RotaryControl';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
@@ -35,19 +36,22 @@ export function OverheadPage() {
       <div className={control.columnStack}>
         {can('overhead') ? (
           <ControlPanel title="ADIRS" id="adirs-title">
-            {ADIRS.map(({ id, label, name }) => (
-              <SwitchControl
-                key={id}
-                label={label}
-                accessibleLabel={name}
-                options={ADIRS_OPTIONS}
-                value={overhead.adirs[id]}
-                lifecycle={commands.lifecycle([`adirs.${id}`])}
-                onSelect={(mode) => {
-                  commands.send({ type: 'adirs.mode', adirs: id, mode });
-                }}
-              />
-            ))}
+            <div className={control.rotaryRow}>
+              {ADIRS.map(({ id, label, name }) => (
+                <RotaryControl
+                  key={id}
+                  label={label}
+                  accessibleLabel={name}
+                  options={ADIRS_OPTIONS}
+                  value={overhead.adirs[id]}
+                  protectFirst
+                  lifecycle={commands.lifecycle([`adirs.${id}`])}
+                  onSelect={(mode) => {
+                    commands.send({ type: 'adirs.mode', adirs: id, mode });
+                  }}
+                />
+              ))}
+            </div>
           </ControlPanel>
         ) : null}
         {can('overhead') ? (
