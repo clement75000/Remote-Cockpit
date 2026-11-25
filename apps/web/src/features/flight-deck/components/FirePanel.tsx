@@ -43,7 +43,6 @@ const useStyles = makeStyles({
     alignItems: 'flex-start',
     gap: tokens.spacingHorizontalS,
   },
-  apu: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
   side: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
   test: { minHeight: touchTarget.minimum },
 });
@@ -114,12 +113,10 @@ export function FirePanel({ systems, commands, can }: FirePanelProps) {
           </div>
         ) : null}
         {can('apu') ? (
-          <div className={styles.apu}>
+          <div className={styles.zone}>
+            {agent('apuAgent', 'AGENT')}
             {handle('apu', 'APU', 'APU fire pushbutton')}
-            <div className={styles.zone}>
-              {agent('apuAgent', 'AGENT')}
-              {test('apu')}
-            </div>
+            <div className={styles.side}>{test('apu')}</div>
           </div>
         ) : null}
         {can('engines') ? (
