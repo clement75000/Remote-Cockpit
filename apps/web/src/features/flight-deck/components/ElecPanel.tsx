@@ -25,9 +25,12 @@ const useStyles = makeStyles({
     justifyContent: 'space-between',
     gap: tokens.spacingHorizontalM,
   },
-  stack: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS },
+  /** COMMERCIAL and GALY & CAB side by side, within the BAT row's height. */
+  stack: { display: 'flex', gap: tokens.spacingHorizontalS, alignItems: 'flex-end' },
   batRow: {
     display: 'flex',
+    // Phones: voltmeters wrap under the BAT pair instead of crossing the card edge.
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
     gap: tokens.spacingHorizontalM,

@@ -9,8 +9,9 @@ import {
   zoneTempAfter,
 } from '../models/aircond';
 import { CommandStatus } from './CommandStatus';
-import { StepControl } from './StepControl';
+import { PushbuttonGroup } from './PushbuttonGroup';
 import { SwitchControl } from './SwitchControl';
+import { useControlStyles } from './control-styles';
 
 type AirCond = NonNullable<SystemsDto>['overhead']['airCond'];
 
@@ -21,6 +22,17 @@ const useStyles = makeStyles({
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: tokens.spacingHorizontalL,
+  },
+  /** Colder, the selected temperature, hotter: the zone name is printed above, as over the knob. */
+  zone: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalXS },
+  temp: {
+    minWidth: '4.5em',
+    textAlign: 'center',
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    fontVariantNumeric: 'tabular-nums',
+    color: tokens.colorNeutralForeground1,
   },
 });
 
@@ -61,9 +73,10 @@ export function XBleedKnob({ airCond, commands }: AirCondKnobProps) {
   );
 }
 
-/** COCKPIT, FWD CABIN and AFT CABIN temperature selectors, COLD to HOT. */
+/** COCKPIT, FWD CABIN and AFT CABIN temperature selectors, COLD (−) to HOT (+). */
 export function ZoneTempKnobs({ airCond, commands }: AirCondKnobProps) {
   const styles = useStyles();
+  const control = useControlStyles();
   return (
     <div className={styles.zones}>
       {AIR_COND_ZONES.map(({ id, label, name }) => {
@@ -77,17 +90,33 @@ export function ZoneTempKnobs({ airCond, commands }: AirCondKnobProps) {
               };
         };
         return (
-          <CommandStatus key={id} lifecycle={commands.lifecycle([`aircond.${id}`])} control={name}>
-            <StepControl
-              label={label}
-              name={name}
-              value={formatZoneTemp(current)}
-              decreaseLabel="COLD"
-              increaseLabel="HOT"
-              onDecrease={turn(-1)}
-              onIncrease={turn(1)}
-            />
-          </CommandStatus>
+          <PushbuttonGroup key={id} title={[label]}>
+            <CommandStatus lifecycle={commands.lifecycle([`aircond.${id}`])} control={name}>
+              <div role="group" aria-label={name} className={styles.zone}>
+                <button
+                  type="button"
+                  className={control.button}
+                  aria-label={`${name}: colder`}
+                  disabled={turn(-1) === null}
+                  onClick={turn(-1) ?? undefined}
+                >
+                  −
+                </button>
+                <output className={styles.temp} aria-label={`${name} ${formatZoneTemp(current)}`}>
+                  {formatZoneTemp(current)}
+                </output>
+                <button
+                  type="button"
+                  className={control.button}
+                  aria-label={`${name}: hotter`}
+                  disabled={turn(1) === null}
+                  onClick={turn(1) ?? undefined}
+                >
+                  +
+                </button>
+              </div>
+            </CommandStatus>
+          </PushbuttonGroup>
         );
       })}
     </div>
