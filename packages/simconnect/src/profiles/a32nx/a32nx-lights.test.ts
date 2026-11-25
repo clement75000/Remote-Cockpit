@@ -83,6 +83,23 @@ describe('A32NX pushbutton lens lights', () => {
     expect(lights({ ...ditching, acStatInvPowered: 1 })?.ditching.lower).toBe(true);
   });
 
+  it('lights ELEC and HYD legends out of the normal position, on their buses', () => {
+    expect(lights({ gen1: 0 })?.pushbuttons.gen1).toEqual({ upper: false, lower: true });
+    expect(lights({ gen1: 1, gen1Fault: 1 })?.pushbuttons.gen1.upper).toBe(true);
+    expect(lights({ acEssFeed: 0, ac2Powered: 0 })?.pushbuttons.acEssFeed.lower).toBe(false);
+    expect(lights({ hydEng1Pump: 0 })?.pushbuttons.hydEng1Pump.lower).toBe(true);
+    expect(lights({ idg2Fault: 1 })?.pushbuttons.idg2.upper).toBe(true);
+  });
+
+  it('lights fuel MODE SEL FAULT from the tank weights, MAN from the switch', () => {
+    const imbalance = { fuelTankCentreLb: 2_000, fuelTankLeftLb: 9_000 };
+    expect(lights(imbalance)?.pushbuttons.fuelModeSel.upper).toBe(true);
+    expect(lights({ ...imbalance, fuelTankCentreLb: 400 })?.pushbuttons.fuelModeSel.upper).toBe(
+      false,
+    );
+    expect(lights({ fuelModeSelManual: 1 })?.pushbuttons.fuelModeSel.lower).toBe(true);
+  });
+
   it('shows X FEED OPEN from the valve and ON from the switch', () => {
     expect(lights({ fuelXfeed: 1, fuelXfeedOpen: 0 })?.crossfeed).toEqual({
       upper: false,

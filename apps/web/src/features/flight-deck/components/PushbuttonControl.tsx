@@ -39,6 +39,8 @@ export interface PushbuttonControlProps {
   readonly caption?: string;
   /** Its own frame on the panel, as the fuel pumps have. */
   readonly framed?: boolean;
+  /** Shown but not pressable from here (a guarded control kept to the aircraft). */
+  readonly readOnly?: boolean;
 }
 
 /** One overhead pushbutton whose lens changes with its state, with its command's fate below. */
@@ -62,6 +64,7 @@ export function PushbuttonControl(props: PushbuttonControlProps) {
           lights={pushbuttonLights(spec, props.lights)}
           litDescription={spec.onDescription}
           hideLabel={props.hideLabel ?? false}
+          disabled={props.readOnly ?? false}
           onPress={() => {
             props.onToggle(!on);
           }}

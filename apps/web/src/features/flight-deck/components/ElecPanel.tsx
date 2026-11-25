@@ -4,6 +4,7 @@ import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { BATTERIES } from '../models/overhead';
 import { BATTERY_PB, EXT_PWR_PB } from '../models/pushbuttons';
 import { ControlPanel } from './ControlPanel';
+import { OverheadButton, OverheadIndicator } from './OverheadButton';
 import { PushbuttonControl } from './PushbuttonControl';
 import { PushbuttonGroup } from './PushbuttonGroup';
 import { PushbuttonPair } from './PushbuttonPair';
@@ -14,17 +15,31 @@ const useStyles = makeStyles({
     width: '100%',
     display: 'flex',
     flexDirection: 'column',
-    gap: tokens.spacingVerticalS,
+    gap: tokens.spacingVerticalM,
   },
-  /** BAT 1 voltmeter, BAT 1/2 pushbuttons, BAT 2 voltmeter, as on the aircraft. */
+  /** Upper half: COMMERCIAL / GALY & CAB, the batteries, AC ESS FEED. */
+  upper: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: tokens.spacingHorizontalM,
+  },
+  stack: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS },
   batRow: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     gap: tokens.spacingHorizontalM,
   },
-  /** EXT PWR sits at the lower right of the ELEC panel. */
-  extRow: { display: 'flex', justifyContent: 'flex-end' },
+  /** Lower row, left to right: IDG 1, GEN 1, APU GEN, BUS TIE, EXT PWR, GEN 2, IDG 2. */
+  lower: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: tokens.spacingHorizontalS,
+  },
 });
 
 export interface ElecPanelProps {
@@ -32,34 +47,48 @@ export interface ElecPanelProps {
   readonly commands: FlightDeckCommands;
 }
 
-/** Overhead ELEC panel: batteries with their voltmeters, and external power. */
+/** Overhead ELEC panel, placed as on the A320. */
 export function ElecPanel({ overhead, commands }: ElecPanelProps) {
   const styles = useStyles();
+  const button = (id: Parameters<typeof OverheadButton>[0]['id']) => (
+    <OverheadButton id={id} overhead={overhead} commands={commands} />
+  );
   return (
     <ControlPanel title="ELEC" id="elec-title">
       <div className={styles.layout}>
-        <div className={styles.batRow}>
-          <Voltmeter label="BAT 1" name="Battery 1" value={overhead.batteryVoltage.bat1} />
-          <PushbuttonPair title="BAT" numbers={['1', '2']}>
-            {BATTERIES.map(({ id, label, name }) => (
-              <PushbuttonControl
-                key={id}
-                label={label}
-                accessibleLabel={name}
-                spec={BATTERY_PB}
-                hideLabel
-                on={overhead.batteries[id]}
-                lights={overhead.lights.batteries[id]}
-                lifecycle={commands.lifecycle([`elec.${id}`])}
-                onToggle={(on) => {
-                  commands.send({ type: 'elec.battery', battery: id, on });
-                }}
-              />
-            ))}
-          </PushbuttonPair>
-          <Voltmeter label="BAT 2" name="Battery 2" value={overhead.batteryVoltage.bat2} />
+        <div className={styles.upper}>
+          <div className={styles.stack}>
+            {button('commercial')}
+            {button('galyCab')}
+          </div>
+          <div className={styles.batRow}>
+            <Voltmeter label="BAT 1" name="Battery 1" value={overhead.batteryVoltage.bat1} />
+            <PushbuttonPair title="BAT" numbers={['1', '2']}>
+              {BATTERIES.map(({ id, label, name }) => (
+                <PushbuttonControl
+                  key={id}
+                  label={label}
+                  accessibleLabel={name}
+                  spec={BATTERY_PB}
+                  hideLabel
+                  on={overhead.batteries[id]}
+                  lights={overhead.lights.batteries[id]}
+                  lifecycle={commands.lifecycle([`elec.${id}`])}
+                  onToggle={(on) => {
+                    commands.send({ type: 'elec.battery', battery: id, on });
+                  }}
+                />
+              ))}
+            </PushbuttonPair>
+            <Voltmeter label="BAT 2" name="Battery 2" value={overhead.batteryVoltage.bat2} />
+          </div>
+          {button('acEssFeed')}
         </div>
-        <div className={styles.extRow}>
+        <div className={styles.lower}>
+          <OverheadIndicator id="idg1" overhead={overhead} commands={commands} />
+          {button('gen1')}
+          {button('apuGen')}
+          {button('busTie')}
           <PushbuttonGroup title={['EXT PWR']}>
             <PushbuttonControl
               label="EXT PWR"
@@ -75,6 +104,8 @@ export function ElecPanel({ overhead, commands }: ElecPanelProps) {
               }}
             />
           </PushbuttonGroup>
+          {button('gen2')}
+          <OverheadIndicator id="idg2" overhead={overhead} commands={commands} />
         </div>
       </div>
     </ControlPanel>

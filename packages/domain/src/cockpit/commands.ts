@@ -15,6 +15,7 @@ import type {
   AutobrakeMode,
   BaroUnit,
   BatteryId,
+  OverheadPushbuttonId,
   CallId,
   EcamButton,
   DisplayId,
@@ -100,6 +101,12 @@ export type AircraftCommand =
   | { readonly type: 'adirs.mode'; readonly adirs: AdirsId; readonly mode: AdirsMode }
   | { readonly type: 'elec.battery'; readonly battery: BatteryId; readonly on: boolean }
   | { readonly type: 'elec.externalPower'; readonly on: boolean }
+  /** An overhead pushbutton to its normal position (`on`) or out of it. */
+  | {
+      readonly type: 'overhead.pushbutton';
+      readonly button: OverheadPushbuttonId;
+      readonly on: boolean;
+    }
   | { readonly type: 'oxygen.crewSupply'; readonly on: boolean }
   /** A momentary CALLS pushbutton: pressed, held briefly, released. */
   | { readonly type: 'calls.press'; readonly call: CallId }
@@ -248,6 +255,8 @@ export function commandTarget(command: AircraftCommand): string {
       return `elec.${command.battery}`;
     case 'elec.externalPower':
       return 'elec.externalPower';
+    case 'overhead.pushbutton':
+      return `overhead.${command.button}`;
     case 'oxygen.crewSupply':
       return 'oxygen.crewSupply';
     case 'calls.press':
@@ -367,6 +376,12 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'elec.battery':
     case 'elec.externalPower':
       return 'elecSystem';
+    case 'overhead.pushbutton':
+      return command.button === 'fuelModeSel'
+        ? 'fuelSystem'
+        : command.button.startsWith('hyd')
+          ? 'overhead'
+          : 'elecSystem';
     case 'aircond.pack':
       return 'bleedSystem';
     case 'adirs.mode':

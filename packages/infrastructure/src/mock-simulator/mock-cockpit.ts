@@ -18,6 +18,7 @@ import {
   type PositionState,
   type Timestamp,
   GEAR_DOWN_LOCKED,
+  type OverheadPushbuttonId,
   volts,
 } from '@remote-cockpit/domain';
 import { assertNever } from '@remote-cockpit/shared';
@@ -91,6 +92,21 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
       batteries: { bat1: true, bat2: true },
       batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
+      pushbuttons: {
+        gen1: true,
+        gen2: true,
+        apuGen: true,
+        busTie: true,
+        acEssFeed: true,
+        commercial: true,
+        galyCab: true,
+        hydEng1Pump: true,
+        hydEng2Pump: true,
+        hydBlueElecPump: true,
+        hydYellowElecPump: true,
+        hydPtu: true,
+        fuelModeSel: true,
+      },
       externalPower: { available: false, on: false },
       crewOxygen: true,
       calls: { mech: false, all: false, fwd: false, aft: false },
@@ -108,6 +124,21 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
         antiIce: { wing: false, eng1: false, eng2: false },
         probeWindowHeat: false,
         crewOxygen: true,
+        pushbuttons: {
+          gen1: true,
+          gen2: true,
+          apuGen: true,
+          busTie: true,
+          acEssFeed: true,
+          commercial: true,
+          galyCab: true,
+          hydEng1Pump: true,
+          hydEng2Pump: true,
+          hydBlueElecPump: true,
+          hydYellowElecPump: true,
+          hydPtu: true,
+          fuelModeSel: true,
+        },
         cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
       }),
     },
@@ -380,6 +411,8 @@ export function applyMockCommand(
       return ovhd({ adirs: { ...o.adirs, [command.adirs]: command.mode } });
     case 'elec.battery':
       return ovhd({ batteries: { ...o.batteries, [command.battery]: command.on } });
+    case 'overhead.pushbutton':
+      return ovhd({ pushbuttons: { ...o.pushbuttons, [command.button]: command.on } });
     case 'elec.externalPower':
       return o.externalPower.available
         ? ovhd({ externalPower: { available: true, on: command.on } })
@@ -528,6 +561,7 @@ export function mockLights(
     | 'probeWindowHeat'
     | 'crewOxygen'
     | 'cabinPressure'
+    | 'pushbuttons'
   >,
 ): CockpitState['overhead']['lights'] {
   const off = (on: boolean) => ({ upper: false, lower: !on });
@@ -557,5 +591,31 @@ export function mockLights(
     crewOxygen: off(overhead.crewOxygen),
     pressModeSel: off(overhead.cabinPressure.modeSelAuto),
     ditching: { upper: false, lower: overhead.cabinPressure.ditching },
+    pushbuttons: {
+      ...mapPushbuttons(overhead.pushbuttons, off),
+      idg1: { upper: false, lower: false },
+      idg2: { upper: false, lower: false },
+    },
+  };
+}
+
+function mapPushbuttons(
+  p: CockpitState['overhead']['pushbuttons'],
+  light: (on: boolean) => { readonly upper: boolean; readonly lower: boolean },
+): Record<OverheadPushbuttonId, { readonly upper: boolean; readonly lower: boolean }> {
+  return {
+    gen1: light(p.gen1),
+    gen2: light(p.gen2),
+    apuGen: light(p.apuGen),
+    busTie: light(p.busTie),
+    acEssFeed: light(p.acEssFeed),
+    commercial: light(p.commercial),
+    galyCab: light(p.galyCab),
+    hydEng1Pump: light(p.hydEng1Pump),
+    hydEng2Pump: light(p.hydEng2Pump),
+    hydBlueElecPump: light(p.hydBlueElecPump),
+    hydYellowElecPump: light(p.hydYellowElecPump),
+    hydPtu: light(p.hydPtu),
+    fuelModeSel: light(p.fuelModeSel),
   };
 }

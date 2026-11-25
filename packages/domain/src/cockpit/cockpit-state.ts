@@ -230,6 +230,30 @@ export type AdirsId = (typeof ADIRS_IDS)[number];
 export type AdirsMode = 'off' | 'nav' | 'att';
 
 export type BatteryId = 'bat1' | 'bat2';
+
+/**
+ * Two-position overhead pushbuttons worked through `overhead.pushbutton`. `true` is the normal
+ * position (GEN on, BUS TIE AUTO, AC ESS FEED NORM, HYD pumps AUTO, fuel MODE SEL AUTO…); the
+ * lower legend (OFF, ALTN, MAN) lights when it is out of it.
+ */
+export const OVERHEAD_PUSHBUTTON_IDS = [
+  'gen1',
+  'gen2',
+  'apuGen',
+  'busTie',
+  'acEssFeed',
+  'commercial',
+  'galyCab',
+  'hydEng1Pump',
+  'hydEng2Pump',
+  'hydBlueElecPump',
+  'hydYellowElecPump',
+  'hydPtu',
+  'fuelModeSel',
+] as const;
+export type OverheadPushbuttonId = (typeof OVERHEAD_PUSHBUTTON_IDS)[number];
+/** Read-only lenses: guarded IDG disconnects (irreversible in flight, never commanded here). */
+export type OverheadIndicatorId = 'idg1' | 'idg2';
 export type PackId = 'pack1' | 'pack2';
 export type AntiIceId = 'wing' | 'eng1' | 'eng2';
 /** CALLS panel momentary pushbuttons. */
@@ -294,6 +318,7 @@ export interface OverheadLights {
   readonly crewOxygen: LensLights;
   readonly pressModeSel: LensLights;
   readonly ditching: LensLights;
+  readonly pushbuttons: Readonly<Record<OverheadPushbuttonId | OverheadIndicatorId, LensLights>>;
 }
 
 export interface OverheadState {
@@ -318,6 +343,8 @@ export interface OverheadState {
   readonly probeWindowHeat: boolean;
   readonly packs: Readonly<Record<PackId, boolean>>;
   readonly cabinPressure: CabinPressureState;
+  /** Normal position of each `OverheadPushbuttonId` (see there). */
+  readonly pushbuttons: Readonly<Record<OverheadPushbuttonId, boolean>>;
   readonly lights: OverheadLights;
 }
 

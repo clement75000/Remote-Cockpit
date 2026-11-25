@@ -110,6 +110,7 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'adirs.mode':
     case 'elec.battery':
     case 'elec.externalPower':
+    case 'overhead.pushbutton':
     case 'oxygen.crewSupply':
     case 'calls.press':
     case 'wiper.set':
@@ -280,6 +281,8 @@ export function expectedReadback(
       return (state) => state.overhead.batteries[command.battery] === command.on;
     case 'elec.externalPower':
       return (state) => state.overhead.externalPower.on === command.on;
+    case 'overhead.pushbutton':
+      return (state) => state.overhead.pushbuttons[command.button] === command.on;
     case 'oxygen.crewSupply':
       return (state) => state.overhead.crewOxygen === command.on;
     case 'calls.press':

@@ -37,7 +37,9 @@ import {
   TRANSPONDER_MODES,
   volts,
   type LensLights,
+  type OverheadIndicatorId,
   type OverheadLights,
+  type OverheadPushbuttonId,
 } from '@remote-cockpit/domain';
 import type { SimVarDefinition, SimVarValue } from '../../session';
 import { A32NX_LOADING_VARIABLES, toA32nxLoadingState } from './a32nx-loading';
@@ -331,6 +333,36 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['ac1Powered', lvar('A32NX_ELEC_AC_1_BUS_IS_POWERED')],
   ['pack1Fault', lvar('A32NX_OVHD_COND_PACK_1_PB_HAS_FAULT')],
   ['pressModeSelFault', lvar('A32NX_OVHD_PRESS_MODE_SEL_PB_HAS_FAULT')],
+  // ELEC / HYD / fuel MODE SEL pushbuttons (A320_NEO_INTERIOR.xml and their templates).
+  ['gen1', simvar('GENERAL ENG MASTER ALTERNATOR:1', 'bool')],
+  ['gen2', simvar('GENERAL ENG MASTER ALTERNATOR:2', 'bool')],
+  ['apuGen', simvar('APU GENERATOR SWITCH:1', 'bool')],
+  ['busTie', lvar('A32NX_OVHD_ELEC_BUS_TIE_PB_IS_AUTO')],
+  ['acEssFeed', lvar('A32NX_OVHD_ELEC_AC_ESS_FEED_PB_IS_NORMAL')],
+  ['commercial', lvar('A32NX_OVHD_ELEC_COMMERCIAL_PB_IS_ON')],
+  ['galyCab', lvar('A32NX_OVHD_ELEC_GALY_AND_CAB_PB_IS_AUTO')],
+  ['hydEng1Pump', lvar('A32NX_OVHD_HYD_ENG_1_PUMP_PB_IS_AUTO')],
+  ['hydEng2Pump', lvar('A32NX_OVHD_HYD_ENG_2_PUMP_PB_IS_AUTO')],
+  ['hydBlueElecPump', lvar('A32NX_OVHD_HYD_EPUMPB_PB_IS_AUTO')],
+  ['hydYellowElecPump', lvar('A32NX_OVHD_HYD_EPUMPY_PB_IS_AUTO')],
+  ['hydPtu', lvar('A32NX_OVHD_HYD_PTU_PB_IS_AUTO')],
+  ['fuelModeSelManual', lvar('A32NX_OVHD_FUEL_MODESEL_MANUAL')],
+  ['gen1Fault', lvar('A32NX_OVHD_ELEC_ENG_GEN_1_PB_HAS_FAULT')],
+  ['gen2Fault', lvar('A32NX_OVHD_ELEC_ENG_GEN_2_PB_HAS_FAULT')],
+  ['apuGenFault', lvar('A32NX_OVHD_ELEC_APU_GEN_PB_HAS_FAULT')],
+  ['acEssFeedFault', lvar('A32NX_OVHD_ELEC_AC_ESS_FEED_PB_HAS_FAULT')],
+  ['galyCabFault', lvar('A32NX_OVHD_ELEC_GALY_AND_CAB_PB_HAS_FAULT')],
+  ['idg1Fault', lvar('A32NX_OVHD_ELEC_IDG_1_PB_HAS_FAULT')],
+  ['idg2Fault', lvar('A32NX_OVHD_ELEC_IDG_2_PB_HAS_FAULT')],
+  ['hydEng1PumpFault', lvar('A32NX_OVHD_HYD_ENG_1_PUMP_PB_HAS_FAULT')],
+  ['hydEng2PumpFault', lvar('A32NX_OVHD_HYD_ENG_2_PUMP_PB_HAS_FAULT')],
+  ['hydBlueElecPumpFault', lvar('A32NX_OVHD_HYD_EPUMPB_PB_HAS_FAULT')],
+  ['hydYellowElecPumpFault', lvar('A32NX_OVHD_HYD_EPUMPY_PB_HAS_FAULT')],
+  ['hydPtuFault', lvar('A32NX_OVHD_HYD_PTU_PB_HAS_FAULT')],
+  // Fuel MODE SEL FAULT: centre tank > 550 lb while a wing tank is < 11 000 lb.
+  ['fuelTankCentreLb', simvar('FUELSYSTEM TANK WEIGHT:1', 'pound')],
+  ['fuelTankLeftLb', simvar('FUELSYSTEM TANK WEIGHT:2', 'pound')],
+  ['fuelTankRightLb', simvar('FUELSYSTEM TANK WEIGHT:3', 'pound')],
   ['pack2Fault', lvar('A32NX_OVHD_COND_PACK_2_PB_HAS_FAULT')],
   ['wingAntiIceFault', lvar('A32NX_PNEU_WING_ANTI_ICE_HAS_FAULT')],
   ['wingAntiIceSelected', lvar('A32NX_PNEU_WING_ANTI_ICE_SYSTEM_SELECTED')],
@@ -557,6 +589,45 @@ function overheadLights(
       lower: lit(!on('pressModeSelAuto'), pressBus),
     },
     ditching: { upper: false, lower: lit(on('pressDitching'), pressBus) },
+    pushbuttons: overheadPushbuttonLights(on, v, lit, acEssShed, pressBus),
+  };
+}
+
+/**
+ * ELEC, HYD and fuel MODE SEL lenses: the lower legend (OFF/ALTN/MAN) lights out of the normal
+ * position, the upper one on the button's FAULT variable; each on its SEQ_POWERED bus.
+ */
+function overheadPushbuttonLights(
+  on: (key: VariableKey) => boolean,
+  v: (key: VariableKey) => number,
+  lit: (condition: boolean, powered: boolean) => boolean,
+  acEssShed: boolean,
+  essOrInv: boolean,
+): Readonly<Record<OverheadPushbuttonId | OverheadIndicatorId, LensLights>> {
+  const ac1 = on('ac1Powered');
+  const ac2 = on('ac2Powered');
+  const button = (normal: boolean, fault: boolean, powered: boolean): LensLights => ({
+    upper: lit(fault, powered),
+    lower: lit(!normal, powered),
+  });
+  const modeSelFault =
+    v('fuelTankCentreLb') > 550 && (v('fuelTankLeftLb') < 11_000 || v('fuelTankRightLb') < 11_000);
+  return {
+    gen1: button(on('gen1'), on('gen1Fault'), essOrInv),
+    gen2: button(on('gen2'), on('gen2Fault'), essOrInv),
+    apuGen: button(on('apuGen'), on('apuGenFault'), essOrInv),
+    busTie: button(on('busTie'), false, essOrInv),
+    acEssFeed: button(on('acEssFeed'), on('acEssFeedFault'), ac2),
+    commercial: button(on('commercial'), false, ac2),
+    galyCab: button(on('galyCab'), on('galyCabFault'), acEssShed),
+    hydEng1Pump: button(on('hydEng1Pump'), on('hydEng1PumpFault'), ac1),
+    hydEng2Pump: button(on('hydEng2Pump'), on('hydEng2PumpFault'), ac2),
+    hydBlueElecPump: button(on('hydBlueElecPump'), on('hydBlueElecPumpFault'), acEssShed),
+    hydYellowElecPump: button(on('hydYellowElecPump'), on('hydYellowElecPumpFault'), ac2),
+    hydPtu: button(on('hydPtu'), on('hydPtuFault'), ac2),
+    fuelModeSel: button(!on('fuelModeSelManual'), modeSelFault, ac1),
+    idg1: { upper: lit(on('idg1Fault'), essOrInv), lower: lit(false, essOrInv) },
+    idg2: { upper: lit(on('idg2Fault'), essOrInv), lower: lit(false, essOrInv) },
   };
 }
 
@@ -712,6 +783,21 @@ export function toA32nxCockpitState(
       adirs: { ir1: adirs1, ir2: adirs2, ir3: adirs3 },
       batteries: { bat1: on('bat1'), bat2: on('bat2') },
       batteryVoltage: { bat1: volts(v('bat1Volts')), bat2: volts(v('bat2Volts')) },
+      pushbuttons: {
+        gen1: on('gen1'),
+        gen2: on('gen2'),
+        apuGen: on('apuGen'),
+        busTie: on('busTie'),
+        acEssFeed: on('acEssFeed'),
+        commercial: on('commercial'),
+        galyCab: on('galyCab'),
+        hydEng1Pump: on('hydEng1Pump'),
+        hydEng2Pump: on('hydEng2Pump'),
+        hydBlueElecPump: on('hydBlueElecPump'),
+        hydYellowElecPump: on('hydYellowElecPump'),
+        hydPtu: on('hydPtu'),
+        fuelModeSel: !on('fuelModeSelManual'),
+      },
       lights: overheadLights(on, v),
       externalPower: { available: on('extPwrAvailable'), on: on('extPwrOn') },
       crewOxygen: !on('crewOxygenOff'),

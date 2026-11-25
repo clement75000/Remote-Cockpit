@@ -218,6 +218,7 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'adirs.mode':
     case 'elec.battery':
     case 'elec.externalPower':
+    case 'overhead.pushbutton':
     case 'oxygen.crewSupply':
     case 'calls.press':
     case 'wiper.set':
@@ -435,6 +436,7 @@ export function operationalRejection(
     case 'press.ditching':
     case 'press.landingElevation':
     case 'panelLight.brightness':
+    case 'overhead.pushbutton':
       return null;
     default:
       return assertNever(command);
@@ -588,6 +590,7 @@ export function commandGuard(
     case 'fuel.pump':
     case 'fuel.crossfeed':
     case 'elec.externalPower':
+    case 'overhead.pushbutton':
     case 'oxygen.crewSupply':
     case 'calls.press':
     case 'wiper.set':

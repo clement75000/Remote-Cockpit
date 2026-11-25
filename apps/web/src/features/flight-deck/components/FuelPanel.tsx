@@ -5,6 +5,7 @@ import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { FUEL_PUMPS } from '../models/overhead';
 import { FUEL_PUMP_PB, X_FEED_PB } from '../models/pushbuttons';
 import { ControlPanel } from './ControlPanel';
+import { OverheadButton } from './OverheadButton';
 import { PushbuttonControl } from './PushbuttonControl';
 import { PushbuttonGroup } from './PushbuttonGroup';
 
@@ -83,6 +84,7 @@ export function FuelPanel({ overhead, commands }: FuelPanelProps) {
           </PushbuttonGroup>
           <div className={styles.centre}>
             <PushbuttonGroup title={['CTR TK', 'L XFR']}>{pump('c1')}</PushbuttonGroup>
+            <OverheadButton id="fuelModeSel" overhead={overhead} commands={commands} />
             <PushbuttonGroup title={['CTR TK', 'R XFR']}>{pump('c2')}</PushbuttonGroup>
           </div>
           <PushbuttonGroup title={['R TK PUMPS']}>

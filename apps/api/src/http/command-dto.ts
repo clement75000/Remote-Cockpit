@@ -97,6 +97,7 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'adirs.mode':
     case 'elec.battery':
     case 'elec.externalPower':
+    case 'overhead.pushbutton':
     case 'oxygen.crewSupply':
     case 'calls.press':
     case 'wiper.set':

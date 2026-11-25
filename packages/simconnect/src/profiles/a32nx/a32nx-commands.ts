@@ -11,6 +11,7 @@ import type {
   FuelPumpId,
   LightId,
   LightPosition,
+  OverheadPushbuttonId,
   RadioId,
   WiperId,
   WiperSpeed,
@@ -468,6 +469,8 @@ export function translateA32nxCommand(
       return [lvar(`A32NX_OVHD_ELEC_BAT_${command.battery.slice(3)}_PB_IS_AUTO`, flag(command.on))];
     case 'elec.externalPower':
       return [lvar('A32NX_OVHD_ELEC_EXT_PWR_PB_IS_ON', flag(command.on))];
+    case 'overhead.pushbutton':
+      return overheadPushbutton(command.button, command.on, current.overhead.pushbuttons);
     case 'oxygen.crewSupply': // the variable is the OFF light: 1 = no supply
       return [lvar('PUSH_OVHD_OXYGEN_CREW', flag(!command.on))];
     case 'calls.press':
@@ -564,5 +567,53 @@ export function translateA32nxCommand(
       return []; // simulator cameras: `withCamera` translates them
     default:
       return assertNever(command);
+  }
+}
+
+/** LVAR of each overhead pushbutton set directly (1 = normal position). */
+const OVERHEAD_PUSHBUTTON_LVARS: Readonly<
+  Record<Exclude<OverheadPushbuttonId, 'gen1' | 'gen2' | 'apuGen' | 'fuelModeSel'>, string>
+> = {
+  busTie: 'A32NX_OVHD_ELEC_BUS_TIE_PB_IS_AUTO',
+  acEssFeed: 'A32NX_OVHD_ELEC_AC_ESS_FEED_PB_IS_NORMAL',
+  commercial: 'A32NX_OVHD_ELEC_COMMERCIAL_PB_IS_ON',
+  galyCab: 'A32NX_OVHD_ELEC_GALY_AND_CAB_PB_IS_AUTO',
+  hydEng1Pump: 'A32NX_OVHD_HYD_ENG_1_PUMP_PB_IS_AUTO',
+  hydEng2Pump: 'A32NX_OVHD_HYD_ENG_2_PUMP_PB_IS_AUTO',
+  hydBlueElecPump: 'A32NX_OVHD_HYD_EPUMPB_PB_IS_AUTO',
+  hydYellowElecPump: 'A32NX_OVHD_HYD_EPUMPY_PB_IS_AUTO',
+  hydPtu: 'A32NX_OVHD_HYD_PTU_PB_IS_AUTO',
+};
+
+/**
+ * GEN 1/2 and APU GEN are toggle events in the A32NX (FBW_Airbus_Engine_/APU_Generator_Switch),
+ * so they are sent only when the position differs; fuel MODE SEL stores MAN, the others normal.
+ */
+function overheadPushbutton(
+  button: OverheadPushbuttonId,
+  on: boolean,
+  current: Readonly<Record<OverheadPushbuttonId, boolean>>,
+): readonly SimAction[] {
+  switch (button) {
+    case 'gen1':
+      return current.gen1 === on ? [] : [event('TOGGLE_ALTERNATOR1')];
+    case 'gen2':
+      return current.gen2 === on ? [] : [event('TOGGLE_ALTERNATOR2')];
+    case 'apuGen':
+      return current.apuGen === on ? [] : [event('APU_GENERATOR_SWITCH_TOGGLE', 1)];
+    case 'fuelModeSel':
+      return [lvar('A32NX_OVHD_FUEL_MODESEL_MANUAL', flag(!on))];
+    case 'busTie':
+    case 'acEssFeed':
+    case 'commercial':
+    case 'galyCab':
+    case 'hydEng1Pump':
+    case 'hydEng2Pump':
+    case 'hydBlueElecPump':
+    case 'hydYellowElecPump':
+    case 'hydPtu':
+      return [lvar(OVERHEAD_PUSHBUTTON_LVARS[button], flag(on))];
+    default:
+      return assertNever(button);
   }
 }

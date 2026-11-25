@@ -44,6 +44,23 @@ export const fuelPumpIdSchema = z.enum(['l1', 'l2', 'c1', 'c2', 'r1', 'r2']);
 export const adirsIdSchema = z.enum(['ir1', 'ir2', 'ir3']);
 export const adirsModeSchema = z.enum(['off', 'nav', 'att']);
 export const batteryIdSchema = z.enum(['bat1', 'bat2']);
+/** Same list as the domain's OVERHEAD_PUSHBUTTON_IDS. */
+export const overheadPushbuttonIdSchema = z.enum([
+  'gen1',
+  'gen2',
+  'apuGen',
+  'busTie',
+  'acEssFeed',
+  'commercial',
+  'galyCab',
+  'hydEng1Pump',
+  'hydEng2Pump',
+  'hydBlueElecPump',
+  'hydYellowElecPump',
+  'hydPtu',
+  'fuelModeSel',
+]);
+const overheadIndicatorIdSchema = z.enum(['idg1', 'idg2']);
 export const packIdSchema = z.enum(['pack1', 'pack2']);
 export const antiIceIdSchema = z.enum(['wing', 'eng1', 'eng2']);
 export const callIdSchema = z.enum(['mech', 'all', 'fwd', 'aft']);
@@ -219,6 +236,7 @@ export const systemsDtoSchema = z
         manVs: manVsDirectionSchema.nullable(),
         ditching: z.boolean(),
       }),
+      pushbuttons: z.record(overheadPushbuttonIdSchema, z.boolean()),
       lights: z.object({
         batteries: z.record(batteryIdSchema, lensLightsSchema),
         fuelPumps: z.record(fuelPumpIdSchema, lensLightsSchema),
@@ -230,6 +248,10 @@ export const systemsDtoSchema = z
         crewOxygen: lensLightsSchema,
         pressModeSel: lensLightsSchema,
         ditching: lensLightsSchema,
+        pushbuttons: z.record(
+          z.union([overheadPushbuttonIdSchema, overheadIndicatorIdSchema]),
+          lensLightsSchema,
+        ),
       }),
     }),
     efis: z.record(efisSideSchema, efisDtoSchema),
