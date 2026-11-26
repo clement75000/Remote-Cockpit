@@ -371,8 +371,11 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     expect(screen.getByLabelText('First officer baro STD')).toBeDefined();
     fireEvent.change(screen.getByLabelText('QNH (hPa)'), { target: { value: '1009' } });
     fireEvent.click(screen.getByRole('button', { name: 'Set QNH (hPa)' }));
-    const nd = screen.getByRole('group', { name: 'First officer ND mode' });
-    fireEvent.click(within(nd).getByRole('button', { name: 'PLAN' }));
+    const nd = screen.getByRole('radiogroup', { name: 'First officer ND mode' });
+    fireEvent.click(within(nd).getByRole('radio', { name: 'PLAN' }));
+    const range = screen.getByRole('radiogroup', { name: 'Captain ND range' });
+    fireEvent.click(within(range).getByRole('radio', { name: '160' }));
+    fireEvent.click(screen.getByRole('button', { name: 'First officer ADF/VOR 2: move right' }));
     expect(screen.getByLabelText('Lower ECAM brightness 42%')).toBeDefined();
     expect(
       screen.getByRole('button', { name: "Captain's PFD brightness: increase" }),
@@ -382,6 +385,11 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
       expect(posted()).toEqual([
         { command: { type: 'efis.setBaro', side: 'capt', pressure: 1009 }, guardConfirmed: false },
         { command: { type: 'efis.ndMode', side: 'fo', mode: 'plan' }, guardConfirmed: false },
+        { command: { type: 'efis.ndRange', side: 'capt', range: 160 }, guardConfirmed: false },
+        {
+          command: { type: 'efis.navaid', side: 'fo', navaid: 2, mode: 'vor' },
+          guardConfirmed: false,
+        },
         {
           command: { type: 'display.brightness', display: 'ecamLower', brightness: 52 },
           guardConfirmed: false,

@@ -90,6 +90,12 @@ export const useControlStyles = makeStyles({
     alignItems: 'stretch',
   },
   /** EFIS page: one row of columns, all as tall as the tallest, from tablet landscape up. */
+  /** The two EFIS panels: wide enough for baro and ND controls side by side in each. */
+  efisPanels: {
+    display: 'grid',
+    gap: tokens.spacingHorizontalL,
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 460px), 1fr))',
+  },
   efisRow: {
     display: 'grid',
     gap: tokens.spacingHorizontalL,

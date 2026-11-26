@@ -195,6 +195,8 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
         baro: hectopascals(1018),
         ls: false,
         ndMode: 'arc',
+        ndRange: 40,
+        navaids: ['off', 'off'],
         ndFilter: 'none',
         arpt: false,
         terrOnNd: false,
@@ -205,6 +207,8 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
         baro: hectopascals(1018),
         ls: false,
         ndMode: 'arc',
+        ndRange: 40,
+        navaids: ['off', 'off'],
         ndFilter: 'none',
         arpt: false,
         terrOnNd: false,
@@ -532,6 +536,14 @@ export function applyMockCommand(
       return efis(command.side, { ls: command.on });
     case 'efis.ndMode':
       return efis(command.side, { ndMode: command.mode });
+    case 'efis.ndRange':
+      return efis(command.side, { ndRange: command.range });
+    case 'efis.navaid': {
+      const [one, two] = state.efis[command.side].navaids;
+      return efis(command.side, {
+        navaids: command.navaid === 1 ? [command.mode, two] : [one, command.mode],
+      });
+    }
     case 'efis.ndFilter':
       return efis(command.side, { ndFilter: command.filter });
     case 'efis.arpt':

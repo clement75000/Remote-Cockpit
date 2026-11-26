@@ -250,6 +250,8 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndRange':
+    case 'efis.navaid':
     case 'efis.ndFilter':
     case 'efis.arpt':
     case 'efis.terrOnNd':
@@ -450,6 +452,8 @@ export function operationalRejection(
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndRange':
+    case 'efis.navaid':
     case 'efis.ndFilter':
     case 'efis.arpt':
     case 'efis.terrOnNd':
@@ -647,6 +651,8 @@ export function commandGuard(
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndRange':
+    case 'efis.navaid':
     case 'efis.ndFilter':
     case 'efis.arpt':
     case 'efis.terrOnNd':

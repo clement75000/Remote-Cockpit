@@ -10,9 +10,8 @@ import type { SimVarDefinition, SimVarValue } from '../session';
 
 /**
  * One simulator write (docs/architecture/13-simulator-integration.md §17.3). Names come only from
- * profile constants, never from client input (docs §14). H-events and calculator code (MobiFlight
- * WASM) are not needed by the A32NX mapping and are left out until a profile needs them
- * (ADR-0014).
+ * profile constants, never from client input (docs §14). H-events go through the MobiFlight WASM
+ * module (ADR-0014): SimConnect cannot send them.
  */
 export type SimAction =
   /** A K-event or a custom aircraft event (`A32NX.FCU_AP_1_PUSH`), with its parameter. */
@@ -38,6 +37,16 @@ export type SimAction =
       readonly holdMs: number;
       readonly pressed?: number;
       readonly released?: number;
+    }
+  /**
+   * A momentary cockpit pushbutton driven by H-events (`A32NX_ECP_CLR_1_PRESSED`): `pressed`,
+   * then `released` after `holdMs`. Needs the MobiFlight WASM module.
+   */
+  | {
+      readonly kind: 'pressHEvent';
+      readonly pressed: string;
+      readonly released: string;
+      readonly holdMs: number;
     }
   /**
    * A control that moves only while its event keeps coming (trim switches and wheels): the event

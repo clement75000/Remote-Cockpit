@@ -14,6 +14,8 @@ export interface ValueReadoutProps {
   readonly stale?: boolean;
   /** A valid value beyond an advisory limit (e.g. taxi too fast): amber, and said so. */
   readonly caution?: boolean;
+  /** Map overlay: smaller still on small screens, so it covers less of the map. */
+  readonly dense?: boolean;
 }
 
 const useStyles = makeStyles({
@@ -36,6 +38,22 @@ const useStyles = makeStyles({
       lineHeight: tokens.lineHeightBase600,
     },
   },
+  denseRoot: { '@media (max-width: 767px), (max-height: 499px)': { gap: 0 } },
+  denseLabel: {
+    '@media (max-width: 767px), (max-height: 499px)': {
+      fontSize: tokens.fontSizeBase100,
+      lineHeight: tokens.lineHeightBase100,
+    },
+  },
+  denseValue: {
+    '@media (max-width: 767px), (max-height: 499px)': {
+      fontSize: tokens.fontSizeBase400,
+      lineHeight: tokens.lineHeightBase400,
+    },
+  },
+  denseUnit: {
+    '@media (max-width: 767px), (max-height: 499px)': { fontSize: tokens.fontSizeBase100 },
+  },
   invalid: { color: aviationVars.avCaution },
   unit: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase300 },
 });
@@ -47,7 +65,7 @@ const INVALID = '---';
  * stale data never shows a last-known number: it shows amber dashes, as on the flight deck.
  */
 export function ValueReadout(props: ValueReadoutProps) {
-  const { label, value, unit, stale = false, caution = false } = props;
+  const { label, value, unit, stale = false, caution = false, dense = false } = props;
   const styles = useStyles();
   const valid = value !== null && !stale;
   const spokenValue = valid
@@ -57,19 +75,27 @@ export function ValueReadout(props: ValueReadoutProps) {
 
   return (
     <div
-      className={styles.root}
+      className={mergeClasses(styles.root, dense && styles.denseRoot)}
       role="group"
       aria-label={`${props.accessibleLabel ?? label}, ${spoken}`}
     >
-      <span className={styles.label} aria-hidden="true">
+      <span className={mergeClasses(styles.label, dense && styles.denseLabel)} aria-hidden="true">
         {label}
       </span>
       <span className={styles.valueRow} aria-hidden="true">
-        <span className={mergeClasses(styles.value, (!valid || caution) && styles.invalid)}>
+        <span
+          className={mergeClasses(
+            styles.value,
+            dense && styles.denseValue,
+            (!valid || caution) && styles.invalid,
+          )}
+        >
           {valid ? value : INVALID}
           {valid && caution ? ' ⚠' : ''}
         </span>
-        {unit && valid ? <span className={styles.unit}>{unit}</span> : null}
+        {unit && valid ? (
+          <span className={mergeClasses(styles.unit, dense && styles.denseUnit)}>{unit}</span>
+        ) : null}
       </span>
     </div>
   );

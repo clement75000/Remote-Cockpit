@@ -11,6 +11,9 @@ import {
   type Hectopascals,
   type NdFilter,
   type NdMode,
+  type NdRange,
+  type NavaidMode,
+  ND_RANGES,
   type RadarMode,
   type RadarSys,
   type Percent,
@@ -157,3 +160,37 @@ export const ECAM_KEY_ROWS: readonly (readonly Labelled<EcamButton>[])[] = [
   ],
 ];
 export const ECAM_KEYS: readonly Labelled<EcamButton>[] = ECAM_KEY_ROWS.flat();
+
+/**
+ * The QNH after one detent of the baro knob: 1 hPa, or 0.01 inHg, in the unit the window shows.
+ * Kept within the domain range; `null` when the window shows STD.
+ */
+export function baroAfter(
+  baroHpa: number | null,
+  unit: BaroUnit,
+  direction: -1 | 1,
+): Hectopascals | null {
+  if (baroHpa === null) return null;
+  const next =
+    unit === 'hPa'
+      ? Math.round(baroHpa) + direction
+      : ((Math.round((baroHpa / HPA_PER_INHG) * 100) + direction) / 100) * HPA_PER_INHG;
+  return hectopascals(Math.min(BARO_MAX_HPA, Math.max(BARO_MIN_HPA, next)));
+}
+
+/** ND range knob detents, as printed: the value is the range in NM. */
+export const ND_RANGE_OPTIONS: readonly SwitchOption<string>[] = ND_RANGES.map((range) => ({
+  value: String(range),
+  label: String(range),
+}));
+
+/** The range a knob detent stands for; `null` for anything that is not one. */
+export const ndRangeOf = (value: string): NdRange | null =>
+  ND_RANGES.find((range) => String(range) === value) ?? null;
+
+/** ADF / OFF / VOR switch positions, left to right as on the panel. */
+export const NAVAID_POSITIONS: readonly SwitchOption<NavaidMode>[] = [
+  { value: 'adf', label: 'ADF' },
+  { value: 'off', label: 'OFF' },
+  { value: 'vor', label: 'VOR' },
+];

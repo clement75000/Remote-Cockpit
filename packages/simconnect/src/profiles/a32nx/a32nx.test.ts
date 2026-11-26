@@ -31,7 +31,7 @@ import {
   encodeSquawk,
   toA32nxCockpitState,
 } from './a32nx-cockpit-state';
-import { CALL_HOLD_MS, translateA32nxCommand } from './a32nx-commands';
+import { CALL_HOLD_MS, ECAM_KEY_HOLD_MS, translateA32nxCommand } from './a32nx-commands';
 
 const at = timestamp(1_000);
 const parked = (): CockpitState => {
@@ -199,6 +199,8 @@ describe('A32NX cockpit read-back (ACL)', () => {
       baro: 1013,
       ls: false,
       ndMode: 'arc',
+      ndRange: 40,
+      navaids: ['off', 'off'],
       ndFilter: 'none',
       arpt: false,
       terrOnNd: false,
@@ -242,6 +244,8 @@ describe('A32NX cockpit read-back (ACL)', () => {
       baro: null,
       ls: true,
       ndMode: 'plan',
+      ndRange: 40,
+      navaids: ['off', 'off'],
       ndFilter: 'none',
       arpt: false,
       terrOnNd: false,
@@ -502,6 +506,12 @@ describe('A32NX command translation', () => {
 
   const evx = (name: string, ...values: number[]) => ({ kind: 'sendEventEx', name, values });
   const press = (name: string) => ({ kind: 'pressLVar', name, holdMs: CALL_HOLD_MS });
+  const ecp = (key: string) => ({
+    kind: 'pressHEvent',
+    pressed: `A32NX_ECP_${key}_PRESSED`,
+    released: `A32NX_ECP_${key}_RELEASED`,
+    holdMs: ECAM_KEY_HOLD_MS,
+  });
 
   it.each<[AircraftCommand, readonly unknown[]]>([
     [{ type: 'brakes.autobrake', mode: 'med' }, [ev('A32NX.AUTOBRAKE_SET_MED')]],
@@ -524,7 +534,9 @@ describe('A32NX command translation', () => {
     [{ type: 'oxygen.crewSupply', on: false }, [lv('PUSH_OVHD_OXYGEN_CREW', 1)]],
     [{ type: 'oxygen.crewSupply', on: true }, [lv('PUSH_OVHD_OXYGEN_CREW', 0)]],
     [{ type: 'calls.press', call: 'mech' }, [press('PUSH_OVHD_CALLS_MECH')]],
-    [{ type: 'ecam.press', button: 'clr' }, [press('A32NX_BTN_CLR')]],
+    [{ type: 'ecam.press', button: 'clr' }, [ecp('CLR_1')]],
+    [{ type: 'ecam.press', button: 'toConfig' }, [ecp('TO_CONF_TEST')]],
+    [{ type: 'ecam.press', button: 'emerCanc' }, [ecp('EMER_CANCEL')]],
     [{ type: 'ecam.press', button: 'eng' }, [lv('A32NX_ECAM_SD_CURRENT_PAGE_INDEX', 0)]],
     [{ type: 'ecam.press', button: 'sts' }, [lv('A32NX_ECAM_SD_CURRENT_PAGE_INDEX', 11)]],
     [
@@ -554,6 +566,11 @@ describe('A32NX command translation', () => {
     [{ type: 'efis.ls', side: 'capt', on: true }, [ev('A32NX.FCU_EFIS_L_LS_PUSH')]],
     [{ type: 'efis.ls', side: 'fo', on: false }, []],
     [{ type: 'efis.ndMode', side: 'fo', mode: 'roseNav' }, [lv('A32NX_FCU_EFIS_R_EFIS_MODE', 2)]],
+    [{ type: 'efis.ndRange', side: 'capt', range: 320 }, [lv('A32NX_FCU_EFIS_L_EFIS_RANGE', 5)]],
+    [
+      { type: 'efis.navaid', side: 'fo', navaid: 2, mode: 'adf' },
+      [lv('A32NX_FCU_EFIS_R_NAVAID_2_MODE', 1)],
+    ],
     [{ type: 'efis.ndFilter', side: 'capt', filter: 'wpt' }, [ev('A32NX.FCU_EFIS_L_WPT_PUSH')]],
     [{ type: 'efis.arpt', side: 'fo', on: true }, [ev('A32NX.FCU_EFIS_R_ARPT_PUSH')]],
     [{ type: 'efis.terrOnNd', side: 'fo', on: true }, [lv('A32NX_EFIS_TERR_R_ACTIVE', 1)]],
@@ -705,6 +722,16 @@ describe('SimConnectTransport flight deck', () => {
       kind: 'write',
       name: 'L:PUSH_OVHD_CALLS_ALL',
       value: 0,
+    });
+    await transport.execute({ type: 'ecam.press', button: 'toConfig' });
+    expect(session.actions.at(-1)).toEqual({
+      kind: 'code',
+      code: '(>H:A32NX_ECP_TO_CONF_TEST_PRESSED)',
+    });
+    scheduler.advance(ECAM_KEY_HOLD_MS);
+    expect(session.actions.at(-1)).toEqual({
+      kind: 'code',
+      code: '(>H:A32NX_ECP_TO_CONF_TEST_RELEASED)',
     });
   });
 });

@@ -262,6 +262,12 @@ export class SimConnectTransport implements StateTransport {
             this.session?.setVariable(lvar(action.name), action.released ?? 0);
           });
           break;
+        case 'pressHEvent':
+          session.executeCalculatorCode(`(>H:${action.pressed})`);
+          this.after(action.holdMs, () => {
+            this.session?.executeCalculatorCode(`(>H:${action.released})`);
+          });
+          break;
         case 'driveEvent':
           this.drive(action);
           break;

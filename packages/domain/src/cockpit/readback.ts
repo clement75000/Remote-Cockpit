@@ -127,6 +127,8 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndRange':
+    case 'efis.navaid':
     case 'efis.ndFilter':
     case 'efis.arpt':
     case 'efis.terrOnNd':
@@ -330,6 +332,10 @@ export function expectedReadback(
       return (state) => state.efis[command.side].ls === command.on;
     case 'efis.ndMode':
       return (state) => state.efis[command.side].ndMode === command.mode;
+    case 'efis.ndRange':
+      return (state) => state.efis[command.side].ndRange === command.range;
+    case 'efis.navaid':
+      return (state) => state.efis[command.side].navaids[command.navaid - 1] === command.mode;
     case 'efis.ndFilter':
       return (state) => state.efis[command.side].ndFilter === command.filter;
     case 'efis.arpt':

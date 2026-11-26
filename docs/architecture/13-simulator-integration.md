@@ -89,7 +89,7 @@ Simulator cameras are the same in every aircraft: `withCamera(mapping)` (`profil
 
 `LoadMapping { variables, toAircraftLoad }` is read once per second, on change, apart from the per-frame cockpit read-back, because fuel and weights change every frame in flight. The A32NX profile v5 adds the boarding and refuelling targets to the cockpit variables and translates `loading.loadsheet` into the flyPad's own writes (`a32nx-loading.ts`, [ADR-0017](../adr/0017-weight-and-balance-loadsheet.md)).
 
-The expected read-back is not part of the profile. It is the domain predicate `expectedReadback(command, baseline)` over `CockpitState` ([ADR-0014](../adr/0014-flight-deck-commands.md)). The A32NX profile v2 needs no H-events or calculator code (MobiFlight WASM). They will be added as a further executor when a profile needs them.
+The expected read-back is not part of the profile. It is the domain predicate `expectedReadback(command, baseline)` over `CockpitState` ([ADR-0014](../adr/0014-flight-deck-commands.md)). The ECAM control panel keys (CLR, RCL, EMER CANC, ALL, T.O CONFIG) are read by FBW only as H-events (`A32NX_ECP_<key>_PRESSED` / `_RELEASED`), which SimConnect cannot send. The `pressHEvent` action runs them as calculator code (`(>H:…)`) through the MobiFlight WASM module's `MobiFlight.Command` channel, so those keys need the module installed. Everything else still uses native SimConnect.
 
 **Properties:**
 

@@ -108,6 +108,15 @@ export const wiperSpeedSchema = z.enum(['off', 'slow', 'fast']);
 export const efisSideSchema = z.enum(['capt', 'fo']);
 export const baroUnitSchema = z.enum(['hPa', 'inHg']);
 export const ndModeSchema = z.enum(['roseLs', 'roseVor', 'roseNav', 'arc', 'plan']);
+export const ndRangeSchema = z.union([
+  z.literal(10),
+  z.literal(20),
+  z.literal(40),
+  z.literal(80),
+  z.literal(160),
+  z.literal(320),
+]);
+export const navaidModeSchema = z.enum(['adf', 'off', 'vor']);
 export const ndFilterSchema = z.enum(['none', 'cstr', 'wpt', 'vord', 'ndb']);
 export const radarSysSchema = z.enum(['sys1', 'off', 'sys2']);
 export const radarModeSchema = z.enum(['wx', 'wxT', 'turb', 'map']);
@@ -190,6 +199,9 @@ const efisDtoSchema = z.object({
   baro: z.number().nullable(),
   ls: z.boolean(),
   ndMode: ndModeSchema,
+  ndRange: ndRangeSchema,
+  /** ADF / OFF / VOR switches 1 and 2. */
+  navaids: z.tuple([navaidModeSchema, navaidModeSchema]).readonly(),
   ndFilter: ndFilterSchema,
   arpt: z.boolean(),
   terrOnNd: z.boolean(),

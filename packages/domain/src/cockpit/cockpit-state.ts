@@ -527,6 +527,12 @@ export type BaroUnit = 'hPa' | 'inHg';
 export type NdMode = 'roseLs' | 'roseVor' | 'roseNav' | 'arc' | 'plan';
 /** Selector positions, left to right as on the EFIS control panel. */
 export const ND_MODES: readonly NdMode[] = ['roseLs', 'roseVor', 'roseNav', 'arc', 'plan'];
+/** ND range knob, NM, from the first detent to the last. */
+export type NdRange = 10 | 20 | 40 | 80 | 160 | 320;
+export const ND_RANGES: readonly NdRange[] = [10, 20, 40, 80, 160, 320];
+/** ADF / OFF / VOR switches under the ND knobs; 1 is on the left, 2 on the right. */
+export type NavaidMode = 'adf' | 'off' | 'vor';
+export type NavaidIndex = 1 | 2;
 /** CSTR / WPT / VOR.D / NDB on the EFIS panel: one lit at a time, `none` = all off. */
 export type NdFilter = 'none' | 'cstr' | 'wpt' | 'vord' | 'ndb';
 
@@ -538,6 +544,9 @@ export interface EfisState {
   /** LS pushbutton: ILS scales on the PFD. */
   readonly ls: boolean;
   readonly ndMode: NdMode;
+  readonly ndRange: NdRange;
+  /** Switches 1 and 2, in that order. */
+  readonly navaids: readonly [NavaidMode, NavaidMode];
   /** CSTR / WPT / VOR.D / NDB pushbutton lit on the panel. */
   readonly ndFilter: NdFilter;
   /** ARPT pushbutton, independent of the other overlays. */

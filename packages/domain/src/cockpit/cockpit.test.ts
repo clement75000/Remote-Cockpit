@@ -223,6 +223,8 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
       baro: hectopascals(1013),
       ls: false,
       ndMode: 'arc',
+      ndRange: 40,
+      navaids: ['off', 'off'],
       ndFilter: 'none',
       arpt: false,
       terrOnNd: false,
@@ -233,6 +235,8 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
       baro: null,
       ls: false,
       ndMode: 'arc',
+      ndRange: 40,
+      navaids: ['off', 'off'],
       ndFilter: 'none',
       arpt: false,
       terrOnNd: false,
@@ -822,6 +826,10 @@ describe('overhead, EFIS and brake commands', () => {
     expect(holds({ type: 'efis.ls', side: 'capt', on: false }, base)).toBe(true);
     expect(holds({ type: 'efis.ndMode', side: 'fo', mode: 'arc' }, base)).toBe(true);
     expect(holds({ type: 'efis.ndMode', side: 'fo', mode: 'plan' }, base)).toBe(false);
+    expect(holds({ type: 'efis.ndRange', side: 'fo', range: 40 }, base)).toBe(true);
+    expect(holds({ type: 'efis.ndRange', side: 'fo', range: 80 }, base)).toBe(false);
+    expect(holds({ type: 'efis.navaid', side: 'fo', navaid: 2, mode: 'off' }, base)).toBe(true);
+    expect(holds({ type: 'efis.navaid', side: 'fo', navaid: 1, mode: 'vor' }, base)).toBe(false);
     expect(holds({ type: 'efis.ndFilter', side: 'fo', filter: 'none' }, base)).toBe(true);
     expect(holds({ type: 'efis.ndFilter', side: 'fo', filter: 'wpt' }, base)).toBe(false);
     expect(holds({ type: 'efis.arpt', side: 'fo', on: false }, base)).toBe(true);
