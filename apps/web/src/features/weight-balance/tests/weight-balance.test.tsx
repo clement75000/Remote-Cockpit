@@ -146,6 +146,7 @@ function renderPage(options: { readonly plannedLoad?: boolean } = {}) {
       lat: 49,
       lon: 2.5,
       altitudeMsl: 392,
+      indicatedAltitude: 392,
       heading: 268,
       track: 268,
       groundSpeed: 0,

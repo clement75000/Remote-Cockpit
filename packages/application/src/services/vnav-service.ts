@@ -66,7 +66,8 @@ export class VnavService {
             ? vnavStatus(
                 profile,
                 {
-                  altitudeFt: feet(state.position.altitudeMsl),
+                  // Constraints and the FCU are barometric: compare with what the altimeter reads.
+                  altitudeFt: feet(state.position.indicatedAltitude),
                   verticalSpeedFpm: state.position.verticalSpeed,
                   groundSpeedKt: knots(state.position.groundSpeed),
                   onGround: state.position.onGround,

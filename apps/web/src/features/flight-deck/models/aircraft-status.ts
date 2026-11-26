@@ -80,7 +80,7 @@ export function toAircraftStatusViewModel(input: AircraftStatusInput): AircraftS
         id: 'alt',
         label: 'ALT',
         accessibleLabel: 'Altitude',
-        value: value(formatAltitude, p?.altitudeMsl),
+        value: value(formatAltitude, p?.indicatedAltitude),
         unit: 'ft',
         accessibleUnit: 'feet',
       },

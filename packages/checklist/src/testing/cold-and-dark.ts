@@ -150,6 +150,7 @@ export function coldAndDarkCockpit(): CockpitState {
 export const parkedPosition = (): PositionState => ({
   position: { lat: 49.0097, lon: 2.5479 },
   altitudeMsl: feet(392),
+  indicatedAltitude: feet(392),
   heading: degreesTrue(270),
   track: degreesTrue(270),
   groundSpeed: knots(0),

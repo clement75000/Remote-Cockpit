@@ -91,6 +91,7 @@ describe('FlightPhaseService', () => {
       position: {
         onGround: false,
         altitudeMsl: feet(15_000),
+        indicatedAltitude: feet(15_000),
         verticalSpeed: feetPerMinute(-1_000),
       },
     });

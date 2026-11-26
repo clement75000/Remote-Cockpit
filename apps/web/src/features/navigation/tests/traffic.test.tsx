@@ -83,6 +83,7 @@ describe('traffic on the map', () => {
         lat: 49.0,
         lon: 2.5,
         altitudeMsl: 6_000,
+        indicatedAltitude: 6_000,
         heading: 90,
         track: 90,
         groundSpeed: 250,

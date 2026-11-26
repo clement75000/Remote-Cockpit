@@ -50,7 +50,7 @@ export function aircraftReadouts(position: Position | null): readonly Readout[] 
     {
       label: 'ALT',
       accessibleLabel: 'Altitude',
-      value: position ? formatAltitude(position.altitudeMsl) : null,
+      value: position ? formatAltitude(position.indicatedAltitude) : null,
       unit: 'ft',
       trend,
     },
