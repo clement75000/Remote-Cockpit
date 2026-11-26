@@ -14,3 +14,6 @@ test-results/
 # Committed, non-secret development profile
 !apps/api/.env.mock
 .data/
+
+# Local screenshots
+shots/
