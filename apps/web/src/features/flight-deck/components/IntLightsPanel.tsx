@@ -1,9 +1,27 @@
+import { makeStyles, tokens } from '@fluentui/react-components';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { INTERIOR_LIGHTS, lightOptions } from '../models/panels';
 import { ControlPanel } from './ControlPanel';
 import { IntegLtKnob } from './IntegLtKnob';
 import { ToggleSwitchControl } from './ToggleSwitch';
+
+const useStyles = makeStyles({
+  /**
+   * Equal columns, so DOME and ANN LT sit under OVHD INTEG LT and ICE IND & STBY COMPASS (each
+   * switch was as wide as its legend and ANN LT landed ~40 px off the column above it).
+   */
+  grid: {
+    width: '100%',
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))',
+    columnGap: tokens.spacingHorizontalXL,
+    rowGap: tokens.spacingVerticalM,
+    alignItems: 'start',
+    // The knob centres itself: shrink it to its legend, so OVHD INTEG LT starts on the column edge.
+    '& > :first-child': { justifySelf: 'start' },
+  },
+});
 
 export interface IntLightsPanelProps {
   readonly systems: NonNullable<SystemsDto>;
@@ -12,22 +30,25 @@ export interface IntLightsPanelProps {
 
 /** Overhead INT LT panel: the OVHD INTEG LT knob, then ICE IND & STBY COMPASS, DOME and ANN LT. */
 export function IntLightsPanel({ systems, commands }: IntLightsPanelProps) {
+  const styles = useStyles();
   return (
     <ControlPanel title="INT LT" id="int-lt-title">
-      <IntegLtKnob panelLights={systems.panelLights} commands={commands} />
-      {INTERIOR_LIGHTS.map(({ light, label, accessibleLabel }) => (
-        <ToggleSwitchControl
-          key={light}
-          label={label}
-          accessibleLabel={accessibleLabel}
-          options={lightOptions(light)}
-          value={systems.lighting[light]}
-          lifecycle={commands.lifecycle([`lighting.${light}`])}
-          onSelect={(position) => {
-            commands.send({ type: 'lighting.set', light, position });
-          }}
-        />
-      ))}
+      <div className={styles.grid}>
+        <IntegLtKnob panelLights={systems.panelLights} commands={commands} />
+        {INTERIOR_LIGHTS.map(({ light, label, accessibleLabel }) => (
+          <ToggleSwitchControl
+            key={light}
+            label={label}
+            accessibleLabel={accessibleLabel}
+            options={lightOptions(light)}
+            value={systems.lighting[light]}
+            lifecycle={commands.lifecycle([`lighting.${light}`])}
+            onSelect={(position) => {
+              commands.send({ type: 'lighting.set', light, position });
+            }}
+          />
+        ))}
+      </div>
     </ControlPanel>
   );
 }

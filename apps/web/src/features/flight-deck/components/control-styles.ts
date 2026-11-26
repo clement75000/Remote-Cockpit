@@ -152,13 +152,45 @@ export const useControlStyles = makeStyles({
    * PRESS, then EXT LT | APU | INT LT), wrapping when narrow.
    */
   overheadRow: {
-    gridColumn: '1 / -1',
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'stretch',
     gap: tokens.spacingHorizontalM,
     minWidth: 0,
     '& > *': { flex: '1 1 18rem', minWidth: 0 },
+  },
+  /** PRESS/LT right column: the container the lights grid lays itself out by. */
+  lightsColumn: {
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    containerType: 'inline-size',
+  },
+  /**
+   * PRESS/LT: ANTI ICE · SIGNS | CABIN PRESS over EXT LT | APU | INT LT. From 60rem the two rows
+   * share one column grid, so the gutters line up (were 6 px apart); EXT LT keeps the wider share
+   * for its four switch columns. Narrower, each row wraps on its own.
+   */
+  lightsGrid: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingHorizontalM,
+    flexGrow: 1,
+    '& > :last-child': { flexGrow: 1 },
+    '@container (min-width: 60rem)': {
+      display: 'grid',
+      gridTemplateColumns: 'minmax(0, 1.15fr) auto minmax(0, 1fr)',
+      gridTemplateRows: 'auto 1fr',
+    },
+  },
+  /** The rows of `lightsGrid`: their cards become its cells when it is a grid. */
+  lightsRow: {
+    '@container (min-width: 60rem)': {
+      display: 'contents',
+      // ANTI ICE & SIGNS over EXT LT; CABIN PRESS over APU and INT LT.
+      '& > :first-child': { gridColumn: '1' },
+      '& > :nth-child(2):last-child': { gridColumn: '2 / -1' },
+    },
   },
   /** The overhead's lower part: OXYGEN, CALLS and WIPER on the left of the wide panels. */
   overheadLower: {
@@ -176,11 +208,23 @@ export const useControlStyles = makeStyles({
     },
   },
   /** In an `overheadRow`: a card that takes its own width only (APU). */
-  rowNarrow: { flex: '0 0 auto', display: 'flex', '& > *': { flexGrow: 1 } },
+  rowNarrow: { flex: '0 0 auto', display: 'flex', gridColumn: '2', '& > *': { flexGrow: 1 } },
   /** In an `overheadRow`: the widest card (EXT LT: its three-position switches need room). */
-  rowWidest: { flex: '3 1 28rem', display: 'flex', minWidth: 0, '& > *': { flexGrow: 1 } },
+  rowWidest: {
+    flex: '3 1 28rem',
+    display: 'flex',
+    gridColumn: '1',
+    minWidth: 0,
+    '& > *': { flexGrow: 1 },
+  },
   /** In an `overheadRow`: a card that takes the larger share (EXT LT, INT LT). */
-  rowWide: { flex: '2 1 24rem', display: 'flex', minWidth: 0, '& > *': { flexGrow: 1 } },
+  rowWide: {
+    flex: '2 1 24rem',
+    display: 'flex',
+    gridColumn: '3',
+    minWidth: 0,
+    '& > *': { flexGrow: 1 },
+  },
   /** A card of an OVHD group across every column (FIRE keeps its one row). */
   groupFull: { gridColumn: '1 / -1', minWidth: 0 },
   /** Several small cards sharing one column of an OVHD group. */
@@ -190,6 +234,8 @@ export const useControlStyles = makeStyles({
     gap: tokens.spacingVerticalM,
     minWidth: 0,
   },
+  /** A `groupStack` whose last card takes the spare height, ending level with the card beside it. */
+  fillLast: { '& > :last-child': { flexGrow: 1 } },
   /** Rotary knobs side by side (ADIRS 1, 3, 2), wrapping when the card is narrow. */
   rotaryRow: {
     // Full card width: in a shrink-to-fit card body an auto-fit grid collapses to one column.
