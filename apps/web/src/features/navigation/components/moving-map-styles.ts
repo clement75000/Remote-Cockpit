@@ -14,12 +14,11 @@ export const useMovingMapStyles = makeStyles({
   // Top right: GS and the taxi figures; the lower edge is left to the thumb keys (docs/17 §8.4.1).
   data: {
     position: 'absolute',
-    right: tokens.spacingHorizontalM,
+    // Left of the map keys' column, never over it (a short map lets the column reach the top).
+    right: `calc(2 * ${tokens.spacingHorizontalS} + ${touchTarget.minimum})`,
     top: tokens.spacingVerticalM,
-    maxWidth: `min(50%, calc(100% - 2 * ${tokens.spacingHorizontalM}))`,
-    // Small screens: left of the map keys' column, never over it.
+    maxWidth: `min(50%, calc(100% - 3 * ${tokens.spacingHorizontalS} - ${touchTarget.minimum}))`,
     '@media (max-width: 767px), (max-height: 499px)': {
-      right: `calc(2 * ${tokens.spacingHorizontalS} + ${touchTarget.minimum})`,
       top: tokens.spacingVerticalS,
       maxWidth: `calc(100% - 3 * ${tokens.spacingHorizontalS} - ${touchTarget.minimum})`,
       columnGap: tokens.spacingHorizontalM,
