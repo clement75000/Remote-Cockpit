@@ -169,7 +169,12 @@ export const useControlStyles = makeStyles({
     gap: tokens.spacingHorizontalM,
     alignItems: 'start',
     minWidth: 0,
-    '@media (min-width: 1100px)': { gridTemplateColumns: '18rem minmax(0, 1fr)' },
+    '@media (min-width: 1100px)': {
+      gridTemplateColumns: '18rem minmax(0, 1fr)',
+      // Both columns end on one line: the last card of each (WIPERS, the lights row) grows.
+      alignItems: 'stretch',
+      '& > div > :last-child': { flexGrow: 1 },
+    },
   },
   /** In an `overheadRow`: a card that takes its own width only (APU). */
   rowNarrow: { flex: '0 0 auto', display: 'flex', '& > *': { flexGrow: 1 } },

@@ -1,5 +1,6 @@
 import { makeStyles, mergeClasses } from '@fluentui/react-components';
 import { useCardCameraFollow } from '../hooks/use-camera';
+import { FitHeight } from '../../../shared/components/FitHeight';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import type { OverheadTab } from '../models/overhead-tabs';
@@ -37,21 +38,23 @@ export function OverheadPage({ group }: OverheadPageProps) {
   if (!systems) return <ControlsUnavailable />;
 
   return (
-    <div
-      className={mergeClasses(control.overheadGroup, control.compactCards)}
-      onClickCapture={follow}
-    >
-      <div className={styles.camera}>
-        <CameraShortcut card={OVERHEAD_CARD} title="OVHD" />
+    <FitHeight>
+      <div
+        className={mergeClasses(control.overheadGroup, control.compactCards)}
+        onClickCapture={follow}
+      >
+        <div className={styles.camera}>
+          <CameraShortcut card={OVERHEAD_CARD} title="OVHD" />
+        </div>
+        <CardCameraContext.Provider value={false}>
+          <OverheadGroup tab={group} systems={systems} commands={commands} can={can} />
+        </CardCameraContext.Provider>
+        <GuardDialog
+          request={commands.guardRequest}
+          onConfirm={commands.confirmGuard}
+          onCancel={commands.cancelGuard}
+        />
       </div>
-      <CardCameraContext.Provider value={false}>
-        <OverheadGroup tab={group} systems={systems} commands={commands} can={can} />
-      </CardCameraContext.Provider>
-      <GuardDialog
-        request={commands.guardRequest}
-        onConfirm={commands.confirmGuard}
-        onCancel={commands.cancelGuard}
-      />
-    </div>
+    </FitHeight>
   );
 }
