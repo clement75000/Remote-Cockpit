@@ -12,6 +12,7 @@ import { CommandStatus } from './CommandStatus';
 import { ControlGroup } from './ControlGroup';
 import { ControlPanel } from './ControlPanel';
 import { EntryField } from './EntryField';
+import { SegmentDisplay } from './SegmentDisplay';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
@@ -29,8 +30,8 @@ export function AtcPanel({ radios, commands }: AtcPanelProps) {
       <ControlGroup title="CODE" inline>
         <div className={control.column}>
           <CommandStatus lifecycle={commands.lifecycle(['transponder.code'])} control="Transponder">
-            <output className={control.readout} aria-label={`Squawk ${radios.transponderCode}`}>
-              {radios.transponderCode}
+            <output aria-label={`Squawk ${radios.transponderCode}`}>
+              <SegmentDisplay className={control.segmentWindow} text={radios.transponderCode} />
             </output>
           </CommandStatus>
         </div>

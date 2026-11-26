@@ -356,6 +356,8 @@ export const useControlStyles = makeStyles({
     color: tokens.colorNeutralForeground1,
     lineHeight: tokens.lineHeightHero800,
   },
+  /** Digit height of a stand-alone segment window (ATC squawk), level with a flight-control key. */
+  segmentWindow: { fontSize: tokens.fontSizeHero800 },
   caption: {
     fontSize: tokens.fontSizeBase200,
     fontWeight: tokens.fontWeightSemibold,

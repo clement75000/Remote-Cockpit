@@ -8,8 +8,12 @@ import { CommandStatus } from './CommandStatus';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { EntryField } from './EntryField';
 import { GuardDialog } from './GuardDialog';
+import { SegmentDisplay } from './SegmentDisplay';
 import { useControlStyles } from './control-styles';
+import { CameraShortcut } from './CameraShortcut';
+import { CardCameraContext } from './card-camera-context';
 import { CardHeading } from './CardHeading';
+import { useCardCameraFollow } from '../hooks/use-camera';
 
 const useStyles = makeStyles({
   frequencies: {
@@ -20,20 +24,40 @@ const useStyles = makeStyles({
     alignItems: 'end',
     gap: tokens.spacingHorizontalS,
   },
-  value: { display: 'flex', flexDirection: 'column', minWidth: 0 },
+  value: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXXS, minWidth: 0 },
   standby: { alignItems: 'flex-end', textAlign: 'end' },
-  frequency: {
-    // ~7.5% of the row per glyph keeps "121.950" + swap key inside the card; capped at Hero 700.
-    fontSize: `clamp(${tokens.fontSizeBase400}, 7.5cqi, ${tokens.fontSizeHero700})`,
-    lineHeight: tokens.lineHeightHero700,
-    whiteSpace: 'nowrap',
+  /** The white lettering printed above each RMP window. */
+  legend: {
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightBold,
+    letterSpacing: '0.08em',
+    color: tokens.colorNeutralForeground2,
   },
+  frequency: {
+    // Digit height ~9% of the row keeps two windows + transfer key inside a 300px card.
+    fontSize: `clamp(${tokens.fontSizeBase400}, 9cqi, ${tokens.fontSizeHero800})`,
+  },
+  transfer: {
+    fontFamily: tokens.fontFamilyBase,
+    fontSize: tokens.fontSizeHero700,
+    lineHeight: 1,
+    paddingInline: tokens.spacingHorizontalS,
+  },
+  camera: { display: 'flex', justifyContent: 'flex-end', gridColumn: '1 / -1' },
 });
 
-/** Flight Deck › Radio (FR-FD-07): COM and NAV active/standby with transfer, the ATC panel and TCAS. */
+/** Where the Radio page's camera views are saved: one set for the whole pedestal page. */
+const RADIO_CARD = 'radio-page';
+
+/**
+ * Flight Deck › Radio (FR-FD-07): COM and NAV active/standby with transfer, the ATC panel and TCAS.
+ * One camera shortcut serves the whole page; the cards carry none.
+ */
 export function RadiosPage() {
   const styles = useStyles();
   const control = useControlStyles();
+  const follow = useCardCameraFollow(RADIO_CARD);
   const systems = useSystems().data;
   const commands = useFlightDeckCommands();
   if (!systems) return <ControlsUnavailable />;
@@ -44,36 +68,39 @@ export function RadiosPage() {
     const titleId = `radio-${radio}-title`;
     return (
       <section key={radio} className={control.panel} aria-labelledby={titleId}>
-        <CardHeading icon={radio.startsWith('com') ? 'radio' : 'adirs'} id={titleId} title={label}>
+        <CardHeading
+          icon={radio.startsWith('com') ? 'radio' : 'adirs'}
+          id={titleId}
+          title={label}
+          camera={false}
+        >
           {label}
         </CardHeading>
         <div className={styles.frequencies}>
           <div className={styles.value}>
-            <span className={control.caption}>ACTIVE</span>
-            <output
-              className={mergeClasses(control.readout, styles.frequency)}
-              aria-label={`${label} active ${formatFrequency(radio, active)}`}
-            >
-              {formatFrequency(radio, active)}
+            <span className={styles.legend} aria-hidden="true">
+              ACTIVE
+            </span>
+            <output aria-label={`${label} active ${formatFrequency(radio, active)}`}>
+              <SegmentDisplay className={styles.frequency} text={formatFrequency(radio, active)} />
             </output>
           </div>
           <button
             type="button"
-            className={control.button}
+            className={mergeClasses(control.button, styles.transfer)}
             aria-label={`Transfer ${label}: swap active and standby`}
             onClick={() => {
               commands.send({ type: 'radio.swap', radio });
             }}
           >
-            ⇄
+            ↔
           </button>
           <div className={mergeClasses(styles.value, styles.standby)}>
-            <span className={control.caption}>STBY</span>
-            <output
-              className={mergeClasses(control.readout, styles.frequency)}
-              aria-label={`${label} standby ${formatFrequency(radio, standby)}`}
-            >
-              {formatFrequency(radio, standby)}
+            <span className={styles.legend} aria-hidden="true">
+              STBY/CRS
+            </span>
+            <output aria-label={`${label} standby ${formatFrequency(radio, standby)}`}>
+              <SegmentDisplay className={styles.frequency} text={formatFrequency(radio, standby)} />
             </output>
           </div>
         </div>
@@ -98,9 +125,14 @@ export function RadiosPage() {
   };
 
   return (
-    <div className={control.panels}>
+    <div className={control.panels} onClickCapture={follow}>
+      <div className={styles.camera}>
+        <CameraShortcut card={RADIO_CARD} title="Radio" />
+      </div>
       {RADIOS.map(({ id, label }) => radioPanel(id, label))}
-      <AtcPanel radios={radios} commands={commands} />
+      <CardCameraContext.Provider value={false}>
+        <AtcPanel radios={radios} commands={commands} />
+      </CardCameraContext.Provider>
       <GuardDialog
         request={commands.guardRequest}
         onConfirm={commands.confirmGuard}
