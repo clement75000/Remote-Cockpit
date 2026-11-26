@@ -299,6 +299,34 @@ describe('FlightPlanService with a live FMS link', () => {
     service.dispose();
   });
 
+  it('keeps the cruise level the FMS clears on entering the descent', async () => {
+    const { service, reader, changes, flush } = setupLive();
+    reader.next = connected('fms-plan', 0, { cruiseAltitudeFt: 35_000 });
+    service.start();
+    await flush(0);
+    const plan = service.current();
+    const announced = changes().length;
+    reader.next = connected('fms-plan', 0, { cruiseAltitudeFt: null }); // DESCENT phase
+    await flush(2_000);
+    expect(service.current()).toBe(plan); // nothing changed for the clients
+    expect(changes()).toHaveLength(announced);
+    // Another flight does not inherit it.
+    reader.next = connected('fms-next', 0, { cruiseAltitudeFt: null });
+    await flush(2_000);
+    expect(service.current()?.cruiseAltitudeFt).toBeNull();
+    service.dispose();
+  });
+
+  it('takes the imported cruise level for the same flight when the FMS has none', async () => {
+    const { service, reader, flush } = setupLive();
+    await service.importPlanFile('PLAN:briefed'); // same airports as the FMS plan, 30,000 ft
+    reader.next = connected('fms-plan', 0, { cruiseAltitudeFt: null });
+    service.start();
+    await flush(0);
+    expect(service.current()?.cruiseAltitudeFt).toBe(30_000);
+    service.dispose();
+  });
+
   it('on a flight restart, drops the old import and follows what the FMS holds next', async () => {
     const { service, reader, eventBus, changes, flush } = setupLive();
     await service.importPlanFile('PLAN:old-flight');

@@ -99,6 +99,7 @@ function renderAt(ui: React.ReactNode, lat: number, lon: number, heading = 270) 
       lat,
       lon,
       altitudeMsl: 0,
+      indicatedAltitude: 0,
       heading,
       track: heading,
       groundSpeed: 12,

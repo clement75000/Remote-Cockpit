@@ -87,6 +87,7 @@ describe('FCU model', () => {
     indicatedAirspeed: 251.4,
     verticalSpeed: 1840,
     altitudeMsl: 12_004,
+    indicatedAltitude: 12_004,
     heading: 123.6,
   }).position;
 

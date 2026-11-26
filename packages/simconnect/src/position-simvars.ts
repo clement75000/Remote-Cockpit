@@ -18,6 +18,8 @@ export const POSITION_SIMVARS: readonly SimVarDefinition[] = [
   { name: 'AIRSPEED INDICATED', unit: 'knots', type: 'float64' },
   { name: 'VERTICAL SPEED', unit: 'feet per minute', type: 'float64' },
   { name: 'SIM ON GROUND', unit: 'bool', type: 'int32' },
+  // Barometric, with the captain's baro setting (QNH or STD): what the PFD altimeter shows.
+  { name: 'INDICATED ALTITUDE', unit: 'feet', type: 'float64' },
 ];
 
 export const TITLE_SIMVAR: readonly SimVarDefinition[] = [
@@ -32,7 +34,7 @@ const num = (value: SimVarValue | undefined): number | null =>
  * samples that are malformed or outside WGS84, which the simulator can produce while loading.
  */
 export function toPositionState(values: readonly SimVarValue[]): PositionState | null {
-  const [lat, lon, alt, heading, track, gs, ias, vs, onGround] = values.map(num);
+  const [lat, lon, alt, heading, track, gs, ias, vs, onGround, indicatedAlt] = values.map(num);
   if (
     lat == null ||
     lon == null ||
@@ -42,7 +44,8 @@ export function toPositionState(values: readonly SimVarValue[]): PositionState |
     gs == null ||
     ias == null ||
     vs == null ||
-    onGround == null
+    onGround == null ||
+    indicatedAlt == null
   ) {
     return null;
   }
@@ -50,6 +53,7 @@ export function toPositionState(values: readonly SimVarValue[]): PositionState |
   return {
     position: { lat, lon },
     altitudeMsl: feet(alt),
+    indicatedAltitude: feet(indicatedAlt),
     heading: degreesTrue(heading),
     track: degreesTrue(track),
     groundSpeed: knots(gs),

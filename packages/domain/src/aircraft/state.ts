@@ -5,7 +5,16 @@ import type { AircraftIdentity } from './identity';
 
 export interface PositionState {
   readonly position: GeoPoint;
+  /**
+   * True altitude above mean sea level (geometric). Use it for terrain, geometry and logic that
+   * must not move with the baro setting; it differs from the altimeter outside ISA conditions.
+   */
   readonly altitudeMsl: Feet;
+  /**
+   * Barometric altitude with the captain's baro setting (QNH, or STD = pressure altitude): what
+   * the PFD shows. Use it for pilot readouts and anything compared with FCU, charts or ATC.
+   */
+  readonly indicatedAltitude: Feet;
   readonly heading: DegreesTrue;
   readonly track: DegreesTrue;
   readonly groundSpeed: Knots;

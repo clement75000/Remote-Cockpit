@@ -13,7 +13,8 @@ const climbing: AircraftStateDto = {
   position: {
     lat: 49,
     lon: 2.5,
-    altitudeMsl: 8_444,
+    altitudeMsl: 8_150,
+    indicatedAltitude: 8_444,
     heading: 90,
     track: 92,
     groundSpeed: 280,

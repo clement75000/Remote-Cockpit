@@ -24,6 +24,7 @@ export function toAircraftStateDto(state: AircraftState | null): AircraftStateDt
       lat: p.position.lat,
       lon: p.position.lon,
       altitudeMsl: p.altitudeMsl,
+      indicatedAltitude: p.indicatedAltitude,
       heading: p.heading,
       track: p.track,
       groundSpeed: p.groundSpeed,

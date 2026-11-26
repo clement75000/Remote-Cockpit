@@ -142,7 +142,7 @@ export function fcuWindows(a: Autoflight, position: Position | undefined): FcuWi
       selected: !a.altitudeManaged,
       value: a.selectedAltitude,
       steps: STEPS.altitude,
-      actual: position ? `ALT ${String(Math.round(position.altitudeMsl))}` : null,
+      actual: position ? `ALT ${String(Math.round(position.indicatedAltitude))}` : null,
       targets: ['fcu.altitude', 'fcu.altitude.mode'],
       legends: [{ label: 'ALT', active: true }],
       pushHint: 'MNGD',

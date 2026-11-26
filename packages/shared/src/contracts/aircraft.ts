@@ -49,7 +49,10 @@ export type AircraftIdentityDto = z.infer<typeof aircraftIdentityDtoSchema>;
 export const positionDtoSchema = z.object({
   lat: z.number().min(-90).max(90),
   lon: z.number().min(-180).max(180),
+  /** True altitude MSL (ft): terrain and geometry. */
   altitudeMsl: z.number(),
+  /** Barometric altitude with the captain's baro setting (ft): what the PFD shows. */
+  indicatedAltitude: z.number(),
   heading: z.number().min(0).lt(360),
   track: z.number().min(0).lt(360),
   groundSpeed: z.number(),

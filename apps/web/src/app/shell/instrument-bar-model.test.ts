@@ -1,6 +1,7 @@
 import type { SystemsDto } from '@remote-cockpit/shared';
 import { describe, expect, it } from 'vitest';
 import { SYSTEMS } from '../../features/flight-deck/tests/fixtures';
+import { formatAltitude } from '../../shared/format/aviation-format';
 import { slotWidth, flightIndicators, systemIndicators } from './instrument-bar-model';
 
 type Systems = NonNullable<SystemsDto>;
@@ -75,7 +76,8 @@ describe('instrument bar model', () => {
       position: {
         lat: 0,
         lon: 0,
-        altitudeMsl: 12_000,
+        altitudeMsl: 23_650, // true altitude, colder than ISA
+        indicatedAltitude: 24_000, // what the PFD shows on STD
         heading: 90,
         track: 90,
         groundSpeed: 300,
@@ -86,6 +88,7 @@ describe('instrument bar model', () => {
     });
     expect(list.map((i) => i.label)).toEqual(['IAS', 'ALT', 'V/S', 'HDG', 'GS']);
     expect(list[0]?.value).toBe('250');
+    expect(list[1]?.value).toBe(formatAltitude(24_000)); // the altimeter, not true altitude
   });
 
   it('puts a fire warning first', () => {
@@ -154,6 +157,7 @@ describe('instrument bar model', () => {
           lat: 0,
           lon: 0,
           altitudeMsl: 0,
+          indicatedAltitude: 0,
           heading: 0,
           track: 0,
           groundSpeed: 0,

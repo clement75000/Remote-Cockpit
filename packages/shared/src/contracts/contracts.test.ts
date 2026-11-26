@@ -64,6 +64,7 @@ describe('Aircraft contracts', () => {
       lat: 91,
       lon: 0,
       altitudeMsl: 0,
+      indicatedAltitude: 0,
       heading: 0,
       track: 0,
       groundSpeed: 0,
