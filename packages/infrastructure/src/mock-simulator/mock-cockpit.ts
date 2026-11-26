@@ -214,7 +214,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
         terrOnNd: false,
       },
     },
-    radar: { sys: 'sys1', mode: 'wx', gcs: true, pws: true },
+    radar: { sys: 'sys1', mode: 'wx', gcs: true, multiscan: true, pws: true },
     displays: {
       captPfd: percent(100),
       captNd: percent(100),
@@ -627,6 +627,8 @@ export function applyMockCommand(
       return with_({ radar: { ...state.radar, mode: command.mode } });
     case 'radar.gcs':
       return with_({ radar: { ...state.radar, gcs: command.auto } });
+    case 'radar.multiscan':
+      return with_({ radar: { ...state.radar, multiscan: command.auto } });
     case 'radar.pws':
       return with_({ radar: { ...state.radar, pws: command.auto } });
     case 'display.brightness':

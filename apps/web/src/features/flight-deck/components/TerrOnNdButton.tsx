@@ -9,7 +9,7 @@ const useStyles = makeStyles({
   /** Printed under the lens, as on the panel. */
   name: {
     fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
+    fontSize: tokens.fontSizeBase300,
     fontWeight: tokens.fontWeightBold,
     letterSpacing: '0.08em',
     color: aviationVars.avPanelLegend,

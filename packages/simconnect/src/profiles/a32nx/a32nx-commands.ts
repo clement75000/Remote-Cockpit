@@ -571,6 +571,8 @@ export function translateA32nxCommand(
       return [lvar('XMLVAR_A320_WEATHERRADAR_MODE', RADAR_MODE_POSITIONS.indexOf(command.mode))];
     case 'radar.gcs':
       return [lvar('A32NX_RADAR_GCS_AUTO', flag(command.auto))];
+    case 'radar.multiscan':
+      return [lvar('A32NX_RADAR_MULTISCAN_AUTO', flag(command.auto))];
     case 'radar.pws':
       return [lvar('A32NX_SWITCH_RADAR_PWS_POSITION', flag(command.auto))];
     case 'efis.terrOnNd':

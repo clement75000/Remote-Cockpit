@@ -242,7 +242,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
       terrOnNd: false,
     },
   },
-  radar: { sys: 'sys1', mode: 'wx', gcs: true, pws: true },
+  radar: { sys: 'sys1', mode: 'wx', gcs: true, multiscan: true, pws: true },
   displays: {
     captPfd: percent(100),
     captNd: percent(100),

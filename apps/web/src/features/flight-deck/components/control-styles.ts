@@ -89,18 +89,11 @@ export const useControlStyles = makeStyles({
     gridAutoRows: '1fr',
     alignItems: 'stretch',
   },
-  /** EFIS page: one row of columns, all as tall as the tallest, from tablet landscape up. */
   /** The two EFIS panels: wide enough for baro and ND controls side by side in each. */
   efisPanels: {
     display: 'grid',
     gap: tokens.spacingHorizontalL,
     gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 460px), 1fr))',
-  },
-  efisRow: {
-    display: 'grid',
-    gap: tokens.spacingHorizontalL,
-    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-    alignItems: 'stretch',
   },
   /** Overhead: slightly tighter cards and columns, so the page fits a laptop screen. */
   compactCards: {
@@ -205,13 +198,6 @@ export const useControlStyles = makeStyles({
     gridTemplateColumns: 'repeat(auto-fit, minmax(10rem, 1fr))',
     gap: tokens.spacingHorizontalS,
     justifyItems: 'center',
-  },
-  /** Cards stacked in one column of `efisRow`, sharing its height. */
-  columnStack: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingHorizontalL,
-    '& > *': { flexGrow: 1 },
   },
   /**
    * Beside a tall card on `grid3`: the next cards in a nested grid of their own, so their rows

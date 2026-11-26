@@ -12,13 +12,16 @@ import { NdFilterButtons } from './NdFilterButtons';
 
 const useStyles = makeStyles({
   full: { flexBasis: '100%', minWidth: 0 },
+  body: { flexBasis: '100%', minWidth: 0, containerType: 'inline-size' },
   /** Baro on the left, ND controls on the right, as on the glareshield; stacked when narrow. */
   layout: {
-    flexBasis: '100%',
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gap: tokens.spacingHorizontalL,
     alignItems: 'start',
+    '@container (min-width: 30rem)': {
+      gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.15fr)',
+    },
   },
   column: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM, minWidth: 0 },
   /** FD and LS under the baro knob, side by side. */
@@ -63,26 +66,28 @@ export function EfisPanel(props: EfisPanelProps) {
           commands={commands}
         />
       </div>
-      <div className={styles.layout}>
-        <div className={styles.column}>
-          <EfisBaro side={side} owner={owner} efis={efis} commands={commands} />
-          <div className={styles.pair}>
-            {fd === null || flightDirector === null ? null : (
-              <AnnunciatorButton
-                label="FD"
-                accessibleName={`${owner} FD`}
-                state={fd.state}
-                lit={fd.lit}
-                onPress={() => {
-                  commands.send({ type: 'autoflight.set', button: 'fd', on: !flightDirector });
-                }}
-              />
-            )}
-            <LsButton side={side} owner={owner} on={efis.ls} commands={commands} />
+      <div className={styles.body}>
+        <div className={styles.layout}>
+          <div className={styles.column}>
+            <EfisBaro side={side} owner={owner} efis={efis} commands={commands} />
+            <div className={styles.pair}>
+              {fd === null || flightDirector === null ? null : (
+                <AnnunciatorButton
+                  label="FD"
+                  accessibleName={`${owner} FD`}
+                  state={fd.state}
+                  lit={fd.lit}
+                  onPress={() => {
+                    commands.send({ type: 'autoflight.set', button: 'fd', on: !flightDirector });
+                  }}
+                />
+              )}
+              <LsButton side={side} owner={owner} on={efis.ls} commands={commands} />
+            </div>
           </div>
-        </div>
-        <div className={styles.column}>
-          <NdControls side={side} owner={owner} efis={efis} commands={commands} />
+          <div className={styles.column}>
+            <NdControls side={side} owner={owner} efis={efis} commands={commands} />
+          </div>
         </div>
       </div>
     </ControlPanel>

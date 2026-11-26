@@ -494,6 +494,7 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['radarSys', lvar('XMLVAR_A320_WEATHERRADAR_SYS')],
   ['radarMode', lvar('XMLVAR_A320_WEATHERRADAR_MODE')],
   ['radarGcs', lvar('A32NX_RADAR_GCS_AUTO')],
+  ['radarMultiscan', lvar('A32NX_RADAR_MULTISCAN_AUTO')],
   ['radarPws', lvar('A32NX_SWITCH_RADAR_PWS_POSITION')],
   // Display brightness
   ['brtCaptPfd', pot('captPfd')],
@@ -978,6 +979,7 @@ export function toA32nxCockpitState(
       sys: pick(RADAR_SYS_POSITIONS, v('radarSys')) ?? 'off',
       mode: pick(RADAR_MODE_POSITIONS, v('radarMode')) ?? 'wx',
       gcs: v('radarGcs') > 0.5,
+      multiscan: v('radarMultiscan') > 0.5,
       pws: v('radarPws') > 0.5,
     },
     displays: {

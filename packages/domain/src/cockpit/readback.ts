@@ -135,6 +135,7 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
     case 'display.brightness':
     case 'panelLight.brightness':
@@ -348,6 +349,8 @@ export function expectedReadback(
       return (state) => state.radar.mode === command.mode;
     case 'radar.gcs':
       return (state) => state.radar.gcs === command.auto;
+    case 'radar.multiscan':
+      return (state) => state.radar.multiscan === command.auto;
     case 'radar.pws':
       return (state) => state.radar.pws === command.auto;
     case 'display.brightness':

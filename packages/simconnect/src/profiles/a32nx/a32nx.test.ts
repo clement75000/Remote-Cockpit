@@ -577,6 +577,7 @@ describe('A32NX command translation', () => {
     [{ type: 'radar.mode', mode: 'map' }, [lv('XMLVAR_A320_WEATHERRADAR_MODE', 3)]],
     [{ type: 'radar.sys', sys: 'sys2' }, [lv('XMLVAR_A320_WEATHERRADAR_SYS', 2)]],
     [{ type: 'radar.pws', auto: false }, [lv('A32NX_SWITCH_RADAR_PWS_POSITION', 0)]],
+    [{ type: 'radar.multiscan', auto: false }, [lv('A32NX_RADAR_MULTISCAN_AUTO', 0)]],
     [{ type: 'efis.ndFilter', side: 'fo', filter: 'none' }, []],
     [
       { type: 'display.brightness', display: 'ecamUpper', brightness: percent(60) },

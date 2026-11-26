@@ -244,6 +244,7 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   radarSys: 0,
   radarMode: 0,
   radarGcs: 1,
+  radarMultiscan: 1,
   radarPws: 1,
   brtCaptPfd: 100,
   brtCaptNd: 100,

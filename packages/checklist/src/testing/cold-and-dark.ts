@@ -223,7 +223,7 @@ export function coldAndDarkCockpit(): CockpitState {
         terrOnNd: false,
       },
     },
-    radar: { sys: 'sys1', mode: 'wx', gcs: true, pws: true },
+    radar: { sys: 'sys1', mode: 'wx', gcs: true, multiscan: true, pws: true },
     displays: {
       captPfd: percent(0),
       captNd: percent(0),

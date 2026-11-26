@@ -305,6 +305,7 @@ export const systemsDtoSchema = z
       sys: radarSysSchema,
       mode: radarModeSchema,
       gcs: z.boolean(),
+      multiscan: z.boolean(),
       pws: z.boolean(),
     }),
     /** Brightness, 0-100 %. */

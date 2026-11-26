@@ -124,6 +124,7 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
     case 'speedbrake.arm':
     case 'flaps.set':

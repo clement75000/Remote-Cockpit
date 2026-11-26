@@ -258,6 +258,7 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
     case 'transponder.mode':
     case 'transponder.system':
@@ -460,6 +461,7 @@ export function operationalRejection(
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
     case 'display.brightness':
     case 'transponder.mode':
@@ -659,6 +661,7 @@ export function commandGuard(
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
     case 'display.brightness':
     case 'transponder.mode':

@@ -161,6 +161,7 @@ export type AircraftCommand =
   | { readonly type: 'radar.sys'; readonly sys: RadarSys }
   | { readonly type: 'radar.mode'; readonly mode: RadarMode }
   | { readonly type: 'radar.gcs'; readonly auto: boolean }
+  | { readonly type: 'radar.multiscan'; readonly auto: boolean }
   | { readonly type: 'radar.pws'; readonly auto: boolean }
   | {
       readonly type: 'display.brightness';
@@ -330,6 +331,7 @@ export function commandTarget(command: AircraftCommand): string {
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
       return `radar.${command.type.slice(6)}`;
     case 'display.brightness':
@@ -455,6 +457,7 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
     case 'display.brightness':
     case 'ecam.press':

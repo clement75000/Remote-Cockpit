@@ -212,7 +212,7 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
       terrOnNd: false,
     },
   },
-  radar: { sys: 'sys1', mode: 'wx', gcs: true, pws: true },
+  radar: { sys: 'sys1', mode: 'wx', gcs: true, multiscan: true, pws: true },
   displays: {
     captPfd: 100,
     captNd: 75,

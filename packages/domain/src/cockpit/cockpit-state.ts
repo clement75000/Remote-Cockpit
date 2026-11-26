@@ -565,6 +565,8 @@ export interface RadarState {
   readonly mode: RadarMode;
   /** GCS switch: ground clutter suppression on AUTO. */
   readonly gcs: boolean;
+  /** MULTISCAN switch: AUTO, else MAN. */
+  readonly multiscan: boolean;
   /** PWS switch: predictive windshear on AUTO. */
   readonly pws: boolean;
 }

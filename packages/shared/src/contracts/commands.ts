@@ -144,6 +144,7 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('radar.sys'), sys: radarSysSchema }),
   z.object({ type: z.literal('radar.mode'), mode: radarModeSchema }),
   z.object({ type: z.literal('radar.gcs'), auto: z.boolean() }),
+  z.object({ type: z.literal('radar.multiscan'), auto: z.boolean() }),
   z.object({ type: z.literal('radar.pws'), auto: z.boolean() }),
   /** Brightness in %. */
   z.object({ type: z.literal('display.brightness'), display: displayIdSchema, brightness: finite }),

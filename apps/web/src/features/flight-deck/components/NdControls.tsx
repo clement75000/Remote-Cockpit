@@ -2,8 +2,8 @@ import { makeStyles, tokens } from '@fluentui/react-components';
 import type { EfisSide, NavaidIndex } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import { ND_MODE_OPTIONS, ND_RANGE_OPTIONS, ndRangeOf } from '../models/efis';
-import { NavaidSwitch } from './NavaidSwitch';
+import { NAVAID_POSITIONS, ND_MODE_OPTIONS, ND_RANGE_OPTIONS, ndRangeOf } from '../models/efis';
+import { LeverSwitch } from './LeverSwitch';
 import { RotaryControl } from './RotaryControl';
 import { TerrOnNdButton } from './TerrOnNdButton';
 
@@ -14,7 +14,7 @@ const useStyles = makeStyles({
     gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
     justifyItems: 'center',
     rowGap: tokens.spacingVerticalS,
-    columnGap: tokens.spacingHorizontalXXL,
+    columnGap: tokens.spacingHorizontalS,
   },
   terr: { gridColumn: '1 / -1' },
 });
@@ -42,7 +42,7 @@ export function NdControls({ side, owner, efis, commands }: NdControlsProps) {
         options={ND_MODE_OPTIONS}
         value={efis.ndMode}
         compact
-        sweep={150}
+        sweep={190}
         lifecycle={commands.lifecycle([target('ndMode')])}
         onSelect={(mode) => {
           commands.send({ type: 'efis.ndMode', side, mode });
@@ -55,7 +55,7 @@ export function NdControls({ side, owner, efis, commands }: NdControlsProps) {
         options={ND_RANGE_OPTIONS}
         value={String(efis.ndRange)}
         compact
-        sweep={180}
+        sweep={220}
         lifecycle={commands.lifecycle([target('ndRange')])}
         onSelect={(value) => {
           const range = ndRangeOf(value);
@@ -63,9 +63,10 @@ export function NdControls({ side, owner, efis, commands }: NdControlsProps) {
         }}
       />
       {NAVAIDS.map((navaid) => (
-        <NavaidSwitch
+        <LeverSwitch
           key={navaid}
-          number={navaid}
+          title={String(navaid)}
+          options={NAVAID_POSITIONS}
           accessibleLabel={`${owner} ADF/VOR ${String(navaid)}`}
           value={efis.navaids[navaid - 1] ?? 'off'}
           lifecycle={commands.lifecycle([target(`navaid${String(navaid)}`)])}

@@ -1,7 +1,8 @@
-import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { mergeClasses } from '@fluentui/react-components';
+import { useState } from 'react';
 import type { EfisSide } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
-import { StepKey, aviationVars, touchTarget } from '@remote-cockpit/ui';
+import { StepKey } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { BARO_UNIT_OPTIONS, baroAfter, formatBaro, parseBaro } from '../models/efis';
 import { CommandStatus } from './CommandStatus';
@@ -9,47 +10,7 @@ import { EntryField } from './EntryField';
 import { RotaryControl } from './RotaryControl';
 import { lifecycleBorder } from './FcuWindow';
 import { useFcuStyles } from './fcu-styles';
-
-const useStyles = makeStyles({
-  root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS, minWidth: 0 },
-  legend: { justifyContent: 'center' },
-  /** −, the PULL STD knob, +: the knob turns by the keys and pulls / pushes by a tap. */
-  knobRow: {
-    display: 'grid',
-    gridTemplateColumns: 'auto auto auto',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: tokens.spacingHorizontalM,
-  },
-  /** The baro knob with "PULL STD" on its face; pulled out (STD) it sits proud of the bezel. */
-  knob: {
-    width: touchTarget.flightControl,
-    height: touchTarget.flightControl,
-    minWidth: '64px',
-    minHeight: '64px',
-    padding: 0,
-    borderRadius: '50%',
-    border: `${tokens.strokeWidthThicker} solid ${tokens.colorNeutralStroke1}`,
-    backgroundColor: tokens.colorNeutralBackground3,
-    color: tokens.colorNeutralForeground1,
-    boxShadow: `inset 0 -3px 6px ${tokens.colorNeutralShadowAmbient}`,
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightBold,
-    lineHeight: tokens.lineHeightBase200,
-    cursor: 'pointer',
-    touchAction: 'manipulation',
-    '@media (prefers-reduced-motion: no-preference)': {
-      transitionProperty: 'transform, box-shadow',
-      transitionDuration: tokens.durationFast,
-    },
-    ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
-  },
-  pulled: {
-    transform: 'scale(1.06)',
-    boxShadow: `0 4px 8px ${tokens.colorNeutralShadowKey}, inset 0 -3px 6px ${tokens.colorNeutralShadowAmbient}`,
-  },
-});
+import { useBaroStyles as useStyles } from './efis-baro-styles';
 
 export interface EfisBaroProps {
   readonly side: EfisSide;
@@ -60,12 +21,14 @@ export interface EfisBaroProps {
 }
 
 /**
- * Baro reference, as on the EFIS panel: the QNH window, the baro knob (turn with − / +, tap to
- * pull for STD or push back to QNH), the inHg / hPa selector and a typed QNH entry.
+ * Baro reference, as on the EFIS panel: the QNH window with the inHg / hPa selector beside it, and
+ * the baro knob (turn with − / +, tap to pull for STD or push back to QNH). Tapping the window
+ * opens a typed QNH entry in its place; it closes on SET, Escape or when focus leaves it.
  */
 export function EfisBaro({ side, owner, efis, commands }: EfisBaroProps) {
   const styles = useStyles();
   const fcu = useFcuStyles();
+  const [typing, setTyping] = useState(false);
   const target = (name: string) => `efis.${side}.${name}`;
   const std = efis.baroMode === 'std';
   const shown = formatBaro(efis.baro, efis.baroUnit);
@@ -87,20 +50,67 @@ export function EfisBaro({ side, owner, efis, commands }: EfisBaroProps) {
     </StepKey>
   );
 
+  const close = () => {
+    setTyping(false);
+  };
+  const entry = (
+    <EntryField
+      label={`QNH (${efis.baroUnit})`}
+      placeholder={efis.baroUnit === 'hPa' ? '1013' : '29.92'}
+      inputMode={efis.baroUnit === 'hPa' ? 'numeric' : 'decimal'}
+      focusOnOpen
+      onDone={close}
+      onCancel={close}
+      onSubmit={(text) => {
+        const parsed = parseBaro(text, efis.baroUnit);
+        if (!parsed.ok) return parsed;
+        commands.send({ type: 'efis.setBaro', side, pressure: parsed.pressure });
+        return { ok: true };
+      }}
+    />
+  );
+  const qnhWindow = (
+    <div className={mergeClasses(fcu.window, styles.window, lifecycleBorder(fcu, baroLifecycle))}>
+      <div className={mergeClasses(fcu.legends, styles.legend)} aria-hidden="true">
+        <span className={std ? undefined : fcu.legendActive}>QNH</span>
+      </div>
+      <div className={mergeClasses(fcu.well, styles.well)}>
+        <output
+          className={mergeClasses(fcu.readout, fcu.readoutCompact)}
+          aria-label={`${owner} baro ${shown}`}
+        >
+          {shown}
+        </output>
+      </div>
+      <button
+        type="button"
+        className={styles.open}
+        aria-label={`${owner} QNH: type a value`}
+        disabled={std}
+        onClick={() => {
+          setTyping(true);
+        }}
+      />
+    </div>
+  );
+
   return (
     <div className={styles.root}>
-      <div className={mergeClasses(fcu.window, lifecycleBorder(fcu, baroLifecycle))}>
-        <div className={mergeClasses(fcu.legends, styles.legend)} aria-hidden="true">
-          <span className={std ? undefined : fcu.legendActive}>QNH</span>
-        </div>
-        <div className={fcu.well}>
-          <output
-            className={mergeClasses(fcu.readout, fcu.readoutCompact)}
-            aria-label={`${owner} baro ${shown}`}
-          >
-            {shown}
-          </output>
-        </div>
+      <div className={styles.top}>
+        {typing && !std ? entry : qnhWindow}
+        <RotaryControl
+          label="BARO UNIT"
+          hideLabel
+          accessibleLabel={`${owner} baro unit`}
+          options={BARO_UNIT_OPTIONS}
+          value={efis.baroUnit}
+          mini
+          sweep={90}
+          lifecycle={commands.lifecycle([target('baroUnit')])}
+          onSelect={(unit) => {
+            commands.send({ type: 'efis.baroUnit', side, unit });
+          }}
+        />
       </div>
       <CommandStatus lifecycle={modeLifecycle} control={`${owner} baro reference`}>
         <div className={styles.knobRow}>
@@ -122,31 +132,6 @@ export function EfisBaro({ side, owner, efis, commands }: EfisBaroProps) {
         </div>
       </CommandStatus>
       <CommandStatus lifecycle={baroLifecycle} control={`${owner} QNH`} />
-      <RotaryControl
-        label="BARO UNIT"
-        hideLabel
-        accessibleLabel={`${owner} baro unit`}
-        options={BARO_UNIT_OPTIONS}
-        value={efis.baroUnit}
-        compact
-        sweep={70}
-        lifecycle={commands.lifecycle([target('baroUnit')])}
-        onSelect={(unit) => {
-          commands.send({ type: 'efis.baroUnit', side, unit });
-        }}
-      />
-      <EntryField
-        label={`QNH (${efis.baroUnit})`}
-        placeholder={efis.baroUnit === 'hPa' ? '1013' : '29.92'}
-        disabled={std}
-        inputMode={efis.baroUnit === 'hPa' ? 'numeric' : 'decimal'}
-        onSubmit={(text) => {
-          const parsed = parseBaro(text, efis.baroUnit);
-          if (!parsed.ok) return parsed;
-          commands.send({ type: 'efis.setBaro', side, pressure: parsed.pressure });
-          return { ok: true };
-        }}
-      />{' '}
     </div>
   );
 }
