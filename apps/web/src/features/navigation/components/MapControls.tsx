@@ -7,23 +7,24 @@ import {
   MenuPopover,
   MenuTrigger,
   makeStyles,
+  mergeClasses,
   tokens,
 } from '@fluentui/react-components';
 import {
-  Add24Regular,
+  Add20Regular,
   Airplane20Regular,
   ArrowUpRight20Regular,
   Branch20Regular,
   Building20Regular,
-  CompassNorthwest24Regular,
+  CompassNorthwest20Regular,
   Flowchart20Regular,
   Map20Regular,
   PeopleCommunity20Regular,
   Radar20Regular,
   Tag20Regular,
-  Layer24Regular,
-  Navigation24Regular,
-  Subtract24Regular,
+  Layer20Regular,
+  Navigation20Regular,
+  Subtract20Regular,
   Target24Regular,
 } from '@fluentui/react-icons';
 import { touchTarget } from '@remote-cockpit/ui';
@@ -46,28 +47,24 @@ const LAYER_ICONS: Readonly<Record<MapLayerGroup, ReactElement>> = {
   trackVector: <ArrowUpRight20Regular />,
 };
 
-/** Phones and landscape phones: 44 px keys hugging the edge, so the map stays visible. */
+/** Phones and landscape phones: the smallest keys, hugging the edge, so the map stays visible. */
 const SMALL = '@media (max-width: 767px), (max-height: 499px)';
 
 const useStyles = makeStyles({
   // Lower right edge: the thumb of a hand holding the tablet (docs/architecture/17 §8.4.1).
   root: {
     position: 'absolute',
-    right: tokens.spacingHorizontalM,
-    // A bottom sheet over the map (phones) sets how much room it takes.
-    bottom: `var(--rc-map-bottom, ${tokens.spacingVerticalXXL})`,
+    right: tokens.spacingHorizontalS,
+    // A bottom sheet over the map (phones) sets how much room it takes. The attribution badge
+    // sits left of this column (MapView), so the keys can use the whole edge.
+    bottom: `var(--rc-map-bottom, ${tokens.spacingVerticalS})`,
     display: 'flex',
     flexDirection: 'column',
-    gap: tokens.spacingVerticalS,
-    [SMALL]: {
-      right: tokens.spacingHorizontalS,
-      bottom: `var(--rc-map-bottom, ${tokens.spacingVerticalS})`,
-      gap: tokens.spacingVerticalXS,
-      // A short map: the column scrolls rather than running off the top.
-      maxHeight: `calc(100% - 2 * ${tokens.spacingVerticalS})`,
-      overflowY: 'auto',
-      scrollbarWidth: 'none',
-    },
+    gap: tokens.spacingVerticalXS,
+    // A short map: the column scrolls rather than running off the top.
+    maxHeight: `calc(100% - ${tokens.spacingVerticalS} - var(--rc-map-bottom, ${tokens.spacingVerticalS}))`,
+    overflowY: 'auto',
+    scrollbarWidth: 'none',
   },
   presets: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
   layerPopover: { padding: tokens.spacingVerticalXXS, minWidth: '200px' },
@@ -79,30 +76,31 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase400,
     fontWeight: tokens.fontWeightSemibold,
   },
+  // Compact keys that still meet the minimum touch target (NFR-05).
   button: {
-    minWidth: touchTarget.standard,
-    minHeight: touchTarget.standard,
+    width: touchTarget.minimum,
+    minWidth: touchTarget.minimum,
+    height: touchTarget.minimum,
+    minHeight: touchTarget.minimum,
+    paddingInline: 0,
     boxShadow: tokens.shadow8,
     fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase200,
     fontWeight: tokens.fontWeightBold,
-    [SMALL]: {
-      minWidth: touchTarget.minimum,
-      minHeight: touchTarget.minimum,
-      paddingInline: tokens.spacingHorizontalXS,
-    },
   },
+  // The orientation key carries a label next to its icon: let it widen.
+  labelled: { width: 'auto', paddingInline: tokens.spacingHorizontalXS },
   // After a pan: a large pill at the lower left, away from the zoom keys.
   recenter: {
     position: 'absolute',
     left: tokens.spacingHorizontalM,
-    // A bottom sheet over the map (phones) sets how much room it takes.
-    bottom: `var(--rc-map-bottom, ${tokens.spacingVerticalXXL})`,
+    // Above the attribution badge (a pan collapses it to its 24 px info key).
+    bottom: `var(--rc-map-bottom, 40px)`,
     minHeight: touchTarget.standard,
     paddingInline: tokens.spacingHorizontalL,
     borderRadius: tokens.borderRadiusCircular,
     [SMALL]: {
       left: tokens.spacingHorizontalS,
-      bottom: `var(--rc-map-bottom, ${tokens.spacingVerticalS})`,
       minHeight: touchTarget.minimum,
     },
     boxShadow: tokens.shadow16,
@@ -166,19 +164,19 @@ export function MapControls(props: MapControlsProps) {
         ) : null}
         <Button
           className={styles.button}
-          icon={<Add24Regular />}
+          icon={<Add20Regular />}
           aria-label="Zoom in"
           onClick={props.onZoomIn}
         />
         <Button
           className={styles.button}
-          icon={<Subtract24Regular />}
+          icon={<Subtract20Regular />}
           aria-label="Zoom out"
           onClick={props.onZoomOut}
         />
         <Button
-          className={styles.button}
-          icon={trackUp ? <Navigation24Regular /> : <CompassNorthwest24Regular />}
+          className={mergeClasses(styles.button, styles.labelled)}
+          icon={trackUp ? <Navigation20Regular /> : <CompassNorthwest20Regular />}
           aria-label={trackUp ? 'Track up, switch to north up' : 'North up, switch to track up'}
           title={trackUp ? 'TRK UP' : 'N UP'}
           onClick={props.onToggleOrientation}
@@ -197,7 +195,7 @@ export function MapControls(props: MapControlsProps) {
           }}
         >
           <MenuTrigger disableButtonEnhancement>
-            <Button className={styles.button} icon={<Layer24Regular />} aria-label="Map layers" />
+            <Button className={styles.button} icon={<Layer20Regular />} aria-label="Map layers" />
           </MenuTrigger>
           <MenuPopover className={styles.layerPopover}>
             <MenuList aria-label="Map layers">

@@ -7,7 +7,7 @@ import { motionSample, predictPosition, trackVectorEnd } from '@remote-cockpit/m
 import type { GeoPoint, TrafficTarget } from '@remote-cockpit/domain';
 import type { Airport, TaxiRoute } from '@remote-cockpit/maps';
 import type { MapTileSourceDto, NetworkCoverageDto } from '@remote-cockpit/shared';
-import type { BuiltTheme } from '@remote-cockpit/ui';
+import { touchTarget, type BuiltTheme } from '@remote-cockpit/ui';
 import { parseLabelImageId } from '../models/airport-layers';
 import type { MapLayerVisibility } from '../models/map-layers';
 import { followZoom, mapBearing, type MapOrientation } from '../models/map-camera';
@@ -89,6 +89,10 @@ const useStyles = makeStyles({
       color: tokens.colorNeutralForeground2,
     },
     '& .maplibregl-ctrl-attrib a': { color: tokens.colorNeutralForeground2 },
+    // Keep the attribution left of the map keys' column (MapControls), never under it.
+    '& .maplibregl-ctrl-bottom-right': {
+      right: `calc(${tokens.spacingHorizontalS} + ${touchTarget.minimum})`,
+    },
   },
   /** The attribution button's icon is a dark image: invert it on dark themes. */
   darkControls: { '& .maplibregl-ctrl-attrib-button': { filter: 'invert(1)' } },
