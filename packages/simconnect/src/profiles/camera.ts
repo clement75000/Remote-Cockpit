@@ -120,11 +120,16 @@ export function translateCameraCommand(
       return [write(STATE, CAMERA_STATE_VALUES[command.mode])];
     case 'camera.selectView': {
       const mode = cameraViewMode(command.view);
-      return [
-        ...(current?.mode === mode ? [] : [write(STATE, CAMERA_STATE_VALUES[mode])]),
-        write(VIEW_TYPE, CAMERA_VIEW_TYPE_VALUES[command.view]),
-        write(VIEW_INDEX, command.index),
-      ];
+      // Type and index in one write: the type alone, with the old index, can name a view that
+      // does not exist (INSTR 4 → PILOT would pass through seat 3) and the sim drops it.
+      const view: SimAction = {
+        kind: 'setSimVars',
+        variables: [
+          { name: VIEW_TYPE, unit: 'number', value: CAMERA_VIEW_TYPE_VALUES[command.view] },
+          { name: VIEW_INDEX, unit: 'number', value: command.index },
+        ],
+      };
+      return current?.mode === mode ? [view] : [write(STATE, CAMERA_STATE_VALUES[mode]), view];
     }
     case 'camera.reset':
       return [write(REQUEST_ACTION, RESET_ACTIVE_CAMERA)];

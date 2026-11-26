@@ -253,6 +253,14 @@ export class SimConnectTransport implements StateTransport {
             action.value,
           );
           break;
+        case 'setSimVars':
+          session.setVariables(
+            action.variables.map(({ name, unit, value }) => ({
+              variable: { name, unit, type: 'float64' },
+              value,
+            })),
+          );
+          break;
         case 'setLVar':
           session.setVariable(lvar(action.name), action.value);
           break;

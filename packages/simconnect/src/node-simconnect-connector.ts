@@ -271,6 +271,32 @@ class NodeSimConnectSession implements SimConnectSession {
     });
   }
 
+  setVariables(
+    writes: readonly { readonly variable: SimVarDefinition; readonly value: number }[],
+  ): void {
+    if (this.closed || writes.length === 0) return;
+    const key = writes.map(({ variable }) => variable.name).join('|');
+    let definition = this.writeDefinitions.get(key);
+    if (definition === undefined) {
+      definition = this.nextId++;
+      for (const { variable } of writes)
+        this.handle.addToDataDefinition(
+          definition,
+          variable.name,
+          variable.unit,
+          SimConnectDataType.FLOAT64,
+        );
+      this.writeDefinitions.set(key, definition);
+    }
+    const buffer = new RawBuffer(8 * writes.length);
+    for (const { value } of writes) buffer.writeFloat64(value);
+    this.handle.setDataOnSimObject(definition, SimConnectConstants.OBJECT_ID_USER, {
+      buffer,
+      arrayCount: 0,
+      tagged: false,
+    });
+  }
+
   /** Set once the MobiFlight command area is mapped on this connection. */
   private mobiFlightMapped = false;
 

@@ -60,6 +60,10 @@ export class FakeSimConnectSession implements SimConnectSession {
     | { readonly kind: 'event'; readonly name: string; readonly value: number }
     | { readonly kind: 'eventEx'; readonly name: string; readonly values: readonly number[] }
     | { readonly kind: 'write'; readonly name: string; readonly value: number }
+    | {
+        readonly kind: 'writeTogether';
+        readonly writes: readonly { readonly name: string; readonly value: number }[];
+      }
     | { readonly kind: 'code'; readonly code: string }
   )[] = [];
 
@@ -77,6 +81,15 @@ export class FakeSimConnectSession implements SimConnectSession {
 
   setVariable(variable: SimVarDefinition, value: number): void {
     this.actions.push({ kind: 'write', name: variable.name, value });
+  }
+
+  setVariables(
+    writes: readonly { readonly variable: SimVarDefinition; readonly value: number }[],
+  ): void {
+    this.actions.push({
+      kind: 'writeTogether',
+      writes: writes.map(({ variable, value }) => ({ name: variable.name, value })),
+    });
   }
 
   /** Simulates the simulator loading (or restarting) a flight. */

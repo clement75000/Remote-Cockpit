@@ -25,6 +25,19 @@ export type SimAction =
       readonly unit: string;
       readonly value: number;
     }
+  /**
+   * Several settable simulator variables written in one data definition, so the simulator takes
+   * them together: `CAMERA VIEW TYPE AND INDEX:0/:1`, where the type alone with the old index can
+   * name a view that does not exist.
+   */
+  | {
+      readonly kind: 'setSimVars';
+      readonly variables: readonly {
+        readonly name: string;
+        readonly unit: string;
+        readonly value: number;
+      }[];
+    }
   /** An `L:` variable (unit `number`). */
   | { readonly kind: 'setLVar'; readonly name: string; readonly value: number }
   /**
