@@ -144,8 +144,23 @@ export const useControlStyles = makeStyles({
     gap: tokens.spacingHorizontalM,
     alignItems: 'start',
     minWidth: 0,
-    // Side by side once FIRE keeps its one row (about 870 px) beside ADIRS's three knobs.
-    '@media (min-width: 1400px)': { gridTemplateColumns: '27rem minmax(0, 1fr)' },
+    // By the group's width, not the viewport's: FitHeight's zoom widens the group, so a laptop
+    // that zooms the page down also gets the shorter two-column layouts (the stack is 1250 px).
+    // FIRE keeps its one row from 840 px, FUEL from 610 px. Mid widths: FIRE across the top, then
+    // ADIRS beside HYD over FUEL, bottoms level.
+    '@container (66rem <= width < 80.5rem)': {
+      gridTemplateColumns: '27rem minmax(0, 1fr)',
+      gridTemplateAreas: '"fire fire" "adirs hyd" "adirs fuel"',
+      gridTemplateRows: 'auto auto 1fr',
+      '& > :first-child': { gridArea: 'adirs', alignSelf: 'stretch' },
+      '& > :first-child > section': { flexGrow: 1 },
+      '& > :last-child': { display: 'contents' },
+      '& section[aria-labelledby="fire-title"]': { gridArea: 'fire' },
+      '& section[aria-labelledby="hyd-title"]': { gridArea: 'hyd' },
+      '& section[aria-labelledby="fuel-title"]': { gridArea: 'fuel', alignSelf: 'stretch' },
+    },
+    // Side by side once FIRE keeps its one row beside ADIRS's three knobs (27rem + 840 px).
+    '@container (min-width: 80.5rem)': { gridTemplateColumns: '27rem minmax(0, 1fr)' },
   },
   /**
    * The overhead's lower part: cards side by side on one row as on the aircraft (ANTI ICE | CABIN

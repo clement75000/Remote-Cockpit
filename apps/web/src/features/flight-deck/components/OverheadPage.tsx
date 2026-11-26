@@ -1,4 +1,4 @@
-import { makeStyles, mergeClasses } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { useCardCameraFollow } from '../hooks/use-camera';
 import { FitHeight } from '../../../shared/components/FitHeight';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
@@ -12,7 +12,18 @@ import { OverheadGroup } from './OverheadGroup';
 import { useControlStyles } from './control-styles';
 
 const useStyles = makeStyles({
-  camera: { display: 'flex', justifyContent: 'flex-end', gridColumn: '1 / -1' },
+  group: { position: 'relative' },
+  /**
+   * On the header line of the top-right card, as the card camera keys sit on other pages (OVHD
+   * cards carry none): its own row cost 48 px, the difference between fitting a 700 px screen or not.
+   */
+  camera: {
+    position: 'absolute',
+    zIndex: 1,
+    top: `calc(${tokens.spacingVerticalS} + ${tokens.strokeWidthThin})`,
+    right: `calc(${tokens.spacingHorizontalM} + ${tokens.strokeWidthThin})`,
+    display: 'flex',
+  },
 });
 
 /** Where the OVHD section's camera views are saved: one set for all its pages and cards. */
@@ -40,7 +51,7 @@ export function OverheadPage({ group }: OverheadPageProps) {
   return (
     <FitHeight>
       <div
-        className={mergeClasses(control.overheadGroup, control.compactCards)}
+        className={mergeClasses(control.overheadGroup, control.compactCards, styles.group)}
         onClickCapture={follow}
       >
         <div className={styles.camera}>
