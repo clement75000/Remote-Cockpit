@@ -166,6 +166,7 @@ function renderWith(
     position: {
       ...position,
       altitudeMsl: 392,
+      indicatedAltitude: 392,
       heading: 268,
       track: 268,
       groundSpeed: 10,

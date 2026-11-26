@@ -38,6 +38,7 @@ function setup(initial: FlightPlan | null = PLAN) {
       state: sampleAircraftState({
         position: {
           altitudeMsl: feet(12_000),
+          indicatedAltitude: feet(12_000),
           verticalSpeed: feetPerMinute(-1_500),
           groundSpeed: knots(320),
           onGround: false,

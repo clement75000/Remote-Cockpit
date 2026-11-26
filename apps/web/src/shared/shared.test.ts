@@ -42,6 +42,7 @@ describe('applyServerMessage', () => {
     lat: 1,
     lon: 2,
     altitudeMsl: 3,
+    indicatedAltitude: 3,
     heading: 4,
     track: 5,
     groundSpeed: 6,

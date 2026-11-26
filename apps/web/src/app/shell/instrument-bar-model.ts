@@ -69,7 +69,7 @@ export function flightIndicators(state: State | null): readonly BarIndicator[] {
   });
   return [
     ind('ias', 'IAS', 'Indicated airspeed, knots', p ? formatSpeed(p.indicatedAirspeed) : null),
-    ind('alt', 'ALT', 'Altitude, feet', p ? formatAltitude(p.altitudeMsl) : null),
+    ind('alt', 'ALT', 'Altitude, feet', p ? formatAltitude(p.indicatedAltitude) : null),
     ind(
       'vs',
       'V/S',

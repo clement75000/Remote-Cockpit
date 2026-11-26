@@ -363,6 +363,8 @@ export class MockSimulatorProvider implements ISimulatorProvider {
       position: {
         position: { lat: k.lat, lon: k.lon },
         altitudeMsl: feet(k.altitudeFt),
+        // The mock flies in ISA at standard pressure: the altimeter reads true altitude.
+        indicatedAltitude: feet(k.altitudeFt),
         heading: degreesTrue(k.headingDeg),
         track: degreesTrue(k.headingDeg),
         groundSpeed: knots(k.groundSpeedKt),

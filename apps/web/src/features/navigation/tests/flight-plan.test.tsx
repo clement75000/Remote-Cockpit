@@ -97,6 +97,7 @@ function renderWith(
     position: {
       ...WP1,
       altitudeMsl: 20_000,
+      indicatedAltitude: 20_000,
       heading: 0,
       track: 0,
       groundSpeed: 420,

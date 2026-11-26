@@ -37,6 +37,7 @@ const state: AircraftStateDto = {
     lat: 49.0097,
     lon: 2.5479,
     altitudeMsl: 392,
+    indicatedAltitude: 392,
     heading: 268,
     track: 268,
     groundSpeed: 15,

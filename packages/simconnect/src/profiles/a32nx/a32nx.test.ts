@@ -507,7 +507,7 @@ describe('SimConnectTransport flight deck', () => {
 
   it('re-publishes an unchanged flight deck on position samples so it never looks stale', async () => {
     const { session, events, clock } = await start();
-    const position = [49.0097, 2.5479, 392, 268.4, 268.4, 0.2, 0, 0, 1];
+    const position = [49.0097, 2.5479, 392, 268.4, 268.4, 0.2, 0, 0, 1, 392];
     session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues({ ap1: 1 }));
     const times = () =>
       events.flatMap((e) => (e.type === 'aircraft.cockpitSampled' ? [e.state.sampledAt] : []));

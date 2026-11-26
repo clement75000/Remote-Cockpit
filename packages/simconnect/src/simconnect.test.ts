@@ -7,7 +7,7 @@ import { SimConnectTransport, detectSimulatorVersion } from './simconnect-transp
 import { FakeSimConnectConnector } from './testing/fake-simconnect';
 
 // lat, lon, alt, hdg, trk, gs, ias, vs, onGround
-const PARKED_AT_LFPG = [49.0097, 2.5479, 392, 268.4, 268.4, 0.2, 0, 0, 1] as const;
+const PARKED_AT_LFPG = [49.0097, 2.5479, 392, 268.4, 268.4, 0.2, 0, 0, 1, 380] as const;
 
 describe('aircraft profiles', () => {
   it.each([
@@ -38,6 +38,7 @@ describe('toPositionState', () => {
     expect(position).toEqual({
       position: { lat: 49.0097, lon: 2.5479 },
       altitudeMsl: 392,
+      indicatedAltitude: 380,
       heading: 268.4,
       track: 268.4,
       groundSpeed: 0.2,
@@ -53,6 +54,7 @@ describe('toPositionState', () => {
     wrapped[8] = 0;
     expect(toPositionState(wrapped)).toMatchObject({ heading: 0, onGround: false });
     expect(toPositionState(PARKED_AT_LFPG.slice(0, 5))).toBeNull();
+    expect(toPositionState(PARKED_AT_LFPG.slice(0, 9))).toBeNull();
     expect(toPositionState([...PARKED_AT_LFPG.slice(0, 8), 'x'])).toBeNull();
     expect(toPositionState([Number.NaN, ...PARKED_AT_LFPG.slice(1)])).toBeNull();
     expect(toPositionState([95, ...PARKED_AT_LFPG.slice(1)])).toBeNull();
@@ -61,7 +63,7 @@ describe('toPositionState', () => {
 
   it('declares the variables in the order the mapper expects', () => {
     expect(POSITION_SIMVARS.map((v) => v.name)[0]).toBe('PLANE LATITUDE');
-    expect(POSITION_SIMVARS).toHaveLength(9);
+    expect(POSITION_SIMVARS).toHaveLength(10);
   });
 });
 

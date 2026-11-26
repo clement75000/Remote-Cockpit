@@ -31,6 +31,7 @@ import { MockSimulatorProvider } from './mock-simulator-provider';
 const flight: PositionState = {
   position: { lat: 49, lon: 2.5 },
   altitudeMsl: feet(12_000),
+  indicatedAltitude: feet(12_000),
   heading: degreesTrue(123.4),
   track: degreesTrue(123.4),
   groundSpeed: knots(300),
