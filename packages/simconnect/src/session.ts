@@ -61,6 +61,11 @@ export interface SimConnectSession {
   transmitEventEx(name: string, values: readonly number[]): void;
   /** Writes one variable on the user aircraft: a SimVar or an `L:` variable. */
   setVariable(variable: SimVarDefinition, value: number): void;
+  /**
+   * Runs RPN calculator code in the simulator (`(>H:A32NX_ECP_CLR_1_PRESSED)`) through the
+   * MobiFlight WASM module's command channel. Without the module installed nothing happens.
+   */
+  executeCalculatorCode(code: string): void;
   /** Fires once when the simulator quits or the connection drops. */
   onClose(listener: () => void): Unsubscribe;
   close(): void;

@@ -1,6 +1,6 @@
 import { Field, Input, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { touchTarget } from '@remote-cockpit/ui';
-import { useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { useControlStyles } from './control-styles';
 
 const useStyles = makeStyles({
@@ -28,25 +28,47 @@ export interface EntryFieldProps {
   readonly inputMode: 'decimal' | 'numeric';
   /** Label in the control caption style, to match a `StepControl` caption beside it. */
   readonly caption?: boolean;
+  /** Locked (e.g. QNH while the baro is on STD): shown, but neither typed in nor sent. */
+  readonly disabled?: boolean;
+  /** Opened by a tap (the QNH window): take the focus when it appears, so the pilot can type. */
+  readonly focusOnOpen?: boolean;
+  /** Called after a successful SET. */
+  readonly onDone?: () => void;
+  /** Called on Escape, or when focus leaves the field; set to close an on-demand entry. */
+  readonly onCancel?: () => void;
 }
 
 /** A typed value (frequency, squawk) with an explicit SET, like the RMP/ATC panel keys. */
 export function EntryField(props: EntryFieldProps) {
-  const { label, placeholder, onSubmit, inputMode, caption = false } = props;
+  const { label, placeholder, onSubmit, inputMode, caption = false, disabled = false } = props;
   const styles = useStyles();
   const control = useControlStyles();
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const focusOnOpen = props.focusOnOpen ?? false;
+  useEffect(() => {
+    if (focusOnOpen) input.current?.focus();
+  }, [focusOnOpen]);
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
+    if (disabled) return;
     const result = onSubmit(draft);
     if (result.ok) {
       setDraft('');
       setError(null);
+      props.onDone?.();
     } else setError(result.message);
   };
   return (
-    <form className={styles.form} onSubmit={submit}>
+    <form
+      className={styles.form}
+      onSubmit={submit}
+      onBlur={(event) => {
+        const next = event.relatedTarget;
+        if (!(next instanceof Node) || !event.currentTarget.contains(next)) props.onCancel?.();
+      }}
+    >
       <Field
         label={
           caption
@@ -62,6 +84,11 @@ export function EntryField(props: EntryFieldProps) {
           placeholder={placeholder}
           inputMode={inputMode}
           autoComplete="off"
+          disabled={disabled}
+          input={{ ref: input }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') props.onCancel?.();
+          }}
           onChange={(_event, data) => {
             setDraft(data.value);
           }}
@@ -71,6 +98,7 @@ export function EntryField(props: EntryFieldProps) {
         type="submit"
         className={mergeClasses(control.button, styles.submit)}
         aria-label={`Set ${label}`}
+        disabled={disabled}
       >
         SET
       </button>

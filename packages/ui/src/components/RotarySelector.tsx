@@ -21,6 +21,8 @@ export interface RotarySelectorProps<V extends string> {
   readonly hideLabel?: boolean;
   /** A smaller dial, for several knobs side by side in a narrow card. */
   readonly compact?: boolean;
+  /** The smallest dial, for a knob with only its two ends printed (OFF / BRT, inHg / hPa). */
+  readonly mini?: boolean;
   /** Degrees the knob turns from the first to the last detent (default 120; zone knobs 240). */
   readonly sweep?: number;
   /** The name printed in a white rectangle, as above the AIR COND zone knobs. */
@@ -112,7 +114,11 @@ export function RotarySelector<V extends string>(props: RotarySelectorProps<V>) 
         role="radiogroup"
         aria-label={accessibleLabel}
         aria-busy={pending}
-        className={mergeClasses(styles.dial, props.compact && styles.dialCompact)}
+        className={mergeClasses(
+          styles.dial,
+          props.compact && styles.dialCompact,
+          props.mini && styles.dialMini,
+        )}
       >
         <svg
           className={styles.svg}

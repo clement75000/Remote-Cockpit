@@ -23,6 +23,8 @@ import {
   type RadarMode,
   type RadarSys,
   type NdMode,
+  type NdRange,
+  type NavaidMode,
   type WiperSpeed,
   type CockpitState,
   type DoorPosition,
@@ -131,6 +133,10 @@ export const ND_MODE_POSITIONS = [
   'arc',
   'plan',
 ] as const satisfies readonly NdMode[];
+/** `A32NX_FCU_EFIS_x_EFIS_RANGE`: 0 = 10 NM … 5 = 320 NM. */
+export const ND_RANGE_POSITIONS = [10, 20, 40, 80, 160, 320] as const satisfies readonly NdRange[];
+/** `A32NX_FCU_EFIS_x_NAVAID_n_MODE`: 0 = OFF, 1 = ADF, 2 = VOR. */
+export const NAVAID_POSITIONS = ['off', 'adf', 'vor'] as const satisfies readonly NavaidMode[];
 /** `XMLVAR_A320_WEATHERRADAR_SYS`: 0 = SYS 1, 1 = OFF, 2 = SYS 2. */
 export const RADAR_SYS_POSITIONS = ['sys1', 'off', 'sys2'] as const satisfies readonly RadarSys[];
 /** `XMLVAR_A320_WEATHERRADAR_MODE`: 0 = WX, 1 = WX+T, 2 = TURB, 3 = MAP. */
@@ -465,6 +471,9 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['efisLArpt', lvar('A32NX_FCU_EFIS_L_ARPT_LIGHT_ON')],
   ['efisLOption', lvar('A32NX_EFIS_L_OPTION')],
   ['efisLTerr', lvar('A32NX_EFIS_TERR_L_ACTIVE')],
+  ['efisLRange', lvar('A32NX_FCU_EFIS_L_EFIS_RANGE')],
+  ['efisLNavaid1', lvar('A32NX_FCU_EFIS_L_NAVAID_1_MODE')],
+  ['efisLNavaid2', lvar('A32NX_FCU_EFIS_L_NAVAID_2_MODE')],
   ['efisRBaroMode', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_MODE')],
   ['efisRBaroValueMode', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_VALUE_MODE')],
   ['efisRBaroValue', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_VALUE')],
@@ -478,10 +487,14 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['efisRArpt', lvar('A32NX_FCU_EFIS_R_ARPT_LIGHT_ON')],
   ['efisROption', lvar('A32NX_EFIS_R_OPTION')],
   ['efisRTerr', lvar('A32NX_EFIS_TERR_R_ACTIVE')],
+  ['efisRRange', lvar('A32NX_FCU_EFIS_R_EFIS_RANGE')],
+  ['efisRNavaid1', lvar('A32NX_FCU_EFIS_R_NAVAID_1_MODE')],
+  ['efisRNavaid2', lvar('A32NX_FCU_EFIS_R_NAVAID_2_MODE')],
   // Weather radar panel
   ['radarSys', lvar('XMLVAR_A320_WEATHERRADAR_SYS')],
   ['radarMode', lvar('XMLVAR_A320_WEATHERRADAR_MODE')],
   ['radarGcs', lvar('A32NX_RADAR_GCS_AUTO')],
+  ['radarMultiscan', lvar('A32NX_RADAR_MULTISCAN_AUTO')],
   ['radarPws', lvar('A32NX_SWITCH_RADAR_PWS_POSITION')],
   // Display brightness
   ['brtCaptPfd', pot('captPfd')],
@@ -966,6 +979,7 @@ export function toA32nxCockpitState(
       sys: pick(RADAR_SYS_POSITIONS, v('radarSys')) ?? 'off',
       mode: pick(RADAR_MODE_POSITIONS, v('radarMode')) ?? 'wx',
       gcs: v('radarGcs') > 0.5,
+      multiscan: v('radarMultiscan') > 0.5,
       pws: v('radarPws') > 0.5,
     },
     displays: {
@@ -1028,6 +1042,8 @@ interface EfisKeys {
   /** Deprecated `A32NX_EFIS_x_OPTION` flags; 16 = airports. */
   readonly option: VariableKey;
   readonly terr: VariableKey;
+  readonly range: VariableKey;
+  readonly navaids: readonly [VariableKey, VariableKey];
 }
 
 const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
@@ -1047,6 +1063,8 @@ const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
     arpt: 'efisLArpt',
     option: 'efisLOption',
     terr: 'efisLTerr',
+    range: 'efisLRange',
+    navaids: ['efisLNavaid1', 'efisLNavaid2'],
   },
   R: {
     baroMode: 'efisRBaroMode',
@@ -1064,6 +1082,8 @@ const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
     arpt: 'efisRArpt',
     option: 'efisROption',
     terr: 'efisRTerr',
+    range: 'efisRRange',
+    navaids: ['efisRNavaid1', 'efisRNavaid2'],
   },
 };
 
@@ -1077,7 +1097,10 @@ const FILTERS = ['cstr', 'wpt', 'vord', 'ndb'] as const satisfies readonly NdFil
 function efisPanel(v: (key: VariableKey) => number, keys: EfisKeys): EfisState | null {
   const baroMode = pick(BARO_MODES, v(keys.baroMode));
   const ndMode = pick(ND_MODE_POSITIONS, v(keys.ndMode));
-  if (!baroMode || !ndMode) return null;
+  const ndRange = pick(ND_RANGE_POSITIONS, v(keys.range));
+  const navaid1 = pick(NAVAID_POSITIONS, v(keys.navaids[0]));
+  const navaid2 = pick(NAVAID_POSITIONS, v(keys.navaids[1]));
+  if (!baroMode || !ndMode || ndRange === null || !navaid1 || !navaid2) return null;
   const valueMode = Math.round(v(keys.valueMode));
   const value = v(keys.value);
   return {
@@ -1089,6 +1112,8 @@ function efisPanel(v: (key: VariableKey) => number, keys: EfisKeys): EfisState |
         : hectopascals(valueMode === BARO_VALUE_INHG ? value * HPA_PER_INHG : value),
     ls: v(keys.ls) > 0.5,
     ndMode,
+    ndRange,
+    navaids: [navaid1, navaid2],
     ndFilter: FILTERS.find((filter) => v(keys.filters[filter]) > 0.5) ?? 'none',
     arpt: v(keys.arpt) > 0.5 || hasFlag(v(keys.option), OPTION_AIRPORTS),
     terrOnNd: v(keys.terr) > 0.5,

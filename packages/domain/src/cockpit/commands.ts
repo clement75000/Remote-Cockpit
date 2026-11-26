@@ -38,6 +38,9 @@ import type {
   LightPosition,
   Mach,
   NdMode,
+  NdRange,
+  NavaidIndex,
+  NavaidMode,
   PackFlow,
   PackId,
   XBleed,
@@ -143,6 +146,14 @@ export type AircraftCommand =
   | { readonly type: 'efis.baroUnit'; readonly side: EfisSide; readonly unit: BaroUnit }
   | { readonly type: 'efis.ls'; readonly side: EfisSide; readonly on: boolean }
   | { readonly type: 'efis.ndMode'; readonly side: EfisSide; readonly mode: NdMode }
+  | { readonly type: 'efis.ndRange'; readonly side: EfisSide; readonly range: NdRange }
+  /** ADF / OFF / VOR switch 1 or 2: the needle it puts on the ND. */
+  | {
+      readonly type: 'efis.navaid';
+      readonly side: EfisSide;
+      readonly navaid: NavaidIndex;
+      readonly mode: NavaidMode;
+    }
   | { readonly type: 'efis.ndFilter'; readonly side: EfisSide; readonly filter: NdFilter }
   | { readonly type: 'efis.arpt'; readonly side: EfisSide; readonly on: boolean }
   | { readonly type: 'efis.terrOnNd'; readonly side: EfisSide; readonly on: boolean }
@@ -150,6 +161,7 @@ export type AircraftCommand =
   | { readonly type: 'radar.sys'; readonly sys: RadarSys }
   | { readonly type: 'radar.mode'; readonly mode: RadarMode }
   | { readonly type: 'radar.gcs'; readonly auto: boolean }
+  | { readonly type: 'radar.multiscan'; readonly auto: boolean }
   | { readonly type: 'radar.pws'; readonly auto: boolean }
   | {
       readonly type: 'display.brightness';
@@ -306,6 +318,10 @@ export function commandTarget(command: AircraftCommand): string {
       return `efis.${command.side}.ls`;
     case 'efis.ndMode':
       return `efis.${command.side}.ndMode`;
+    case 'efis.ndRange':
+      return `efis.${command.side}.ndRange`;
+    case 'efis.navaid':
+      return `efis.${command.side}.navaid${String(command.navaid)}`;
     case 'efis.ndFilter':
       return `efis.${command.side}.ndFilter`;
     case 'efis.arpt':
@@ -315,6 +331,7 @@ export function commandTarget(command: AircraftCommand): string {
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
       return `radar.${command.type.slice(6)}`;
     case 'display.brightness':
@@ -432,12 +449,15 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndRange':
+    case 'efis.navaid':
     case 'efis.ndFilter':
     case 'efis.arpt':
     case 'efis.terrOnNd':
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
     case 'display.brightness':
     case 'ecam.press':

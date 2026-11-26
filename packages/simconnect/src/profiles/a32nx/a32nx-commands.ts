@@ -39,6 +39,8 @@ import {
   FUEL_CROSSFEED_VALVE,
   FUEL_TANK_PUMPS,
   ND_MODE_POSITIONS,
+  ND_RANGE_POSITIONS,
+  NAVAID_POSITIONS,
   ND_FILTER_BUTTONS,
   RADAR_MODE_POSITIONS,
   RADAR_SYS_POSITIONS,
@@ -132,17 +134,23 @@ const ECAM_SD_PAGES: Readonly<Partial<Record<EcamButton, number>>> = {
   fctl: 10,
   sts: 11,
 };
-const ECAM_KEY_LVARS: Readonly<Partial<Record<EcamButton, string>>> = {
-  toConfig: 'A32NX_BTN_TOCONFIG',
-  emerCanc: 'A32NX_BTN_EMERCANC',
-  all: 'A32NX_BTN_ALL',
-  clr: 'A32NX_BTN_CLR',
-  rcl: 'A32NX_BTN_RCL',
+/**
+ * The ECAM control panel (FBW `Ecp`) takes its keys only as H-events `A32NX_ECP_<key>_PRESSED` /
+ * `_RELEASED`, the ones the cockpit button fires. The old `A32NX_BTN_*` L-vars are no longer read.
+ */
+const ECAM_KEY_HEVENTS: Readonly<Partial<Record<EcamButton, string>>> = {
+  toConfig: 'TO_CONF_TEST',
+  emerCanc: 'EMER_CANCEL',
+  all: 'ALL',
+  clr: 'CLR_1',
+  rcl: 'RCL',
 };
 /** How long a CALLS pushbutton is held: long enough for several cockpit samples. */
 export const CALL_HOLD_MS = 500;
 /** How long MAN V/S CTL is held per press: the outflow valve moves while it is held. */
 export const MAN_VS_HOLD_MS = 1_000;
+/** How long an ECAM control panel key is held: the FWS starts the T.O CONFIG test on a press. */
+export const ECAM_KEY_HOLD_MS = 500;
 
 const ANTI_ICE_LVARS = {
   wing: 'A32NX_BUTTON_OVHD_ANTI_ICE_WING_POSITION',
@@ -543,12 +551,28 @@ export function translateA32nxCommand(
           ND_MODE_POSITIONS.indexOf(command.mode),
         ),
       ];
+    case 'efis.ndRange':
+      return [
+        lvar(
+          `A32NX_FCU_EFIS_${EFIS[command.side]}_EFIS_RANGE`,
+          ND_RANGE_POSITIONS.indexOf(command.range),
+        ),
+      ];
+    case 'efis.navaid':
+      return [
+        lvar(
+          `A32NX_FCU_EFIS_${EFIS[command.side]}_NAVAID_${String(command.navaid)}_MODE`,
+          NAVAID_POSITIONS.indexOf(command.mode),
+        ),
+      ];
     case 'radar.sys':
       return [lvar('XMLVAR_A320_WEATHERRADAR_SYS', RADAR_SYS_POSITIONS.indexOf(command.sys))];
     case 'radar.mode':
       return [lvar('XMLVAR_A320_WEATHERRADAR_MODE', RADAR_MODE_POSITIONS.indexOf(command.mode))];
     case 'radar.gcs':
       return [lvar('A32NX_RADAR_GCS_AUTO', flag(command.auto))];
+    case 'radar.multiscan':
+      return [lvar('A32NX_RADAR_MULTISCAN_AUTO', flag(command.auto))];
     case 'radar.pws':
       return [lvar('A32NX_SWITCH_RADAR_PWS_POSITION', flag(command.auto))];
     case 'efis.terrOnNd':
@@ -590,8 +614,17 @@ export function translateA32nxCommand(
     case 'ecam.press': {
       const page = ECAM_SD_PAGES[command.button];
       if (page !== undefined) return [lvar('A32NX_ECAM_SD_CURRENT_PAGE_INDEX', page)];
-      const key = ECAM_KEY_LVARS[command.button];
-      return key === undefined ? [] : [{ kind: 'pressLVar', name: key, holdMs: CALL_HOLD_MS }];
+      const key = ECAM_KEY_HEVENTS[command.button];
+      return key === undefined
+        ? []
+        : [
+            {
+              kind: 'pressHEvent',
+              pressed: `A32NX_ECP_${key}_PRESSED`,
+              released: `A32NX_ECP_${key}_RELEASED`,
+              holdMs: ECAM_KEY_HOLD_MS,
+            },
+          ];
     }
     case 'loading.loadsheet':
       return loadsheetActions(command, (key) => a32nxRawValue(raw, key));

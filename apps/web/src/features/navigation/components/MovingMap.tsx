@@ -68,6 +68,7 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
       </div>
       <div className={styles.data}>
         <ValueReadout
+          dense
           label="GS"
           accessibleLabel="Ground speed"
           value={map.sample ? formatSpeed(map.sample.groundSpeed) : null}
@@ -77,6 +78,7 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
           caution={map.sample ? taxiTooFast(map.sample.onGround, map.sample.groundSpeed) : false}
         />
         <ValueReadout
+          dense
           label="TRK"
           accessibleLabel="Track true"
           value={map.sample ? formatHeading(map.sample.track) : null}
@@ -87,6 +89,7 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
         {map.airport ? (
           <>
             <ValueReadout
+              dense
               label="POS"
               accessibleLabel="Position on airport"
               value={map.location?.short ?? 'OFF AIRPORT'}
@@ -94,6 +97,7 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
             />
             {centrelineOffset !== null ? (
               <ValueReadout
+                dense
                 label="CL"
                 accessibleLabel="Distance from centreline"
                 value={centrelineOffset.toFixed(1)}
@@ -107,12 +111,14 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
         {!map.progress && map.planProgress && map.nextWaypoint ? (
           <>
             <ValueReadout
+              dense
               label="WPT"
               accessibleLabel="Next waypoint"
               value={map.nextWaypoint}
               stale={map.stale}
             />
             <ValueReadout
+              dense
               label="DIST"
               accessibleLabel="Distance to next waypoint"
               value={map.planProgress.distanceToNextNm.toFixed(1)}
@@ -125,6 +131,7 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
         {map.progress ? (
           <>
             <ValueReadout
+              dense
               label="RMN"
               accessibleLabel="Remaining taxi distance"
               value={String(map.progress.remainingM)}
@@ -133,6 +140,7 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
               stale={map.stale}
             />
             <ValueReadout
+              dense
               label="NEXT"
               accessibleLabel="Next taxiway"
               value={map.progress.nextLeg ?? (map.route?.limit.kind === 'stand' ? 'STAND' : 'HOLD')}

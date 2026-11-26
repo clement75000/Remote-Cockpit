@@ -39,6 +39,8 @@ export const useRotaryStyles = makeStyles({
   },
   /** Several knobs side by side in a narrow card (ADIRS 1, 3, 2): position keys stay 44 px apart. */
   dialCompact: { width: 'min(100%, 8.5rem)', minWidth: '8rem' },
+  /** Two printed ends only (OFF / BRT): the end legends stay a touch target apart. */
+  dialMini: { width: '6.5rem', minWidth: '6.5rem' },
   svg: { position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' },
   tick: { stroke: tokens.colorNeutralStroke1, strokeWidth: 3, strokeLinecap: 'round' },
   tickActive: { stroke: aviationVars.avSelected, strokeWidth: 4 },
@@ -91,7 +93,8 @@ export const useRotaryStyles = makeStyles({
     backgroundColor: 'transparent',
     color: tokens.colorNeutralForeground3,
     fontFamily: tokens.fontFamilyBase,
-    fontSize: tokens.fontSizeBase200,
+    // 14 px: the smallest printed text on a flight-deck page (docs/architecture/17 §6.3).
+    fontSize: tokens.fontSizeBase300,
     fontWeight: tokens.fontWeightSemibold,
     letterSpacing: '0.04em',
     cursor: 'pointer',

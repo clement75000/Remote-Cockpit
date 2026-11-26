@@ -11,6 +11,9 @@ import {
   type Hectopascals,
   type NdFilter,
   type NdMode,
+  type NdRange,
+  type NavaidMode,
+  ND_RANGES,
   type RadarMode,
   type RadarSys,
   type Percent,
@@ -73,24 +76,56 @@ function inRange(hpa: number): BaroInput {
     : { ok: false, message: 'Out of range: 745-1100 hPa (22.00-32.48 inHg).' };
 }
 
-export const DISPLAYS: readonly Labelled<DisplayId>[] = [
-  { id: 'captPfd', label: 'CAPT PFD', name: "Captain's PFD brightness" },
-  { id: 'captNd', label: 'CAPT ND', name: "Captain's ND brightness" },
-  { id: 'foPfd', label: 'F/O PFD', name: "First officer's PFD brightness" },
-  { id: 'foNd', label: 'F/O ND', name: "First officer's ND brightness" },
-  { id: 'ecamUpper', label: 'UPPER ECAM', name: 'Upper ECAM brightness' },
-  { id: 'ecamLower', label: 'LOWER ECAM', name: 'Lower ECAM brightness' },
+/** A brightness knob: its id, the legend printed above it (title, then subtitle) and its spoken name. */
+export interface KnobLegend<Id extends string> {
+  readonly id: Id;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly name: string;
+}
+
+/** The PFD and ND knobs of each pilot, as on the side consoles: PFD left, ND right. */
+export const DISPLAY_SIDES: readonly {
+  readonly side: string;
+  readonly knobs: readonly KnobLegend<DisplayId>[];
+}[] = [
+  {
+    side: 'CAPT',
+    knobs: [
+      { id: 'captPfd', title: 'PFD', subtitle: '', name: "Captain's PFD brightness" },
+      { id: 'captNd', title: 'ND', subtitle: '', name: "Captain's ND brightness" },
+    ],
+  },
+  {
+    side: 'F/O',
+    knobs: [
+      { id: 'foPfd', title: 'PFD', subtitle: '', name: "First officer's PFD brightness" },
+      { id: 'foNd', title: 'ND', subtitle: '', name: "First officer's ND brightness" },
+    ],
+  },
 ];
 
-/** Pedestal and glareshield lighting knobs, as on the EFIS page. */
-export const MAIN_PANEL_LIGHTS: readonly Labelled<PanelLightId>[] = [
-  { id: 'floodMainPanel', label: 'FLOOD LT MAIN PNL', name: 'Main panel flood light' },
+/** UPPER and LOWER DISPLAY knobs, on the left of the ECAM control panel. */
+export const ECAM_DISPLAYS: readonly KnobLegend<DisplayId>[] = [
+  { id: 'ecamUpper', title: 'UPPER', subtitle: 'DISPLAY', name: 'Upper ECAM brightness' },
+  { id: 'ecamLower', title: 'LOWER', subtitle: 'DISPLAY', name: 'Lower ECAM brightness' },
+];
+
+/** FLOOD LT and INTEG LT knobs of the main panel and pedestal, as printed above each. */
+export const MAIN_PANEL_LIGHTS: readonly KnobLegend<PanelLightId>[] = [
+  {
+    id: 'floodMainPanel',
+    title: 'FLOOD LT',
+    subtitle: 'MAIN PNL',
+    name: 'Main panel flood light',
+  },
   {
     id: 'integMainPanel',
-    label: 'INTEG LT MAIN PNL & PED',
+    title: 'INTEG LT',
+    subtitle: 'MAIN PNL & PED',
     name: 'Main panel and pedestal integral lighting',
   },
-  { id: 'floodPedestal', label: 'FLOOD LT PED', name: 'Pedestal flood light' },
+  { id: 'floodPedestal', title: 'FLOOD LT', subtitle: 'PED', name: 'Pedestal flood light' },
 ];
 
 /** One turn of a brightness knob on the tablet, in %. */
@@ -123,37 +158,86 @@ export const RADAR_MODE_OPTIONS: readonly SwitchOption<RadarMode>[] = [
   { value: 'turb', label: 'TURB' },
   { value: 'map', label: 'MAP' },
 ];
+export const MULTISCAN_OPTIONS: readonly SwitchOption<'man' | 'auto'>[] = [
+  { value: 'man', label: 'MAN' },
+  { value: 'auto', label: 'AUTO' },
+];
 export const OFF_AUTO_OPTIONS: readonly SwitchOption<'off' | 'auto'>[] = [
   { value: 'off', label: 'OFF' },
   { value: 'auto', label: 'AUTO' },
 ];
 
-/** ECAM control panel keys, row by row as on the pedestal. */
-export const ECAM_KEY_ROWS: readonly (readonly Labelled<EcamButton>[])[] = [
-  [
-    { id: 'toConfig', label: 'T.O CONFIG', name: 'Takeoff configuration test' },
-    { id: 'emerCanc', label: 'EMER CANC', name: 'Emergency cancel' },
-  ],
-  [
-    { id: 'eng', label: 'ENG', name: 'Engine page' },
-    { id: 'bleed', label: 'BLEED', name: 'Bleed page' },
-    { id: 'press', label: 'PRESS', name: 'Cabin pressure page' },
-    { id: 'elec', label: 'ELEC', name: 'Electrical page' },
-    { id: 'hyd', label: 'HYD', name: 'Hydraulic page' },
-    { id: 'fuel', label: 'FUEL', name: 'Fuel page' },
-  ],
-  [
-    { id: 'apu', label: 'APU', name: 'APU page' },
-    { id: 'cond', label: 'COND', name: 'Air conditioning page' },
-    { id: 'door', label: 'DOOR', name: 'Doors and oxygen page' },
-    { id: 'wheel', label: 'WHEEL', name: 'Wheel page' },
-    { id: 'fctl', label: 'F CTL', name: 'Flight controls page' },
-    { id: 'all', label: 'ALL', name: 'Cycle all pages' },
-  ],
-  [
-    { id: 'clr', label: 'CLR', name: 'Clear the ECAM message' },
-    { id: 'sts', label: 'STS', name: 'Status page' },
-    { id: 'rcl', label: 'RCL', name: 'Recall cleared messages' },
-  ],
+const ecamKey = (id: EcamButton, label: string, name: string): Labelled<EcamButton> => ({
+  id,
+  label,
+  name,
+});
+const CLR = ecamKey('clr', 'CLR', 'Clear the ECAM message');
+
+/**
+ * ECAM control panel keys where they sit on the pedestal: six columns, four rows. T.O CONFIG over
+ * BLEED, EMER CANC over HYD, and a CLR key at each end of the bottom row (both clear the message).
+ */
+export const ECAM_KEY_LAYOUT: readonly {
+  readonly key: Labelled<EcamButton>;
+  readonly row: 1 | 2 | 3 | 4;
+  readonly column: 1 | 2 | 3 | 4 | 5 | 6;
+}[] = [
+  { key: ecamKey('toConfig', 'T.O CONFIG', 'Takeoff configuration test'), row: 1, column: 2 },
+  { key: ecamKey('emerCanc', 'EMER CANC', 'Emergency cancel'), row: 1, column: 5 },
+  { key: ecamKey('eng', 'ENG', 'Engine page'), row: 2, column: 1 },
+  { key: ecamKey('bleed', 'BLEED', 'Bleed page'), row: 2, column: 2 },
+  { key: ecamKey('press', 'PRESS', 'Cabin pressure page'), row: 2, column: 3 },
+  { key: ecamKey('elec', 'ELEC', 'Electrical page'), row: 2, column: 4 },
+  { key: ecamKey('hyd', 'HYD', 'Hydraulic page'), row: 2, column: 5 },
+  { key: ecamKey('fuel', 'FUEL', 'Fuel page'), row: 2, column: 6 },
+  { key: ecamKey('apu', 'APU', 'APU page'), row: 3, column: 1 },
+  { key: ecamKey('cond', 'COND', 'Air conditioning page'), row: 3, column: 2 },
+  { key: ecamKey('door', 'DOOR', 'Doors and oxygen page'), row: 3, column: 3 },
+  { key: ecamKey('wheel', 'WHEEL', 'Wheel page'), row: 3, column: 4 },
+  { key: ecamKey('fctl', 'F CTL', 'Flight controls page'), row: 3, column: 5 },
+  { key: ecamKey('all', 'ALL', 'Cycle all pages'), row: 3, column: 6 },
+  { key: CLR, row: 4, column: 1 },
+  { key: ecamKey('sts', 'STS', 'Status page'), row: 4, column: 3 },
+  { key: ecamKey('rcl', 'RCL', 'Recall cleared messages'), row: 4, column: 4 },
+  { key: { ...CLR, name: 'Clear the ECAM message (right)' }, row: 4, column: 6 },
 ];
-export const ECAM_KEYS: readonly Labelled<EcamButton>[] = ECAM_KEY_ROWS.flat();
+
+/** Each ECAM key once (the two CLR keys are one key). */
+export const ECAM_KEYS: readonly Labelled<EcamButton>[] = ECAM_KEY_LAYOUT.map(
+  ({ key }) => key,
+).filter((key, i, all) => all.findIndex(({ id }) => id === key.id) === i);
+
+/**
+ * The QNH after one detent of the baro knob: 1 hPa, or 0.01 inHg, in the unit the window shows.
+ * Kept within the domain range; `null` when the window shows STD.
+ */
+export function baroAfter(
+  baroHpa: number | null,
+  unit: BaroUnit,
+  direction: -1 | 1,
+): Hectopascals | null {
+  if (baroHpa === null) return null;
+  const next =
+    unit === 'hPa'
+      ? Math.round(baroHpa) + direction
+      : ((Math.round((baroHpa / HPA_PER_INHG) * 100) + direction) / 100) * HPA_PER_INHG;
+  return hectopascals(Math.min(BARO_MAX_HPA, Math.max(BARO_MIN_HPA, next)));
+}
+
+/** ND range knob detents, as printed: the value is the range in NM. */
+export const ND_RANGE_OPTIONS: readonly SwitchOption<string>[] = ND_RANGES.map((range) => ({
+  value: String(range),
+  label: String(range),
+}));
+
+/** The range a knob detent stands for; `null` for anything that is not one. */
+export const ndRangeOf = (value: string): NdRange | null =>
+  ND_RANGES.find((range) => String(range) === value) ?? null;
+
+/** ADF / OFF / VOR switch positions, left to right as on the panel. */
+export const NAVAID_POSITIONS: readonly SwitchOption<NavaidMode>[] = [
+  { value: 'adf', label: 'ADF' },
+  { value: 'off', label: 'OFF' },
+  { value: 'vor', label: 'VOR' },
+];

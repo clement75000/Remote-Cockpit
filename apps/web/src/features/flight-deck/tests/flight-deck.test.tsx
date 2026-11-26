@@ -365,27 +365,46 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     });
   });
 
-  it('sets QNH in the unit shown, and the ND mode, LS and brightness', async () => {
+  it('sets QNH in the unit shown, the ND mode, LS, brightness and radar', async () => {
     renderPage('/flight/efis');
     expect(screen.getByRole('status', { name: 'Captain baro 1018' })).toBeDefined();
     expect(screen.getByLabelText('First officer baro STD')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'First officer QNH: type a value' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(screen.queryByLabelText('QNH (hPa)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Captain QNH: type a value' }));
     fireEvent.change(screen.getByLabelText('QNH (hPa)'), { target: { value: '1009' } });
     fireEvent.click(screen.getByRole('button', { name: 'Set QNH (hPa)' }));
-    const nd = screen.getByRole('group', { name: 'First officer ND mode' });
-    fireEvent.click(within(nd).getByRole('button', { name: 'PLAN' }));
+    expect(screen.queryByLabelText('QNH (hPa)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Captain QNH: type a value' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('QNH (hPa)'));
+    fireEvent.keyDown(screen.getByLabelText('QNH (hPa)'), { key: 'Escape' });
+    expect(screen.queryByLabelText('QNH (hPa)')).toBeNull();
+    const nd = screen.getByRole('radiogroup', { name: 'First officer ND mode' });
+    fireEvent.click(within(nd).getByRole('radio', { name: 'PLAN' }));
+    const range = screen.getByRole('radiogroup', { name: 'Captain ND range' });
+    fireEvent.click(within(range).getByRole('radio', { name: '160' }));
+    fireEvent.click(screen.getByRole('button', { name: 'First officer ADF/VOR 2: move right' }));
     expect(screen.getByLabelText('Lower ECAM brightness 42%')).toBeDefined();
-    expect(
-      screen.getByRole('button', { name: "Captain's PFD brightness: increase" }),
-    ).toHaveProperty('disabled', true);
-    fireEvent.click(screen.getByRole('button', { name: 'Lower ECAM brightness: increase' }));
+    const lower = screen.getByRole('radiogroup', { name: 'Lower ECAM brightness' });
+    fireEvent.click(within(lower).getByRole('radio', { name: '50' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Multiscan: move left' }));
     await waitFor(() => {
       expect(posted()).toEqual([
         { command: { type: 'efis.setBaro', side: 'capt', pressure: 1009 }, guardConfirmed: false },
         { command: { type: 'efis.ndMode', side: 'fo', mode: 'plan' }, guardConfirmed: false },
+        { command: { type: 'efis.ndRange', side: 'capt', range: 160 }, guardConfirmed: false },
         {
-          command: { type: 'display.brightness', display: 'ecamLower', brightness: 52 },
+          command: { type: 'efis.navaid', side: 'fo', navaid: 2, mode: 'vor' },
           guardConfirmed: false,
         },
+        {
+          command: { type: 'display.brightness', display: 'ecamLower', brightness: 50 },
+          guardConfirmed: false,
+        },
+        { command: { type: 'radar.multiscan', auto: false }, guardConfirmed: false },
       ]);
     });
   });

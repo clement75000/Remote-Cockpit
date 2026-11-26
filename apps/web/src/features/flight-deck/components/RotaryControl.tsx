@@ -13,6 +13,7 @@ export interface RotaryControlProps<V extends string> {
   /** Hides the visible legend when the panel already names the knob; the spoken name stays. */
   readonly hideLabel?: boolean;
   readonly compact?: boolean;
+  readonly mini?: boolean;
   readonly sweep?: number;
   readonly framedLabel?: boolean;
 }

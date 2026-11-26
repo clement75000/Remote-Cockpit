@@ -116,12 +116,15 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndRange':
+    case 'efis.navaid':
     case 'efis.ndFilter':
     case 'efis.arpt':
     case 'efis.terrOnNd':
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
     case 'speedbrake.arm':
     case 'flaps.set':

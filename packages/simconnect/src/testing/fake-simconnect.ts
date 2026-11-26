@@ -60,7 +60,12 @@ export class FakeSimConnectSession implements SimConnectSession {
     | { readonly kind: 'event'; readonly name: string; readonly value: number }
     | { readonly kind: 'eventEx'; readonly name: string; readonly values: readonly number[] }
     | { readonly kind: 'write'; readonly name: string; readonly value: number }
+    | { readonly kind: 'code'; readonly code: string }
   )[] = [];
+
+  executeCalculatorCode(code: string): void {
+    this.actions.push({ kind: 'code', code });
+  }
 
   transmitEvent(name: string, value: number): void {
     this.actions.push({ kind: 'event', name, value });
