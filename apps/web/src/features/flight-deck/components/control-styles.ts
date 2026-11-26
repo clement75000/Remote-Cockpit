@@ -182,9 +182,10 @@ export const useControlStyles = makeStyles({
     containerType: 'inline-size',
   },
   /**
-   * PRESS/LT: ANTI ICE · SIGNS | CABIN PRESS over EXT LT | APU | INT LT. From 60rem the two rows
-   * share one column grid, so the gutters line up (were 6 px apart); EXT LT keeps the wider share
-   * for its four switch columns. Narrower, each row wraps on its own.
+   * PRESS/LT: ANTI ICE · SIGNS | CABIN PRESS over EXT LT | APU | INT LT. From 60rem the two
+   * rows share one column grid, so the gutters line up (were 6 px apart). The column minimums keep
+   * EXT LT's four switch columns (4 × 6.5rem + gaps + padding, with slack for zoom rounding: else a third row of switches made
+   * the page too tall for a 700 px screen) and INT LT's two. Narrower, each row wraps on its own.
    */
   lightsGrid: {
     display: 'flex',
@@ -194,7 +195,7 @@ export const useControlStyles = makeStyles({
     '& > :last-child': { flexGrow: 1 },
     '@container (min-width: 60rem)': {
       display: 'grid',
-      gridTemplateColumns: 'minmax(0, 1.15fr) auto minmax(0, 1fr)',
+      gridTemplateColumns: 'minmax(30.25rem, 1.15fr) auto minmax(21.25rem, 1fr)',
       gridTemplateRows: 'auto 1fr',
     },
   },
@@ -215,7 +216,9 @@ export const useControlStyles = makeStyles({
     gap: tokens.spacingHorizontalM,
     alignItems: 'start',
     minWidth: 0,
-    '@media (min-width: 1100px)': {
+    // By the group's width, not the viewport's (was 1100px): FitHeight's zoom widens the group,
+    // so a 1024px tablet that zooms the page down gets the two columns instead of a 1400px stack.
+    '@container (min-width: 60rem)': {
       gridTemplateColumns: '18rem minmax(0, 1fr)',
       // Both columns end on one line: the last card of each (WIPERS, the lights row) grows.
       alignItems: 'stretch',
