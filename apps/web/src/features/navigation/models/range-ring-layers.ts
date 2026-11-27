@@ -4,6 +4,7 @@ import {
   nauticalMiles,
   nauticalMilesToMeters,
   type GeoPoint,
+  type NauticalMiles,
 } from '@remote-cockpit/domain';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { labelImage } from './airport-layers';
@@ -49,19 +50,51 @@ export const emptyRangeRings = (): RangeRingFeatureCollection => ({
   features: [],
 });
 
+/** Ground metres one screen pixel covers at `zoom` and `latitude` (Web Mercator, 512 px tiles). */
+export function metersPerPixel(zoom: number, latitude: number): number {
+  return (
+    (EARTH_CIRCUMFERENCE_M * Math.cos((latitude * Math.PI) / 180)) / (TILE_SIZE_PX * 2 ** zoom)
+  );
+}
+
 /**
- * Ring spacing (NM) for the view: the largest nice step whose `RANGE_RING_COUNT` rings still
+ * Ring spacing for the view: the largest nice step whose `RANGE_RING_COUNT` rings still
  * fit within half the shorter side of the map.
  */
-export function rangeRingStepNm(zoom: number, latitude: number, viewportPx: number): number {
-  const metersPerPx =
-    (EARTH_CIRCUMFERENCE_M * Math.cos((latitude * Math.PI) / 180)) / (TILE_SIZE_PX * 2 ** zoom);
-  const visibleNm = (metersPerPx * viewportPx) / 2 / METERS_PER_NM;
+export function rangeRingStepNm(zoom: number, latitude: number, viewportPx: number): NauticalMiles {
+  const visibleNm = (metersPerPixel(zoom, latitude) * viewportPx) / 2 / METERS_PER_NM;
   const target = visibleNm / RANGE_RING_COUNT;
   let step: number = RANGE_RING_STEPS_NM[0];
   for (const candidate of RANGE_RING_STEPS_NM) if (candidate <= target) step = candidate;
-  return step;
+  return nauticalMiles(step);
 }
+
+/**
+ * What the rings look like on screen, as a cache key: the centre snapped to a one-pixel grid at
+ * the whole zoom level (1–2 px on screen, so a pinch zoom does not redraw them every frame), the
+ * step and the label track. The frame loop predicts the position every frame, so keying on the
+ * raw position would rebuild and re-tile the rings ~30 times a second.
+ */
+export function rangeRingKey(
+  center: GeoPoint,
+  stepNm: NauticalMiles,
+  track: number,
+  zoom: number,
+): string {
+  // Web Mercator world pixels at the whole zoom level: a fixed grid, unlike one sized by latitude.
+  const worldPx = TILE_SIZE_PX * 2 ** Math.floor(zoom);
+  const latRad = (center.lat * Math.PI) / 180;
+  const x = ((center.lon + 180) / 360) * worldPx;
+  const y = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * worldPx;
+  return [Math.round(x), Math.round(y), stepNm, Math.round(track)].join();
+}
+
+/**
+ * `lon` moved by whole turns to lie within 180° of `reference`: a ring crossing the antimeridian
+ * then stays one continuous line instead of jumping from +180 to -180 across the whole map.
+ */
+const unwrapLon = (lon: number, reference: number): number =>
+  lon + 360 * Math.round((reference - lon) / 360);
 
 const formatNm = (nm: number): string =>
   Number.isInteger(nm) ? String(nm) : nm.toFixed(2).replace(/0$/, '');
@@ -69,19 +102,19 @@ const formatNm = (nm: number): string =>
 /** Ring and label features around `center`; labels sit left of the `track` (degrees true). */
 export function rangeRingFeatures(
   center: GeoPoint | null,
-  stepNm: number,
+  stepNm: NauticalMiles,
   track: number,
 ): RangeRingFeatureCollection {
   if (!center) return emptyRangeRings();
   const labelBearing = (track + LABEL_TRACK_OFFSET_DEG + 360) % 360;
   const features: RangeRingFeatureCollection['features'] = [];
   for (let ring = 1; ring <= RANGE_RING_COUNT; ring++) {
-    const nm = stepNm * ring;
-    const radius = nauticalMilesToMeters(nauticalMiles(nm));
+    const nm = nauticalMiles(stepNm * ring);
+    const radius = nauticalMilesToMeters(nm);
     const coordinates: Position[] = [];
     for (let i = 0; i <= SEGMENTS; i++) {
       const point = destinationPoint(center, (i * 360) / SEGMENTS, radius);
-      coordinates.push([point.lon, point.lat]);
+      coordinates.push([unwrapLon(point.lon, center.lon), point.lat]);
     }
     const name = ring === RANGE_RING_COUNT ? `${formatNm(nm)} NM` : formatNm(nm);
     const label = destinationPoint(center, labelBearing, radius);
@@ -94,7 +127,7 @@ export function rangeRingFeatures(
       {
         type: 'Feature',
         properties: { kind: 'label', name },
-        geometry: { type: 'Point', coordinates: [label.lon, label.lat] },
+        geometry: { type: 'Point', coordinates: [unwrapLon(label.lon, center.lon), label.lat] },
       },
     );
   }

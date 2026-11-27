@@ -19,16 +19,11 @@ import {
   type MapContent,
   type OwnshipFeatureCollection,
 } from '../models/map-style';
-import {
-  RANGE_RING_SOURCE,
-  emptyRangeRings,
-  rangeRingFeatures,
-  rangeRingStepNm,
-  type RangeRingFeatureCollection,
-} from '../models/range-ring-layers';
+import { emptyRangeRings, type RangeRingFeatureCollection } from '../models/range-ring-layers';
 import { TRAFFIC_SOURCE, trafficFeatures } from '../models/traffic-layers';
 import { LABEL_PIXEL_RATIO, drawLabel } from './label-icon';
 import { OWNSHIP_PIXEL_RATIO, drawOwnshipIcon } from './ownship-icon';
+import { createRangeRingDrawer } from './range-ring-drawer';
 
 export interface MapSample {
   readonly position: GeoPoint;
@@ -243,27 +238,12 @@ export function MapView({ ref, ...props }: MapViewProps) {
       void source.setData(data);
     };
     // Rings follow the aircraft and the zoom; redrawn only when their picture changes.
-    let drawnRings = '';
-    const drawRangeRings = (center: GeoPoint | null, track: number) => {
-      const ringSource = map.getSource(RANGE_RING_SOURCE);
-      if (!(ringSource instanceof GeoJSONSource)) return;
-      const container = map.getContainer();
-      const viewport = Math.min(container.clientWidth, container.clientHeight);
-      const step = center ? rangeRingStepNm(map.getZoom(), center.lat, viewport) : 0;
-      const labelTrack = Math.round(track);
-      const key = center
-        ? [center.lat.toFixed(6), center.lon.toFixed(6), step, labelTrack].join()
-        : 'none';
-      if (key === drawnRings) return;
-      drawnRings = key;
-      rangeRingData.current = rangeRingFeatures(center, step, labelTrack);
-      void ringSource.setData(rangeRingData.current);
-    };
+    const drawRangeRings = createRangeRingDrawer(map, rangeRingData);
     const render = (now: number) => {
       frame = requestAnimationFrame(render);
       if (now - lastFrame < FRAME_INTERVAL_MS) return;
       lastFrame = now;
-      const { sample, follow, orientation, traffic } = latest.current;
+      const { sample, follow, orientation, traffic, visibility } = latest.current;
       // Traffic labels follow the own altitude, so traffic changes at telemetry rate: update its
       // source in place rather than restyling the whole map each time.
       const trafficSource = map.getSource(TRAFFIC_SOURCE);
@@ -276,7 +256,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
       const source = map.getSource(OWNSHIP_SOURCE);
       if (!(source instanceof GeoJSONSource)) return;
       if (!sample) {
-        drawRangeRings(null, 0);
+        drawRangeRings(null, 0, visibility.rangeRings);
         if (drawn !== 'none') drawOwnship(source, ownshipFeatures(null, 0, null));
         drawn = 'none';
         return;
@@ -284,7 +264,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
       const motion = motionSample(sample.position, sample.track, sample.groundSpeed);
       const position = predictPosition(motion, Date.now() - sample.receivedAt);
       const bearing = mapBearing(orientation, sample.track);
-      drawRangeRings(position, sample.track);
+      drawRangeRings(position, sample.track, visibility.rangeRings);
       const key = [
         position.lat.toFixed(7),
         position.lon.toFixed(7),
