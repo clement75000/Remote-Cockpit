@@ -306,6 +306,49 @@ describe('resolveTaxiRoute', () => {
     expect(r.lengthM).toBeLessThan(915);
   });
 
+  it('skips the cleared taxiways the aircraft has already passed', () => {
+    // On C, south of A: "VIA A C" goes on down C instead of back up to A.
+    const onC = route('TAXI VIA A C CROSS 09 HOLD SHORT TWY B', p(1500, 150));
+    expect(onC.legs.map((l) => l.name)).toEqual(['Taxiway C']);
+    expect(onC.lengthM).toBeLessThan(330);
+
+    // On the unnamed link between D and E: straight on to E, not back to D.
+    const linked = buildAirport({
+      ...source(),
+      taxiways: [
+        ...source().taxiways,
+        { id: 'D', kind: 'taxiway', name: 'D', centerline: [p(0, 600), p(1000, 600)], widthM: 23 },
+        {
+          id: 'l',
+          kind: 'taxiway',
+          name: null,
+          centerline: [p(1000, 600), p(1300, 600)],
+          widthM: 23,
+        },
+        {
+          id: 'E',
+          kind: 'taxiway',
+          name: 'E',
+          centerline: [p(1300, 600), p(2000, 600)],
+          widthM: 23,
+        },
+        {
+          id: 'F',
+          kind: 'taxiway',
+          name: 'F',
+          centerline: [p(2000, 600), p(2000, 800)],
+          widthM: 23,
+        },
+      ],
+    });
+    const onLink = route('TAXI VIA D E HOLD SHORT TWY F', p(1100, 600), linked);
+    expect(onLink.legs.map((l) => l.name)).toEqual([null, 'E']);
+    expect(onLink.lengthM).toBeLessThan(900);
+    // Before D, the whole clearance is still flown.
+    const beforeD = route('TAXI VIA D E HOLD SHORT TWY F', p(500, 600), linked);
+    expect(beforeD.legs.map((l) => l.name)).toEqual(['D', null, 'E']);
+  });
+
   it('explains why a clearance cannot be resolved', () => {
     const failure = (text: string, from: GeoPoint = STAND) => {
       const result = resolveTaxiRoute(AIRPORT, GRAPH, parse(text), from);

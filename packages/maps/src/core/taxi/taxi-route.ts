@@ -268,6 +268,66 @@ function snapStart(graph: TaxiGraph, from: GeoPoint): Start | null {
   return best;
 }
 
+/** How far along unnamed links the start looks for the taxiways on either side of it. */
+const START_LINK_SEARCH_M = 600;
+
+/** Named taxiways reached from `node` over unnamed links only, never taking `skipEdge`. */
+function namesAcrossLinks(
+  graph: TaxiGraph,
+  index: NodeIndex,
+  node: number,
+  skipEdge: number,
+): ReadonlySet<string> {
+  const names = new Set<string>();
+  const reached = new Map<number, number>([[node, 0]]);
+  const queue = [node];
+  for (let current = queue.shift(); current !== undefined; current = queue.shift()) {
+    for (const name of index.names[current] ?? []) names.add(name);
+    const at = reached.get(current) ?? 0;
+    for (const edgeIndex of graph.adjacency[current] ?? []) {
+      const edge = graph.edges[edgeIndex];
+      if (!edge || edgeIndex === skipEdge || edge.kind === 'runway' || edge.name !== null) continue;
+      const other = edge.from === current ? edge.to : edge.from;
+      const length = at + edge.lengthM;
+      if (length > START_LINK_SEARCH_M || length >= (reached.get(other) ?? Infinity)) continue;
+      reached.set(other, length);
+      queue.push(other);
+    }
+  }
+  return names;
+}
+
+/**
+ * The step of the clearance the aircraft is already on, so taxiways it has passed are not
+ * taxied back to: on a cleared taxiway, that taxiway; on an unnamed link between two consecutive
+ * cleared taxiways (one on each side only), the first of them. Otherwise -1, before the first.
+ */
+function startPhaseOf(
+  graph: TaxiGraph,
+  index: NodeIndex,
+  start: Start,
+  startName: string | null,
+  via: readonly string[],
+): number {
+  if (startName !== null) return via.indexOf(startName);
+  const edge = graph.edges[start.edge];
+  if (!edge) return -1;
+  const ahead = namesAcrossLinks(graph, index, edge.from, start.edge);
+  const behind = namesAcrossLinks(graph, index, edge.to, start.edge);
+  const only = (name: string, side: ReadonlySet<string>, other: ReadonlySet<string>) =>
+    side.has(name) && !other.has(name);
+  for (let k = 0; k + 1 < via.length; k += 1) {
+    const here = via[k] ?? '';
+    const next = via[k + 1] ?? '';
+    if (
+      (only(here, ahead, behind) && only(next, behind, ahead)) ||
+      (only(here, behind, ahead) && only(next, ahead, behind))
+    )
+      return k;
+  }
+  return -1;
+}
+
 /** Minimal binary heap of [cost, state]. */
 class Queue {
   private readonly heap: [number, number][] = [];
@@ -362,7 +422,8 @@ export function resolveTaxiRoute(
   const startEdge = graph.edges[start.edge];
   if (!startEdge) return err({ kind: 'startTooFar' });
   const startName = startEdge.name === null ? null : normalizeTaxiwayName(startEdge.name);
-  const startPhase = startName === via[0] ? 0 : -1;
+  // Taxiways of the clearance the aircraft has already passed are skipped, not taxied back to.
+  const startPhase = startPhaseOf(graph, index, start, startName, via);
   const queue = new Queue();
   for (const [node, cost] of [
     [startEdge.from, start.toFrom],
