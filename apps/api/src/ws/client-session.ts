@@ -28,7 +28,8 @@ export class ClientSession {
   private readonly subscriptions = new Set<Channel>();
   private readonly seq = new Map<Channel, number>();
   private readonly lastSentAt = new Map<Channel, number>();
-  private readonly pending = new Map<Channel, unknown>();
+  /** The latest throttled payload per channel, built only when it is sent. */
+  private readonly pending = new Map<Channel, () => unknown>();
   private readonly timers = new Map<Channel, Cancel>();
   private readonly minInterval: Readonly<Partial<Record<Channel, number>>>;
 
@@ -54,12 +55,20 @@ export class ClientSession {
 
   /** Delivers an event if subscribed, respecting the channel's throttle. */
   publish(channel: Channel, payload: unknown): void {
+    this.publishLazy(channel, () => payload);
+  }
+
+  /**
+   * `publish` with a payload built only if it is sent: a throttled channel replaced by a newer
+   * value before its turn never pays for building (and serialising) the older one.
+   */
+  publishLazy(channel: Channel, payload: () => unknown): void {
     if (!this.subscriptions.has(channel)) return;
     const interval = this.minInterval[channel] ?? 0;
     const now = this.deps.clock.now();
     const last = this.lastSentAt.get(channel);
     if (interval === 0 || last === undefined || now - last >= interval) {
-      this.sendEvent(channel, payload);
+      this.sendEvent(channel, payload());
       return;
     }
     this.pending.set(channel, payload);
@@ -69,10 +78,9 @@ export class ClientSession {
       this.deps.scheduler.setTimeout(
         () => {
           this.timers.delete(channel);
-          if (!this.pending.has(channel)) return;
           const latest = this.pending.get(channel);
           this.pending.delete(channel);
-          this.sendEvent(channel, latest);
+          if (latest) this.sendEvent(channel, latest());
         },
         interval - (now - last),
       ),

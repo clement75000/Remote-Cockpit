@@ -66,6 +66,8 @@ const configSchema = z
     RC_LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
+    // The API shares the PC with the simulator: below normal, the OS always runs MSFS first.
+    RC_PROCESS_PRIORITY: z.enum(['below-normal', 'normal']).default('below-normal'),
   })
   .superRefine((env, ctx) => {
     if (env.RC_MAP_TILES !== 'custom') return;
@@ -132,6 +134,8 @@ export interface AppConfig {
   readonly weather: NetworkSetting;
   readonly vatsimUrls: VatsimUrls;
   readonly logLevel: z.infer<typeof configSchema>['RC_LOG_LEVEL'];
+  /** OS scheduling priority of the API process. */
+  readonly processPriority: z.infer<typeof configSchema>['RC_PROCESS_PRIORITY'];
 }
 
 export interface ConfigError {
@@ -189,6 +193,7 @@ export function loadConfig(
         api: c.RC_VATSIM_API_URL,
       },
       logLevel: c.RC_LOG_LEVEL,
+      processPriority: c.RC_PROCESS_PRIORITY,
     },
   };
 }

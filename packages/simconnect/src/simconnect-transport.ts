@@ -65,6 +65,9 @@ export interface SimConnectTransportOptions {
   };
 }
 
+/** The flight deck block is checked every N frames (on change). */
+const COCKPIT_EVERY_FRAMES = 2;
+
 /** Re-publish an unchanged flight deck state this often, well inside `STALE_AFTER_MS` (2 s). */
 const COCKPIT_REFRESH_MS = 500;
 
@@ -286,7 +289,10 @@ export class SimConnectTransport implements StateTransport {
     return Promise.resolve(ok(undefined));
   }
 
-  /** Reads the profile's flight deck variables on change, every frame, for fast read-back. */
+  /**
+   * Reads the profile's flight deck variables on change, checked every other frame: fast enough
+   * for read-back (≤ 1 frame later than every frame) at half the simulator's reading work.
+   */
   private subscribeCockpit(profile: AircraftProfile): void {
     this.cockpitSubscription?.();
     this.cockpitSubscription = null;
@@ -295,7 +301,7 @@ export class SimConnectTransport implements StateTransport {
     if (!mapping || !this.session) return;
     this.cockpitSubscription = this.session.subscribe(
       mapping.variables,
-      { kind: 'framesOnChange', every: 1 },
+      { kind: 'framesOnChange', every: COCKPIT_EVERY_FRAMES },
       (values) => {
         const state = mapping.toCockpitState(values, this.options.clock.now());
         if (!state) {

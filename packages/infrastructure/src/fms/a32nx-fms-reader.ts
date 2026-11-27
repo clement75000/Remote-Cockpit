@@ -8,7 +8,7 @@ import type {
   GeoPoint,
   LegSegment,
 } from '@remote-cockpit/domain';
-import { A32NX_FMS_SCRIPT } from './a32nx-fms-script';
+import { A32NX_FMS_PROBE_SCRIPT, A32NX_FMS_SCRIPT } from './a32nx-fms-script';
 import { CoherentDebugger, DEVELOPER_MODE_HINT, type DebuggerPage } from './coherent-debugger';
 
 /**
@@ -260,41 +260,117 @@ export function mapA32nxSnapshot(snapshot: A32nxSnapshot, now: number): MappedSn
 export interface A32nxFmsReaderOptions {
   readonly debuggerUrl: string;
   readonly now: () => number;
+  /** The Coherent GT debugger; a real client on `debuggerUrl` without it (tests inject one). */
+  readonly debuggerClient?: Pick<CoherentDebugger, 'listPages' | 'evaluate'>;
+  /** A full read at least this often even when the probe sees no change (default 30 s). */
+  readonly fullReadEveryMs?: number;
 }
 
 /** The A32NX FMS lives in the MCDU avionics page. */
 const MCDU_PAGE = /A32NX_MCDU/i;
+const FULL_READ_EVERY_MS = 30_000;
 
+type McduAnswer = { ok: true; value: unknown } | { ok: false; result: FmsReadResult };
+
+const EMPTY_DETAIL = {
+  'no-fms': 'The A32NX FMS is not running yet: power the aircraft.',
+  'no-plan': 'The MCDU has no active flight plan.',
+} as const;
+
+/**
+ * Reads the plan through the MSFS avionics debugger with as little work inside the simulator as
+ * possible: the MCDU page is looked up once (again only when it stops answering), and each poll
+ * evaluates a tiny change probe; the full plan is serialised only when the probe's key changes.
+ */
 export class A32nxFmsReader implements FmsFlightPlanReader {
-  private readonly debuggerClient: CoherentDebugger;
+  private readonly debuggerClient: Pick<CoherentDebugger, 'listPages' | 'evaluate'>;
+  private page: DebuggerPage | null = null;
+  /** The last full read and the probe key it was taken under. */
+  private last: {
+    readonly key: string;
+    readonly at: number;
+    readonly result: FmsReadResult;
+  } | null = null;
 
   constructor(private readonly options: A32nxFmsReaderOptions) {
-    this.debuggerClient = new CoherentDebugger(options.debuggerUrl);
+    this.debuggerClient = options.debuggerClient ?? new CoherentDebugger(options.debuggerUrl);
   }
 
   async read(): Promise<FmsReadResult> {
-    let pages: DebuggerPage[];
+    const probe = await this.onMcdu(A32NX_FMS_PROBE_SCRIPT);
+    if (!probe.ok) {
+      this.last = null;
+      return probe.result;
+    }
+    const key = String(probe.value);
+    if (key === 'no-fms' || key === 'no-plan') {
+      this.last = null;
+      return { status: 'empty', detail: EMPTY_DETAIL[key] };
+    }
+    const now = this.options.now();
+    const last = this.last;
+    if (
+      key !== 'unversioned' &&
+      last?.key === key &&
+      now - last.at < (this.options.fullReadEveryMs ?? FULL_READ_EVERY_MS)
+    )
+      return last.result;
+    const result = await this.readFull();
+    this.last = result.status === 'connected' ? { key, at: now, result } : null;
+    return result;
+  }
+
+  /** Evaluates a script in the MCDU page; a remembered page that stopped answering is looked up again. */
+  private async onMcdu(script: string): Promise<McduAnswer> {
+    const remembered = this.page;
+    let page = remembered;
+    if (!page) {
+      let pages: DebuggerPage[];
+      try {
+        pages = await this.debuggerClient.listPages();
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'no answer';
+        return {
+          ok: false,
+          result: {
+            status: 'unreachable',
+            detail: `Cannot reach the MSFS avionics debugger at ${this.options.debuggerUrl} (${reason}). ${DEVELOPER_MODE_HINT}`,
+          },
+        };
+      }
+      page = pages.find((p) => MCDU_PAGE.test(p.title)) ?? null;
+      if (!page)
+        return {
+          ok: false,
+          result: {
+            status: 'noAircraft',
+            detail: 'No FlyByWire A32NX MCDU is loaded. Load the A32NX and power its avionics.',
+          },
+        };
+      this.page = page;
+    }
     try {
-      pages = await this.debuggerClient.listPages();
+      return { ok: true, value: await this.debuggerClient.evaluate(page, script) };
     } catch (error) {
+      this.page = null;
+      // The aircraft may have been reloaded under a new page: look it up once more.
+      if (remembered) return this.onMcdu(script);
       const reason = error instanceof Error ? error.message : 'no answer';
       return {
-        status: 'unreachable',
-        detail: `Cannot reach the MSFS avionics debugger at ${this.options.debuggerUrl} (${reason}). ${DEVELOPER_MODE_HINT}`,
+        ok: false,
+        result: { status: 'noAircraft', detail: `The A32NX MCDU did not answer (${reason}).` },
       };
     }
-    const page = pages.find((p) => MCDU_PAGE.test(p.title));
-    if (!page)
-      return {
-        status: 'noAircraft',
-        detail: 'No FlyByWire A32NX MCDU is loaded. Load the A32NX and power its avionics.',
-      };
+  }
+
+  private async readFull(): Promise<FmsReadResult> {
+    const answer = await this.onMcdu(A32NX_FMS_SCRIPT);
+    if (!answer.ok) return answer.result;
     let raw: unknown;
     try {
-      raw = JSON.parse(String(await this.debuggerClient.evaluate(page, A32NX_FMS_SCRIPT)));
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : 'no answer';
-      return { status: 'noAircraft', detail: `The A32NX MCDU did not answer (${reason}).` };
+      raw = JSON.parse(String(answer.value));
+    } catch {
+      raw = null;
     }
     const parsed = snapshotSchema.safeParse(raw);
     if (!parsed.success)
@@ -304,14 +380,7 @@ export class A32nxFmsReader implements FmsFlightPlanReader {
           'Unexpected answer from the A32NX MCDU: this A32NX version may not be supported yet.',
       };
     const snapshot = parsed.data;
-    if (snapshot.status !== 'ok')
-      return {
-        status: 'empty',
-        detail:
-          snapshot.status === 'no-fms'
-            ? 'The A32NX FMS is not running yet: power the aircraft.'
-            : 'The MCDU has no active flight plan.',
-      };
+    if (snapshot.status !== 'ok') return { status: 'empty', detail: EMPTY_DETAIL[snapshot.status] };
     const mapped = mapA32nxSnapshot(snapshot, this.options.now());
     return mapped.status === 'connected'
       ? {

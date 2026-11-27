@@ -72,7 +72,7 @@ interface AircraftProfile {
   readonly load: LoadMapping | null; // what the aircraft carries, 1 Hz on change (Phase 10)
 }
 interface CockpitMapping {
-  readonly variables: readonly SimVarDefinition[]; // read every frame, on change
+  readonly variables: readonly SimVarDefinition[]; // checked every 2nd frame, on change (per-variable epsilon)
   readonly toCockpitState: (
     values: readonly SimVarValue[],
     sampledAt: Timestamp,
@@ -114,6 +114,15 @@ stateDiagram-v2
 - **Degraded mode:** if SimBridge is down, MCDU and OFP features are hidden and everything else works. If SimConnect is down, the sim is "Disconnected" (stale-marked UI).
 - The aircraft is re-detected on `SimStart`, aircraft change, or flight load.
 - **MSFS 2020/2024:** the version is read from SimConnect app info and exposed in `status()`. Version differences stay inside `packages/simconnect` (e.g. differing default event names).
+
+### Simulator CPU budget
+
+The API usually runs on the simulator PC, so everything it asks of MSFS is paid in frame time:
+
+- **Cockpit block** (≈ 280 variables): checked every 2nd frame (`framesOnChange`, every 2) and sent only on change. Values that drift on their own carry a SimConnect change threshold (`SimVarDefinition.epsilon`): N1 0.2 %, fuel tank weights 10 lb, fuel line pressures 0.5 psi, battery volts 0.05 V. Without it, the block was re-sent every frame as soon as the engines ran. Pilot-moved controls (trims, levers, knobs) keep 0, since their read-back tolerances are tighter. A quiet cockpit is still re-published every 500 ms from the position sample.
+- **Position:** every 4th frame. **Traffic:** every 2 s within 40 NM. **Load:** once a second, on change.
+- **FMS link:** a small change probe every 2 s; the full plan is serialised only when the probe changes (ADR-0012).
+- **Process priority:** the API lowers itself to below normal at startup (`RC_PROCESS_PRIORITY`), so the OS always runs MSFS first.
 
 ## 17.5 Read-back (command confirmation)
 

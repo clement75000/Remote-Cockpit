@@ -12,7 +12,7 @@
 
 ### FMS link (read-only, through the MSFS avionics debugger)
 
-- **Transport.** When **Developer Mode** is on, MSFS 2020 and 2024 expose the Coherent GT debugger on port 19999 of the simulator PC. `GET /pagelist.json` lists the avionics pages; `ws://…/devtools/page/<id>` speaks the WebKit inspector protocol. Every 2 s the server evaluates one **read-only** script in the `A32NX_MCDU` page and closes the socket, so the simulator's own developer tools stay usable. The same approach is proven on the Working Title CJ4 in a sibling project.
+- **Transport.** When **Developer Mode** is on, MSFS 2020 and 2024 expose the Coherent GT debugger on port 19999 of the simulator PC. `GET /pagelist.json` lists the avionics pages; `ws://…/devtools/page/<id>` speaks the WebKit inspector protocol. Every 2 s the server evaluates one **read-only** script in the `A32NX_MCDU` page and closes the socket, so the simulator's own developer tools stay usable. To keep the work inside the avionics small, the page id is remembered (looked up again only when it stops answering) and each poll evaluates a tiny change probe (plan version, active leg, pending revision, flight number, CRZ FL, T/C and T/D); the full plan is serialised only when the probe changes, and at least every 30 s. The same approach is proven on the Working Title CJ4 in a sibling project.
 - **What is read** (`a32nx-mcdu` → `fsInstrument.legacyFms.flightPlanService.active`, verified on a live A32NX at EDDM):
   - legs and discontinuities;
   - segments (SID / en route / STAR / approach via / approach / missed approach);
