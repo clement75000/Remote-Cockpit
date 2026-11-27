@@ -11,6 +11,7 @@ import { touchTarget, type BuiltTheme } from '@remote-cockpit/ui';
 import { parseLabelImageId } from '../models/airport-layers';
 import type { MapLayerVisibility } from '../models/map-layers';
 import { followZoom, mapBearing, type MapOrientation } from '../models/map-camera';
+import { looksTheSame, type OwnshipFrame } from '../models/map-redraw';
 import {
   BASEMAP_SOURCE,
   OWNSHIP_SOURCE,
@@ -73,8 +74,9 @@ export interface MapViewProps {
 // pre-bundling breaks. Hand it the bundled asset URL explicitly (dev and production).
 setWorkerUrl(maplibreWorkerUrl);
 
-// 20 fps: smooth enough for a 5 Hz source, and a second screen on the simulator PC (or a
-// tablet battery) pays a third less than at 30 fps.
+// At most 20 fps: smooth enough for a 5 Hz source, and a second screen on the simulator PC (or a
+// tablet battery) pays a third less than at 30 fps. Frames that would look the same as the last
+// one are skipped altogether (`looksTheSame`).
 const FRAME_INTERVAL_MS = 50;
 const TRACK_VECTOR_MINUTES = 1;
 /** Movement that counts as a deliberate pan rather than a tap. */
@@ -163,6 +165,12 @@ export function MapView({ ref, ...props }: MapViewProps) {
         center: [0, 20],
         zoom: 2,
         attributionControl: { compact: true },
+        // No label fade-in/out. A fade keeps MapLibre repainting at the display's refresh rate
+        // (60-144 fps) for 300 ms after each camera move, and the follow loop moves the camera
+        // more often than that, so the map never stopped repainting. On the simulator PC those
+        // WebGL frames competed with MSFS for the GPU and CPU: the sim fell to a quarter of its
+        // frame rate on this page.
+        fadeDuration: 0,
         pitchWithRotate: false,
         maxPitch: 0,
       });
@@ -230,9 +238,9 @@ export function MapView({ ref, ...props }: MapViewProps) {
     let frame = 0;
     let lastFrame = 0;
     let zoomedToAircraft = false;
-    // What the last frame drew. Identical frames are skipped, so a parked aircraft costs no GPU
-    // time (tablet battery).
-    let drawn = '';
+    // What the last frame drew. Frames that would look the same are skipped, so a parked aircraft
+    // costs no GPU time (tablet battery, simulator PC).
+    let drawn: OwnshipFrame | 'none' | null = null;
     // The initial style already holds the traffic it was built with.
     let drawnTraffic = latest.current.traffic;
     const drawOwnship = (source: GeoJSONSource, data: OwnshipFeatureCollection) => {
@@ -241,6 +249,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
     };
     // Rings follow the aircraft and the zoom; redrawn only when their picture changes.
     const drawRangeRings = createRangeRingDrawer(map, rangeRingData);
+    const project = (p: GeoPoint) => map.project([p.lon, p.lat]);
     const render = (now: number) => {
       frame = requestAnimationFrame(render);
       if (now - lastFrame < FRAME_INTERVAL_MS) return;
@@ -266,17 +275,19 @@ export function MapView({ ref, ...props }: MapViewProps) {
       const motion = motionSample(sample.position, sample.track, sample.groundSpeed);
       const position = predictPosition(motion, Date.now() - sample.receivedAt);
       const bearing = mapBearing(orientation, sample.track);
-      drawRangeRings(position, sample.track, visibility.rangeRings);
-      const key = [
-        position.lat.toFixed(7),
-        position.lon.toFixed(7),
-        sample.heading,
-        bearing,
-        follow,
-      ].join();
-      if (key === drawn && zoomedToAircraft) return;
-      drawn = key;
       const vectorEnd = trackVectorEnd({ ...motion, position }, TRACK_VECTOR_MINUTES);
+      const next: OwnshipFrame = { position, vectorEnd, heading: sample.heading, bearing, follow };
+      const previous = drawn === null || drawn === 'none' ? null : drawn;
+      const shown =
+        previous !== null && (zoomedToAircraft || !follow) && looksTheSame(project, previous, next)
+          ? previous
+          : next;
+      const same = shown !== next;
+      // The rings stay centred on the own-ship as drawn: they move in the frames it moves in, not
+      // in frames of their own (each source update is one more repaint).
+      drawRangeRings(shown.position, sample.track, visibility.rangeRings);
+      if (same) return;
+      drawn = next;
       drawOwnship(source, ownshipFeatures(position, sample.heading, vectorEnd));
       if (follow) {
         map.jumpTo({
