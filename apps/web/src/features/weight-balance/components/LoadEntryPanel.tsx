@@ -7,8 +7,7 @@ import {
   type DraftField,
   type LoadsheetDraft,
 } from '../models/loadsheet-view';
-import { useWeightBalanceStyles } from './styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { massFromKg, massToKg } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
@@ -61,17 +60,16 @@ export function LoadEntryPanel({
   onClear,
 }: LoadEntryPanelProps) {
   const styles = useStyles();
-  const wb = useWeightBalanceStyles();
   const id = useId();
   const massUnit = usePreferencesStore((state) => state.massUnit);
   return (
-    <section className={wb.panel} aria-labelledby={`${id}-title`}>
-      <div className={wb.header}>
-        <IconHeading icon="entries" id={`${id}-title`} className={wb.panelTitle}>
-          LOAD
-        </IconHeading>
-        <UnitSwitch kind="mass" />
-      </div>
+    <Card
+      id={`${id}-title`}
+      icon="entries"
+      title="LOAD"
+      density="comfortable"
+      actions={<UnitSwitch kind="mass" />}
+    >
       <div className={styles.grid}>
         {DRAFT_FIELDS.map(({ field, label, unit, step }) => {
           const inputId = `${id}-${field}`;
@@ -133,6 +131,6 @@ export function LoadEntryPanel({
           CLEAR
         </Button>
       </div>
-    </section>
+    </Card>
   );
 }

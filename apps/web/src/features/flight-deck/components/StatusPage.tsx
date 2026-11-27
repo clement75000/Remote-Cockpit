@@ -2,7 +2,7 @@ import { ValueReadout } from '@remote-cockpit/ui';
 import { useCommandLog } from '../hooks/use-cockpit';
 import { AircraftStatusPanel } from './AircraftStatusPanel';
 import { useControlStyles } from './control-styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 
 const ms = (value: number | null | undefined) => (value == null ? null : String(Math.round(value)));
 
@@ -13,10 +13,12 @@ export function StatusPage() {
   return (
     <div className={control.page}>
       <AircraftStatusPanel />
-      <section className={control.panel} aria-labelledby="command-link-title">
-        <IconHeading icon="roundTrip" id="command-link-title" className={control.panelTitle}>
-          COMMAND ROUND TRIP
-        </IconHeading>
+      <Card
+        id="command-link-title"
+        icon="roundTrip"
+        title="COMMAND ROUND TRIP"
+        density="comfortable"
+      >
         <div className={control.row}>
           <ValueReadout
             label="P50"
@@ -44,7 +46,7 @@ export function StatusPage() {
           Command sent → aircraft read-back, over the last {String(latency?.samples ?? 0)} confirmed
           commands.
         </p>
-      </section>
+      </Card>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Body1, Button, Caption1, Card, Field, Input } from '@fluentui/react-components';
+import { Body1, Button, Caption1, Field, Input } from '@fluentui/react-components';
 import { useState, type SyntheticEvent } from 'react';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useAirportMap } from '../hooks/use-airport-map';
@@ -6,7 +6,7 @@ import { useTaxiClearance } from '../hooks/use-taxi-clearance';
 import { useTaxiRouteStore } from '../state/taxi-route-store';
 import { ClearancePad } from './ClearancePad';
 import { useTaxiPanelStyles } from './taxi-panel-styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { formatLength } from '../../../shared/format/units';
 import { usePreferencesStore, type LengthUnit } from '../../../shared/state/preferences-store';
@@ -47,13 +47,14 @@ export function TaxiPanel() {
 
   const route = active?.icao === icao ? active.route : null;
   return (
-    <Card className={styles.root} aria-labelledby="taxi-panel-title">
-      <div className={styles.header}>
-        <IconHeading icon="taxi" id="taxi-panel-title" variant="subtitle">
-          Taxi clearance
-        </IconHeading>
-        <UnitSwitch kind="length" />
-      </div>
+    <Card
+      id="taxi-panel-title"
+      icon="taxi"
+      title="Taxi clearance"
+      titleStyle="sentence"
+      density="comfortable"
+      actions={<UnitSwitch kind="length" />}
+    >
       {!typing ? (
         <ClearancePad
           airport={airportMap.airport}

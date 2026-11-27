@@ -1,4 +1,4 @@
-import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { makeStyles, tokens } from '@fluentui/react-components';
 import { useLayoutStore } from '../../../shared/state/layout-store';
 import { DueChecklistCard } from '../../checklist';
 import { useAutoflight, useSystems } from '../../flight-deck';
@@ -10,8 +10,7 @@ import { FlightProgressCard } from './FlightProgressCard';
 import { NextActionsCard } from './NextActionsCard';
 import { RecentAlertsCard } from './RecentAlertsCard';
 import { ShortcutRow } from './ShortcutRow';
-import { useCardStyles } from './dashboard-styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
   // Phone: one column, the shortcut keys at the bottom (thumb zone). Tablet landscape: 12
@@ -67,7 +66,6 @@ const useStyles = makeStyles({
  */
 export function DashboardPage() {
   const styles = useStyles();
-  const card = useCardStyles();
   const { phase, profile } = usePhaseContext();
   const systems = useSystems().data ?? null;
   const autoflight = useAutoflight().data ?? null;
@@ -87,15 +85,14 @@ export function DashboardPage() {
         <div className={styles.state}>
           <AircraftStateCard />
         </div>
-        <section
-          className={mergeClasses(card.card, styles.checklist)}
-          aria-labelledby="home-checklist-title"
+        <Card
+          id="home-checklist-title"
+          icon="checklist"
+          title="CHECKLIST"
+          className={styles.checklist}
         >
-          <IconHeading icon="checklist" id="home-checklist-title" className={card.title}>
-            CHECKLIST
-          </IconHeading>
           <DueChecklistCard />
-        </section>
+        </Card>
         <div className={styles.progress}>
           <FlightProgressCard phase={phase} />
         </div>

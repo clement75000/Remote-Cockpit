@@ -1,7 +1,7 @@
 import { Body1, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import type { FlightPlan, Ofp } from '@remote-cockpit/domain';
 import { aviationVars } from '@remote-cockpit/ui';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { SimBriefLoadBar, useFlightPlan } from '../../navigation';
@@ -71,10 +71,13 @@ function OfpCards({ plan, ofp }: { readonly plan: FlightPlan; readonly ofp: Ofp 
   const aircraft = [ofp.aircraftIcao, ofp.registration].filter((part) => part !== null);
   return (
     <div className={styles.grid}>
-      <article className={styles.card} aria-labelledby="ofp-flight">
-        <IconHeading icon="flightPlan" id="ofp-flight" variant="subtitle">
-          {`${plan.callsign ?? 'Flight'} ${plan.origin.icao}–${plan.destination.icao}`}
-        </IconHeading>
+      <Card
+        as="article"
+        id="ofp-flight"
+        icon="flightPlan"
+        titleStyle="sentence"
+        title={`${plan.callsign ?? 'Flight'} ${plan.origin.icao}–${plan.destination.icao}`}
+      >
         <FigureList
           rows={[
             ['Aircraft', aircraft.length > 0 ? aircraft.join(' · ') : null],
@@ -88,31 +91,36 @@ function OfpCards({ plan, ofp }: { readonly plan: FlightPlan; readonly ofp: Ofp 
           ]}
         />
         <p className={styles.raw}>{plan.route}</p>
-      </article>
-      <article className={styles.card} aria-labelledby="ofp-fuel">
-        <div className={styles.header}>
-          <IconHeading icon="fuel" id="ofp-fuel" variant="subtitle">
-            Fuel
-          </IconHeading>
-          <UnitSwitch kind="mass" />
-        </div>
+      </Card>
+      <Card
+        as="article"
+        id="ofp-fuel"
+        icon="fuel"
+        title="Fuel"
+        titleStyle="sentence"
+        actions={<UnitSwitch kind="mass" />}
+      >
         <FigureList
           rows={fuelRows(ofp.fuel, massUnit).map((row) => [row.label, row.value] as const)}
         />
-      </article>
-      <article className={styles.card} aria-labelledby="ofp-weights">
-        <div className={styles.header}>
-          <IconHeading icon="weights" id="ofp-weights" variant="subtitle">
-            Weights
-          </IconHeading>
-          <UnitSwitch kind="mass" />
-        </div>
+      </Card>
+      <Card
+        as="article"
+        id="ofp-weights"
+        icon="weights"
+        title="Weights"
+        titleStyle="sentence"
+        actions={<UnitSwitch kind="mass" />}
+      >
         <WeightTable weights={ofp.weights} />
-      </article>
-      <article className={styles.card} aria-labelledby="ofp-weather">
-        <IconHeading icon="weather" id="ofp-weather" variant="subtitle">
-          Planned weather
-        </IconHeading>
+      </Card>
+      <Card
+        as="article"
+        id="ofp-weather"
+        icon="weather"
+        title="Planned weather"
+        titleStyle="sentence"
+      >
         {weather.map(([icao, text]) => (
           <div key={icao}>
             <Body1>{icao}</Body1>
@@ -120,7 +128,7 @@ function OfpCards({ plan, ofp }: { readonly plan: FlightPlan; readonly ofp: Ofp 
             {text.taf ? <p className={styles.raw}>{text.taf}</p> : null}
           </div>
         ))}
-      </article>
+      </Card>
     </div>
   );
 }

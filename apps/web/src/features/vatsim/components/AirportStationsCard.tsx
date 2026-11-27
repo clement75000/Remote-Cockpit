@@ -1,9 +1,10 @@
-import { Badge, Body1, Caption1, Tooltip, mergeClasses } from '@fluentui/react-components';
+import { useId } from 'react';
+import { Badge, Body1, Caption1, Tooltip } from '@fluentui/react-components';
 import type { AirportStationsDto } from '@remote-cockpit/shared';
 import { formatDistanceNm } from '../models/network-view';
 import { useOnlineStyles } from './online-styles';
 import { StationRow, type StationRowProps } from './StationRow';
-import { IconTile } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 
 export interface AirportStationsCardProps {
   readonly airport: AirportStationsDto;
@@ -21,21 +22,27 @@ export function AirportStationsCard({
 }: AirportStationsCardProps) {
   const styles = useOnlineStyles();
   const distance = formatDistanceNm(airport.distanceNm);
+  const titleId = useId();
   return (
-    <article className={styles.card} aria-label={`ATC at ${airport.icao}`}>
-      <div className={styles.cardHeader}>
-        <IconTile icon="atc" />
-        <span className={styles.code}>{airport.icao}</span>
-        {roles.map((role) => (
-          <Badge key={role} appearance="outline" size="small">
-            {role}
-          </Badge>
-        ))}
-        <Caption1 className={styles.muted}>{airport.name ?? 'Unknown airport'}</Caption1>
-        {distance ? (
-          <Caption1 className={mergeClasses(styles.muted, styles.push)}>{distance}</Caption1>
-        ) : null}
-      </div>
+    <Card
+      as="article"
+      id={titleId}
+      label={`ATC at ${airport.icao}`}
+      icon="atc"
+      title={airport.icao}
+      titleStyle="ident"
+      tags={
+        <>
+          {roles.map((role) => (
+            <Badge key={role} appearance="outline" size="small">
+              {role}
+            </Badge>
+          ))}
+          <Caption1 className={styles.muted}>{airport.name ?? 'Unknown airport'}</Caption1>
+        </>
+      }
+      actions={distance ? <Caption1 className={styles.muted}>{distance}</Caption1> : undefined}
+    >
       {airport.controllers.length > 0 ? (
         <ul className={styles.list}>
           {airport.controllers.map((controller) => (
@@ -51,7 +58,7 @@ export function AirportStationsCard({
         <Body1 className={styles.muted}>No controller online.</Body1>
       )}
       {airport.atis.length > 0 ? (
-        <div className={styles.cardHeader}>
+        <div className={styles.chips}>
           {airport.atis.map((atis) => (
             <Tooltip
               key={atis.callsign}
@@ -66,6 +73,6 @@ export function AirportStationsCard({
           ))}
         </div>
       ) : null}
-    </article>
+    </Card>
   );
 }

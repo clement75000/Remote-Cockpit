@@ -1,11 +1,10 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import type { EngineNumber } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
-import { useCardCameraFollow } from '../hooks/use-camera';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { ENGINE_MODE_OPTIONS, ENGINE_STATE_LABELS } from '../models/panels';
 import { ENG_FIRE_FAULT_LIGHT } from '../models/pushbuttons';
-import { CardHeading } from './CardHeading';
+import { DeckCard } from './DeckCard';
 import { EngMasterSwitch } from './EngMasterSwitch';
 import { PushbuttonControl } from './PushbuttonControl';
 import { RotaryControl } from './RotaryControl';
@@ -56,7 +55,6 @@ export interface EnginesCardProps {
 export function EnginesCard({ engines, fire, commands }: EnginesCardProps) {
   const styles = useStyles();
   const control = useControlStyles();
-  const followEng = useCardCameraFollow('eng-title');
   const master = (engine: EngineNumber) => (
     <EngMasterSwitch
       engine={engine}
@@ -91,10 +89,7 @@ export function EnginesCard({ engines, fire, commands }: EnginesCardProps) {
     );
   };
   return (
-    <section className={control.panel} aria-labelledby="eng-title" onClickCapture={followEng}>
-      <CardHeading icon="engines" id="eng-title" title="ENGINES">
-        ENGINES
-      </CardHeading>
+    <DeckCard icon="engines" id="eng-title" title="ENGINES">
       <div className={styles.fit}>
         {/* Reading order: MASTER 1, MASTER 2, MODE, then the lights. */}
         <div className={styles.engPanel}>
@@ -117,6 +112,6 @@ export function EnginesCard({ engines, fire, commands }: EnginesCardProps) {
           <div className={styles.l2}>{light(2)}</div>
         </div>
       </div>
-    </section>
+    </DeckCard>
   );
 }

@@ -196,7 +196,7 @@ describe('Home', () => {
 
   it('suggests what the turnaround still needs', () => {
     renderHome();
-    const next = screen.getByRole('heading', { name: 'NEXT' }).parentElement;
+    const next = screen.getByRole('heading', { name: 'NEXT' }).closest('section');
     expect(next?.textContent).toContain('Load the flight plan');
   });
 });

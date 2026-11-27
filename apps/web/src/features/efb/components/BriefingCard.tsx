@@ -1,7 +1,7 @@
 import { Badge, Body1, Caption1, makeStyles, tokens } from '@fluentui/react-components';
 import type { AirportBriefing } from '@remote-cockpit/domain';
 import { StatusLight } from '@remote-cockpit/ui';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { formatLength, formatMass, ftToM } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
@@ -40,16 +40,19 @@ export function BriefingCard({ briefing }: { readonly briefing: AirportBriefing 
   const massUnit = usePreferencesStore((state) => state.massUnit);
   const lengthUnit = usePreferencesStore((state) => state.lengthUnit);
   return (
-    <article className={efb.card} aria-labelledby={id}>
-      <div className={efb.header}>
-        <IconHeading icon={departure ? 'takeoff' : 'landing'} id={id} variant="subtitle">
-          {title}
-        </IconHeading>
-        <div className={efb.switches}>
+    <Card
+      as="article"
+      id={id}
+      icon={departure ? 'takeoff' : 'landing'}
+      title={title}
+      titleStyle="sentence"
+      actions={
+        <>
           <UnitSwitch kind="mass" />
           <UnitSwitch kind="length" />
-        </div>
-      </div>
+        </>
+      }
+    >
       <div className={styles.meta}>
         {briefing.name ? <Body1>{briefing.name}</Body1> : null}
         <Badge appearance="outline" size="small">
@@ -110,6 +113,6 @@ export function BriefingCard({ briefing }: { readonly briefing: AirportBriefing 
           Runway wind uses the runway number as its heading: approximate.
         </Caption1>
       ) : null}
-    </article>
+    </Card>
   );
 }

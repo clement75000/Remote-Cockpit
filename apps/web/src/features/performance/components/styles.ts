@@ -11,31 +11,6 @@ export const usePerformanceStyles = makeStyles({
     '@media (min-width: 900px)': { gridTemplateColumns: 'minmax(0, 6fr) minmax(0, 5fr)' },
   },
   column: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM, minWidth: 0 },
-  panel: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalM,
-    padding: tokens.spacingHorizontalM,
-    borderRadius: tokens.borderRadiusLarge,
-    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
-    backgroundColor: tokens.colorNeutralBackground2,
-    minWidth: 0,
-  },
-  /** Panel title with its unit switches on the right. */
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: tokens.spacingHorizontalS,
-    flexWrap: 'wrap',
-  },
-  switches: { display: 'flex', gap: tokens.spacingHorizontalS, marginInlineStart: 'auto' },
-  panelTitle: {
-    margin: 0,
-    fontSize: tokens.fontSizeBase300,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.08em',
-    color: tokens.colorNeutralForeground2,
-  },
   choices: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalL },
   mono: { fontFamily: tokens.fontFamilyMonospace, fontVariantNumeric: 'tabular-nums' },
   /** The status is always written too ("OK", "TOO SHORT"), never colour alone. */

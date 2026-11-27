@@ -1,17 +1,9 @@
-import { Body1, Caption1, Card, makeStyles, tokens } from '@fluentui/react-components';
+import { Body1, Caption1, makeStyles, tokens } from '@fluentui/react-components';
 import { ValueReadout } from '@remote-cockpit/ui';
 import { useAircraftStatus } from '../hooks/use-aircraft-status';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
-  card: { padding: tokens.spacingHorizontalL },
-  header: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: tokens.spacingHorizontalS,
-  },
   regime: { fontWeight: tokens.fontWeightBold, letterSpacing: '0.06em' },
   grid: {
     display: 'grid',
@@ -27,13 +19,13 @@ export function AircraftStatusPanel() {
   const styles = useStyles();
   const status = useAircraftStatus();
   return (
-    <Card className={styles.card} aria-labelledby="aircraft-status-title">
-      <div className={styles.header}>
-        <IconHeading icon="aircraftState" id="aircraft-status-title" variant="subtitle">
-          Aircraft status
-        </IconHeading>
-        {status.regime ? <span className={styles.regime}>{status.regime}</span> : null}
-      </div>
+    <Card
+      id="aircraft-status-title"
+      icon="aircraftState"
+      title="Aircraft status"
+      titleStyle="sentence"
+      actions={status.regime ? <span className={styles.regime}>{status.regime}</span> : undefined}
+    >
       {status.title ? <Caption1>{status.title}</Caption1> : null}
       {status.notice ? <Body1 as="p">{status.notice}</Body1> : null}
       <div className={styles.grid}>

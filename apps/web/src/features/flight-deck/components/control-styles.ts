@@ -46,12 +46,6 @@ export const useControlStyles = makeStyles({
     // so the whole pedestal fits a 820px tablet), the nested blocks included.
     gap: tokens.spacingHorizontalM,
     '& > :nth-child(2), & > :nth-child(3)': { gap: tokens.spacingHorizontalM },
-    // Slightly tighter cards, so the whole page fits a laptop screen.
-    '& section': {
-      gap: tokens.spacingVerticalS,
-      paddingTop: tokens.spacingVerticalS,
-      paddingBottom: tokens.spacingVerticalS,
-    },
     // The blocks beside the quadrant fill their rows, so every column ends on one bottom line.
     '@media (min-width: 1024px)': {
       '& > :nth-child(2), & > :nth-child(3)': {
@@ -68,15 +62,6 @@ export const useControlStyles = makeStyles({
     gridAutoFlow: 'row dense',
     alignItems: 'start',
     '@media (min-width: 1024px)': { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' },
-  },
-  panel: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalM,
-    padding: tokens.spacingHorizontalM,
-    borderRadius: tokens.borderRadiusLarge,
-    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
-    backgroundColor: tokens.colorNeutralBackground2,
   },
   /** Small one-switch cards (one per exterior light): more of them per row. */
   compactPanels: {
@@ -95,17 +80,10 @@ export const useControlStyles = makeStyles({
     gap: tokens.spacingHorizontalL,
     gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 460px), 1fr))',
   },
-  /** Overhead: slightly tighter cards and columns, so the page fits a laptop screen. */
+  /** Overhead: slightly tighter columns (the cards themselves: compact density, `CardDensityContext`). */
   compactCards: {
     gap: tokens.spacingHorizontalM,
     '& > div': { gap: tokens.spacingVerticalM },
-    '& section': {
-      gap: tokens.spacingVerticalS,
-      paddingTop: tokens.spacingVerticalS,
-      // As the sides (M), not S: the bottom lenses of ELEC sat 8px off the border, tighter than
-      // the card's 12px sides. The header row gives the top its own room.
-      paddingBottom: tokens.spacingVerticalM,
-    },
   },
   /**
    * One OVHD page: its cards side by side while each keeps 30rem (ADIRS's three 10rem dials), else
@@ -370,21 +348,6 @@ export const useControlStyles = makeStyles({
   },
   column: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
   fill: { width: '100%' },
-  /** Card legend on the left, its camera views on the right. */
-  panelHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: tokens.spacingHorizontalS,
-  },
-  panelTitle: {
-    margin: 0,
-    fontSize: tokens.fontSizeBase300,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.08em',
-    color: tokens.colorNeutralForeground2,
-  },
   row: { display: 'flex', flexWrap: 'wrap', gap: touchTarget.gap, alignItems: 'center' },
   /**
    * The controls of a panel side by side, wrapping to the card width, so a page fits on one

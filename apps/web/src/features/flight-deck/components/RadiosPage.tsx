@@ -12,7 +12,7 @@ import { SegmentDisplay } from './SegmentDisplay';
 import { useControlStyles } from './control-styles';
 import { CameraShortcut } from './CameraShortcut';
 import { CardCameraContext } from './card-camera-context';
-import { CardHeading } from './CardHeading';
+import { DeckCard } from './DeckCard';
 import { useCardCameraFollow } from '../hooks/use-camera';
 
 const useStyles = makeStyles({
@@ -67,15 +67,13 @@ export function RadiosPage() {
     const { active, standby } = radios[radio];
     const titleId = `radio-${radio}-title`;
     return (
-      <section key={radio} className={control.panel} aria-labelledby={titleId}>
-        <CardHeading
-          icon={radio.startsWith('com') ? 'radio' : 'adirs'}
-          id={titleId}
-          title={label}
-          camera={false}
-        >
-          {label}
-        </CardHeading>
+      <DeckCard
+        key={radio}
+        icon={radio.startsWith('com') ? 'radio' : 'adirs'}
+        id={titleId}
+        title={label}
+        camera={false}
+      >
         <div className={styles.frequencies}>
           <div className={styles.value}>
             <span className={styles.legend} aria-hidden="true">
@@ -120,7 +118,7 @@ export function RadiosPage() {
             }}
           />
         </CommandStatus>
-      </section>
+      </DeckCard>
     );
   };
 

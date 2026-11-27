@@ -12,7 +12,7 @@ import {
 import { RUNWAY_CONDITION_LABELS } from '../models/performance-view';
 import { NumberEntry } from './NumberEntry';
 import { usePerformanceStyles } from './styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { KG_PER_LB, M_PER_FT } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
@@ -92,17 +92,23 @@ export function EntriesPanel(props: EntriesPanelProps) {
     />
   );
   return (
-    <section className={perf.panel} aria-labelledby={`${id}-title`}>
-      <div className={perf.header}>
-        <IconHeading icon="entries" id={`${id}-title`} className={perf.panelTitle}>
+    <Card
+      id={`${id}-title`}
+      icon="entries"
+      title={
+        <>
           {props.title}
           {draft.place ? ` · ${draft.place}` : ''}
-        </IconHeading>
-        <div className={perf.switches}>
+        </>
+      }
+      density="comfortable"
+      actions={
+        <>
           <UnitSwitch kind="mass" />
           <UnitSwitch kind="length" />
-        </div>
-      </div>
+        </>
+      }
+    >
       <div className={styles.actions}>
         {props.onFromFlight && (
           <Button size="large" appearance="primary" onClick={props.onFromFlight}>
@@ -136,6 +142,6 @@ export function EntriesPanel(props: EntriesPanelProps) {
       />
       <h3 className={mergeClasses(styles.subtitle, perf.label)}>WEATHER</h3>
       <div className={styles.fields}>{WEATHER_FIELDS.map(entry)}</div>
-    </section>
+    </Card>
   );
 }
