@@ -8,6 +8,7 @@ import {
   clearanceText,
   nextTaxiwayChips,
   runwayDesignators,
+  taxiwayNames,
   type ClearanceToken,
 } from '../models/clearance-chips';
 
@@ -68,13 +69,19 @@ export function ClearancePad({ airport, disabled, pending, onSet }: ClearancePad
   const styles = useStyles();
   const [entries, setTokens] = useState<readonly ClearanceToken[]>([]);
   const [runwayMode, setRunwayMode] = useState<'holdShort' | 'cross' | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const text = clearanceText(entries);
   const open = canAddToken(entries);
   const add = (token: ClearanceToken) => {
     setTokens([...entries, token]);
     setRunwayMode(null);
+    setShowAll(false);
   };
-  const chips = runwayMode ? runwayDesignators(airport) : nextTaxiwayChips(airport, entries);
+  const chips = runwayMode
+    ? runwayDesignators(airport)
+    : showAll
+      ? taxiwayNames(airport)
+      : nextTaxiwayChips(airport, entries);
 
   return (
     <div className={styles.root} role="group" aria-label="Clearance by touch">
@@ -91,6 +98,7 @@ export function ClearancePad({ airport, disabled, pending, onSet }: ClearancePad
           onClick={() => {
             setTokens(entries.slice(0, -1));
             setRunwayMode(null);
+            setShowAll(false);
           }}
         />
       </div>
@@ -101,7 +109,9 @@ export function ClearancePad({ airport, disabled, pending, onSet }: ClearancePad
               ? `${runwayMode === 'holdShort' ? 'HOLD SHORT' : 'CROSS'}: which runway?`
               : entries.length === 0
                 ? 'First taxiway'
-                : 'Taxiways meeting the last one'}
+                : showAll
+                  ? 'All taxiways'
+                  : 'Taxiways meeting the last one'}
           </p>
           <div className={styles.chips}>
             {chips.map((chip) => (
@@ -140,6 +150,17 @@ export function ClearancePad({ airport, disabled, pending, onSet }: ClearancePad
               }}
             >
               CROSS ▾
+            </Button>
+            <Button
+              className={mergeClasses(styles.chip, showAll && !runwayMode && styles.modeOn)}
+              disabled={entries.length === 0 || runwayMode !== null}
+              aria-pressed={showAll}
+              aria-label="Show all taxiways"
+              onClick={() => {
+                setShowAll(!showAll);
+              }}
+            >
+              ALL TWY
             </Button>
           </div>
         </>

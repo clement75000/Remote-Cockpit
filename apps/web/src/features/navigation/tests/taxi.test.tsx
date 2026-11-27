@@ -228,6 +228,57 @@ describe('clearance chips', () => {
       ]),
     ).toEqual(['A']);
   });
+
+  it('follows unnamed links and never offers the taxiway just left', () => {
+    // N meets B; B reaches Q only through an unnamed link (as at the mock LFPG).
+    const linked = buildAirport({
+      ...SOURCE,
+      taxiways: [
+        {
+          id: 'n',
+          kind: 'taxiway',
+          name: 'N',
+          centerline: [g(49.0, 2.5), g(49.001, 2.5)],
+          widthM: null,
+        },
+        {
+          id: 'b',
+          kind: 'taxiway',
+          name: 'B',
+          centerline: [g(49.001, 2.5), g(49.001, 2.51)],
+          widthM: null,
+        },
+        {
+          id: 'l',
+          kind: 'taxilane',
+          name: null,
+          centerline: [g(49.001, 2.51), g(49.002, 2.511)],
+          widthM: null,
+        },
+        {
+          id: 'q',
+          kind: 'taxiway',
+          name: 'Q',
+          centerline: [g(49.002, 2.511), g(49.002, 2.52)],
+          widthM: null,
+        },
+      ],
+    });
+    expect(connectedTaxiways(linked, 'B')).toEqual(['N', 'Q']);
+    expect(connectedTaxiways(linked, 'Q')).toEqual(['B']);
+    expect(
+      nextTaxiwayChips(linked, [
+        { kind: 'taxiway', name: 'N' },
+        { kind: 'taxiway', name: 'B' },
+      ]),
+    ).toEqual(['Q']);
+    expect(
+      nextTaxiwayChips(linked, [
+        { kind: 'taxiway', name: 'B' },
+        { kind: 'taxiway', name: 'N' },
+      ]),
+    ).toEqual([]);
+  });
 });
 
 describe('TaxiPanel', () => {
@@ -261,6 +312,11 @@ describe('TaxiPanel', () => {
     // After A only A1 meets it.
     expect(within(pad).queryByRole('button', { name: 'A' })).toBeNull();
     fireEvent.click(within(pad).getByRole('button', { name: 'A1' }));
+    // A was just left, so it is offered only from the full list.
+    expect(within(pad).queryByRole('button', { name: 'A' })).toBeNull();
+    fireEvent.click(within(pad).getByRole('button', { name: 'Show all taxiways' }));
+    expect(within(pad).getByRole('button', { name: 'A' })).toBeDefined();
+    fireEvent.click(within(pad).getByRole('button', { name: 'Show all taxiways' }));
     fireEvent.click(within(pad).getByRole('button', { name: 'HOLD SHORT ▾' }));
     fireEvent.click(within(pad).getByRole('button', { name: '09' }));
     expect(within(pad).getByRole('status', { name: 'Clearance' }).textContent).toBe(
