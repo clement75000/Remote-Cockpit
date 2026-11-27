@@ -115,9 +115,9 @@ export function FlightControlsPage() {
                 <BrakePanels ground={systems.ground} commands={commands} only="park" />
               ) : null}
             </div>
-            {/* Two columns to the bottom: PITCH TRIM then ENGINES, which grows to the right column's
-            height (its lever masters use the room); RUDDER TRIM, A/SKID, then LDG GEAR at the
-            bottom right, beside ENGINES (start and taxi controls together). */}
+            {/* Two columns to the bottom: PITCH TRIM then ENGINES; RUDDER TRIM, A/SKID, then LDG GEAR
+            at the bottom right, beside ENGINES (start and taxi controls together). The last card
+            of each column grows, so ENGINES and LDG GEAR end on one bottom edge. */}
             <div className={mergeClasses(control.fctlRow, control.fctlRowEven, control.fctlPair)}>
               <div className={mergeClasses(control.fctlStack, control.fctlFill)}>
                 <TrimPanel pitch={pitchTrim} rudder={rudderTrim} commands={commands} only="pitch" />
@@ -125,7 +125,7 @@ export function FlightControlsPage() {
                   <EnginesCard engines={systems.engines} fire={systems.fire} commands={commands} />
                 ) : null}
               </div>
-              <div className={control.fctlStack}>
+              <div className={mergeClasses(control.fctlStack, control.fctlFill)}>
                 <TrimPanel
                   pitch={pitchTrim}
                   rudder={rudderTrim}
