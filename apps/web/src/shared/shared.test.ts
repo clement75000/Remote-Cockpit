@@ -198,6 +198,34 @@ describe('TelemetryClient', () => {
     vi.useRealTimers();
   });
 
+  it('changes its channels while connected and re-subscribes them all after a reconnect', () => {
+    const { client, sockets } = setup();
+    client.subscribe(['aircraft.systems']); // before the socket opens: sent with the first set
+    client.start();
+    sockets[0]!.open();
+    expect(sockets[0]!.sent.at(-1)).toEqual({
+      v: 1,
+      kind: 'subscribe',
+      channels: ['aircraft.position', 'aircraft.systems'],
+    });
+    client.subscribe(['aircraft.systems', 'traffic']); // only the new one is sent
+    client.unsubscribe(['aircraft.position', 'aircraft.load']); // only the subscribed one
+    expect(sockets[0]!.sent.slice(-2)).toEqual([
+      { v: 1, kind: 'subscribe', channels: ['traffic'] },
+      { v: 1, kind: 'unsubscribe', channels: ['aircraft.position'] },
+    ]);
+    sockets[0]!.drop();
+    vi.advanceTimersByTime(500);
+    sockets[1]!.open();
+    expect(sockets[1]!.sent.at(-1)).toEqual({
+      v: 1,
+      kind: 'subscribe',
+      channels: ['aircraft.systems', 'traffic'],
+    });
+    client.stop();
+    vi.useRealTimers();
+  });
+
   it('closes the socket on stop and ignores its late close event', () => {
     const { client, sockets } = setup();
     client.start();

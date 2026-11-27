@@ -12,8 +12,9 @@ import { labelImage } from './airport-layers';
 /**
  * Range rings around the own-ship, as on a navigation display: concentric circles every
  * `step` nautical miles, the step picked from the zoom so a few rings always fit the screen.
- * Each ring is labelled with its distance square to the left of the track, so the labels never
- * sit under the track vector (and line up on the left of the aircraft in track-up). Drawn by the frame loop (they move with the aircraft).
+ * Each ring is labelled with its distance on a fixed side of the screen (left, or right while the
+ * track vector points left), so the labels do not swing round as the aircraft turns and the rings
+ * are not rebuilt on every degree of turn. Drawn by the frame loop (they move with the aircraft).
  */
 export const RANGE_RING_SOURCE = 'range-rings';
 
@@ -24,8 +25,8 @@ const SEGMENTS = 96;
 const EARTH_CIRCUMFERENCE_M = 40_075_016.686;
 const TILE_SIZE_PX = 512;
 const METERS_PER_NM = 1852;
-/** Direction of the ring labels relative to the track: square to the left. */
-const LABEL_TRACK_OFFSET_DEG = -90;
+/** The labels move to the right of the screen when the track points within this of the left. */
+const LABEL_TRACK_CLEARANCE_DEG = 45;
 
 type Position = [number, number];
 
@@ -72,13 +73,13 @@ export function rangeRingStepNm(zoom: number, latitude: number, viewportPx: numb
 /**
  * What the rings look like on screen, as a cache key: the centre snapped to a one-pixel grid at
  * the whole zoom level (1–2 px on screen, so a pinch zoom does not redraw them every frame), the
- * step and the label track. The frame loop predicts the position every frame, so keying on the
+ * step and the label bearing. The frame loop predicts the position every frame, so keying on the
  * raw position would rebuild and re-tile the rings ~30 times a second.
  */
 export function rangeRingKey(
   center: GeoPoint,
   stepNm: NauticalMiles,
-  track: number,
+  labelBearing: number,
   zoom: number,
 ): string {
   // Web Mercator world pixels at the whole zoom level: a fixed grid, unlike one sized by latitude.
@@ -86,27 +87,39 @@ export function rangeRingKey(
   const latRad = (center.lat * Math.PI) / 180;
   const x = ((center.lon + 180) / 360) * worldPx;
   const y = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * worldPx;
-  return [Math.round(x), Math.round(y), stepNm, Math.round(track)].join();
+  return [Math.round(x), Math.round(y), stepNm, Math.round(labelBearing)].join();
 }
 
 /**
  * `lon` moved by whole turns to lie within 180° of `reference`: a ring crossing the antimeridian
  * then stays one continuous line instead of jumping from +180 to -180 across the whole map.
  */
+const normalize = (deg: number): number => ((deg % 360) + 360) % 360;
+
+/**
+ * True bearing of the ring labels for a map rotated by `mapBearing`: screen left, so they stay put
+ * while the aircraft turns, or screen right while the `track` vector points within 45° of the
+ * left, so they never sit under it. Whole degrees, so it doubles as part of the cache key.
+ */
+export function rangeRingLabelBearing(mapBearing: number, track: number): number {
+  const left = normalize(Math.round(mapBearing) - 90);
+  const offTrack = Math.abs(((normalize(track - left) + 180) % 360) - 180);
+  return offTrack < LABEL_TRACK_CLEARANCE_DEG ? normalize(left + 180) : left;
+}
+
 const unwrapLon = (lon: number, reference: number): number =>
   lon + 360 * Math.round((reference - lon) / 360);
 
 const formatNm = (nm: number): string =>
   Number.isInteger(nm) ? String(nm) : nm.toFixed(2).replace(/0$/, '');
 
-/** Ring and label features around `center`; labels sit left of the `track` (degrees true). */
+/** Ring and label features around `center`; labels sit at `labelBearing` (degrees true). */
 export function rangeRingFeatures(
   center: GeoPoint | null,
   stepNm: NauticalMiles,
-  track: number,
+  labelBearing: number,
 ): RangeRingFeatureCollection {
   if (!center) return emptyRangeRings();
-  const labelBearing = (track + LABEL_TRACK_OFFSET_DEG + 360) % 360;
   const features: RangeRingFeatureCollection['features'] = [];
   for (let ring = 1; ring <= RANGE_RING_COUNT; ring++) {
     const nm = nauticalMiles(stepNm * ring);

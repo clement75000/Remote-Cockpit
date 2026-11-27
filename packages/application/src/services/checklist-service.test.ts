@@ -23,7 +23,7 @@ import { AircraftStateService } from './aircraft-state-service';
 import { ChecklistService } from './checklist-service';
 import { FlightPhaseService } from './flight-phase-service';
 
-function setup(repository = new InMemoryChecklistSessionRepository()) {
+function setup(repository = new InMemoryChecklistSessionRepository(), senseEveryMs = 0) {
   const eventBus = new EventBus();
   const events: DomainEvent[] = [];
   const clock = new ManualClock(1_000);
@@ -40,6 +40,7 @@ function setup(repository = new InMemoryChecklistSessionRepository()) {
     aircraftState,
     flightPhase,
     onPersistError: (error) => errors.push(error),
+    senseEveryMs,
   });
   eventBus.subscribeAll((event) => events.push(event));
   const cockpit = (state: CockpitState) => {
@@ -49,7 +50,7 @@ function setup(repository = new InMemoryChecklistSessionRepository()) {
     eventBus.publish({ type: 'aircraft.stateSampled', state: sampleAircraftState(position) });
   };
   const count = (type: DomainEvent['type']) => events.filter((e) => e.type === type).length;
-  return { eventBus, service, repository, cockpit, sample, count, errors, flightPhase };
+  return { eventBus, service, repository, cockpit, sample, count, errors, flightPhase, clock };
 }
 
 /** At the gate, batteries off: only the A32NX defaults that hold count. */
@@ -237,6 +238,23 @@ describe('ChecklistService', () => {
     await service.settled();
     expect(repository.stored).toBe(service.snapshot().session);
     expect(count('checklist.sessionChanged')).toBeGreaterThan(0);
+  });
+
+  it('senses aircraft samples at most every senseEveryMs', async () => {
+    const { service, cockpit, sample, clock } = setup(undefined, 250);
+    await service.ready();
+    sample();
+    cockpit(atGateBatteriesOff()); // the first cockpit sample is sensed
+    expect(itemStatus(service.snapshot().session, 'cold-and-dark', 'crew-oxygen')).toBe(
+      'sensedComplete',
+    );
+    cockpit(sampleCockpitState()); // batteries on, but within 250 ms: not sensed yet
+    expect(itemStatus(service.snapshot().session, 'cold-and-dark', 'batteries')).toBe('pending');
+    clock.advance(250);
+    sample(); // the next sample senses the latest cockpit state
+    expect(itemStatus(service.snapshot().session, 'cold-and-dark', 'batteries')).toBe(
+      'sensedComplete',
+    );
   });
 
   it('does not announce a sample that changes nothing', async () => {

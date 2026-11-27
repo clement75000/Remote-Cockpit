@@ -51,4 +51,6 @@ export const CONTRAST_REQUIREMENTS: readonly ContrastRequirement[] = [
     minRatio: NON_TEXT_CONTRAST,
     purpose: 'Input and control borders',
   },
+  ...textOn('colorPaletteRoyalBlueForeground2', SURFACES, 'F-PLN SID legs (no status meaning)'),
+  ...textOn('colorPaletteTealForeground2', SURFACES, 'F-PLN STAR legs (no status meaning)'),
 ];

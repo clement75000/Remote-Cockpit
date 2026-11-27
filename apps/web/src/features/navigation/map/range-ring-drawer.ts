@@ -5,6 +5,7 @@ import {
   emptyRangeRings,
   rangeRingFeatures,
   rangeRingKey,
+  rangeRingLabelBearing,
   rangeRingStepNm,
   type RangeRingFeatureCollection,
 } from '../models/range-ring-layers';
@@ -30,10 +31,12 @@ export function createRangeRingDrawer(
     const container = map.getContainer();
     const viewport = Math.min(container.clientWidth, container.clientHeight);
     const step = center ? rangeRingStepNm(zoom, center.lat, viewport) : null;
-    const key = center && step ? rangeRingKey(center, step, track, zoom) : 'none';
+    // Labels hold a fixed screen side: in north-up a turn no longer rebuilds the rings.
+    const labelBearing = rangeRingLabelBearing(map.getBearing(), track);
+    const key = center && step ? rangeRingKey(center, step, labelBearing, zoom) : 'none';
     if (key === drawn) return;
     drawn = key;
-    data.current = step ? rangeRingFeatures(center, step, Math.round(track)) : emptyRangeRings();
+    data.current = step ? rangeRingFeatures(center, step, labelBearing) : emptyRangeRings();
     void source.setData(data.current);
   };
 }

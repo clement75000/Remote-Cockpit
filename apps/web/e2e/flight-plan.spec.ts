@@ -27,10 +27,11 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
 
   await panel.getByLabel('MSFS flight plan file').setInputFiles(PLAN_FILE);
   await expect(panel.getByText('LFPG/27L → LFPO')).toBeVisible();
-  await expect(panel.getByText('SID MOCK1A')).toBeVisible();
+  await expect(panel.getByText('SID MOCK1A', { exact: true })).toBeVisible();
 
   const table = panel.getByRole('table', { name: 'Flight plan legs' });
-  await expect(table.getByRole('row')).toHaveCount(4); // header + PG276, RBT, LFPO
+  await expect(table.getByText('SID MOCK1A · LFPG/27L')).toBeVisible(); // procedure header row
+  await expect(table.getByRole('row')).toHaveCount(5); // header + SID header + PG276, RBT, LFPO
   // The server sequences on every aircraft sample and pushes the active leg at 1 Hz.
   await expect(table.locator('tr[aria-current="step"]')).toContainText('PG276', {
     timeout: 10_000,
