@@ -8,8 +8,12 @@ const useStyles = makeStyles({
   // Lines SET up with the input, not the label above it (Field label line + its row gap); a
   // validation message below the input then doesn't move the button.
   submit: { marginTop: `calc(${tokens.lineHeightBase300} + ${tokens.spacingVerticalXXS})` },
-  /** The label as a control caption, on the Field label's line height (so SET stays aligned). */
-  caption: { lineHeight: tokens.lineHeightBase300 },
+  /**
+   * The label: one line of base-300 height, no Field padding, so the input starts exactly where
+   * SET's offset (and a StepControl caption's keys) put it.
+   */
+  // Longhands: Fluent sets paddingTop/paddingBottom, which a `paddingBlock` doesn't override.
+  label: { lineHeight: tokens.lineHeightBase300, paddingTop: 0, paddingBottom: 0 },
   input: {
     minHeight: touchTarget.flightControl,
     fontFamily: tokens.fontFamilyMonospace,
@@ -70,11 +74,10 @@ export function EntryField(props: EntryFieldProps) {
       }}
     >
       <Field
-        label={
-          caption
-            ? { children: label, className: mergeClasses(control.caption, styles.caption) }
-            : label
-        }
+        label={{
+          children: label,
+          className: caption ? mergeClasses(control.caption, styles.label) : styles.label,
+        }}
         validationState={error ? 'error' : 'none'}
         {...(error ? { validationMessage: error } : {})}
       >
