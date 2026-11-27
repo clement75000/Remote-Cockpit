@@ -19,7 +19,7 @@ export const SHORTCUT_TARGETS = {
   engines: { label: 'ENG', to: '/aircraft/controls' },
   controls: { label: 'F/CTL', to: '/aircraft/controls' },
   brakes: { label: 'BRAKES', to: '/aircraft/controls' },
-  lighting: { label: 'LIGHTS', to: '/aircraft/lighting' },
+  lighting: { label: 'LIGHTS', to: '/overhead/press-lt' },
   taxi: { label: 'TAXI', to: '/airport/taxi' },
   services: { label: 'SERVICES', to: '/airport/services' },
   checklist: { label: 'CHECKLIST', to: '/ops/checklists' },
