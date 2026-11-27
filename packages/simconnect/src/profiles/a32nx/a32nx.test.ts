@@ -645,12 +645,12 @@ describe('SimConnectTransport flight deck', () => {
     expect(times()).toEqual([5_000, 6_200]);
   });
 
-  it('reads the profile cockpit variables every frame on change and publishes samples', async () => {
+  it('reads the profile cockpit variables every 2nd frame on change and publishes samples', async () => {
     const { session, events } = await start();
     const subscription = [...session.subscriptions].find(
       (s) => s.variables[0]?.name === A32NX_COCKPIT_FIRST_VARIABLE,
     );
-    expect(subscription?.rate).toEqual({ kind: 'framesOnChange', every: 1 });
+    expect(subscription?.rate).toEqual({ kind: 'framesOnChange', every: 2 });
     session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues({ ap1: 1 }));
     session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues().slice(2)); // malformed: ignored
     const samples = events.flatMap((e) => (e.type === 'aircraft.cockpitSampled' ? [e.state] : []));
@@ -996,5 +996,29 @@ describe('A32NX EFIS ARPT read-back', () => {
     expect(efis({ efisLArpt: 1 })).toBe(true);
     expect(efis({ efisLOption: 16 + 4 })).toBe(true);
     expect(efis({ efisLOption: 4 })).toBe(false);
+  });
+});
+
+describe('A32NX cockpit change thresholds', () => {
+  const epsilonOf = (name: string) =>
+    A32NX_COCKPIT_SIMVARS.find((variable) => variable.name === name)?.epsilon;
+
+  it('ignores frame-to-frame drift of engines, fuel and batteries', () => {
+    expect(epsilonOf('L:A32NX_ENGINE_N1:1')).toBeGreaterThan(0);
+    expect(epsilonOf('L:A32NX_ENGINE_N1:2')).toBeGreaterThan(0);
+    expect(epsilonOf('FUELSYSTEM TANK WEIGHT:1')).toBeGreaterThan(0);
+    expect(epsilonOf('FUELSYSTEM LINE FUEL PRESSURE:7')).toBeGreaterThan(0);
+    expect(epsilonOf('L:A32NX_ELEC_BAT_1_POTENTIAL')).toBeGreaterThan(0);
+  });
+
+  it('keeps every pilot-moved control exact, so read-back sees each step', () => {
+    for (const name of [
+      'L:A32NX_HYD_TRIM_WHEEL_PERCENT',
+      'RUDDER TRIM PCT',
+      'L:A32NX_AUTOTHRUST_TLA:1',
+      'L:A32NX_FLAPS_HANDLE_INDEX',
+      'L:LIGHTING_STROBE_0',
+    ])
+      expect(epsilonOf(name)).toBeUndefined();
   });
 });

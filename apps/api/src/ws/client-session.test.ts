@@ -71,4 +71,23 @@ describe('ClientSession', () => {
     expect(events().map((m) => m.payload)).toEqual([1, 'x']);
     expect(scheduler.pending).toBe(0);
   });
+
+  it('builds a lazy payload only when it is sent, never for a replaced one', () => {
+    const { session, scheduler, clock, events } = setup();
+    const built: number[] = [];
+    const lazy = (value: number) => () => {
+      built.push(value);
+      return value;
+    };
+    session.publishLazy('aircraft.position', lazy(0)); // not subscribed: never built
+    session.subscribe('aircraft.position', null);
+    session.publishLazy('aircraft.position', lazy(1)); // sent
+    clock.advance(50);
+    session.publishLazy('aircraft.position', lazy(2)); // replaced before its turn
+    session.publishLazy('aircraft.position', lazy(3));
+    expect(built).toEqual([1]);
+    scheduler.advance(150);
+    expect(built).toEqual([1, 3]);
+    expect(events().map((m) => m.payload)).toEqual([1, 3]);
+  });
 });

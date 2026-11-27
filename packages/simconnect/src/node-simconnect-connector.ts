@@ -95,7 +95,13 @@ class NodeSimConnectSession implements SimConnectSession {
   ): Unsubscribe {
     const id = this.nextId++;
     for (const variable of variables) {
-      this.handle.addToDataDefinition(id, variable.name, variable.unit, dataType(variable.type));
+      this.handle.addToDataDefinition(
+        id,
+        variable.name,
+        variable.unit,
+        dataType(variable.type),
+        variable.epsilon ?? 0,
+      );
     }
     const listener = (recv: RecvData) => {
       if (!isSimObjectData(recv) || recv.requestID !== id) return;

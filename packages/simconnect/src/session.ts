@@ -12,6 +12,12 @@ export interface SimVarDefinition {
   /** SimConnect unit name, or `null` for strings. */
   readonly unit: string | null;
   readonly type: SimVarType;
+  /**
+   * With an on-change rate, a change smaller than this (in `unit`) does not count as a change
+   * (SimConnect `fEpsilon`, compared with the last value sent). For analog values that move every
+   * frame (N1, fuel burn), so a block of switches is not re-sent at the frame rate. Default 0.
+   */
+  readonly epsilon?: number;
 }
 
 export type SimVarValue = number | string;

@@ -52,16 +52,29 @@ import {
 import type { SimVarDefinition, SimVarValue } from '../../session';
 import { A32NX_LOADING_VARIABLES, toA32nxLoadingState } from './a32nx-loading';
 
-const lvar = (name: string): SimVarDefinition => ({
+const lvar = (name: string, epsilon?: number): SimVarDefinition => ({
   name: `L:${name}`,
   unit: 'number',
   type: 'float64',
+  ...(epsilon === undefined ? {} : { epsilon }),
 });
-const simvar = (name: string, unit: string): SimVarDefinition => ({
+const simvar = (name: string, unit: string, epsilon?: number): SimVarDefinition => ({
   name,
   unit,
   type: 'float64',
+  ...(epsilon === undefined ? {} : { epsilon }),
 });
+
+/**
+ * Change thresholds for the analog values that drift every frame on their own (engines running,
+ * fuel burning). Without them the on-change cockpit block is re-sent at the simulator's frame rate
+ * (≈ 280 variables, 30-60 times a second). Values moved only by the pilot (trims, levers, knobs)
+ * keep 0: their read-back tolerances are tighter than any useful threshold.
+ */
+const N1_EPSILON = 0.2; // %
+const FUEL_WEIGHT_EPSILON_LB = 10;
+const FUEL_LINE_EPSILON_PSI = 0.5; // pump FAULT threshold is 6 psi
+const VOLTS_EPSILON = 0.05;
 
 /** `PUSHBACK STATE`: 3 = no pushback; anything else = the tug is pushing. */
 const pushbackActive = (state: number | undefined): boolean =>
@@ -280,8 +293,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['eng2Master', simvar('FUELSYSTEM VALVE SWITCH:2', 'bool')],
   ['eng1State', lvar('A32NX_ENGINE_STATE:1')],
   ['eng2State', lvar('A32NX_ENGINE_STATE:2')],
-  ['eng1N1', lvar('A32NX_ENGINE_N1:1')],
-  ['eng2N1', lvar('A32NX_ENGINE_N1:2')],
+  ['eng1N1', lvar('A32NX_ENGINE_N1:1', N1_EPSILON)],
+  ['eng2N1', lvar('A32NX_ENGINE_N1:2', N1_EPSILON)],
   ['engMode', lvar('XMLVAR_ENG_MODE_SEL')],
   ['apuMaster', lvar('A32NX_OVHD_APU_MASTER_SW_PB_IS_ON')],
   ['apuStart', lvar('A32NX_OVHD_APU_START_PB_IS_ON')],
@@ -350,7 +363,7 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['adirs3', lvar('A32NX_OVHD_ADIRS_IR_3_MODE_SELECTOR_KNOB')],
   ['bat1', lvar('A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO')],
   ['bat2', lvar('A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO')],
-  ['bat1Volts', lvar('A32NX_ELEC_BAT_1_POTENTIAL')],
+  ['bat1Volts', lvar('A32NX_ELEC_BAT_1_POTENTIAL', VOLTS_EPSILON)],
   // Pushbutton lens lights (ModelBehaviorDefs/A32NX/Airbus.xml, FBW_Push_Toggle): ANN LT on TEST
   // (0) with DC 2 powered lights every legend; each legend also needs its own bus.
   ['dc2Powered', lvar('A32NX_ELEC_DC_2_BUS_IS_POWERED')],
@@ -418,22 +431,50 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['hydYellowElecPumpFault', lvar('A32NX_OVHD_HYD_EPUMPY_PB_HAS_FAULT')],
   ['hydPtuFault', lvar('A32NX_OVHD_HYD_PTU_PB_HAS_FAULT')],
   // Fuel MODE SEL FAULT: centre tank > 550 lb while a wing tank is < 11 000 lb.
-  ['fuelTankCentreLb', simvar('FUELSYSTEM TANK WEIGHT:1', 'pound')],
-  ['fuelTankLeftLb', simvar('FUELSYSTEM TANK WEIGHT:2', 'pound')],
-  ['fuelTankRightLb', simvar('FUELSYSTEM TANK WEIGHT:3', 'pound')],
+  ['fuelTankCentreLb', simvar('FUELSYSTEM TANK WEIGHT:1', 'pound', FUEL_WEIGHT_EPSILON_LB)],
+  ['fuelTankLeftLb', simvar('FUELSYSTEM TANK WEIGHT:2', 'pound', FUEL_WEIGHT_EPSILON_LB)],
+  ['fuelTankRightLb', simvar('FUELSYSTEM TANK WEIGHT:3', 'pound', FUEL_WEIGHT_EPSILON_LB)],
   ['pack2Fault', lvar('A32NX_OVHD_COND_PACK_2_PB_HAS_FAULT')],
   ['wingAntiIceFault', lvar('A32NX_PNEU_WING_ANTI_ICE_HAS_FAULT')],
   ['wingAntiIceSelected', lvar('A32NX_PNEU_WING_ANTI_ICE_SYSTEM_SELECTED')],
   ['ac2Powered', lvar('A32NX_ELEC_AC_2_BUS_IS_POWERED')],
   // Tank pump FAULT: pump on and its line under 6 psi (FUEL_LINE in A320_NEO_INTERIOR.xml).
-  ['fuelLineL1', simvar(`FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.l1)}`, 'psi')],
-  ['fuelLineL2', simvar(`FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.l2)}`, 'psi')],
-  ['fuelLineR1', simvar(`FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.r1)}`, 'psi')],
-  ['fuelLineR2', simvar(`FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.r2)}`, 'psi')],
+  [
+    'fuelLineL1',
+    simvar(
+      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.l1)}`,
+      'psi',
+      FUEL_LINE_EPSILON_PSI,
+    ),
+  ],
+  [
+    'fuelLineL2',
+    simvar(
+      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.l2)}`,
+      'psi',
+      FUEL_LINE_EPSILON_PSI,
+    ),
+  ],
+  [
+    'fuelLineR1',
+    simvar(
+      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.r1)}`,
+      'psi',
+      FUEL_LINE_EPSILON_PSI,
+    ),
+  ],
+  [
+    'fuelLineR2',
+    simvar(
+      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.r2)}`,
+      'psi',
+      FUEL_LINE_EPSILON_PSI,
+    ),
+  ],
   ['bat1Fault', lvar('A32NX_OVHD_ELEC_BAT_1_PB_HAS_FAULT')],
   ['bat2Fault', lvar('A32NX_OVHD_ELEC_BAT_2_PB_HAS_FAULT')],
   ['fuelXfeedOpen', simvar(`FUELSYSTEM VALVE OPEN:${String(FUEL_CROSSFEED_VALVE)}`, 'bool')],
-  ['bat2Volts', lvar('A32NX_ELEC_BAT_2_POTENTIAL')],
+  ['bat2Volts', lvar('A32NX_ELEC_BAT_2_POTENTIAL', VOLTS_EPSILON)],
   ['extPwrAvailable', lvar('A32NX_EXT_PWR_AVAIL:1')],
   ['extPwrOn', lvar('A32NX_OVHD_ELEC_EXT_PWR_PB_IS_ON')],
   // 1 = pushbutton out (OFF light): no oxygen to the crew masks.

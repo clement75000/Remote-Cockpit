@@ -160,6 +160,7 @@ type Channel =
 - **Authentication first:** the first message must be `auth` with a paired device token. A wrong token, a different first message, or no `auth` within 5 s closes the socket with code **4401**. Browsers cannot set headers on WebSocket requests, and a token in the URL would end up in logs, hence the message.
 - **Snapshot on subscribe:** a newly subscribed client immediately receives the current value.
 - **Throttling keeps the latest value:** a throttled channel sends the newest sample on the trailing edge, so clients always converge on the current state.
+- **Payloads are built lazily:** sampled channels (`aircraft.position`, `aircraft.autoflight`, `aircraft.systems`, `aircraft.load`, `flightPlan.progress`) build their DTO only when a client is due to receive it, once per event for all clients, and not at all without clients.
 - **Disconnect clears:** when the simulator disconnects, `aircraft.identity`, `aircraft.position`, `aircraft.autoflight`, `aircraft.systems` and `aircraft.load` receive `null`, so no client keeps showing old data as live. Pending commands fail with `DISCONNECTED`.
 - **`seq`:** each channel has a monotonic sequence number, so clients can detect gaps and refetch over REST.
 - **Heartbeat:** a ping every 10 s; the client reconnects with exponential backoff (0.5 s → 8 s).
