@@ -19,6 +19,13 @@ import {
   type MapContent,
   type OwnshipFeatureCollection,
 } from '../models/map-style';
+import {
+  RANGE_RING_SOURCE,
+  emptyRangeRings,
+  rangeRingFeatures,
+  rangeRingStepNm,
+  type RangeRingFeatureCollection,
+} from '../models/range-ring-layers';
 import { TRAFFIC_SOURCE, trafficFeatures } from '../models/traffic-layers';
 import { LABEL_PIXEL_RATIO, drawLabel } from './label-icon';
 import { OWNSHIP_PIXEL_RATIO, drawOwnshipIcon } from './ownship-icon';
@@ -130,6 +137,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
   const [unsupported, setUnsupported] = useState(() => !canUseWebGL());
   // What the own-ship source shows: a restyle carries it so MapLibre's diff leaves it alone.
   const ownshipData = useRef<OwnshipFeatureCollection>(ownshipFeatures(null, 0, null));
+  const rangeRingData = useRef<RangeRingFeatureCollection>(emptyRangeRings());
 
   useImperativeHandle(ref, () => ({
     // Instant steps: an animated zoom would be cancelled by the follow loop's per-frame jumpTo,
@@ -234,6 +242,23 @@ export function MapView({ ref, ...props }: MapViewProps) {
       ownshipData.current = data;
       void source.setData(data);
     };
+    // Rings follow the aircraft and the zoom; redrawn only when their picture changes.
+    let drawnRings = '';
+    const drawRangeRings = (center: GeoPoint | null, track: number) => {
+      const ringSource = map.getSource(RANGE_RING_SOURCE);
+      if (!(ringSource instanceof GeoJSONSource)) return;
+      const container = map.getContainer();
+      const viewport = Math.min(container.clientWidth, container.clientHeight);
+      const step = center ? rangeRingStepNm(map.getZoom(), center.lat, viewport) : 0;
+      const labelTrack = Math.round(track);
+      const key = center
+        ? [center.lat.toFixed(6), center.lon.toFixed(6), step, labelTrack].join()
+        : 'none';
+      if (key === drawnRings) return;
+      drawnRings = key;
+      rangeRingData.current = rangeRingFeatures(center, step, labelTrack);
+      void ringSource.setData(rangeRingData.current);
+    };
     const render = (now: number) => {
       frame = requestAnimationFrame(render);
       if (now - lastFrame < FRAME_INTERVAL_MS) return;
@@ -251,6 +276,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
       const source = map.getSource(OWNSHIP_SOURCE);
       if (!(source instanceof GeoJSONSource)) return;
       if (!sample) {
+        drawRangeRings(null, 0);
         if (drawn !== 'none') drawOwnship(source, ownshipFeatures(null, 0, null));
         drawn = 'none';
         return;
@@ -258,6 +284,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
       const motion = motionSample(sample.position, sample.track, sample.groundSpeed);
       const position = predictPosition(motion, Date.now() - sample.receivedAt);
       const bearing = mapBearing(orientation, sample.track);
+      drawRangeRings(position, sample.track);
       const key = [
         position.lat.toFixed(7),
         position.lon.toFixed(7),
@@ -318,6 +345,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
         visibility,
         traffic: latest.current.traffic,
         ownship: ownshipData.current,
+        rangeRings: rangeRingData.current,
       }),
     );
   }, [sources, built, airport, route, flightPlan, coverage, visibility]);
