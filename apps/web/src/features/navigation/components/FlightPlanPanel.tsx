@@ -43,9 +43,21 @@ const useStyles = makeStyles({
     gap: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalL}`,
   },
   tableWrap: { maxHeight: '22em', overflowY: 'auto' },
-  /** Dedicated F-PLN page: the panel takes the page and the legs table the remaining height. */
-  fillRoot: { height: '100%', boxSizing: 'border-box', minHeight: 0 },
-  fillTable: { maxHeight: 'none', flexGrow: 1, minHeight: '12em' },
+  /**
+   * Dedicated F-PLN page: the panel takes at least the page and the legs table the remaining
+   * height. A minimum, not a fixed height: when the header block (imports, FMS note, summary,
+   * route) leaves less than the table's floor, the card grows and the page scrolls instead of the
+   * table spilling out of the card.
+   */
+  fillRoot: { minHeight: '100%', boxSizing: 'border-box' },
+  fillTable: {
+    maxHeight: 'none',
+    flexGrow: 1,
+    flexBasis: 0,
+    minHeight: '12em',
+    // Phones: no scroll box inside the scrolling page; the whole plan in the page's own scroll.
+    '@media (max-width: 599px)': { flexBasis: 'auto', minHeight: 'auto', overflowY: 'visible' },
+  },
 });
 
 /**
