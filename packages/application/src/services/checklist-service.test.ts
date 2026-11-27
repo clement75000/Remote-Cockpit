@@ -185,6 +185,35 @@ describe('FlightPhaseService', () => {
     expect(flightPhase.current()).toBeNull();
     flightPhase.dispose();
   });
+
+  it('keeps the pre-flight while the tug pushes back', async () => {
+    const { service, flightPhase, sample, cockpit } = setup();
+    await service.ready();
+    const base = sampleCockpitState();
+    const pushing = (pushback: boolean): CockpitState => ({
+      ...base,
+      ground: { ...base.ground, pushback },
+    });
+    sample();
+    cockpit(pushing(true));
+    sample({ sampledAt: 1_000, position: { groundSpeed: knots(4) } });
+    expect(flightPhase.current()).toBe('preflight');
+    cockpit(pushing(false));
+    sample({ sampledAt: 2_000, position: { groundSpeed: knots(10) } });
+    expect(flightPhase.current()).toBe('taxiOut');
+    flightPhase.dispose();
+  });
+
+  it('does not taxi out while no engine runs', () => {
+    const { flightPhase, sample, cockpit } = setup();
+    const base = sampleCockpitState();
+    const off = { ...base.engines.engine1, state: 'off' as const };
+    cockpit({ ...base, engines: { ...base.engines, engine1: off, engine2: off } });
+    sample();
+    sample({ sampledAt: 1_000, position: { groundSpeed: knots(5) } });
+    expect(flightPhase.current()).toBe('preflight');
+    flightPhase.dispose();
+  });
 });
 
 describe('ChecklistService', () => {
