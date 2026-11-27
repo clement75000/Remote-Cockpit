@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { StatusLight, aviationVars } from '@remote-cockpit/ui';
 import { useOwnNetworkSession, useVatsimCid } from '../../../shared/api/use-network-queries';
 import { sessionSummary } from '../models/network-view';
+import { useAtcAssignmentAutofill } from '../hooks/use-atc-assignment-autofill';
 
 const useStyles = makeStyles({
   link: {
@@ -16,11 +17,15 @@ const useStyles = makeStyles({
   },
 });
 
-/** Status strip: the pilot's VATSIM connection, once a CID is entered. */
+/**
+ * Status strip: the pilot's VATSIM connection, once a CID is entered. Being on every page, it also
+ * copies ATC's assignments into the clearance.
+ */
 export function VatsimIndicator() {
   const styles = useStyles();
   const cid = useVatsimCid();
   const member = useOwnNetworkSession().data;
+  useAtcAssignmentAutofill();
   if (cid === null) return null;
   const summary = member ? sessionSummary(member) : null;
   const label = summary?.callsign

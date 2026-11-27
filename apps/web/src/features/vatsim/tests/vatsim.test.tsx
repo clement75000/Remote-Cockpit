@@ -10,7 +10,14 @@ import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { applyServerMessage } from '../../../shared/telemetry/bridge';
 import { VatsimIndicator } from '..';
 import { sectionRoutes } from '../../../test-utils/section-routes';
-import { clearanceChecks, clearedAltitudeFt, EMPTY_CLEARANCE } from '../models/clearance';
+import {
+  applyAtcAssignment,
+  atcAssignment,
+  clearanceChecks,
+  clearedAltitudeFt,
+  EMPTY_CLEARANCE,
+  NO_ASSIGNMENT,
+} from '../models/clearance';
 import {
   comFrequency,
   connectedFor,
@@ -191,7 +198,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
   usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' }, vatsimCid: String(CID) });
-  useClearanceStore.getState().clear();
+  useClearanceStore.setState({ clearance: EMPTY_CLEARANCE, lastAssignment: NO_ASSIGNMENT });
   member = MEMBER;
   posted.length = 0;
   fetchMock = vi.fn<Fetch>((url, init) => {
@@ -220,6 +227,31 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+describe('ATC assignment autofill', () => {
+  const assigned = { squawk: '4721', clearedTo: 'EGLL' };
+
+  it('reads an assignment only once ATC has given a squawk', () => {
+    expect(atcAssignment(null)).toEqual(NO_ASSIGNMENT);
+    expect(atcAssignment({ assignedSquawk: null, arrival: 'EGLL' })).toEqual(NO_ASSIGNMENT);
+    expect(atcAssignment({ assignedSquawk: '4721', arrival: 'EGLL' })).toEqual(assigned);
+  });
+
+  it('fills empty fields and follows a new assignment, never a code the pilot typed', () => {
+    const filled = applyAtcAssignment(EMPTY_CLEARANCE, NO_ASSIGNMENT, assigned);
+    expect(filled).toMatchObject(assigned);
+    const reassigned = { squawk: '5012', clearedTo: 'EGLL' };
+    expect(applyAtcAssignment(filled, assigned, reassigned)).toMatchObject(reassigned);
+    const typed = { ...EMPTY_CLEARANCE, squawk: '6230' };
+    expect(applyAtcAssignment(typed, NO_ASSIGNMENT, assigned)).toMatchObject({
+      squawk: '6230',
+      clearedTo: 'EGLL',
+    });
+    // The same assignment again, or none, changes nothing.
+    expect(applyAtcAssignment(EMPTY_CLEARANCE, assigned, assigned)).toEqual(EMPTY_CLEARANCE);
+    expect(applyAtcAssignment(filled, assigned, NO_ASSIGNMENT)).toEqual(filled);
+  });
 });
 
 describe('Online workspace', () => {
@@ -315,6 +347,46 @@ describe('Online workspace', () => {
     expect(await within(lfpg).findByText('260° 8 kt')).toBeTruthy();
     const egll = screen.getByRole('region', { name: 'ATIS and METAR EGLL' });
     expect(within(egll).getByText('No ATIS online.')).toBeTruthy();
+  });
+
+  it('fills the squawk and destination when ATC assigns them, whichever page is open', async () => {
+    member = {
+      ...MEMBER,
+      pilot: MEMBER.pilot && {
+        ...MEMBER.pilot,
+        flightPlan: MEMBER.pilot.flightPlan && {
+          ...MEMBER.pilot.flightPlan,
+          assignedSquawk: null,
+        },
+      },
+    };
+    const queryClient = renderAt('/online/pilot');
+    await screen.findByText('Connected');
+    expect(useClearanceStore.getState().clearance).toEqual(EMPTY_CLEARANCE);
+    member = MEMBER;
+    act(() => {
+      applyServerMessage(queryClient, {
+        v: 1,
+        kind: 'event',
+        channel: 'network',
+        seq: 1,
+        at: new Date(NOW).toISOString(),
+        payload: { ...STATUS, updatedAt: NOW + 15_000 },
+      });
+    });
+    await waitFor(() => {
+      expect(useClearanceStore.getState().clearance).toMatchObject({
+        squawk: '4721',
+        clearedTo: 'EGLL',
+      });
+    });
+    cleanup();
+    renderAt('/online/atc-assistant');
+    expect(await screen.findAllByText('Assigned by ATC')).toHaveLength(2);
+    // Cleared by the pilot: the same assignment does not come back.
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(useClearanceStore.getState().clearance).toEqual(EMPTY_CLEARANCE);
+    expect(screen.queryByText('Assigned by ATC')).toBeNull();
   });
 
   it('checks the copied clearance against the aircraft', async () => {
