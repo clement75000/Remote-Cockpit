@@ -8,18 +8,11 @@ import {
   mergeClasses,
   tokens,
 } from '@fluentui/react-components';
-import { Fragment, useRef, useState, type ChangeEvent, type SyntheticEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type SyntheticEvent } from 'react';
 import { Link } from 'react-router';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
-import {
-  SEGMENT_LABEL,
-  formatAltitude,
-  formatConstraint,
-  formatDuration,
-  legIdent,
-  VECTOR_LEGS,
-} from '../models/flight-plan-format';
+import { formatAltitude, formatDuration } from '../models/flight-plan-format';
 import {
   useFlightPlan,
   useFlightPlanImports,
@@ -27,6 +20,7 @@ import {
   useFmsLink,
 } from '../hooks/use-flight-plan';
 import { Card } from '../../../shared/components/Card';
+import { FlightPlanLegs } from './FlightPlanLegs';
 
 const useStyles = makeStyles({
   row: {
@@ -43,12 +37,6 @@ const useStyles = makeStyles({
   caution: { color: aviationVars.avCaution },
   managed: { color: aviationVars.avManaged },
   normal: { color: aviationVars.avNormal },
-  separator: {
-    textAlign: 'center',
-    color: tokens.colorNeutralForeground3,
-    letterSpacing: '0.08em',
-  },
-  missed: { color: tokens.colorNeutralForeground3, fontStyle: 'italic' },
   summary: {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fill, minmax(10em, 1fr))',
@@ -58,22 +46,6 @@ const useStyles = makeStyles({
   /** Dedicated F-PLN page: the panel takes the page and the legs table the remaining height. */
   fillRoot: { height: '100%', boxSizing: 'border-box', minHeight: 0 },
   fillTable: { maxHeight: 'none', flexGrow: 1, minHeight: '12em' },
-  table: { width: '100%', borderCollapse: 'collapse', fontFamily: tokens.fontFamilyMonospace },
-  th: {
-    position: 'sticky',
-    top: 0,
-    textAlign: 'left',
-    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
-    backgroundColor: tokens.colorNeutralBackground1,
-    color: tokens.colorNeutralForeground3,
-    fontWeight: tokens.fontWeightSemibold,
-  },
-  td: {
-    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
-    borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-  },
-  flown: { color: tokens.colorNeutralForeground3 },
-  active: { backgroundColor: tokens.colorNeutralBackground3, fontWeight: tokens.fontWeightBold },
 });
 
 /**
@@ -241,92 +213,11 @@ export function FlightPlanPanel({ fill = false }: { readonly fill?: boolean } = 
             </Caption1>
           ) : null}
           <div className={mergeClasses(styles.tableWrap, fill && styles.fillTable)}>
-            <table className={styles.table} aria-label="Flight plan legs">
-              <thead>
-                <tr>
-                  <th className={styles.th} scope="col">
-                    WPT
-                  </th>
-                  <th className={styles.th} scope="col">
-                    VIA
-                  </th>
-                  <th className={styles.th} scope="col">
-                    SEG
-                  </th>
-                  <th className={styles.th} scope="col">
-                    TRK
-                  </th>
-                  <th className={styles.th} scope="col">
-                    DIST
-                  </th>
-                  <th className={styles.th} scope="col">
-                    ALT
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {plan.legs.map((leg, index) => {
-                  const isActive = active?.activeLegIndex === index;
-                  const flown = active !== null && index < active.activeLegIndex;
-                  const missed = leg.segment === 'missedApproach';
-                  const firstMissed = missed && plan.legs[index - 1]?.segment !== 'missedApproach';
-                  const vector = leg.legType !== null && VECTOR_LEGS.has(leg.legType);
-                  return (
-                    <Fragment key={`${String(index)}-${leg.to.ident}`}>
-                      {firstMissed ? (
-                        <tr>
-                          <td className={mergeClasses(styles.td, styles.separator)} colSpan={6}>
-                            MISSED APPROACH
-                          </td>
-                        </tr>
-                      ) : null}
-                      <tr
-                        className={mergeClasses(
-                          flown && styles.flown,
-                          missed && styles.missed,
-                          isActive && styles.active,
-                        )}
-                        aria-current={isActive ? 'step' : undefined}
-                      >
-                        <th
-                          className={mergeClasses(styles.td, isActive && styles.managed)}
-                          scope="row"
-                        >
-                          {legIdent(leg.to.ident, leg.legType)}
-                        </th>
-                        <td className={styles.td}>{leg.via ?? 'DCT'}</td>
-                        <td className={styles.td}>{SEGMENT_LABEL[leg.segment]}</td>
-                        <td className={styles.td}>
-                          {vector ? '—' : `${String(leg.courseTrue).padStart(3, '0')}°T`}
-                        </td>
-                        <td className={styles.td}>
-                          {isActive
-                            ? active.distanceToNextNm.toFixed(1)
-                            : leg.distanceNm.toFixed(0)}
-                        </td>
-                        <td className={styles.td}>
-                          {leg.constraints.length > 0 ? (
-                            <span className={styles.managed}>
-                              {leg.constraints.map(formatConstraint).join(' ')}
-                              {leg.pilotEntered ? ' (pilot)' : ''}
-                            </span>
-                          ) : (
-                            formatAltitude(leg.plannedAltitudeFt)
-                          )}
-                        </td>
-                      </tr>
-                      {leg.discontinuityAfter ? (
-                        <tr>
-                          <td className={mergeClasses(styles.td, styles.separator)} colSpan={6}>
-                            — F-PLN DISCONTINUITY —
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
+            <FlightPlanLegs
+              plan={plan}
+              activeLegIndex={active?.activeLegIndex ?? null}
+              distanceToNextNm={active?.distanceToNextNm ?? null}
+            />
           </div>
           {active?.timeToNextS != null ? (
             <Caption1 block className={styles.muted}>

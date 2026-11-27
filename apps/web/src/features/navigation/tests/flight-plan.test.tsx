@@ -237,7 +237,9 @@ describe('FlightPlanPanel', () => {
     expect(screen.getByText('SID OPAL5A')).toBeDefined();
     expect(screen.getByText('DTG 42 NM')).toBeDefined();
     const table = screen.getByRole('table', { name: 'Flight plan legs' });
-    const rows = within(table).getAllByRole('row').slice(1);
+    // The SID block opens with a header row naming the procedure and the departure runway.
+    expect(within(table).getByText('SID OPAL5A · LFPG/27L')).toBeDefined();
+    const rows = within(table).getAllByRole('row').slice(2);
     expect(rows.map((r) => r.getAttribute('aria-current'))).toEqual([null, 'step', null]);
     expect(within(rows[0]!).getByText('+6000')).toBeDefined(); // constraint
     expect(within(rows[1]!).getByText('12.3')).toBeDefined(); // live distance on the active leg
