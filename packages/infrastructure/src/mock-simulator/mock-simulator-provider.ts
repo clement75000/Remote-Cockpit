@@ -45,6 +45,11 @@ export interface MockSimulatorOptions {
   readonly sampleRateHz?: number;
   readonly scenario?: readonly ScenarioSegment[];
   /**
+   * Scenario seconds per real second (default 1). Above 1 the aircraft moves through its script
+   * faster, at the same sample rate and command latency: e2e tests then wait less for it.
+   */
+  readonly timeScale?: number;
+  /**
    * Simulated command latency (send → aircraft reacts), drawn uniformly from this range with a
    * fixed seed. Default 30-100 ms, a typical SimConnect round trip.
    */
@@ -112,6 +117,7 @@ export class MockSimulatorProvider implements ISimulatorProvider {
   private elapsedS = 0;
   private ticks = 0;
   private readonly periodMs: number;
+  private readonly timeScale: number;
   private readonly scenario: readonly ScenarioSegment[];
   private cockpit: CockpitState;
   private load: MockLoad = INITIAL_MOCK_LOAD;
@@ -121,6 +127,7 @@ export class MockSimulatorProvider implements ISimulatorProvider {
 
   constructor(private readonly options: MockSimulatorOptions) {
     this.periodMs = 1000 / (options.sampleRateHz ?? 10);
+    this.timeScale = options.timeScale ?? 1;
     this.scenario = options.scenario ?? MOCK_SCENARIO;
     this.kinematics = initialKinematicState(this.scenario);
     this.cockpit = initialMockCockpit(options.clock.now());
@@ -327,7 +334,7 @@ export class MockSimulatorProvider implements ISimulatorProvider {
   }
 
   private tick(): void {
-    const dtS = this.periodMs / 1000;
+    const dtS = (this.periodMs / 1000) * this.timeScale;
     const segment = segmentAt(this.scenario, this.elapsedS);
     this.elapsedS += dtS;
     if (segment !== this.currentSegment) {

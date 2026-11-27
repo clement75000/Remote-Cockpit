@@ -151,6 +151,7 @@ const providerFactories: Readonly<
       clock,
       scheduler,
       scenario: config.mockScenario === 'ground' ? MOCK_GROUND_SCENARIO : MOCK_SCENARIO,
+      timeScale: config.mockTimeScale,
     }),
   simbridge: ({ config, clock, scheduler, warn }) =>
     new SimBridgeProvider({

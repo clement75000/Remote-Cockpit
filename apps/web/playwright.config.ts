@@ -37,7 +37,10 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1180, height: 820 } },
     },
     {
+      // Only tests tagged `@layout` depend on the orientation; running the rest again here would
+      // double the suite's time for no extra coverage (component tests cover panel layouts).
       name: 'tablet-portrait',
+      grep: /@layout/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 820, height: 1180 } },
     },
   ],
@@ -53,6 +56,8 @@ export default defineConfig({
         RC_MAP_TILES: 'none',
         // Ground-only mock loop: the taxi assistant flow is then reachable at any time.
         RC_MOCK_SCENARIO: 'ground',
+        // The script runs 3× faster: the taxi flow reaches the holding point sooner.
+        RC_MOCK_TIME_SCALE: '3',
       },
       reuseExistingServer: reuse,
       timeout: 60_000,

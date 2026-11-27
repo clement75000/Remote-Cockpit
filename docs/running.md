@@ -67,6 +67,9 @@ the taxi assistant):
 $env:RC_MOCK_SCENARIO='ground'; .\start.ps1 mock
 ```
 
+`RC_MOCK_TIME_SCALE` (1–10, default 1) runs the scenario faster than real time, at the same
+sample rate. The e2e servers use 3.
+
 Never use mock mode on an untrusted network: the pairing code is fixed and public.
 
 ## Pairing a device
@@ -112,5 +115,9 @@ All optional; full list with defaults in `.env.example`.
 ```sh
 pnpm lint && pnpm typecheck && pnpm test
 pnpm e2e                                        # reuses a running pnpm dev
-E2E_WEB_PORT=5183 E2E_API_PORT=4390 pnpm e2e    # isolated servers (sets RC_MOCK_SCENARIO=ground)
+E2E_WEB_PORT=5183 E2E_API_PORT=4390 pnpm e2e    # isolated servers (ground scenario, mock clock ×3)
 ```
+
+The e2e suite runs in two projects. `tablet-landscape` runs every test. `tablet-portrait` runs
+only tests tagged `@layout` (`test('…', { tag: '@layout' }, …)`): tag a test there when what it
+checks depends on the orientation.
