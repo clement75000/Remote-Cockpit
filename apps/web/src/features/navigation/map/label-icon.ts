@@ -61,6 +61,7 @@ function colorsFor(style: LabelStyle, theme: AviationTheme): LabelColors {
       };
     // ATC coverage names: secondary text, never competing with the route or the traffic.
     case 'coverage':
+    case 'range':
     case 'stand':
       return {
         text: theme.colorNeutralForeground2,

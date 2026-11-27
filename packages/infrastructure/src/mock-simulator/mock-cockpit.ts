@@ -278,7 +278,17 @@ export function applyMockCommand(
     with_({ flightControls: { ...fc, ...patch } });
   const ovhd = (patch: Partial<CockpitState['overhead']>) => {
     const next = { ...o, ...patch };
-    return with_({ overhead: { ...next, lights: mockLights(next) } });
+    const lights = mockLights(next);
+    // APU BLEED's lens follows `apu.bleed`, outside the overhead state: keep it as it is.
+    return with_({
+      overhead: {
+        ...next,
+        lights: {
+          ...lights,
+          pushbuttons: { ...lights.pushbuttons, apuBleed: o.lights.pushbuttons.apuBleed },
+        },
+      },
+    });
   };
   const efis = (side: EfisSide, patch: Partial<EfisState>) =>
     with_({ efis: { ...state.efis, [side]: { ...state.efis[side], ...patch } } });
@@ -419,8 +429,8 @@ export function applyMockCommand(
           state.fire,
         ),
       });
-    case 'fire.test': // the simulated aircraft has no fire loops to test
-      return state;
+    case 'fire.test': // lit while held; the provider releases it after a moment
+      return with_({ firePanel: mockFirePanel(state.firePanel, state.fire, command.zone) });
     case 'radio.setStandby':
       return with_({
         radios: {
@@ -736,26 +746,30 @@ function mapPushbuttons(
   };
 }
 
-/** The simulated aircraft: SQUIB once the FIRE pushbutton is released, DISCH once discharged. */
-function mockFirePanel(
+/**
+ * The simulated aircraft: SQUIB once the FIRE pushbutton is released, DISCH once discharged; the
+ * zone under TEST (`testing`) lights its FIRE pushbutton and both its agents' lights.
+ */
+export function mockFirePanel(
   panel: CockpitState['firePanel'],
   fire: CockpitState['fire'],
+  testing: keyof CockpitState['fire'] | null = null,
 ): CockpitState['firePanel'] {
-  const agent = (released: boolean, discharged: boolean) => ({
-    upper: released,
-    lower: discharged,
+  const agent = (zone: keyof CockpitState['fire'], discharged: boolean) => ({
+    upper: fire[zone] || testing === zone,
+    lower: discharged || testing === zone,
   });
   const d = panel.agentsDischarged;
   return {
     ...panel,
     lights: {
-      handles: { eng1: false, eng2: false, apu: false },
+      handles: { eng1: testing === 'eng1', eng2: testing === 'eng2', apu: testing === 'apu' },
       agents: {
-        eng1Agent1: agent(fire.eng1, d.eng1Agent1),
-        eng1Agent2: agent(fire.eng1, d.eng1Agent2),
-        apuAgent: agent(fire.apu, d.apuAgent),
-        eng2Agent1: agent(fire.eng2, d.eng2Agent1),
-        eng2Agent2: agent(fire.eng2, d.eng2Agent2),
+        eng1Agent1: agent('eng1', d.eng1Agent1),
+        eng1Agent2: agent('eng1', d.eng1Agent2),
+        apuAgent: agent('apu', d.apuAgent),
+        eng2Agent1: agent('eng2', d.eng2Agent1),
+        eng2Agent2: agent('eng2', d.eng2Agent2),
       },
     },
   };

@@ -531,7 +531,11 @@ export function commandGuard(
     case 'fire.agent':
       return {
         severity: 'warning',
-        title: `${command.agent === 'apuAgent' ? 'APU' : `ENG ${command.agent.slice(3, 4)}`} AGENT DISCH`,
+        // Each engine has two bottles: the confirmation names the one that goes.
+        title:
+          command.agent === 'apuAgent'
+            ? 'APU AGENT DISCH'
+            : `ENG ${command.agent.slice(3, 4)} AGENT ${command.agent.slice(-1)} DISCH`,
         detail: 'Discharges the fire bottle. It cannot be undone.',
       };
     case 'fire.pushButton':

@@ -15,6 +15,7 @@ import {
   Airplane20Regular,
   ArrowUpRight20Regular,
   Branch20Regular,
+  CircleMultipleConcentric20Regular,
   Building20Regular,
   CompassNorthwest20Regular,
   Flowchart20Regular,
@@ -45,6 +46,7 @@ const LAYER_ICONS: Readonly<Record<MapLayerGroup, ReactElement>> = {
   networkTraffic: <PeopleCommunity20Regular />,
   atcCoverage: <Radar20Regular />,
   trackVector: <ArrowUpRight20Regular />,
+  rangeRings: <CircleMultipleConcentric20Regular />,
 };
 
 /** Phones and landscape phones: the smallest keys, hugging the edge, so the map stays visible. */

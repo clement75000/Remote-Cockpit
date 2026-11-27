@@ -14,6 +14,12 @@ import {
 } from './flight-plan-layers';
 import { TAXI_ROUTE_SOURCE, taxiRouteFeatures, taxiRouteLayers } from './taxi-route-layers';
 import { TRAFFIC_SOURCE, trafficFeatures, trafficLayers } from './traffic-layers';
+import {
+  RANGE_RING_SOURCE,
+  emptyRangeRings,
+  rangeRingLayers,
+  type RangeRingFeatureCollection,
+} from './range-ring-layers';
 import { COVERAGE_SOURCE, coverageFeatures, coverageLayers } from './coverage-layers';
 
 export const BASEMAP_SOURCE = 'basemap';
@@ -99,6 +105,8 @@ export interface MapContent {
    * them: the symbol would flash on every restyle.
    */
   readonly ownship?: OwnshipFeatureCollection;
+  /** What the range-ring source currently shows (drawn by the frame loop, like the own-ship). */
+  readonly rangeRings?: RangeRingFeatureCollection;
 }
 
 export function buildMapStyle(
@@ -147,6 +155,8 @@ export function buildMapStyle(
     ...airportStack.filter((l) => l.type === 'symbol'),
     ...routeStack.filter(isRouteMarker),
   );
+  // Range rings over the map content, under the traffic and the own-ship.
+  layers.push(...rangeRingLayers(built));
   // Traffic above the airport and routes, below the own-ship.
   layers.push(...trafficLayers(built));
   layers.push(
@@ -212,6 +222,7 @@ export function buildMapStyle(
           content.traffic?.ownAltitudeFt ?? null,
         ),
       },
+      [RANGE_RING_SOURCE]: { type: 'geojson', data: content.rangeRings ?? emptyRangeRings() },
       [OWNSHIP_SOURCE]: {
         type: 'geojson',
         data: content.ownship ?? ownshipFeatures(null, 0, null),

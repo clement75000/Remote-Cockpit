@@ -14,6 +14,7 @@ export const MAP_LAYER_GROUPS = [
   { id: 'networkTraffic', label: 'VATSIM traffic' },
   { id: 'atcCoverage', label: 'ATC coverage' },
   { id: 'trackVector', label: 'Track vector' },
+  { id: 'rangeRings', label: 'Range rings' },
 ] as const;
 
 export type MapLayerGroup = (typeof MAP_LAYER_GROUPS)[number]['id'];
@@ -29,6 +30,7 @@ export const ALL_LAYERS_VISIBLE: MapLayerVisibility = {
   networkTraffic: true,
   atcCoverage: true,
   trackVector: true,
+  rangeRings: true,
 };
 
 export const isMapLayerGroup = (value: string): value is MapLayerGroup =>
@@ -47,6 +49,7 @@ export function layerGroupOf(layerId: string): MapLayerGroup | null {
   if (layerId.startsWith('flight-plan-')) return 'flightPlan';
   if (layerId.startsWith('traffic-')) return 'traffic';
   if (layerId.startsWith('coverage-')) return 'atcCoverage';
+  if (layerId.startsWith('range-ring-')) return 'rangeRings';
   return null;
 }
 
