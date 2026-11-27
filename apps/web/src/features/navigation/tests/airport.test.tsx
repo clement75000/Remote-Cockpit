@@ -97,8 +97,8 @@ describe('airport map layers', () => {
       attribution: '© OpenStreetMap contributors (ODbL)',
     });
     const ids = style.layers.map((l) => l.id);
-    // The own-ship stays above every airport layer.
-    expect(ids.indexOf('ownship')).toBeGreaterThan(ids.indexOf('airport-runway-label'));
+    // The own-ship is drawn over the whole map (the overlay), never inside the style.
+    expect(ids).not.toContain('ownship');
     const centreline = airportLayers(built, 49).find((l) => l.id === 'airport-taxiway-centerline');
     expect(centreline?.paint).toMatchObject({ 'line-color': built.theme.avTaxiway });
   });

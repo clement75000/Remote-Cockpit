@@ -46,7 +46,6 @@ describe('map layer groups', () => {
     expect(layerGroupOf('taxi-route')).toBe('taxiRoute');
     expect(layerGroupOf('flight-plan-leg')).toBe('flightPlan');
     expect(layerGroupOf('traffic-symbol')).toBe('traffic');
-    expect(layerGroupOf('track-vector')).toBe('trackVector');
     expect(layerGroupOf('ownship')).toBeNull();
     expect(layerGroupOf('background')).toBeNull();
   });
@@ -54,7 +53,8 @@ describe('map layer groups', () => {
   it('hides switched-off groups with layout visibility, keeping everything else', () => {
     const built = resolveTheme({ kind: 'preset', id: 'dark' });
     const style = buildMapStyle([], built, {
-      visibility: { ...ALL_LAYERS_VISIBLE, airport: false, trackVector: false },
+      traffic: { targets: [], ownAltitudeFt: null },
+      visibility: { ...ALL_LAYERS_VISIBLE, airport: false, traffic: false },
     });
     const hidden = style.layers.filter(
       (l) => l.layout && 'visibility' in l.layout && l.layout.visibility === 'none',
@@ -63,11 +63,12 @@ describe('map layer groups', () => {
       hidden
         .map((l) => l.id)
         .every(
-          (id) => (id.startsWith('airport-') && !id.endsWith('-label')) || id === 'track-vector',
+          (id) =>
+            (id.startsWith('airport-') && !id.endsWith('-label')) || id.startsWith('traffic-'),
         ),
     ).toBe(true);
-    expect(hidden.some((l) => l.id === 'track-vector')).toBe(true);
-    expect(style.layers.find((l) => l.id === 'ownship')?.layout).not.toHaveProperty('visibility');
+    expect(hidden.some((l) => l.id === 'traffic-symbol')).toBe(true);
+    expect(style.layers.find((l) => l.id === 'background')?.layout).toBeUndefined();
     expect(
       applyLayerVisibility(style.layers, ALL_LAYERS_VISIBLE).filter(
         (l) => l.layout && 'visibility' in l.layout && l.layout.visibility === 'none',

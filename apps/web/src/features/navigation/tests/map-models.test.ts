@@ -3,7 +3,7 @@ import type { LayerSpecification } from 'maplibre-gl';
 import { resolveTheme } from '@remote-cockpit/ui';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
 import { followReducer, mapBearing } from '../models/map-camera';
-import { buildMapStyle, ownshipFeatures, ownshipIconId } from '../models/map-style';
+import { buildMapStyle } from '../models/map-style';
 
 const OSM: MapTileSourceDto = {
   id: 'openstreetmap',
@@ -37,17 +37,11 @@ describe('buildMapStyle', () => {
     expect(layer(style.layers, 'background')).toMatchObject({
       paint: { 'background-color': night.theme.colorNeutralBackground1 },
     });
-    expect(layer(style.layers, 'track-vector')).toMatchObject({
-      paint: { 'line-color': night.theme.avNormal },
-    });
     expect(layer(style.layers, 'basemap')).toMatchObject({
       paint: {
         'raster-brightness-max': night.map.brightnessMax,
         'raster-saturation': night.map.saturation,
       },
-    });
-    expect(layer(style.layers, 'ownship')).toMatchObject({
-      layout: { 'icon-image': ownshipIconId('night') },
     });
   });
 
@@ -60,51 +54,16 @@ describe('buildMapStyle', () => {
     });
   });
 
-  it('carries the drawn own-ship, so a restyle does not blank the aircraft', () => {
-    const day = resolveTheme({ kind: 'preset', id: 'day' });
-    expect(buildMapStyle([OSM], day).sources.ownship).toEqual({
-      type: 'geojson',
-      data: ownshipFeatures(null, 0, null),
-    });
-    const ownship = ownshipFeatures({ lat: 49, lon: 2.5 }, 90, { lat: 49, lon: 2.6 });
-    expect(buildMapStyle([OSM], day, { ownship }).sources.ownship).toEqual({
-      type: 'geojson',
-      data: ownship,
-    });
+  it('leaves the own-ship, track vector and range rings to the overlay', () => {
+    const style = buildMapStyle([OSM], resolveTheme({ kind: 'preset', id: 'day' }));
+    expect(Object.keys(style.sources)).not.toContain('ownship');
+    expect(Object.keys(style.sources)).not.toContain('range-rings');
   });
 
   it('draws no base map when the server configures none', () => {
     const style = buildMapStyle([], resolveTheme({ kind: 'preset', id: 'dark' }));
     expect(style.sources.basemap).toBeUndefined();
     expect(layer(style.layers, 'basemap')).toBeUndefined();
-    expect(layer(style.layers, 'ownship')).toBeDefined();
-  });
-});
-
-describe('ownshipFeatures', () => {
-  const at = { lat: 49, lon: 2.5 };
-
-  it('is empty without a position', () => {
-    expect(ownshipFeatures(null, 0, null).features).toEqual([]);
-  });
-
-  it('places the aircraft with its heading, and the track vector when moving', () => {
-    const parked = ownshipFeatures(at, 268, null);
-    expect(parked.features).toEqual([
-      {
-        type: 'Feature',
-        properties: { kind: 'aircraft', heading: 268 },
-        geometry: { type: 'Point', coordinates: [2.5, 49] },
-      },
-    ]);
-    const moving = ownshipFeatures(at, 90, { lat: 49, lon: 2.6 });
-    expect(moving.features.map((f) => f.properties.kind)).toEqual(['trackVector', 'aircraft']);
-    expect(moving.features[0]?.geometry).toEqual({
-      type: 'LineString',
-      coordinates: [
-        [2.5, 49],
-        [2.6, 49],
-      ],
-    });
+    expect(layer(style.layers, 'background')).toBeDefined();
   });
 });

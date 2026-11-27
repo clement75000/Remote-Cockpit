@@ -12,19 +12,12 @@ import { parseLabelImageId } from '../models/airport-layers';
 import type { MapLayerVisibility } from '../models/map-layers';
 import { followZoom, mapBearing, type MapOrientation } from '../models/map-camera';
 import { looksTheSame, type OwnshipFrame } from '../models/map-redraw';
-import {
-  BASEMAP_SOURCE,
-  OWNSHIP_SOURCE,
-  buildMapStyle,
-  ownshipFeatures,
-  type MapContent,
-  type OwnshipFeatureCollection,
-} from '../models/map-style';
-import { emptyRangeRings, type RangeRingFeatureCollection } from '../models/range-ring-layers';
+import { BASEMAP_SOURCE, buildMapStyle, type MapContent } from '../models/map-style';
+import { EMPTY_OVERLAY, overlayPicture } from '../models/ownship-overlay';
 import { TRAFFIC_SOURCE, trafficFeatures } from '../models/traffic-layers';
 import { LABEL_PIXEL_RATIO, drawLabel } from './label-icon';
 import { OWNSHIP_PIXEL_RATIO, drawOwnshipIcon } from './ownship-icon';
-import { createRangeRingDrawer } from './range-ring-drawer';
+import { createOwnshipOverlay } from './ownship-overlay-canvas';
 
 export interface MapSample {
   readonly position: GeoPoint;
@@ -134,9 +127,8 @@ export function MapView({ ref, ...props }: MapViewProps) {
     latest.current = props;
   });
   const [unsupported, setUnsupported] = useState(() => !canUseWebGL());
-  // What the own-ship source shows: a restyle carries it so MapLibre's diff leaves it alone.
-  const ownshipData = useRef<OwnshipFeatureCollection>(ownshipFeatures(null, 0, null));
-  const rangeRingData = useRef<RangeRingFeatureCollection>(emptyRangeRings());
+  // Redraws the own-ship overlay (set while the map exists).
+  const paintOverlay = useRef<(() => void) | null>(null);
 
   useImperativeHandle(ref, () => ({
     // Instant steps: an animated zoom would be cancelled by the follow loop's per-frame jumpTo,
@@ -195,14 +187,6 @@ export function MapView({ ref, ...props }: MapViewProps) {
         if (icon) map.addImage(id, icon, { pixelRatio: OWNSHIP_PIXEL_RATIO });
         return;
       }
-      if (id.startsWith('ownship-')) {
-        const icon = drawOwnshipIcon({
-          fill: theme.colorNeutralForeground1,
-          outline: theme.colorNeutralBackground1,
-        });
-        if (icon) map.addImage(id, icon, { pixelRatio: OWNSHIP_PIXEL_RATIO });
-        return;
-      }
       const label = parseLabelImageId(id);
       const image = label ? drawLabel(label.style, label.text, theme) : null;
       if (image) map.addImage(id, image, { pixelRatio: LABEL_PIXEL_RATIO });
@@ -241,20 +225,36 @@ export function MapView({ ref, ...props }: MapViewProps) {
     // What the last frame drew. Frames that would look the same are skipped, so a parked aircraft
     // costs no GPU time (tablet battery, simulator PC).
     let drawn: OwnshipFrame | 'none' | null = null;
+    let drawnTrack = 0;
     // The initial style already holds the traffic it was built with.
     let drawnTraffic = latest.current.traffic;
-    const drawOwnship = (source: GeoJSONSource, data: OwnshipFeatureCollection) => {
-      ownshipData.current = data;
-      void source.setData(data);
-    };
-    // Rings follow the aircraft and the zoom; redrawn only when their picture changes.
-    const drawRangeRings = createRangeRingDrawer(map, rangeRingData);
     const project = (p: GeoPoint) => map.project([p.lon, p.lat]);
+    // The own-ship, its track vector and the range rings, drawn over the map in screen space
+    // (`overlayPicture`): MapLibre itself only repaints when the camera moves.
+    const overlay = createOwnshipOverlay(map.getContainer());
+    const paint = () => {
+      const { visibility, built } = latest.current;
+      const shown = drawn === null || drawn === 'none' ? null : drawn;
+      const box = map.getContainer();
+      const picture = shown
+        ? overlayPicture(project, {
+            aircraft: { ...shown, track: drawnTrack },
+            mapBearing: map.getBearing(),
+            zoom: map.getZoom(),
+            viewportPx: Math.min(box.clientWidth, box.clientHeight),
+            visibility,
+          })
+        : EMPTY_OVERLAY;
+      overlay.draw(picture, built);
+    };
+    // In the same frame as every map repaint (pan, zoom, follow), so the two never drift apart.
+    map.on('render', paint);
+    paintOverlay.current = paint;
     const render = (now: number) => {
       frame = requestAnimationFrame(render);
       if (now - lastFrame < FRAME_INTERVAL_MS) return;
       lastFrame = now;
-      const { sample, follow, orientation, traffic, visibility } = latest.current;
+      const { sample, follow, orientation, traffic } = latest.current;
       // Traffic labels follow the own altitude, so traffic changes at telemetry rate: update its
       // source in place rather than restyling the whole map each time.
       const trafficSource = map.getSource(TRAFFIC_SOURCE);
@@ -264,12 +264,11 @@ export function MapView({ ref, ...props }: MapViewProps) {
           trafficFeatures(traffic?.targets ?? [], traffic?.ownAltitudeFt ?? null),
         );
       }
-      const source = map.getSource(OWNSHIP_SOURCE);
-      if (!(source instanceof GeoJSONSource)) return;
       if (!sample) {
-        drawRangeRings(null, 0, visibility.rangeRings);
-        if (drawn !== 'none') drawOwnship(source, ownshipFeatures(null, 0, null));
-        drawn = 'none';
+        if (drawn !== 'none') {
+          drawn = 'none';
+          paint();
+        }
         return;
       }
       const motion = motionSample(sample.position, sample.track, sample.groundSpeed);
@@ -278,30 +277,29 @@ export function MapView({ ref, ...props }: MapViewProps) {
       const vectorEnd = trackVectorEnd({ ...motion, position }, TRACK_VECTOR_MINUTES);
       const next: OwnshipFrame = { position, vectorEnd, heading: sample.heading, bearing, follow };
       const previous = drawn === null || drawn === 'none' ? null : drawn;
-      const shown =
-        previous !== null && (zoomedToAircraft || !follow) && looksTheSame(project, previous, next)
-          ? previous
-          : next;
-      const same = shown !== next;
-      // The rings stay centred on the own-ship as drawn: they move in the frames it moves in, not
-      // in frames of their own (each source update is one more repaint).
-      drawRangeRings(shown.position, sample.track, visibility.rangeRings);
-      if (same) return;
+      const settled = zoomedToAircraft || !follow;
+      if (previous !== null && settled && looksTheSame(project, previous, next)) return;
       drawn = next;
-      drawOwnship(source, ownshipFeatures(position, sample.heading, vectorEnd));
+      drawnTrack = sample.track;
       if (follow) {
+        // The camera move repaints the map, and the overlay with it ('render').
         map.jumpTo({
           center: [position.lon, position.lat],
           bearing,
           ...(zoomedToAircraft ? {} : { zoom: followZoom(sample.onGround) }),
         });
         zoomedToAircraft = true;
+      } else {
+        // The map itself has not changed: only the overlay is redrawn.
+        paint();
       }
     };
     frame = requestAnimationFrame(render);
 
     return () => {
       cancelAnimationFrame(frame);
+      paintOverlay.current = null;
+      overlay.remove();
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
@@ -312,8 +310,8 @@ export function MapView({ ref, ...props }: MapViewProps) {
 
   // Theme, tile source or airport changed: restyle in place (MapLibre diffs the style against the
   // live map). The map was created with the initial style, so only later changes are applied.
-  // The own-ship and the traffic are drawn by the frame loop; the style carries what they show
-  // now, so the diff leaves them untouched instead of blanking them.
+  // The traffic is drawn by the frame loop; the style carries what it shows now, so the diff
+  // leaves it untouched instead of blanking it.
   const { sources, built, airport, route, flightPlan, coverage, visibility } = props;
   const appliedStyle = useRef({ sources, built, airport, route, flightPlan, coverage, visibility });
   useEffect(() => {
@@ -337,11 +335,14 @@ export function MapView({ ref, ...props }: MapViewProps) {
         coverage,
         visibility,
         traffic: latest.current.traffic,
-        ownship: ownshipData.current,
-        rangeRings: rangeRingData.current,
       }),
     );
   }, [sources, built, airport, route, flightPlan, coverage, visibility]);
+
+  // The overlay's colours and layer toggles (track vector, range rings) are not in the style.
+  useEffect(() => {
+    paintOverlay.current?.();
+  }, [built, visibility]);
 
   // Leaving track-up while not following: return to north-up immediately.
   const { orientation } = props;

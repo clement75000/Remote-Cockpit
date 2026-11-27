@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { distanceBetween, geoPoint, nauticalMiles, type GeoPoint } from '@remote-cockpit/domain';
-import { layerGroupOf } from '../models/map-layers';
 import {
   RANGE_RING_COUNT,
   rangeRingFeatures,
-  rangeRingKey,
   rangeRingLabelBearing,
   rangeRingStepNm,
 } from '../models/range-ring-layers';
@@ -65,31 +63,13 @@ describe('range rings', () => {
     expect(Math.max(...outer.geometry.coordinates.map(([lon]) => lon))).toBeGreaterThan(180);
   });
 
-  it('redraws only when the aircraft moves about a pixel, not every predicted frame', () => {
-    const step = nauticalMiles(1);
-    const key = (lat: number, lon: number, zoom = 14) =>
-      rangeRingKey(point(lat, lon), step, 90, zoom);
-    // 100 predicted frames ~0.1 m apart (3 s of slow taxi, 10 m): a few redraws, not 100.
-    const frames = Array.from({ length: 100 }, (_, i) => key(49.0097 + i * 0.0000009, 2.5478));
-    expect(new Set(frames).size).toBeLessThanOrEqual(5);
-    // ~110 m apart, many pixels at zoom 14: new picture.
-    expect(key(49.0097, 2.5478)).not.toBe(key(49.0107, 2.5478));
-    // A pinch zoom within the same zoom level keeps the picture.
-    expect(key(49.0097, 2.5478, 14.2)).toBe(key(49.0097, 2.5478, 14.7));
-  });
-
   it('keeps the labels on screen left whatever the track, right when the track points left', () => {
-    // North-up: a turn leaves the labels (and the cache key) where they are.
+    // North-up: a turn leaves the labels where they are.
     for (const track of [0, 60, 135, 180, 320]) expect(rangeRingLabelBearing(0, track)).toBe(270);
     // Track vector pointing left: labels move to the right so they never sit under it.
     expect(rangeRingLabelBearing(0, 270)).toBe(90);
     expect(rangeRingLabelBearing(0, 240)).toBe(90);
     // Track-up: screen left is square to the left of the track.
     expect(rangeRingLabelBearing(60, 60)).toBe(330);
-  });
-
-  it('belongs to its own layer group', () => {
-    expect(layerGroupOf('range-ring-line')).toBe('rangeRings');
-    expect(layerGroupOf('range-ring-label')).toBe('rangeRings');
   });
 });
