@@ -7,6 +7,7 @@ import { clearanceChecks, type Clearance } from '../models/clearance';
 import { sessionSummary } from '../models/network-view';
 import { useClearanceStore } from '../state/clearance-store';
 import { useOnlineStyles } from './online-styles';
+import { Card } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
   // The clearance beside its checks on a tablet, stacked on a phone.
@@ -68,8 +69,7 @@ export function AtcAssistantPage() {
         Copy the clearance as ATC gives it; the aircraft settings are checked against it.
       </Body1>
       <div className={local.columns}>
-        <section className={styles.card} aria-label="Clearance">
-          <h2 className={styles.sectionTitle}>Clearance</h2>
+        <Card id="clearance-title" icon="clearance" title="Clearance" titleStyle="sentence">
           <form
             className={local.form}
             onSubmit={(event) => {
@@ -112,9 +112,14 @@ export function AtcAssistantPage() {
               Clear
             </Button>
           </div>
-        </section>
-        <section className={styles.card} aria-label="Clearance checks">
-          <h2 className={styles.sectionTitle}>Aircraft against clearance</h2>
+        </Card>
+        <Card
+          id="clearance-checks-title"
+          label="Clearance checks"
+          icon="fcu"
+          title="Aircraft against clearance"
+          titleStyle="sentence"
+        >
           {checks.length === 0 ? (
             <Body1 className={styles.muted}>
               Enter a squawk, an initial climb or a departure frequency to check them.
@@ -143,7 +148,7 @@ export function AtcAssistantPage() {
               ))}
             </ul>
           )}
-        </section>
+        </Card>
       </div>
     </div>
   );

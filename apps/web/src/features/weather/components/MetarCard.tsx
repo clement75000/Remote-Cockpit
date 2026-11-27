@@ -6,7 +6,7 @@ import {
   mergeClasses,
   tokens,
 } from '@fluentui/react-components';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { StatusLight, aviationVars } from '@remote-cockpit/ui';
 import type { MetarReportDto } from '@remote-cockpit/shared';
 import {
@@ -18,31 +18,10 @@ import {
   formatWind,
   metarAge,
 } from '../models/metar-view';
-import { IconTile } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
-  card: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalS,
-    padding: tokens.spacingHorizontalM,
-    borderRadius: tokens.borderRadiusMedium,
-    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
-    backgroundColor: tokens.colorNeutralBackground2,
-    minWidth: 0,
-  },
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: tokens.spacingHorizontalS,
-    flexWrap: 'wrap',
-  },
-  station: {
-    fontFamily: tokens.fontFamilyMonospace,
-    fontWeight: tokens.fontWeightBold,
-    fontSize: tokens.fontSizeBase500,
-  },
-  age: { marginInlineStart: 'auto', color: tokens.colorNeutralForeground3 },
+  age: { color: tokens.colorNeutralForeground3 },
   old: { color: aviationVars.avCaution },
   grid: {
     display: 'grid',
@@ -74,6 +53,7 @@ export interface MetarCardProps {
 /** One station's METAR: flight category, decoded groups, the raw report always shown. */
 export function MetarCard({ report, now, roles = [], actions }: MetarCardProps) {
   const styles = useStyles();
+  const titleId = useId();
   const metar = report.metar;
   const age = metarAge(metar?.observedAt ?? null, now);
   const rows: [string, string | null][] = metar
@@ -88,25 +68,36 @@ export function MetarCard({ report, now, roles = [], actions }: MetarCardProps) 
       ]
     : [];
   return (
-    <article className={styles.card} aria-label={`METAR ${report.station}`}>
-      <div className={styles.header}>
-        <IconTile icon="weather" />
-        <span className={styles.station}>{report.station}</span>
-        {roles.map((role) => (
-          <Badge key={role} appearance="outline" size="small">
-            {role}
-          </Badge>
-        ))}
-        {metar?.flightCategory ? (
-          <StatusLight tone={CATEGORY_TONE[metar.flightCategory]} label={metar.flightCategory} />
-        ) : null}
-        {age ? (
-          <Caption1 className={mergeClasses(styles.age, age.old && styles.old)}>
-            {age.old ? `Old report: ${age.label}` : age.label}
-          </Caption1>
-        ) : null}
-        {actions}
-      </div>
+    <Card
+      as="article"
+      id={titleId}
+      label={`METAR ${report.station}`}
+      icon="weather"
+      title={report.station}
+      titleStyle="ident"
+      tags={
+        <>
+          {roles.map((role) => (
+            <Badge key={role} appearance="outline" size="small">
+              {role}
+            </Badge>
+          ))}
+          {metar?.flightCategory ? (
+            <StatusLight tone={CATEGORY_TONE[metar.flightCategory]} label={metar.flightCategory} />
+          ) : null}
+        </>
+      }
+      actions={
+        <>
+          {age ? (
+            <Caption1 className={mergeClasses(styles.age, age.old && styles.old)}>
+              {age.old ? `Old report: ${age.label}` : age.label}
+            </Caption1>
+          ) : null}
+          {actions}
+        </>
+      }
+    >
       {report.raw === null ? (
         <Body1>No current METAR for this station.</Body1>
       ) : (
@@ -126,6 +117,6 @@ export function MetarCard({ report, now, roles = [], actions }: MetarCardProps) 
           <p className={styles.raw}>{report.raw}</p>
         </>
       )}
-    </article>
+    </Card>
   );
 }

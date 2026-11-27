@@ -13,7 +13,7 @@ import {
 } from '../models/performance-view';
 import { Facts, PrimaryReadouts, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { lengthFromM } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
@@ -40,16 +40,22 @@ export function LandingResultPanel({ computation, draft }: LandingResultPanelPro
   const perf = usePerformanceStyles();
   const lengthUnit = usePreferencesStore((state) => state.lengthUnit);
   return (
-    <section className={perf.panel} aria-label="Landing performance">
-      <div className={perf.header}>
-        <IconHeading icon="landing" className={perf.panelTitle}>
+    <Card
+      id="landing-result-title"
+      icon="landing"
+      title={
+        <>
           LANDING · CONF {draft.conf} · {BRAKING_LABELS[draft.braking]}
-        </IconHeading>
-        <div className={perf.switches}>
+        </>
+      }
+      density="comfortable"
+      actions={
+        <>
           <UnitSwitch kind="mass" />
           <UnitSwitch kind="length" />
-        </div>
-      </div>
+        </>
+      }
+    >
       <p className={perf.simOnly} role="note">
         SIMULATION USE ONLY · ADVISORY
       </p>
@@ -57,7 +63,7 @@ export function LandingResultPanel({ computation, draft }: LandingResultPanelPro
       {computation.kind === 'noData' && <p>No landing performance data for this aircraft.</p>}
       {computation.kind === 'result' && <LandingResult result={computation.result} />}
       <p className={perf.muted}>Computed for: {inputsLine(draft, lengthUnit)}</p>
-    </section>
+    </Card>
   );
 }
 

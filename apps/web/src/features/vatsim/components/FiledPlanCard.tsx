@@ -2,7 +2,7 @@ import { Badge, Caption1 } from '@fluentui/react-components';
 import type { NetworkFlightPlanDto } from '@remote-cockpit/shared';
 import { cruiseLevel, hhmm } from '../models/network-view';
 import { useOnlineStyles } from './online-styles';
-import { IconTile } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 
 /** The flight plan filed on the network, as ATC sees it. */
 export function FiledPlanCard({ plan }: { readonly plan: NetworkFlightPlanDto }) {
@@ -25,15 +25,16 @@ export function FiledPlanCard({ plan }: { readonly plan: NetworkFlightPlanDto })
     ['Assigned squawk', plan.assignedSquawk],
   ];
   return (
-    <article className={styles.card} aria-label="Filed flight plan">
-      <div className={styles.cardHeader}>
-        <IconTile icon="filedPlan" />
-        <span className={styles.code}>
-          {plan.departure ?? '????'} → {plan.arrival ?? '????'}
-        </span>
-        <Badge appearance="outline">{plan.flightRules}</Badge>
-        <Caption1 className={styles.push}>Revision {plan.revision}</Caption1>
-      </div>
+    <Card
+      as="article"
+      id="filed-plan-title"
+      label="Filed flight plan"
+      icon="filedPlan"
+      title={`${plan.departure ?? '????'} → ${plan.arrival ?? '????'}`}
+      titleStyle="ident"
+      tags={<Badge appearance="outline">{plan.flightRules}</Badge>}
+      actions={<Caption1>Revision {plan.revision}</Caption1>}
+    >
       <dl className={styles.facts}>
         {rows
           .filter((row): row is [string, string] => row[1] !== null)
@@ -52,6 +53,6 @@ export function FiledPlanCard({ plan }: { readonly plan: NetworkFlightPlanDto })
           <p className={styles.text}>{plan.remarks}</p>
         </>
       ) : null}
-    </article>
+    </Card>
   );
 }

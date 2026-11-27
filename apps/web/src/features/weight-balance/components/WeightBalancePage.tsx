@@ -22,8 +22,7 @@ import { AircraftLoadPanel } from './AircraftLoadPanel';
 import { CgEnvelopeChart } from './CgEnvelopeChart';
 import { LoadEntryPanel } from './LoadEntryPanel';
 import { WeightsTable } from './WeightsTable';
-import { useWeightBalanceStyles } from './styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
@@ -44,7 +43,6 @@ const TARGET = 'loading.loadsheet';
 /** Operations › Weight & Balance (W-5, FR-OPS-01…03): loadsheet, CG envelope, push to the aircraft. */
 export function WeightBalancePage() {
   const styles = useStyles();
-  const wb = useWeightBalanceStyles();
   const identity = useAircraftIdentity().data ?? null;
   // Plan for the A320neo until an aircraft is detected; an aircraft without data has no page.
   const definition = identity
@@ -114,15 +112,15 @@ export function WeightBalancePage() {
         <WeightsTable view={view} />
       </div>
       <div className={styles.column}>
-        <section className={wb.panel} aria-label="CG envelope">
-          <div className={wb.header}>
-            <IconHeading icon="envelope" className={wb.panelTitle}>
-              CG ENVELOPE
-            </IconHeading>
-            <UnitSwitch kind="mass" />
-          </div>
+        <Card
+          id="cg-envelope-title"
+          icon="envelope"
+          title="CG ENVELOPE"
+          density="comfortable"
+          actions={<UnitSwitch kind="mass" />}
+        >
           <CgEnvelopeChart view={view} geometry={geometry} />
-        </section>
+        </Card>
         <AircraftLoadPanel
           load={actual}
           boarding={loading?.boardingActive ?? false}

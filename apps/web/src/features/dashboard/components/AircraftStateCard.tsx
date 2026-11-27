@@ -1,14 +1,12 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { STALE_AFTER_MS } from '@remote-cockpit/domain';
-import { Link } from 'react-router';
 import { aviationVars } from '@remote-cockpit/ui';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useNow } from '../../../shared/hooks/use-now';
 import { gearIndication } from '../../../shared/format/landing-gear';
 import { useAutoflight, useSystems } from '../../flight-deck';
 import { aircraftReadouts, autoflightSummary } from '../models/dashboard-view';
-import { useCardStyles } from './dashboard-styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card, CardLink } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
   readouts: {
@@ -55,17 +53,14 @@ const useStyles = makeStyles({
   word: { fontSize: tokens.fontSizeBase200, color: tokens.colorNeutralForeground2 },
   selected: { color: aviationVars.avSelected },
   managed: { color: aviationVars.avManaged },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' },
-  stale: { color: aviationVars.avCaution, fontWeight: tokens.fontWeightBold },
 });
 
 /**
  * Home › AIRCRAFT STATE: the five numbers and the landing gear, then the autoflight state (A/THR armed vs active told
  * apart) and the targets (cyan selected, magenta managed). Stale data shows amber dashes. Opens
- * the FCU.
+ * the FCU from its header.
  */
 export function AircraftStateCard() {
-  const card = useCardStyles();
   const styles = useStyles();
   const state = useAircraftState().data ?? null;
   const autoflight = useAutoflight().data ?? null;
@@ -76,15 +71,17 @@ export function AircraftStateCard() {
   const gear = landingGear && !stale ? gearIndication(landingGear) : null;
   const summary = autoflight ? autoflightSummary(autoflight) : null;
   return (
-    <section className={card.card} aria-labelledby="home-state-title">
-      <div className={styles.header}>
-        <IconHeading icon="aircraftState" id="home-state-title" className={card.title}>
-          <Link className={card.link} to="/flight/fcu">
-            AIRCRAFT STATE ›
-          </Link>
-        </IconHeading>
-        {stale ? <span className={styles.stale}>⚠ STALE</span> : null}
-      </div>
+    <Card
+      id="home-state-title"
+      icon="aircraftState"
+      title="AIRCRAFT STATE"
+      status={stale ? 'stale' : null}
+      actions={
+        <CardLink to="/flight/fcu" label="Open the FCU">
+          FCU ›
+        </CardLink>
+      }
+    >
       <div className={styles.readouts}>
         {aircraftReadouts(position).map((readout) => (
           <div
@@ -170,6 +167,6 @@ export function AircraftStateCard() {
           </ul>
         </>
       ) : null}
-    </section>
+    </Card>
   );
 }

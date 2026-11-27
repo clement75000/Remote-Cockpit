@@ -2,7 +2,6 @@ import {
   Body1,
   Button,
   Caption1,
-  Card,
   Field,
   Input,
   Spinner,
@@ -15,10 +14,9 @@ import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useAirportMap } from '../hooks/use-airport-map';
 import { useAirportSelectionStore } from '../state/airport-selection-store';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
-  root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
   form: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -67,10 +65,13 @@ export function AirportPanel() {
 
   const { airport } = map;
   return (
-    <Card className={styles.root} aria-labelledby="airport-panel-title">
-      <IconHeading icon="airport" id="airport-panel-title" variant="subtitle">
-        Airport
-      </IconHeading>
+    <Card
+      id="airport-panel-title"
+      icon="airport"
+      title="Airport"
+      titleStyle="sentence"
+      density="comfortable"
+    >
       <form className={styles.form} onSubmit={submit} aria-label="Choose airport">
         <Field
           label="ICAO code"

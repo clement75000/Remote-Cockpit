@@ -9,6 +9,7 @@ import { AirportStationsCard } from './AirportStationsCard';
 import { NetworkStatusNotice } from './NetworkStatusNotice';
 import { useOnlineStyles } from './online-styles';
 import { StationRow } from './StationRow';
+import { Card } from '../../../shared/components/Card';
 
 /** Other staffed airports shown around the aircraft. */
 const NEARBY_RADIUS_NM = 150;
@@ -86,8 +87,13 @@ export function ControllersPage() {
             : 'Position unknown.'}
         </Caption1>
       )}
-      <h2 className={styles.sectionTitle}>En route</h2>
-      <section className={styles.card} aria-label="En-route control">
+      <Card
+        id="enroute-title"
+        label="En-route control"
+        icon="atc"
+        title="En route"
+        titleStyle="sentence"
+      >
         {enroute.length > 0 ? (
           <ul className={styles.list}>
             {enroute.map((station) => (
@@ -122,7 +128,7 @@ export function ControllersPage() {
             {allEnroute ? 'Show fewer' : `Show all ${String(data?.enroute.length ?? 0)}`}
           </Button>
         ) : null}
-      </section>
+      </Card>
     </div>
   );
 }

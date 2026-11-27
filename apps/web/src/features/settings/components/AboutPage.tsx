@@ -1,6 +1,6 @@
-import { Body1, Button, Card, Link, makeStyles, tokens } from '@fluentui/react-components';
+import { Body1, Button, Link, makeStyles, tokens } from '@fluentui/react-components';
 import { touchTarget } from '@remote-cockpit/ui';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 import { ICONS } from '../../../shared/icons';
 import { CREDITS, KOFI_URL, LICENSES_URL, PROJECT_URL } from '../models/links';
 
@@ -10,12 +10,6 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     gap: tokens.spacingVerticalL,
     maxWidth: '960px',
-  },
-  card: {
-    padding: tokens.spacingHorizontalL,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalM,
   },
   text: { margin: 0 },
   credits: { margin: 0, paddingInlineStart: tokens.spacingHorizontalXL },
@@ -30,10 +24,14 @@ export function AboutPage() {
   return (
     <section className={styles.root} aria-labelledby="about-title">
       <h2 id="about-title">About</h2>
-      <Card className={styles.card}>
-        <IconHeading icon="about" as="h3" variant="subtitle">
-          Remote Cockpit
-        </IconHeading>
+      <Card
+        id="about-app-title"
+        icon="about"
+        title="Remote Cockpit"
+        titleStyle="sentence"
+        headingLevel="h3"
+        density="comfortable"
+      >
         <Body1 as="p" className={styles.text}>
           A pilot companion for Microsoft Flight Simulator: remote cockpit control, an EFB, airport
           maps with a taxi assistant, VNAV monitoring and VATSIM tools, on a tablet or a second
@@ -50,10 +48,14 @@ export function AboutPage() {
           For simulation use only. Never use it for real-world navigation.
         </Body1>
       </Card>
-      <Card className={styles.card}>
-        <IconHeading icon="support" as="h3" variant="subtitle">
-          Support the project
-        </IconHeading>
+      <Card
+        id="about-support-title"
+        icon="support"
+        title="Support the project"
+        titleStyle="sentence"
+        headingLevel="h3"
+        density="comfortable"
+      >
         <Body1 as="p" className={styles.text}>
           If Remote Cockpit makes your flights better, you can buy me a coffee. It&apos;s entirely
           optional.
@@ -71,10 +73,14 @@ export function AboutPage() {
           Support on Ko-fi
         </Button>
       </Card>
-      <Card className={styles.card}>
-        <IconHeading icon="credits" as="h3" variant="subtitle">
-          Credits
-        </IconHeading>
+      <Card
+        id="about-credits-title"
+        icon="credits"
+        title="Credits"
+        titleStyle="sentence"
+        headingLevel="h3"
+        density="comfortable"
+      >
         <ul className={styles.credits}>
           {CREDITS.map((credit) => (
             <li key={credit.name}>

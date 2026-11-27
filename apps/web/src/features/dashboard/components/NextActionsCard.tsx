@@ -2,10 +2,9 @@ import { makeStyles, tokens } from '@fluentui/react-components';
 import { Link } from 'react-router';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { SHORTCUT_TARGETS, type Suggestion } from '../../phase';
-import { useCardStyles } from './dashboard-styles';
+import { Card, CardEmpty } from '../../../shared/components/Card';
 import { IconTile } from '../../../shared/components/IconHeading';
 import { SHORTCUT_ICONS } from '../models/dashboard-view';
-import { IconHeading } from '../../../shared/components/IconHeading';
 
 const useStyles = makeStyles({
   list: {
@@ -44,15 +43,11 @@ const useStyles = makeStyles({
  * §5.2). Each row opens the page that does it: a tap here never changes the aircraft.
  */
 export function NextActionsCard({ suggestions }: { readonly suggestions: readonly Suggestion[] }) {
-  const card = useCardStyles();
   const styles = useStyles();
   return (
-    <section className={card.card} aria-labelledby="home-next-title">
-      <IconHeading icon="next" id="home-next-title" className={card.title}>
-        NEXT
-      </IconHeading>
+    <Card id="home-next-title" icon="next" title="NEXT">
       {suggestions.length === 0 ? (
-        <p className={card.muted}>Nothing suggested.</p>
+        <CardEmpty>Nothing suggested.</CardEmpty>
       ) : (
         <ul className={styles.list}>
           {suggestions.map((suggestion) => (
@@ -68,6 +63,6 @@ export function NextActionsCard({ suggestions }: { readonly suggestions: readonl
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

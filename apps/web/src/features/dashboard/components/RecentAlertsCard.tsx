@@ -1,8 +1,7 @@
 import { Button, makeStyles, tokens } from '@fluentui/react-components';
 import { touchTarget } from '@remote-cockpit/ui';
 import { AlertRow, recentAlerts, useAlertStore } from '../../alerts';
-import { useCardStyles } from './dashboard-styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card, CardEmpty } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
   list: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
@@ -11,18 +10,14 @@ const useStyles = makeStyles({
 
 /** Home › ALERTS: the three latest alerts, newest first; "All alerts" opens the list. */
 export function RecentAlertsCard() {
-  const card = useCardStyles();
   const styles = useStyles();
   const entries = useAlertStore((state) => state.entries);
   const setListOpen = useAlertStore((state) => state.setListOpen);
   const latest = recentAlerts(entries, 3);
   return (
-    <section className={card.card} aria-labelledby="home-alerts-title">
-      <IconHeading icon="alerts" id="home-alerts-title" className={card.title}>
-        ALERTS
-      </IconHeading>
+    <Card id="home-alerts-title" icon="alerts" title="ALERTS">
       {latest.length === 0 ? (
-        <p className={card.muted}>No alerts this session.</p>
+        <CardEmpty>No alerts this session.</CardEmpty>
       ) : (
         <div className={styles.list}>
           {latest.map((alert) => (
@@ -39,6 +34,6 @@ export function RecentAlertsCard() {
           </Button>
         </div>
       )}
-    </section>
+    </Card>
   );
 }

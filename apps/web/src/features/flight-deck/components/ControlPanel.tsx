@@ -1,9 +1,7 @@
 import { mergeClasses } from '@fluentui/react-components';
 import type { ReactNode } from 'react';
 import type { IconName } from '../../../shared/icons';
-import { useCardCameraFollow } from '../hooks/use-camera';
-import { CardHeading } from './CardHeading';
-import { useCardCameraDefault } from './card-camera-context';
+import { DeckCard } from './DeckCard';
 import { useControlStyles } from './control-styles';
 
 /** The icon of each panel legend, so panels are told apart at a glance (docs/architecture/17 §6). */
@@ -63,7 +61,7 @@ export interface ControlPanelProps {
   /** Overrides the icon looked up from the legend. */
   readonly icon?: IconName;
   /** Camera views saved on the card (default on; off for diagnostics and on OVHD pages). */
-  readonly camera?: boolean;
+  readonly camera?: boolean | undefined;
 }
 
 /** One cockpit panel: a titled card of controls, laid side by side as the card width allows. */
@@ -74,21 +72,18 @@ export function ControlPanel({
   tall = false,
   wide = false,
   icon,
-  camera: cameraProp,
+  camera,
 }: ControlPanelProps) {
   const control = useControlStyles();
-  const camera = useCardCameraDefault() && cameraProp !== false;
-  const follow = useCardCameraFollow(id);
   return (
-    <section
-      className={mergeClasses(control.panel, tall && control.tall, wide && control.wide)}
-      aria-labelledby={id}
-      onClickCapture={camera ? follow : undefined}
+    <DeckCard
+      icon={icon ?? panelIcon(title)}
+      id={id}
+      title={title}
+      camera={camera}
+      className={mergeClasses(tall && control.tall, wide && control.wide)}
     >
-      <CardHeading icon={icon ?? panelIcon(title)} id={id} title={title} camera={camera}>
-        {title}
-      </CardHeading>
       <div className={control.switches}>{children}</div>
-    </section>
+    </DeckCard>
   );
 }

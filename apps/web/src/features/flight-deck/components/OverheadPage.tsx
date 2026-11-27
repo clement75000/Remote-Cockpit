@@ -10,6 +10,7 @@ import { ControlsUnavailable } from './ControlsUnavailable';
 import { GuardDialog } from './GuardDialog';
 import { OverheadGroup } from './OverheadGroup';
 import { useControlStyles } from './control-styles';
+import { CardDensityContext } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
   group: { position: 'relative' },
@@ -50,22 +51,24 @@ export function OverheadPage({ group }: OverheadPageProps) {
 
   return (
     <FitHeight>
-      <div
-        className={mergeClasses(control.overheadGroup, control.compactCards, styles.group)}
-        onClickCapture={follow}
-      >
-        <div className={styles.camera}>
-          <CameraShortcut card={OVERHEAD_CARD} title="OVHD" />
+      <CardDensityContext.Provider value="compact">
+        <div
+          className={mergeClasses(control.overheadGroup, control.compactCards, styles.group)}
+          onClickCapture={follow}
+        >
+          <div className={styles.camera}>
+            <CameraShortcut card={OVERHEAD_CARD} title="OVHD" />
+          </div>
+          <CardCameraContext.Provider value={false}>
+            <OverheadGroup tab={group} systems={systems} commands={commands} can={can} />
+          </CardCameraContext.Provider>
+          <GuardDialog
+            request={commands.guardRequest}
+            onConfirm={commands.confirmGuard}
+            onCancel={commands.cancelGuard}
+          />
         </div>
-        <CardCameraContext.Provider value={false}>
-          <OverheadGroup tab={group} systems={systems} commands={commands} can={can} />
-        </CardCameraContext.Provider>
-        <GuardDialog
-          request={commands.guardRequest}
-          onConfirm={commands.confirmGuard}
-          onCancel={commands.cancelGuard}
-        />
-      </div>
+      </CardDensityContext.Provider>
     </FitHeight>
   );
 }

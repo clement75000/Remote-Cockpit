@@ -10,7 +10,7 @@ test('computes takeoff and landing performance with warnings', async ({ page }) 
   await page.goto('/ops/performance');
   await page.getByRole('button', { name: 'RESET' }).click();
 
-  const takeoff = page.getByRole('region', { name: 'Takeoff performance' });
+  const takeoff = page.getByRole('region', { name: /^TAKEOFF · CONF/ });
   await expect(takeoff.getByRole('note')).toHaveText('SIMULATION USE ONLY · ADVISORY');
   await expect(page.getByRole('status', { name: 'Takeoff possible' })).toBeVisible();
   await expect(takeoff.getByText('FLEX', { exact: true })).toBeVisible();

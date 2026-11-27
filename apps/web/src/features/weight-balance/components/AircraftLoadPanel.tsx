@@ -3,7 +3,7 @@ import { touchTarget } from '@remote-cockpit/ui';
 import { useId, type ReactNode } from 'react';
 import { formatCg, type AircraftLoadView } from '../models/loadsheet-view';
 import { useWeightBalanceStyles } from './styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { formatMass } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
@@ -47,13 +47,13 @@ export function AircraftLoadPanel(props: AircraftLoadPanelProps) {
   const unit = usePreferencesStore((state) => state.massUnit);
   const activity = [boarding ? 'BOARDING' : null, refuelling ? 'REFUELLING' : null].filter(Boolean);
   return (
-    <section className={wb.panel} aria-labelledby={`${id}-title`}>
-      <div className={wb.header}>
-        <IconHeading icon="load" id={`${id}-title`} className={wb.panelTitle}>
-          AIRCRAFT
-        </IconHeading>
-        <UnitSwitch kind="mass" />
-      </div>
+    <Card
+      id={`${id}-title`}
+      icon="load"
+      title="AIRCRAFT"
+      density="comfortable"
+      actions={<UnitSwitch kind="mass" />}
+    >
       {load ? (
         <dl className={mergeClasses(styles.list, wb.mono)}>
           <dt>PAX</dt>
@@ -92,6 +92,6 @@ export function AircraftLoadPanel(props: AircraftLoadPanelProps) {
           {commandStatus}
         </>
       )}
-    </section>
+    </Card>
   );
 }

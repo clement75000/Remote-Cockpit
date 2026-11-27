@@ -10,7 +10,7 @@ import {
 } from '../models/performance-view';
 import { Facts, PrimaryReadouts, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { formatMass, lengthFromM } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
@@ -25,16 +25,18 @@ export function TakeoffResultPanel({ computation, draft }: TakeoffResultPanelPro
   const perf = usePerformanceStyles();
   const lengthUnit = usePreferencesStore((state) => state.lengthUnit);
   return (
-    <section className={perf.panel} aria-label="Takeoff performance">
-      <div className={perf.header}>
-        <IconHeading icon="takeoff" className={perf.panelTitle}>
-          TAKEOFF · CONF {draft.conf}
-        </IconHeading>
-        <div className={perf.switches}>
+    <Card
+      id="takeoff-result-title"
+      icon="takeoff"
+      title={<>TAKEOFF · CONF {draft.conf}</>}
+      density="comfortable"
+      actions={
+        <>
           <UnitSwitch kind="mass" />
           <UnitSwitch kind="length" />
-        </div>
-      </div>
+        </>
+      }
+    >
       <p className={perf.simOnly} role="note">
         SIMULATION USE ONLY · ADVISORY
       </p>
@@ -42,7 +44,7 @@ export function TakeoffResultPanel({ computation, draft }: TakeoffResultPanelPro
       {computation.kind === 'noData' && <p>No takeoff performance data for this aircraft.</p>}
       {computation.kind === 'result' && <TakeoffResult result={computation.result} />}
       <p className={perf.muted}>Computed for: {inputsLine(draft, lengthUnit)}</p>
-    </section>
+    </Card>
   );
 }
 
