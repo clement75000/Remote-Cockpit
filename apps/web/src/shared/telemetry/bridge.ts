@@ -21,23 +21,33 @@ import {
 import type { z } from 'zod';
 import { queryKeys } from '../api/query-keys';
 
-/** Channels this client consumes. */
-export const TELEMETRY_CHANNELS: readonly Channel[] = [
+/**
+ * Event-driven channels: they change rarely and cost nothing to keep, so every client
+ * subscribes to them for as long as it is connected.
+ */
+export const ALWAYS_ON_CHANNELS: readonly Channel[] = [
   'simulator.connection',
   'aircraft.identity',
-  'aircraft.position',
   'flightPlan',
-  'flightPlan.progress',
   'vnav',
+  'commands',
+  'checklist',
+  'network',
+  'cameraShortcuts',
+];
+
+/**
+ * Sampled channels (several messages a second): subscribed only while something on screen
+ * observes their query (`trackChannelDemand`), so the server builds and sends nothing nobody sees.
+ */
+export const ON_DEMAND_CHANNELS: readonly Channel[] = [
+  'aircraft.position',
+  'flightPlan.progress',
   'vnav.status',
   'traffic',
   'aircraft.autoflight',
   'aircraft.systems',
   'aircraft.load',
-  'commands',
-  'checklist',
-  'network',
-  'cameraShortcuts',
 ];
 
 interface Route {
@@ -93,4 +103,9 @@ export function applyServerMessage(queryClient: QueryClient, message: ServerMess
   if (message.channel === 'network')
     void queryClient.invalidateQueries({ queryKey: queryKeys.networkData() });
   return true;
+}
+
+/** The query a channel writes into, or `null` for a channel without one. */
+export function channelQueryKey(channel: Channel): readonly unknown[] | null {
+  return ROUTES[channel]?.key ?? null;
 }

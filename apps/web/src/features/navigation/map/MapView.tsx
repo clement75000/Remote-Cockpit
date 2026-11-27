@@ -73,7 +73,9 @@ export interface MapViewProps {
 // pre-bundling breaks. Hand it the bundled asset URL explicitly (dev and production).
 setWorkerUrl(maplibreWorkerUrl);
 
-const FRAME_INTERVAL_MS = 33; // ~30 fps is plenty for a 5 Hz source and saves tablet battery
+// 20 fps: smooth enough for a 5 Hz source, and a second screen on the simulator PC (or a
+// tablet battery) pays a third less than at 30 fps.
+const FRAME_INTERVAL_MS = 50;
 const TRACK_VECTOR_MINUTES = 1;
 /** Movement that counts as a deliberate pan rather than a tap. */
 const DRAG_THRESHOLD_PX = 6;
