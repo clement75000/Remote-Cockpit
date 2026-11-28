@@ -1,4 +1,4 @@
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { PanelMaterial } from '../../../shared/components/Card';
 import { FitHeight } from '../../../shared/components/FitHeight';
 import { useAutoflight, useSystems } from '../hooks/use-cockpit';
@@ -22,12 +22,13 @@ const useStyles = makeStyles({
   /**
    * The pedestal cards under the EFIS panels. Narrow: one column, radar first. From 60rem: two
    * columns (WX RADAR over DISPLAY BRIGHTNESS, ECAM over PANEL LIGHTING). From 80rem: three
-   * (WX RADAR over PANEL LIGHTING, ECAM, DISPLAY BRIGHTNESS), so the page fits one screen.
+   * (WX RADAR over PANEL LIGHTING, ECAM, DISPLAY BRIGHTNESS), so the page fits one screen. Each
+   * card stretches to its row, so a short card beside a taller column leaves no gap under it.
    */
   lower: {
     display: 'grid',
     gap: tokens.spacingHorizontalM,
-    alignItems: 'start',
+    alignItems: 'stretch',
     gridTemplateColumns: 'minmax(0, 1fr)',
     gridTemplateAreas: '"radar" "lighting" "brightness" "ecam"',
     '@container (min-width: 60rem)': {
@@ -39,10 +40,12 @@ const useStyles = makeStyles({
       gridTemplateAreas: '"radar ecam brightness" "lighting ecam brightness"',
     },
   },
-  radar: { gridArea: 'radar', minWidth: 0 },
-  lighting: { gridArea: 'lighting', minWidth: 0 },
-  brightness: { gridArea: 'brightness', minWidth: 0 },
-  ecam: { gridArea: 'ecam', minWidth: 0 },
+  /** A cell whose card takes the cell's full height. */
+  cell: { display: 'grid', minWidth: 0 },
+  radar: { gridArea: 'radar' },
+  lighting: { gridArea: 'lighting' },
+  brightness: { gridArea: 'brightness' },
+  ecam: { gridArea: 'ecam' },
 });
 
 /** Flight Deck › EFIS: both EFIS control panels (baro, FD / LS, ND keys and knobs), weather radar, the ECAM control panel, display brightness and panel lighting knobs. */
@@ -74,16 +77,16 @@ export function EfisPage() {
             ))}
           </div>
           <div className={styles.lower}>
-            <div className={styles.radar}>
+            <div className={mergeClasses(styles.cell, styles.radar)}>
               <RadarPanel radar={systems.radar} commands={commands} />
             </div>
-            <div className={styles.lighting}>
+            <div className={mergeClasses(styles.cell, styles.lighting)}>
               <PanelLightingPanel values={systems.panelLights} commands={commands} />
             </div>
-            <div className={styles.brightness}>
+            <div className={mergeClasses(styles.cell, styles.brightness)}>
               <DisplayBrightnessPanel displays={systems.displays} commands={commands} />
             </div>
-            <div className={styles.ecam}>
+            <div className={mergeClasses(styles.cell, styles.ecam)}>
               <EcamPanel
                 displays={systems.displays}
                 lights={systems.ecamLights}
