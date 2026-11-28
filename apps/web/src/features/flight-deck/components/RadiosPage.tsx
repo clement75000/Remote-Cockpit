@@ -1,4 +1,4 @@
-import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { makeStyles, tokens } from '@fluentui/react-components';
 import type { RadioId } from '@remote-cockpit/domain';
 import { useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
@@ -9,6 +9,7 @@ import { ControlsUnavailable } from './ControlsUnavailable';
 import { EntryField } from './EntryField';
 import { GuardDialog } from './GuardDialog';
 import { SegmentDisplay } from './SegmentDisplay';
+import { TransferKey } from './TransferKey';
 import { useControlStyles } from './control-styles';
 import { CameraShortcut } from './CameraShortcut';
 import { CardCameraContext } from './card-camera-context';
@@ -21,11 +22,26 @@ const useStyles = makeStyles({
     containerType: 'inline-size',
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
-    alignItems: 'end',
-    gap: tokens.spacingHorizontalS,
+    // Legends on the first row, windows and transfer key on the second: one shared row height.
+    gridTemplateRows: 'auto auto',
+    columnGap: tokens.spacingHorizontalS,
+    rowGap: tokens.spacingVerticalXXS,
   },
-  value: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXXS, minWidth: 0 },
-  standby: { alignItems: 'flex-end', textAlign: 'end' },
+  value: {
+    display: 'grid',
+    gridRow: '1 / span 2',
+    gridTemplateRows: 'subgrid',
+    rowGap: tokens.spacingVerticalXXS,
+    // Fills its column, so both windows are the same width whatever the value ("0.00" or
+    // "121.805"); the legend is centred above its window.
+    justifyItems: 'center',
+    textAlign: 'center',
+    maxWidth: '100%',
+    minWidth: 0,
+  },
+  /** The window fills its row, so it and the transfer key are exactly the same height. */
+  window: { display: 'flex', alignSelf: 'stretch', justifySelf: 'stretch', minWidth: 0 },
+  transfer: { gridColumn: 2, gridRow: 2, alignSelf: 'stretch' },
   /** The white lettering printed above each RMP window. */
   legend: {
     fontFamily: tokens.fontFamilyMonospace,
@@ -35,14 +51,9 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground2,
   },
   frequency: {
+    width: '100%',
     // Digit height ~9% of the row keeps two windows + transfer key inside a 300px card.
     fontSize: `clamp(${tokens.fontSizeBase400}, 9cqi, ${tokens.fontSizeHero800})`,
-  },
-  transfer: {
-    fontFamily: tokens.fontFamilyBase,
-    fontSize: tokens.fontSizeHero700,
-    lineHeight: 1,
-    paddingInline: tokens.spacingHorizontalS,
   },
   camera: { display: 'flex', justifyContent: 'flex-end', gridColumn: '1 / -1' },
 });
@@ -79,25 +90,28 @@ export function RadiosPage() {
             <span className={styles.legend} aria-hidden="true">
               ACTIVE
             </span>
-            <output aria-label={`${label} active ${formatFrequency(radio, active)}`}>
+            <output
+              className={styles.window}
+              aria-label={`${label} active ${formatFrequency(radio, active)}`}
+            >
               <SegmentDisplay className={styles.frequency} text={formatFrequency(radio, active)} />
             </output>
           </div>
-          <button
-            type="button"
-            className={mergeClasses(control.button, styles.transfer)}
-            aria-label={`Transfer ${label}: swap active and standby`}
-            onClick={() => {
+          <TransferKey
+            className={styles.transfer}
+            name={`Transfer ${label}: swap active and standby`}
+            onPress={() => {
               commands.send({ type: 'radio.swap', radio });
             }}
-          >
-            ↔
-          </button>
-          <div className={mergeClasses(styles.value, styles.standby)}>
+          />
+          <div className={styles.value}>
             <span className={styles.legend} aria-hidden="true">
               STBY/CRS
             </span>
-            <output aria-label={`${label} standby ${formatFrequency(radio, standby)}`}>
+            <output
+              className={styles.window}
+              aria-label={`${label} standby ${formatFrequency(radio, standby)}`}
+            >
               <SegmentDisplay className={styles.frequency} text={formatFrequency(radio, standby)} />
             </output>
           </div>

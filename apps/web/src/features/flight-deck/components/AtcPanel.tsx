@@ -1,123 +1,111 @@
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import type { SystemsDto } from '@remote-cockpit/shared';
+import { touchTarget } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import {
-  TCAS_MODE_OPTIONS,
-  TCAS_TRAFFIC_OPTIONS,
-  XPDR_MODE_OPTIONS,
-  XPDR_SYSTEM_OPTIONS,
-} from '../models/atc';
-import { ON_OFF_OPTIONS, onOff } from '../models/panels';
 import { parseSquawk } from '../models/radio';
+import { AtcKnobs, TcasKnobs } from './AtcKnobs';
 import { CommandStatus } from './CommandStatus';
-import { ControlGroup } from './ControlGroup';
 import { ControlPanel } from './ControlPanel';
 import { EntryField } from './EntryField';
+import { RoundKey } from './RoundKey';
 import { SegmentDisplay } from './SegmentDisplay';
-import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
+
+const useStyles = makeStyles({
+  /**
+   * The pedestal ATC/TCAS panel without its keypad: the ATC knob column on the left; the code
+   * window (with the squawk entry in place of the keys), IDENT and the TCAS knobs on the right.
+   * On a phone the right half wraps under the knob column.
+   */
+  panel: {
+    flexBasis: '100%',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    columnGap: tokens.spacingHorizontalXXL,
+    rowGap: tokens.spacingVerticalL,
+  },
+  right: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalM,
+    minWidth: 0,
+  },
+  /** CODE and SQUAWK on one line: the same legend line, so both boxes start and end level. */
+  codeRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    gap: tokens.spacingHorizontalM,
+  },
+  column: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXXS },
+  legend: { lineHeight: tokens.lineHeightBase300 },
+  /** The squawk window as tall as the SQUAWK input beside it. */
+  window: { display: 'flex' },
+  code: { height: touchTarget.flightControl },
+  ident: { alignSelf: 'flex-start' },
+});
 
 export interface AtcPanelProps {
   readonly radios: NonNullable<SystemsDto>['radios'];
   readonly commands: FlightDeckCommands;
 }
 
-/** Pedestal ATC/TCAS panel: squawk and IDENT, transponder selectors, TCAS selectors. */
+/** Pedestal ATC/TCAS panel laid out as in the aircraft: rotary knobs, code window and IDENT. */
 export function AtcPanel({ radios, commands }: AtcPanelProps) {
   const control = useControlStyles();
-  const { atc, tcas } = radios;
+  const styles = useStyles();
+  const legend = mergeClasses(control.caption, styles.legend);
   return (
     <ControlPanel title="ATC · TCAS" id="xpdr-title" icon="transponder" wide>
-      <ControlGroup title="CODE" inline>
-        <div className={control.column}>
-          <CommandStatus lifecycle={commands.lifecycle(['transponder.code'])} control="Transponder">
-            <output aria-label={`Squawk ${radios.transponderCode}`}>
-              <SegmentDisplay className={control.segmentWindow} text={radios.transponderCode} />
-            </output>
-          </CommandStatus>
-        </div>
-        <div className={control.column}>
-          <span className={control.legend} aria-hidden="true">
-            IDENT
-          </span>
-          <CommandStatus lifecycle={commands.lifecycle(['transponder.ident'])} control="IDENT">
-            <button
-              type="button"
-              className={control.button}
-              aria-pressed={atc.ident}
-              onClick={() => {
-                commands.send({ type: 'transponder.ident' });
+      <div className={styles.panel}>
+        <AtcKnobs radios={radios} commands={commands} />
+        <div className={styles.right}>
+          <div className={styles.codeRow}>
+            <div className={styles.column}>
+              <span className={legend} aria-hidden="true">
+                CODE
+              </span>
+              <CommandStatus
+                lifecycle={commands.lifecycle(['transponder.code'])}
+                control="Transponder"
+              >
+                <output className={styles.window} aria-label={`Squawk ${radios.transponderCode}`}>
+                  <SegmentDisplay
+                    className={mergeClasses(control.segmentWindow, styles.code)}
+                    text={radios.transponderCode}
+                  />
+                </output>
+              </CommandStatus>
+            </div>
+            <EntryField
+              label="SQUAWK"
+              caption
+              placeholder="2000"
+              inputMode="numeric"
+              onSubmit={(text) => {
+                const parsed = parseSquawk(text);
+                if (!parsed.ok) return parsed;
+                commands.send({ type: 'transponder.setCode', code: parsed.code });
+                return { ok: true };
               }}
-            >
-              IDENT
-            </button>
-          </CommandStatus>
+            />
+          </div>
+          <div className={styles.ident}>
+            <CommandStatus lifecycle={commands.lifecycle(['transponder.ident'])} control="IDENT">
+              <RoundKey
+                legend="IDENT"
+                name="IDENT"
+                held={radios.atc.ident}
+                onPress={() => {
+                  commands.send({ type: 'transponder.ident' });
+                }}
+              />
+            </CommandStatus>
+          </div>
+          <TcasKnobs radios={radios} commands={commands} />
         </div>
-        <EntryField
-          label="SQUAWK"
-          placeholder="2000"
-          inputMode="numeric"
-          onSubmit={(text) => {
-            const parsed = parseSquawk(text);
-            if (!parsed.ok) return parsed;
-            commands.send({ type: 'transponder.setCode', code: parsed.code });
-            return { ok: true };
-          }}
-        />
-      </ControlGroup>
-      <ControlGroup title="TRANSPONDER" inline>
-        <SwitchControl
-          label="XPDR"
-          accessibleLabel="Transponder system"
-          options={XPDR_SYSTEM_OPTIONS}
-          value={atc.system === 1 ? '1' : '2'}
-          lifecycle={commands.lifecycle(['transponder.system'])}
-          onSelect={(system) => {
-            commands.send({ type: 'transponder.system', system: system === '1' ? 1 : 2 });
-          }}
-        />
-        <SwitchControl
-          label="MODE"
-          accessibleLabel="Transponder mode"
-          options={XPDR_MODE_OPTIONS}
-          value={atc.mode}
-          lifecycle={commands.lifecycle(['transponder.mode'])}
-          onSelect={(mode) => {
-            commands.send({ type: 'transponder.mode', mode });
-          }}
-        />
-        <SwitchControl
-          label="ALT RPTG"
-          accessibleLabel="Altitude reporting"
-          options={ON_OFF_OPTIONS}
-          value={onOff(atc.altReporting)}
-          lifecycle={commands.lifecycle(['transponder.altReporting'])}
-          onSelect={(position) => {
-            commands.send({ type: 'transponder.altReporting', on: position === 'on' });
-          }}
-        />
-      </ControlGroup>
-      <ControlGroup title="TCAS" inline>
-        <SwitchControl
-          label="TRAFFIC"
-          accessibleLabel="TCAS traffic display"
-          options={TCAS_TRAFFIC_OPTIONS}
-          value={tcas.traffic}
-          lifecycle={commands.lifecycle(['tcas.traffic'])}
-          onSelect={(traffic) => {
-            commands.send({ type: 'tcas.traffic', traffic });
-          }}
-        />
-        <SwitchControl
-          label="MODE"
-          accessibleLabel="TCAS mode"
-          options={TCAS_MODE_OPTIONS}
-          value={tcas.mode}
-          lifecycle={commands.lifecycle(['tcas.mode'])}
-          onSelect={(mode) => {
-            commands.send({ type: 'tcas.mode', mode });
-          }}
-        />
-      </ControlGroup>
+      </div>
     </ControlPanel>
   );
 }
