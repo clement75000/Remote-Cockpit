@@ -197,7 +197,8 @@ describe('flight plan map layers', () => {
     const ids = buildMapStyle([], built, {
       flightPlan: { plan: PLAN, activeLegIndex: 1 },
     }).layers.map((l) => l.id);
-    expect(ids.indexOf('flight-plan-leg')).toBeLessThan(ids.indexOf('ownship'));
+    expect(ids).toContain('flight-plan-leg');
+    expect(ids).not.toContain('ownship');
   });
 });
 

@@ -62,14 +62,13 @@ describe('traffic on the map', () => {
     expect(feature?.geometry.coordinates).toEqual([2.6, 49.1]);
   });
 
-  it('draws traffic above the airport and routes, below the own-ship, in the traffic group', () => {
+  it('draws traffic above the airport and routes, in the traffic group', () => {
     const style = buildMapStyle([], resolveTheme({ kind: 'preset', id: 'dark' }), {
       traffic: { targets: [TARGET], ownAltitudeFt: 6_000 },
       visibility: { ...ALL_LAYERS_VISIBLE, traffic: false },
     });
     const ids = style.layers.map((l) => l.id);
     expect(ids.indexOf('traffic-symbol')).toBeGreaterThan(ids.indexOf('flight-plan-leg'));
-    expect(ids.indexOf('traffic-symbol')).toBeLessThan(ids.indexOf('ownship'));
     const symbol = style.layers.find((l) => l.id === 'traffic-symbol');
     expect(symbol?.layout).toMatchObject({ visibility: 'none' });
   });

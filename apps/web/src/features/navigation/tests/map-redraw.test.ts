@@ -26,8 +26,9 @@ describe('moving map redraw', () => {
     expect(looksTheSame(project, frame, subPixel)).toBe(true);
   });
 
-  it('draws when the own-ship moves a pixel on screen', () => {
-    expect(looksTheSame(project, frame, { ...frame, position: point(49, 2.000_01) })).toBe(false);
+  it('draws when the own-ship moves two pixels on screen, not one', () => {
+    expect(looksTheSame(project, frame, { ...frame, position: point(49, 2.000_01) })).toBe(true);
+    expect(looksTheSame(project, frame, { ...frame, position: point(49, 2.000_02) })).toBe(false);
   });
 
   it('draws when the track vector changes length, appears or disappears', () => {

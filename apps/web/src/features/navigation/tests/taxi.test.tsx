@@ -147,7 +147,8 @@ describe('taxi route on the map', () => {
     expect(ids.indexOf('taxi-route')).toBeGreaterThan(ids.indexOf('airport-runway'));
     expect(ids.indexOf('taxi-route')).toBeLessThan(ids.indexOf('airport-taxiway-label'));
     expect(ids.indexOf('taxi-limit-label')).toBeGreaterThan(ids.indexOf('airport-runway-label'));
-    expect(ids.indexOf('ownship')).toBeGreaterThan(ids.indexOf('taxi-limit-label'));
+    // The own-ship is drawn over the whole map (the overlay), never inside the style.
+    expect(ids).not.toContain('ownship');
   });
 });
 
