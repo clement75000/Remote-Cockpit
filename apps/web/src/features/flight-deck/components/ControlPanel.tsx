@@ -62,6 +62,8 @@ export interface ControlPanelProps {
   readonly icon?: IconName;
   /** Camera views saved on the card (default on; off for diagnostics and on OVHD pages). */
   readonly camera?: boolean | undefined;
+  /** Extra layout for this card in its page grid (e.g. a narrower wide card). */
+  readonly className?: string;
 }
 
 /** One cockpit panel: a titled card of controls, laid side by side as the card width allows. */
@@ -73,6 +75,7 @@ export function ControlPanel({
   wide = false,
   icon,
   camera,
+  className,
 }: ControlPanelProps) {
   const control = useControlStyles();
   return (
@@ -81,7 +84,7 @@ export function ControlPanel({
       id={id}
       title={title}
       camera={camera}
-      className={mergeClasses(tall && control.tall, wide && control.wide)}
+      className={mergeClasses(tall && control.tall, wide && control.wide, className)}
     >
       <div className={control.switches}>{children}</div>
     </DeckCard>

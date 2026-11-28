@@ -21,11 +21,18 @@ const useStyles = makeStyles({
     flexBasis: '100%',
     display: 'flex',
     flexWrap: 'wrap',
-    alignItems: 'flex-start',
+    // Centred in the card both ways: the spare width split equally, and the shorter of the
+    // knob column and the right half centred against the taller.
+    alignItems: 'center',
+    justifyContent: 'center',
     columnGap: tokens.spacingHorizontalXXL,
     rowGap: tokens.spacingVerticalL,
   },
   right: {
+    // Shrinks (its CODE/SQUAWK row wrapping) before it wraps under the knob column.
+    flex: '1 1 16rem',
+    // …but no wider than its content, so the pair can be centred.
+    maxWidth: 'max-content',
     display: 'flex',
     flexDirection: 'column',
     gap: tokens.spacingVerticalM,
@@ -44,6 +51,14 @@ const useStyles = makeStyles({
   window: { display: 'flex' },
   code: { height: touchTarget.flightControl },
   ident: { alignSelf: 'flex-start' },
+  /**
+   * Half the Radio page's grid (RadiosPage: two columns, four when the radios fit on one row), so its edges
+   * line up with the radio cards above; the whole row on a phone.
+   */
+  card: {
+    '@container (616px <= width < 1248px)': { gridColumn: 'span 1' },
+    '@container (min-width: 1248px)': { gridColumn: 'span 2' },
+  },
 });
 
 export interface AtcPanelProps {
@@ -57,7 +72,13 @@ export function AtcPanel({ radios, commands }: AtcPanelProps) {
   const styles = useStyles();
   const legend = mergeClasses(control.caption, styles.legend);
   return (
-    <ControlPanel title="ATC · TCAS" id="xpdr-title" icon="transponder" wide>
+    <ControlPanel
+      title="ATC · TCAS"
+      id="xpdr-title"
+      icon="transponder"
+      wide
+      className={styles.card}
+    >
       <div className={styles.panel}>
         <AtcKnobs radios={radios} commands={commands} />
         <div className={styles.right}>

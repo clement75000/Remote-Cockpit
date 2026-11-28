@@ -1,4 +1,4 @@
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import type { RadioId } from '@remote-cockpit/domain';
 import { useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
@@ -56,6 +56,17 @@ const useStyles = makeStyles({
     fontSize: `clamp(${tokens.fontSizeBase400}, 9cqi, ${tokens.fontSizeHero800})`,
   },
   camera: { display: 'flex', justifyContent: 'flex-end', gridColumn: '1 / -1' },
+  /** The grid's own width decides its columns (a container query, not the screen width). */
+  container: { containerType: 'inline-size' },
+  /**
+   * Explicit columns (not auto-fit), so the ATC · TCAS card can take exactly half the page and
+   * still line up with the radio cards above it. As before: the four radios on one row once
+   * four 300px cards fit (4 × 300 + 3 gaps = 1248px), else two columns, one on a phone.
+   */
+  grid: {
+    '@container (616px <= width < 1248px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+    '@container (min-width: 1248px)': { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' },
+  },
 });
 
 /** Where the Radio page's camera views are saved: one set for the whole pedestal page. */
@@ -137,19 +148,21 @@ export function RadiosPage() {
   };
 
   return (
-    <div className={control.panels} onClickCapture={follow}>
-      <div className={styles.camera}>
-        <CameraShortcut card={RADIO_CARD} title="Radio" />
+    <div className={styles.container}>
+      <div className={mergeClasses(control.panels, styles.grid)} onClickCapture={follow}>
+        <div className={styles.camera}>
+          <CameraShortcut card={RADIO_CARD} title="Radio" />
+        </div>
+        {RADIOS.map(({ id, label }) => radioPanel(id, label))}
+        <CardCameraContext.Provider value={false}>
+          <AtcPanel radios={radios} commands={commands} />
+        </CardCameraContext.Provider>
+        <GuardDialog
+          request={commands.guardRequest}
+          onConfirm={commands.confirmGuard}
+          onCancel={commands.cancelGuard}
+        />
       </div>
-      {RADIOS.map(({ id, label }) => radioPanel(id, label))}
-      <CardCameraContext.Provider value={false}>
-        <AtcPanel radios={radios} commands={commands} />
-      </CardCameraContext.Provider>
-      <GuardDialog
-        request={commands.guardRequest}
-        onConfirm={commands.confirmGuard}
-        onCancel={commands.cancelGuard}
-      />
     </div>
   );
 }
