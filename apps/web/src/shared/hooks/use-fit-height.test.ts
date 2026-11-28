@@ -1,19 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { MIN_FIT_SCALE, nextFitScale, regionOverflow } from './use-fit-height';
+import { MIN_FIT_SCALE, fitScale, regionOverflow } from './use-fit-height';
 
-describe('nextFitScale', () => {
+/** A page `height` px tall at full size, in a region `region` px tall. */
+const linear = (height: number, region: number) => (scale: number) => height * scale - region;
+
+describe('fitScale', () => {
   it('keeps full size when the page fits', () => {
-    expect(nextFitScale(1, 500, -40)).toBe(1);
+    expect(fitScale(linear(500, 600), 600)).toBe(1);
   });
-  it('shrinks the page by the share that overflows', () => {
-    expect(nextFitScale(1, 748, 206)).toBe(0.72);
+  it('takes the largest whole-percent zoom that fits', () => {
+    expect(fitScale(linear(748, 542), 542)).toBe(0.72);
   });
-  it('grows back when room appears', () => {
-    expect(nextFitScale(0.72, 500, -100)).toBe(0.86);
+  it('keeps the minimum when the page nearly fits there', () => {
+    expect(fitScale(linear(720, 480), 480)).toBe(MIN_FIT_SCALE);
   });
-  it('tries the minimum once, then gives up and scrolls', () => {
-    expect(nextFitScale(1, 1252, 860)).toBe(MIN_FIT_SCALE);
-    expect(nextFitScale(MIN_FIT_SCALE, 900, 500)).toBe(1);
+  it('gives up and scrolls at full size when even the minimum is far off', () => {
+    expect(fitScale(linear(1400, 500), 500)).toBe(1);
+  });
+  it('only returns a zoom measured to fit when layouts switch with the zoom', () => {
+    // Below 0.8 the page switches to a shorter layout (container queries see a wider page).
+    const overflowAt = (scale: number) => (scale < 0.8 ? 600 : 800) * scale - 500;
+    const scale = fitScale(overflowAt, 500);
+    expect(overflowAt(scale)).toBeLessThanOrEqual(0.5);
+    expect(scale).toBeGreaterThanOrEqual(MIN_FIT_SCALE);
   });
 });
 

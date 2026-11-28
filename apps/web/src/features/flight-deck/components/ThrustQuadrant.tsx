@@ -7,6 +7,7 @@ import {
   leverFraction,
   snapLever,
 } from '../models/flight-controls';
+import { FIT_REGION_VAR } from '../../../shared/hooks/use-fit-height';
 import { HANDLE, LeverHandle } from './LeverHandle';
 
 /** Drawing units; the SVG scales to the card. */
@@ -25,14 +26,16 @@ const useStyles = makeStyles({
     maxHeight: 'max(280px, calc(100dvh - 400px))',
     height: 'auto',
     // From 1024px the card is as tall as the cards beside it: the drawing fills it (out of the
-    // flow, so it does not make the row taller), letterboxed to keep its proportions.
+    // flow, so it does not make the row taller), letterboxed to keep its proportions. Never
+    // taller than the page region less the card's header and detent keys: on a short tablet that
+    // scrolls, the stacked cards beside it made the card (and the levers) taller than the screen.
     '@media (min-width: 1024px)': {
       position: 'absolute',
       inset: 0,
       width: '100%',
       height: '100%',
       maxWidth: 'none',
-      maxHeight: 'none',
+      maxHeight: `max(200px, calc(var(${FIT_REGION_VAR}, 100dvh) - 150px))`,
     },
     // The finger drags the lever: no page scroll or zoom on the quadrant.
     touchAction: 'none',
