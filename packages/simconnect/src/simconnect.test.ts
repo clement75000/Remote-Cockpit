@@ -8,6 +8,8 @@ import { FakeSimConnectConnector } from './testing/fake-simconnect';
 
 // lat, lon, alt, hdg, trk, gs, ias, vs, onGround
 const PARKED_AT_LFPG = [49.0097, 2.5479, 392, 268.4, 268.4, 0.2, 0, 0, 1, 380] as const;
+/** What MSFS 2020 reports for the FlyByWire A32NX, whatever the livery. */
+const FBW_PATH = 'SimObjects\\Airplanes\\FlyByWire_A320_NEO\\aircraft.CFG';
 
 describe('aircraft profiles', () => {
   it.each([
@@ -25,6 +27,19 @@ describe('aircraft profiles', () => {
       expect(resolveProfile(title)).toBe(genericProfile);
     },
   );
+
+  it('matches any livery of the A32NX package by its aircraft.cfg path', () => {
+    expect(resolveProfile('Airbus A320 Neo Air France Champagneux 2021', FBW_PATH)).toBe(
+      a32nxProfile,
+    );
+  });
+
+  it.each([
+    'SimObjects\\Airplanes\\FlyByWire_A380_842\\aircraft.cfg',
+    'SimObjects\\Airplanes\\Asobo_A320_NEO\\aircraft.cfg',
+  ])('does not take another aircraft package (%s) for the A32NX', (path) => {
+    expect(resolveProfile('Airbus A320 Neo Air France', path)).toBe(genericProfile);
+  });
 
   it('gives the generic profile no aircraft-specific capabilities', () => {
     expect(genericProfile.capabilities.capabilities.size).toBe(0);
@@ -134,6 +149,32 @@ describe('SimConnectTransport', () => {
       e.type === 'aircraft.detected' ? [e.aircraft.identity.typeId] : [],
     );
     expect(types).toEqual(['FBW_A32NX', 'GENERIC']);
+  });
+
+  it('identifies a livery with its own title from the aircraft.cfg path', async () => {
+    const { connector, transport, events } = setup();
+    await transport.start();
+    connector.session.loadedAircraftPath = FBW_PATH;
+    connector.session.push('TITLE', ['Airbus A320 Neo Air France Champagneux 2021']);
+    await Promise.resolve();
+    const detected = events.flatMap((e) => (e.type === 'aircraft.detected' ? [e.aircraft] : []));
+    expect(detected.map((aircraft) => aircraft.identity.typeId)).toEqual(['GENERIC', 'FBW_A32NX']);
+    expect(detected.at(-1)?.capabilities.capabilities.has('fcu')).toBe(true);
+  });
+
+  it('ignores a path answer for an aircraft that has since changed', async () => {
+    const { connector, transport, events } = setup();
+    await transport.start();
+    connector.session.loadedAircraftPath = FBW_PATH;
+    connector.session.push('TITLE', ['Airbus A320 Neo Air France']);
+    connector.session.loadedAircraftPath =
+      'SimObjects\\Airplanes\\Asobo_C172sp_AS1000\\aircraft.cfg';
+    connector.session.push('TITLE', ['Cessna 172 Skyhawk']);
+    await Promise.resolve();
+    const types = events.flatMap((e) =>
+      e.type === 'aircraft.detected' ? [e.aircraft.identity.typeId] : [],
+    );
+    expect(types).toEqual(['GENERIC', 'GENERIC']);
   });
 
   it('announces every flight the simulator loads, restarts included', async () => {

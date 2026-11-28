@@ -55,6 +55,13 @@ export class FakeSimConnectSession implements SimConnectSession {
     };
   }
 
+  /** What `aircraftPath` answers (the `aircraft.cfg` of the loaded aircraft). */
+  loadedAircraftPath = '';
+
+  aircraftPath(): Promise<string> {
+    return Promise.resolve(this.loadedAircraftPath);
+  }
+
   /** Every event and variable write, in order. */
   readonly actions: (
     | { readonly kind: 'event'; readonly name: string; readonly value: number }

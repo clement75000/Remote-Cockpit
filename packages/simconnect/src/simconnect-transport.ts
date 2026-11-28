@@ -351,10 +351,25 @@ export class SimConnectTransport implements StateTransport {
     );
   }
 
+  /**
+   * A new title (aircraft or livery loaded): detects from the title at once, then from the
+   * `aircraft.cfg` path, since a livery may use any title ("Airbus A320 Neo Air France").
+   */
   private onTitle(title: string): void {
     if (title === this.title && this.profile) return;
     this.title = title;
-    this.profile = resolveProfile(title);
+    this.detect(resolveProfile(title));
+    const session = this.session;
+    void session?.aircraftPath().then((path) => {
+      if (this.session !== session || this.title !== title) return;
+      const profile = resolveProfile(title, path);
+      if (profile !== this.profile) this.detect(profile);
+    });
+  }
+
+  private detect(profile: AircraftProfile): void {
+    const { title } = this;
+    this.profile = profile;
     this.emit({
       type: 'aircraft.detected',
       aircraft: {
