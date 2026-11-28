@@ -361,7 +361,11 @@ export class MockSimulatorProvider implements ISimulatorProvider {
       this.emit({ type: 'traffic.updated', targets: mockTraffic(this.elapsedS) });
     // What the aircraft carries: once per second, like the SimConnect transport.
     this.stepLoading(dtS);
-    if (this.ticks % Math.max(1, Math.round(1_000 / this.periodMs)) === 0) this.publishLoad();
+    if (this.ticks % Math.max(1, Math.round(1_000 / this.periodMs)) === 0) {
+      this.publishLoad();
+      // The cockpit too, so its sample never goes stale while nothing changes.
+      this.publishCockpit();
+    }
   }
 
   private scenarioLength(): number {
