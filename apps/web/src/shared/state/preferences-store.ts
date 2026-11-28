@@ -42,6 +42,8 @@ interface PreferencesState {
   readonly wakeLock: boolean;
   /** A short vibration on a confirmed press, where the device supports it. */
   readonly haptics: boolean;
+  /** Ask before a guarded command, a checklist reset or an unpair (default off). */
+  readonly confirmDestructive: boolean;
   /** Unit of every weight shown (switch on each card that shows one). */
   readonly massUnit: MassUnit;
   /** Unit of every horizontal distance and length (runways, takeoff/landing, taxi, elevation). */
@@ -57,6 +59,7 @@ interface PreferencesState {
   setLargeText: (on: boolean) => void;
   setWakeLock: (on: boolean) => void;
   setHaptics: (on: boolean) => void;
+  setConfirmDestructive: (on: boolean) => void;
   setMassUnit: (unit: MassUnit) => void;
   setLengthUnit: (unit: LengthUnit) => void;
 }
@@ -105,6 +108,7 @@ export const usePreferencesStore = create<PreferencesState>()(
       largeText: false,
       wakeLock: true,
       haptics: false,
+      confirmDestructive: false,
       massUnit: 'kg',
       lengthUnit: 'm',
       setTheme: (theme) => {
@@ -140,6 +144,9 @@ export const usePreferencesStore = create<PreferencesState>()(
       setHaptics: (haptics) => {
         set({ haptics });
       },
+      setConfirmDestructive: (confirmDestructive) => {
+        set({ confirmDestructive });
+      },
       setMassUnit: (massUnit) => {
         set({ massUnit });
       },
@@ -163,6 +170,7 @@ export const usePreferencesStore = create<PreferencesState>()(
         largeText: state.largeText,
         wakeLock: state.wakeLock,
         haptics: state.haptics,
+        confirmDestructive: state.confirmDestructive,
         massUnit: state.massUnit,
         lengthUnit: state.lengthUnit,
       }),
@@ -182,6 +190,7 @@ export const usePreferencesStore = create<PreferencesState>()(
               largeText?: unknown;
               wakeLock?: unknown;
               haptics?: unknown;
+              confirmDestructive?: unknown;
               massUnit?: unknown;
               lengthUnit?: unknown;
             }
@@ -214,6 +223,10 @@ export const usePreferencesStore = create<PreferencesState>()(
           largeText: typeof stored?.largeText === 'boolean' ? stored.largeText : current.largeText,
           wakeLock: typeof stored?.wakeLock === 'boolean' ? stored.wakeLock : current.wakeLock,
           haptics: typeof stored?.haptics === 'boolean' ? stored.haptics : current.haptics,
+          confirmDestructive:
+            typeof stored?.confirmDestructive === 'boolean'
+              ? stored.confirmDestructive
+              : current.confirmDestructive,
           massUnit:
             stored?.massUnit === 'kg' || stored?.massUnit === 'lb'
               ? stored.massUnit

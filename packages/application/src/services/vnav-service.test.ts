@@ -90,6 +90,28 @@ describe('VnavService', () => {
     });
   });
 
+  it('falls back on the highest level flown when the FMS cleared its cruise level', () => {
+    const noCruise = buildFlightPlan({
+      ...sampleFlightPlanInput('plan-1'),
+      cruiseAltitudeFt: null,
+      waypoints: sampleFlightPlanInput('plan-1').waypoints.map((w) => ({
+        ...w,
+        plannedAltitudeFt: null,
+      })),
+    });
+    const { service, fly, events } = setup(noCruise);
+    expect(service.verticalProfile().unavailable).toBe('noCruiseAltitude');
+    fly(30);
+    const answer = service.verticalProfile();
+    expect(answer.profile?.cruiseAltitudeFt).toBe(12_000);
+    const published = events.filter((e) => e.type === 'vnav.profileChanged');
+    expect(published).toHaveLength(1);
+    expect(service.status()).not.toBeNull();
+    fly(28); // same level: nothing new to publish
+    expect(events.filter((e) => e.type === 'vnav.profileChanged')).toHaveLength(1);
+    expect(service.verticalProfile().profile).toBe(answer.profile);
+  });
+
   it('publishes the new profile when the plan changes, and resets the status', () => {
     const { setPlan, last, service, fly } = setup(null);
     setPlan(PLAN);

@@ -8,7 +8,7 @@ import {
 import { useId } from 'react';
 import { formatCg, type LoadsheetView } from '../models/loadsheet-view';
 import { useWeightBalanceStyles } from './styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { formatMassValue } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
@@ -48,13 +48,13 @@ export function WeightsTable({ view }: WeightsTableProps) {
   const unit = usePreferencesStore((state) => state.massUnit);
   const kg = (value: number) => formatMassValue(value, unit);
   return (
-    <section className={wb.panel} aria-labelledby={`${id}-title`}>
-      <div className={wb.header}>
-        <IconHeading icon="weights" id={`${id}-title`} className={wb.panelTitle}>
-          LOADSHEET
-        </IconHeading>
-        <UnitSwitch kind="mass" />
-      </div>
+    <Card
+      id={`${id}-title`}
+      icon="weights"
+      title="LOADSHEET"
+      density="comfortable"
+      actions={<UnitSwitch kind="mass" />}
+    >
       <table className={mergeClasses(styles.table, wb.mono)}>
         <thead>
           <tr>
@@ -119,6 +119,6 @@ export function WeightsTable({ view }: WeightsTableProps) {
           <MessageBarBody>{message}</MessageBarBody>
         </MessageBar>
       ))}
-    </section>
+    </Card>
   );
 }

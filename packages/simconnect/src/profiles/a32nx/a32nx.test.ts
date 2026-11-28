@@ -15,6 +15,8 @@ import {
   timestamp,
   type AircraftCommand,
   type CockpitState,
+  volts,
+  celsius,
 } from '@remote-cockpit/domain';
 import { SimConnectTransport } from '../../simconnect-transport';
 import {
@@ -29,7 +31,7 @@ import {
   encodeSquawk,
   toA32nxCockpitState,
 } from './a32nx-cockpit-state';
-import { CALL_HOLD_MS, translateA32nxCommand } from './a32nx-commands';
+import { CALL_HOLD_MS, ECAM_KEY_HOLD_MS, translateA32nxCommand } from './a32nx-commands';
 
 const at = timestamp(1_000);
 const parked = (): CockpitState => {
@@ -87,6 +89,9 @@ describe('A32NX cockpit read-back (ACL)', () => {
     expect(state.radios.atc).toEqual({ system: 1, mode: 'auto', altReporting: true, ident: false });
     expect(state.radios.tcas).toEqual({ mode: 'taRa', traffic: 'all' });
     expect(state.panelLights.floodMainPanel).toBe(50);
+    expect(state.ecamLights.eng).toBe(true);
+    expect(state.ecamLights.bleed).toBe(false);
+    expect(state.ecamLights.all).toBe(false);
     expect(state.ground).toEqual({
       parkingBrake: true,
       doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
@@ -99,6 +104,84 @@ describe('A32NX cockpit read-back (ACL)', () => {
       fuelCrossfeed: false,
       adirs: { ir1: 'nav', ir2: 'nav', ir3: 'nav' },
       batteries: { bat1: true, bat2: true },
+      batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
+      pushbuttons: {
+        gen1: true,
+        gen2: true,
+        apuGen: true,
+        busTie: true,
+        acEssFeed: true,
+        commercial: true,
+        galyCab: true,
+        hydEng1Pump: true,
+        hydEng2Pump: true,
+        hydBlueElecPump: true,
+        hydYellowElecPump: true,
+        hydPtu: true,
+        fuelModeSel: true,
+        adirsIr1: true,
+        adirsIr2: true,
+        adirsIr3: true,
+        adirsAdr1: true,
+        adirsAdr2: true,
+        adirsAdr3: true,
+        engBleed1: true,
+        engBleed2: true,
+        hotAir: true,
+        ramAir: true,
+      },
+      lights: {
+        batteries: { bat1: { upper: false, lower: false }, bat2: { upper: false, lower: false } },
+        fuelPumps: {
+          l1: { upper: false, lower: false },
+          l2: { upper: false, lower: false },
+          c1: { upper: false, lower: false },
+          c2: { upper: false, lower: false },
+          r1: { upper: false, lower: false },
+          r2: { upper: false, lower: false },
+        },
+        crossfeed: { upper: false, lower: false },
+        externalPower: { upper: false, lower: false },
+        packs: { pack1: { upper: false, lower: false }, pack2: { upper: false, lower: false } },
+        antiIce: {
+          wing: { upper: false, lower: false },
+          eng1: { upper: false, lower: false },
+          eng2: { upper: false, lower: false },
+        },
+        probeWindowHeat: { upper: false, lower: false },
+        crewOxygen: { upper: false, lower: false },
+        pressModeSel: { upper: false, lower: false },
+        ditching: { upper: false, lower: false },
+        pushbuttons: {
+          gen1: { upper: false, lower: false },
+          gen2: { upper: false, lower: false },
+          apuGen: { upper: false, lower: false },
+          busTie: { upper: false, lower: false },
+          acEssFeed: { upper: false, lower: false },
+          commercial: { upper: false, lower: false },
+          galyCab: { upper: false, lower: false },
+          hydEng1Pump: { upper: false, lower: false },
+          hydEng2Pump: { upper: false, lower: false },
+          hydBlueElecPump: { upper: false, lower: false },
+          hydYellowElecPump: { upper: false, lower: false },
+          hydPtu: { upper: false, lower: false },
+          fuelModeSel: { upper: false, lower: false },
+          adirsIr1: { upper: false, lower: false },
+          adirsIr2: { upper: false, lower: false },
+          adirsIr3: { upper: false, lower: false },
+          adirsAdr1: { upper: false, lower: false },
+          adirsAdr2: { upper: false, lower: false },
+          adirsAdr3: { upper: false, lower: false },
+          engBleed1: { upper: false, lower: false },
+          engBleed2: { upper: false, lower: false },
+          hotAir: { upper: false, lower: false },
+          ramAir: { upper: false, lower: false },
+          idg1: { upper: false, lower: false },
+          idg2: { upper: false, lower: false },
+          adirsOnBat: { upper: false, lower: false },
+          apuBleed: { upper: false, lower: false },
+        },
+      },
       externalPower: { available: false, on: false },
       crewOxygen: true,
       calls: { mech: false, all: false, fwd: false, aft: false },
@@ -106,6 +189,11 @@ describe('A32NX cockpit read-back (ACL)', () => {
       antiIce: { wing: false, eng1: false, eng2: false },
       probeWindowHeat: false,
       packs: { pack1: true, pack2: true },
+      airCond: {
+        packFlow: 'norm',
+        xBleed: 'auto',
+        zoneTemps: { cockpit: celsius(24), fwdCabin: celsius(24), aftCabin: celsius(24) },
+      },
       cabinPressure: { modeSelAuto: true, landingElevation: null, manVs: null, ditching: false },
     });
     expect(state.efis.capt).toEqual({
@@ -114,6 +202,8 @@ describe('A32NX cockpit read-back (ACL)', () => {
       baro: 1013,
       ls: false,
       ndMode: 'arc',
+      ndRange: 40,
+      navaids: ['off', 'off'],
       ndFilter: 'none',
       arpt: false,
       terrOnNd: false,
@@ -157,6 +247,8 @@ describe('A32NX cockpit read-back (ACL)', () => {
       baro: null,
       ls: true,
       ndMode: 'plan',
+      ndRange: 40,
+      navaids: ['off', 'off'],
       ndFilter: 'none',
       arpt: false,
       terrOnNd: false,
@@ -291,6 +383,29 @@ describe('A32NX command translation', () => {
     [{ type: 'fcu.setMach', mach: mach(0.78) }, [ev('A32NX.FCU_SPD_SET', 78)]],
     [{ type: 'fcu.setSpeedUnit', unit: 'mach' }, [ev('A32NX.FCU_SPD_MACH_TOGGLE_PUSH')]],
     [{ type: 'fcu.setSpeedUnit', unit: 'kt' }, []],
+    [
+      { type: 'aircond.xBleed', position: 'open' },
+      [lv('A32NX_KNOB_OVHD_AIRCOND_XBLEED_Position', 2)],
+    ],
+    [
+      { type: 'aircond.zoneTemp', zone: 'fwdCabin', temperature: celsius(25) },
+      [lv('A32NX_OVHD_COND_FWD_SELECTOR_KNOB', 175)],
+    ],
+    // GEN and APU GEN are toggles: sent only when the position differs (parked: all on).
+    [{ type: 'overhead.pushbutton', button: 'gen1', on: false }, [ev('TOGGLE_ALTERNATOR1')]],
+    [{ type: 'overhead.pushbutton', button: 'gen2', on: true }, []],
+    [
+      { type: 'overhead.pushbutton', button: 'apuGen', on: false },
+      [ev('APU_GENERATOR_SWITCH_TOGGLE', 1)],
+    ],
+    [
+      { type: 'overhead.pushbutton', button: 'fuelModeSel', on: false },
+      [lv('A32NX_OVHD_FUEL_MODESEL_MANUAL', 1)],
+    ],
+    [
+      { type: 'overhead.pushbutton', button: 'hydPtu', on: false },
+      [lv('A32NX_OVHD_HYD_PTU_PB_IS_AUTO', 0)],
+    ],
     [{ type: 'fcu.setTrkFpa', on: true }, [ev('A32NX.FCU_TRK_FPA_TOGGLE_PUSH')]],
     [{ type: 'fcu.setTrkFpa', on: false }, []],
     [
@@ -394,6 +509,12 @@ describe('A32NX command translation', () => {
 
   const evx = (name: string, ...values: number[]) => ({ kind: 'sendEventEx', name, values });
   const press = (name: string) => ({ kind: 'pressLVar', name, holdMs: CALL_HOLD_MS });
+  const ecp = (key: string) => ({
+    kind: 'pressHEvent',
+    pressed: `A32NX_ECP_${key}_PRESSED`,
+    released: `A32NX_ECP_${key}_RELEASED`,
+    holdMs: ECAM_KEY_HOLD_MS,
+  });
 
   it.each<[AircraftCommand, readonly unknown[]]>([
     [{ type: 'brakes.autobrake', mode: 'med' }, [ev('A32NX.AUTOBRAKE_SET_MED')]],
@@ -416,7 +537,9 @@ describe('A32NX command translation', () => {
     [{ type: 'oxygen.crewSupply', on: false }, [lv('PUSH_OVHD_OXYGEN_CREW', 1)]],
     [{ type: 'oxygen.crewSupply', on: true }, [lv('PUSH_OVHD_OXYGEN_CREW', 0)]],
     [{ type: 'calls.press', call: 'mech' }, [press('PUSH_OVHD_CALLS_MECH')]],
-    [{ type: 'ecam.press', button: 'clr' }, [press('A32NX_BTN_CLR')]],
+    [{ type: 'ecam.press', button: 'clr' }, [ecp('CLR_1')]],
+    [{ type: 'ecam.press', button: 'toConfig' }, [ecp('TO_CONF_TEST')]],
+    [{ type: 'ecam.press', button: 'emerCanc' }, [ecp('EMER_CANCEL')]],
     [{ type: 'ecam.press', button: 'eng' }, [lv('A32NX_ECAM_SD_CURRENT_PAGE_INDEX', 0)]],
     [{ type: 'ecam.press', button: 'sts' }, [lv('A32NX_ECAM_SD_CURRENT_PAGE_INDEX', 11)]],
     [
@@ -446,12 +569,18 @@ describe('A32NX command translation', () => {
     [{ type: 'efis.ls', side: 'capt', on: true }, [ev('A32NX.FCU_EFIS_L_LS_PUSH')]],
     [{ type: 'efis.ls', side: 'fo', on: false }, []],
     [{ type: 'efis.ndMode', side: 'fo', mode: 'roseNav' }, [lv('A32NX_FCU_EFIS_R_EFIS_MODE', 2)]],
+    [{ type: 'efis.ndRange', side: 'capt', range: 320 }, [lv('A32NX_FCU_EFIS_L_EFIS_RANGE', 5)]],
+    [
+      { type: 'efis.navaid', side: 'fo', navaid: 2, mode: 'adf' },
+      [lv('A32NX_FCU_EFIS_R_NAVAID_2_MODE', 1)],
+    ],
     [{ type: 'efis.ndFilter', side: 'capt', filter: 'wpt' }, [ev('A32NX.FCU_EFIS_L_WPT_PUSH')]],
     [{ type: 'efis.arpt', side: 'fo', on: true }, [ev('A32NX.FCU_EFIS_R_ARPT_PUSH')]],
     [{ type: 'efis.terrOnNd', side: 'fo', on: true }, [lv('A32NX_EFIS_TERR_R_ACTIVE', 1)]],
     [{ type: 'radar.mode', mode: 'map' }, [lv('XMLVAR_A320_WEATHERRADAR_MODE', 3)]],
     [{ type: 'radar.sys', sys: 'sys2' }, [lv('XMLVAR_A320_WEATHERRADAR_SYS', 2)]],
     [{ type: 'radar.pws', auto: false }, [lv('A32NX_SWITCH_RADAR_PWS_POSITION', 0)]],
+    [{ type: 'radar.multiscan', auto: false }, [lv('A32NX_RADAR_MULTISCAN_AUTO', 0)]],
     [{ type: 'efis.ndFilter', side: 'fo', filter: 'none' }, []],
     [
       { type: 'display.brightness', display: 'ecamUpper', brightness: percent(60) },
@@ -519,12 +648,12 @@ describe('SimConnectTransport flight deck', () => {
     expect(times()).toEqual([5_000, 6_200]);
   });
 
-  it('reads the profile cockpit variables every frame on change and publishes samples', async () => {
+  it('reads the profile cockpit variables every 2nd frame on change and publishes samples', async () => {
     const { session, events } = await start();
     const subscription = [...session.subscriptions].find(
       (s) => s.variables[0]?.name === A32NX_COCKPIT_FIRST_VARIABLE,
     );
-    expect(subscription?.rate).toEqual({ kind: 'framesOnChange', every: 1 });
+    expect(subscription?.rate).toEqual({ kind: 'framesOnChange', every: 2 });
     session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues({ ap1: 1 }));
     session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues().slice(2)); // malformed: ignored
     const samples = events.flatMap((e) => (e.type === 'aircraft.cockpitSampled' ? [e.state] : []));
@@ -597,6 +726,16 @@ describe('SimConnectTransport flight deck', () => {
       kind: 'write',
       name: 'L:PUSH_OVHD_CALLS_ALL',
       value: 0,
+    });
+    await transport.execute({ type: 'ecam.press', button: 'toConfig' });
+    expect(session.actions.at(-1)).toEqual({
+      kind: 'code',
+      code: '(>H:A32NX_ECP_TO_CONF_TEST_PRESSED)',
+    });
+    scheduler.advance(ECAM_KEY_HOLD_MS);
+    expect(session.actions.at(-1)).toEqual({
+      kind: 'code',
+      code: '(>H:A32NX_ECP_TO_CONF_TEST_RELEASED)',
     });
   });
 });
@@ -860,5 +999,29 @@ describe('A32NX EFIS ARPT read-back', () => {
     expect(efis({ efisLArpt: 1 })).toBe(true);
     expect(efis({ efisLOption: 16 + 4 })).toBe(true);
     expect(efis({ efisLOption: 4 })).toBe(false);
+  });
+});
+
+describe('A32NX cockpit change thresholds', () => {
+  const epsilonOf = (name: string) =>
+    A32NX_COCKPIT_SIMVARS.find((variable) => variable.name === name)?.epsilon;
+
+  it('ignores frame-to-frame drift of engines, fuel and batteries', () => {
+    expect(epsilonOf('L:A32NX_ENGINE_N1:1')).toBeGreaterThan(0);
+    expect(epsilonOf('L:A32NX_ENGINE_N1:2')).toBeGreaterThan(0);
+    expect(epsilonOf('FUELSYSTEM TANK WEIGHT:1')).toBeGreaterThan(0);
+    expect(epsilonOf('FUELSYSTEM LINE FUEL PRESSURE:7')).toBeGreaterThan(0);
+    expect(epsilonOf('L:A32NX_ELEC_BAT_1_POTENTIAL')).toBeGreaterThan(0);
+  });
+
+  it('keeps every pilot-moved control exact, so read-back sees each step', () => {
+    for (const name of [
+      'L:A32NX_HYD_TRIM_WHEEL_PERCENT',
+      'RUDDER TRIM PCT',
+      'L:A32NX_AUTOTHRUST_TLA:1',
+      'L:A32NX_FLAPS_HANDLE_INDEX',
+      'L:LIGHTING_STROBE_0',
+    ])
+      expect(epsilonOf(name)).toBeUndefined();
   });
 });

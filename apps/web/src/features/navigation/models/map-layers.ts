@@ -2,7 +2,8 @@ import type { LayerSpecification } from 'maplibre-gl';
 
 /**
  * Map layer filter: groups of map layers the pilot can show or hide (a cluttered map costs
- * attention). The own-ship symbol is never hidden.
+ * attention). The own-ship symbol is never hidden. The track vector and range rings are drawn over
+ * the map rather than as style layers (`overlayPicture` reads their switches).
  */
 export const MAP_LAYER_GROUPS = [
   { id: 'basemap', label: 'Base map' },
@@ -14,6 +15,7 @@ export const MAP_LAYER_GROUPS = [
   { id: 'networkTraffic', label: 'VATSIM traffic' },
   { id: 'atcCoverage', label: 'ATC coverage' },
   { id: 'trackVector', label: 'Track vector' },
+  { id: 'rangeRings', label: 'Range rings' },
 ] as const;
 
 export type MapLayerGroup = (typeof MAP_LAYER_GROUPS)[number]['id'];
@@ -29,6 +31,7 @@ export const ALL_LAYERS_VISIBLE: MapLayerVisibility = {
   networkTraffic: true,
   atcCoverage: true,
   trackVector: true,
+  rangeRings: true,
 };
 
 export const isMapLayerGroup = (value: string): value is MapLayerGroup =>
@@ -40,7 +43,6 @@ export const isMapLayerGroup = (value: string): value is MapLayerGroup =>
  */
 export function layerGroupOf(layerId: string): MapLayerGroup | null {
   if (layerId === 'basemap') return 'basemap';
-  if (layerId === 'track-vector') return 'trackVector';
   if (layerId.startsWith('airport-'))
     return layerId.endsWith('-label') ? 'airportLabels' : 'airport';
   if (layerId.startsWith('taxi-')) return 'taxiRoute';

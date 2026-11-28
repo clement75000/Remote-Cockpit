@@ -177,7 +177,11 @@ function renderPage(options: { readonly plannedLoad?: boolean } = {}) {
 
 beforeEach(() => {
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
-  usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' }, massUnit: 'kg' });
+  usePreferencesStore.setState({
+    theme: { kind: 'preset', id: 'dark' },
+    massUnit: 'kg',
+    confirmDestructive: true,
+  });
   useLoadsheetStore.setState({ draft: null });
   fetchMock = vi.fn<Fetch>((url, init) =>
     url === '/api/v1/commands' && init?.method === 'POST'

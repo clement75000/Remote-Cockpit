@@ -72,3 +72,31 @@ export const A32NX_FMS_SCRIPT = `(() => {
     pseudo: pseudo.map((p) => ({ ident: p.ident, at: point(p.efisSymbolLla), legIndex: p.alongLegIndex })),
   });
 })()`;
+
+/**
+ * Cheap change probe, evaluated on every poll instead of the full script: a key that changes
+ * whenever anything the full read returns may have changed (plan version, sequencing, pending
+ * revision, flight number, CRZ FL, T/C and T/D to about 100 m). The full plan is serialised only
+ * when the key moves, so a steady cruise costs the avionics a few property reads per poll.
+ * `unversioned` (no `plan.version` in this build) asks for a full read every time.
+ */
+export const A32NX_FMS_PROBE_SCRIPT = `(() => {
+  const element = document.querySelector('a32nx-mcdu');
+  const fms = element && element.fsInstrument && element.fsInstrument.legacyFms;
+  if (!fms || !fms.flightPlanService) return 'no-fms';
+  const service = fms.flightPlanService;
+  if (!service.hasActive) return 'no-plan';
+  const plan = service.active;
+  if (typeof plan.version !== 'number') return 'unversioned';
+  const value = (x) => (x && typeof x.get === 'function' ? x.get() : x);
+  const perf = plan.performanceData || {};
+  const guidance = fms.guidanceController;
+  const pseudo = (guidance && guidance.pseudoWaypoints && guidance.pseudoWaypoints.pseudoWaypoints) || [];
+  const parts = ['v', plan.version, plan.activeLegIndex, plan.allLegs.length, Boolean(service.hasTemporary),
+    value(plan.flightNumber), value(perf.cruiseFlightLevel)];
+  for (const p of pseudo) {
+    const at = p.efisSymbolLla;
+    parts.push(p.ident, p.alongLegIndex, at ? Math.round(at.lat * 1000) + ',' + Math.round(at.long * 1000) : '');
+  }
+  return parts.join('|');
+})()`;

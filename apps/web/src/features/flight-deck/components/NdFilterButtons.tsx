@@ -1,6 +1,7 @@
 import { makeStyles } from '@fluentui/react-components';
+import { useState } from 'react';
 import type { EfisSide, NdFilter } from '@remote-cockpit/domain';
-import { AnnunciatorButton, touchTarget } from '@remote-cockpit/ui';
+import { AnnunciatorButton, touchTarget, type AnnunciatorState } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { annunciator } from '../models/command-lifecycle';
 import { ND_FILTER_BUTTONS, ndFilterAfter } from '../models/efis';
@@ -28,11 +29,15 @@ export interface NdFilterButtonsProps {
 export function NdFilterButtons({ side, owner, filter, arpt, commands }: NdFilterButtonsProps) {
   const styles = useStyles();
   const lifecycle = commands.lifecycle([`efis.${side}.ndFilter`]);
+  // The four keys share one command: only the key pressed last shows its fate.
+  const [pressed, setPressed] = useState<NdFilter | null>(null);
   const airports = annunciator(arpt, commands.lifecycle([`efis.${side}.arpt`]));
   return (
     <div className={styles.row} role="group" aria-label={`${owner} ND overlays`}>
       {ND_FILTER_BUTTONS.map(({ id, label, name }) => {
-        const shown = annunciator(filter === id, lifecycle);
+        const lit = filter === id;
+        const idle: AnnunciatorState = lit ? 'on' : 'off';
+        const shown = pressed === id ? annunciator(lit, lifecycle) : { state: idle, lit };
         return (
           <AnnunciatorButton
             key={id}
@@ -40,7 +45,11 @@ export function NdFilterButtons({ side, owner, filter, arpt, commands }: NdFilte
             accessibleName={`${owner} ND ${name}`}
             state={shown.state}
             lit={shown.lit}
+            // Three lines over the legend, lit green when the filter is on, as on the EFIS panel.
+            indicator="lines"
+            lineTone="green"
             onPress={() => {
+              setPressed(id);
               commands.send({ type: 'efis.ndFilter', side, filter: ndFilterAfter(filter, id) });
             }}
           />
@@ -51,6 +60,8 @@ export function NdFilterButtons({ side, owner, filter, arpt, commands }: NdFilte
         accessibleName={`${owner} ND airports`}
         state={airports.state}
         lit={airports.lit}
+        indicator="lines"
+        lineTone="green"
         onPress={() => {
           commands.send({ type: 'efis.arpt', side, on: !arpt });
         }}

@@ -143,7 +143,7 @@ describe('pairing', () => {
 });
 
 describe('AppShell', () => {
-  it('lands on Home and offers the seven sections', async () => {
+  it('lands on Home and offers the eight sections', async () => {
     const router = renderApp();
     expect(await screen.findByRole('heading', { level: 1, name: 'Home' })).toBeDefined();
     expect(router.state.location.pathname).toBe('/');
@@ -152,10 +152,17 @@ describe('AppShell', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['HOME', 'FLT', 'ACFT', 'APT', 'OPS', 'NET', 'CAM']);
+    ).toEqual(['HOME', 'FLT', 'ACFT', 'OVHD', 'APT', 'OPS', 'NET', 'CAM']);
     expect(within(nav).getByRole('link', { name: 'Home' }).getAttribute('aria-current')).toBe(
       'page',
     );
+  });
+
+  it('sends the old overhead page to the OVHD section', async () => {
+    const router = renderApp('/aircraft/overhead');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/overhead/adirs');
+    });
   });
 
   it('hides and shows the section rail from the strip menu key, and remembers it', async () => {

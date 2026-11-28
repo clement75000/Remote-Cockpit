@@ -12,6 +12,13 @@ import { CAMERA_SIMVARS, toCameraState, translateCameraCommand, withCamera } fro
 import { a32nxProfile } from './profiles';
 
 const set = (name: string, value: number) => ({ kind: 'setSimVar', name, unit: 'number', value });
+const view = (type: number, index: number) => ({
+  kind: 'setSimVars',
+  variables: [
+    { name: 'CAMERA VIEW TYPE AND INDEX:0', unit: 'number', value: type },
+    { name: 'CAMERA VIEW TYPE AND INDEX:1', unit: 'number', value: index },
+  ],
+});
 /** state, view type, view index, then MAX for pilot, instrument, quickview, external quickview. */
 const cockpitPilot = [2, 1, 2, 5, 8, 6, 7];
 
@@ -62,17 +69,13 @@ describe('camera commands', () => {
     ]);
     expect(
       translateCameraCommand({ type: 'camera.selectView', view: 'instrument', index: 3 }, cockpit),
-    ).toEqual([set('CAMERA VIEW TYPE AND INDEX:0', 2), set('CAMERA VIEW TYPE AND INDEX:1', 3)]);
+    ).toEqual([view(2, 3)]);
     expect(
       translateCameraCommand(
         { type: 'camera.selectView', view: 'externalQuickview', index: 0 },
         cockpit,
       ),
-    ).toEqual([
-      set('CAMERA STATE', 3),
-      set('CAMERA VIEW TYPE AND INDEX:0', 4),
-      set('CAMERA VIEW TYPE AND INDEX:1', 0),
-    ]);
+    ).toEqual([set('CAMERA STATE', 3), view(4, 0)]);
     expect(translateCameraCommand({ type: 'camera.reset' }, null)).toEqual([
       set('CAMERA REQUEST ACTION', 1),
     ]);
@@ -102,8 +105,13 @@ describe('camera through the transport', () => {
     await transport.execute({ type: 'camera.selectView', view: 'quickview', index: 1 });
     await transport.execute({ type: 'ground.parkingBrake', on: false });
     expect(session.actions).toEqual([
-      { kind: 'write', name: 'CAMERA VIEW TYPE AND INDEX:0', value: 3 },
-      { kind: 'write', name: 'CAMERA VIEW TYPE AND INDEX:1', value: 1 },
+      {
+        kind: 'writeTogether',
+        writes: [
+          { name: 'CAMERA VIEW TYPE AND INDEX:0', value: 3 },
+          { name: 'CAMERA VIEW TYPE AND INDEX:1', value: 1 },
+        ],
+      },
       { kind: 'write', name: 'L:A32NX_PARK_BRAKE_LEVER_POS', value: 0 },
     ]);
   });

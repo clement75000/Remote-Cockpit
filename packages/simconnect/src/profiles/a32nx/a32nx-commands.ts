@@ -7,19 +7,25 @@ import type {
   EcamButton,
   CockpitState,
   EfisSide,
+  AirCondZone,
   FcuKnob,
+  FireAgentId,
   FuelPumpId,
   LightId,
   LightPosition,
+  OverheadPushbuttonId,
   RadioId,
   WiperId,
   WiperSpeed,
 } from '@remote-cockpit/domain';
 import {
+  PACK_FLOW_POSITIONS,
   PITCH_TRIM_RANGE,
   TCAS_MODES,
   TCAS_TRAFFIC,
   TRANSPONDER_MODES,
+  X_BLEED_POSITIONS,
+  ZONE_TEMP_RANGE,
 } from '@remote-cockpit/domain';
 import type { SimAction } from '../aircraft-profile';
 import type { SimVarValue } from '../../session';
@@ -33,6 +39,8 @@ import {
   FUEL_CROSSFEED_VALVE,
   FUEL_TANK_PUMPS,
   ND_MODE_POSITIONS,
+  ND_RANGE_POSITIONS,
+  NAVAID_POSITIONS,
   ND_FILTER_BUTTONS,
   RADAR_MODE_POSITIONS,
   RADAR_SYS_POSITIONS,
@@ -55,6 +63,7 @@ import {
   LDG_ELEV_KNOB_OFFSET,
   MAN_VS_POSITIONS,
   PANEL_LIGHT_POTENTIOMETERS,
+  ZONE_KNOB_MAX,
 } from './a32nx-cockpit-state';
 
 const event = (name: string, value = 0): SimAction => ({ kind: 'sendEvent', name, value });
@@ -125,17 +134,23 @@ const ECAM_SD_PAGES: Readonly<Partial<Record<EcamButton, number>>> = {
   fctl: 10,
   sts: 11,
 };
-const ECAM_KEY_LVARS: Readonly<Partial<Record<EcamButton, string>>> = {
-  toConfig: 'A32NX_BTN_TOCONFIG',
-  emerCanc: 'A32NX_BTN_EMERCANC',
-  all: 'A32NX_BTN_ALL',
-  clr: 'A32NX_BTN_CLR',
-  rcl: 'A32NX_BTN_RCL',
+/**
+ * The ECAM control panel (FBW `Ecp`) takes its keys only as H-events `A32NX_ECP_<key>_PRESSED` /
+ * `_RELEASED`, the ones the cockpit button fires. The old `A32NX_BTN_*` L-vars are no longer read.
+ */
+const ECAM_KEY_HEVENTS: Readonly<Partial<Record<EcamButton, string>>> = {
+  toConfig: 'TO_CONF_TEST',
+  emerCanc: 'EMER_CANCEL',
+  all: 'ALL',
+  clr: 'CLR_1',
+  rcl: 'RCL',
 };
 /** How long a CALLS pushbutton is held: long enough for several cockpit samples. */
 export const CALL_HOLD_MS = 500;
 /** How long MAN V/S CTL is held per press: the outflow valve moves while it is held. */
 export const MAN_VS_HOLD_MS = 1_000;
+/** How long an ECAM control panel key is held: the FWS starts the T.O CONFIG test on a press. */
+export const ECAM_KEY_HOLD_MS = 500;
 
 const ANTI_ICE_LVARS = {
   wing: 'A32NX_BUTTON_OVHD_ANTI_ICE_WING_POSITION',
@@ -393,6 +408,18 @@ export function translateA32nxCommand(
       return [lvar('A32NX_OVHD_PNEU_APU_BLEED_PB_IS_ON', flag(command.on))];
     case 'fire.pushButton':
       return [lvar(`A32NX_FIRE_BUTTON_${command.zone.toUpperCase()}`, flag(command.released))];
+    case 'fire.guard':
+      return [lvar(`A32NX_FIRE_GUARD_${command.zone.toUpperCase()}`, flag(command.open))];
+    case 'fire.agent':
+      return [lvar(FIRE_AGENT_LVARS[command.agent], 1)];
+    case 'fire.test':
+      return [
+        {
+          kind: 'pressLVar',
+          name: `A32NX_FIRE_TEST_${command.zone.toUpperCase()}`,
+          holdMs: FIRE_TEST_HOLD_MS,
+        },
+      ];
     case 'radio.setStandby':
       return [event(STANDBY_EVENTS[command.radio], command.frequency * 1000)];
     case 'radio.swap':
@@ -468,6 +495,8 @@ export function translateA32nxCommand(
       return [lvar(`A32NX_OVHD_ELEC_BAT_${command.battery.slice(3)}_PB_IS_AUTO`, flag(command.on))];
     case 'elec.externalPower':
       return [lvar('A32NX_OVHD_ELEC_EXT_PWR_PB_IS_ON', flag(command.on))];
+    case 'overhead.pushbutton':
+      return overheadPushbutton(command.button, command.on, current.overhead.pushbuttons);
     case 'oxygen.crewSupply': // the variable is the OFF light: 1 = no supply
       return [lvar('PUSH_OVHD_OXYGEN_CREW', flag(!command.on))];
     case 'calls.press':
@@ -480,6 +509,22 @@ export function translateA32nxCommand(
       return [lvar('A32NX_MAN_PITOT_HEAT', flag(command.on))];
     case 'aircond.pack':
       return [lvar(`A32NX_OVHD_COND_PACK_${command.pack.slice(4)}_PB_IS_ON`, flag(command.on))];
+    case 'aircond.packFlow':
+      return [
+        lvar(
+          'A32NX_KNOB_OVHD_AIRCOND_PACKFLOW_Position',
+          PACK_FLOW_POSITIONS.indexOf(command.flow),
+        ),
+      ];
+    case 'aircond.xBleed':
+      return [
+        lvar(
+          'A32NX_KNOB_OVHD_AIRCOND_XBLEED_Position',
+          X_BLEED_POSITIONS.indexOf(command.position),
+        ),
+      ];
+    case 'aircond.zoneTemp':
+      return [lvar(ZONE_KNOB_LVARS[command.zone], zoneKnob(command.temperature))];
     case 'efis.setBaro': // hPa × 16, as KOHLSMAN_SET
       return [
         event(`A32NX.FCU_EFIS_${EFIS[command.side]}_BARO_SET`, Math.round(command.pressure * 16)),
@@ -506,12 +551,28 @@ export function translateA32nxCommand(
           ND_MODE_POSITIONS.indexOf(command.mode),
         ),
       ];
+    case 'efis.ndRange':
+      return [
+        lvar(
+          `A32NX_FCU_EFIS_${EFIS[command.side]}_EFIS_RANGE`,
+          ND_RANGE_POSITIONS.indexOf(command.range),
+        ),
+      ];
+    case 'efis.navaid':
+      return [
+        lvar(
+          `A32NX_FCU_EFIS_${EFIS[command.side]}_NAVAID_${String(command.navaid)}_MODE`,
+          NAVAID_POSITIONS.indexOf(command.mode),
+        ),
+      ];
     case 'radar.sys':
       return [lvar('XMLVAR_A320_WEATHERRADAR_SYS', RADAR_SYS_POSITIONS.indexOf(command.sys))];
     case 'radar.mode':
       return [lvar('XMLVAR_A320_WEATHERRADAR_MODE', RADAR_MODE_POSITIONS.indexOf(command.mode))];
     case 'radar.gcs':
       return [lvar('A32NX_RADAR_GCS_AUTO', flag(command.auto))];
+    case 'radar.multiscan':
+      return [lvar('A32NX_RADAR_MULTISCAN_AUTO', flag(command.auto))];
     case 'radar.pws':
       return [lvar('A32NX_SWITCH_RADAR_PWS_POSITION', flag(command.auto))];
     case 'efis.terrOnNd':
@@ -553,8 +614,17 @@ export function translateA32nxCommand(
     case 'ecam.press': {
       const page = ECAM_SD_PAGES[command.button];
       if (page !== undefined) return [lvar('A32NX_ECAM_SD_CURRENT_PAGE_INDEX', page)];
-      const key = ECAM_KEY_LVARS[command.button];
-      return key === undefined ? [] : [{ kind: 'pressLVar', name: key, holdMs: CALL_HOLD_MS }];
+      const key = ECAM_KEY_HEVENTS[command.button];
+      return key === undefined
+        ? []
+        : [
+            {
+              kind: 'pressHEvent',
+              pressed: `A32NX_ECP_${key}_PRESSED`,
+              released: `A32NX_ECP_${key}_RELEASED`,
+              holdMs: ECAM_KEY_HOLD_MS,
+            },
+          ];
     }
     case 'loading.loadsheet':
       return loadsheetActions(command, (key) => a32nxRawValue(raw, key));
@@ -565,4 +635,99 @@ export function translateA32nxCommand(
     default:
       return assertNever(command);
   }
+}
+
+/** LVAR of each overhead pushbutton set directly (1 = normal position). */
+const OVERHEAD_PUSHBUTTON_LVARS: Readonly<
+  Record<
+    Exclude<OverheadPushbuttonId, 'gen1' | 'gen2' | 'apuGen' | 'fuelModeSel' | 'ramAir'>,
+    string
+  >
+> = {
+  busTie: 'A32NX_OVHD_ELEC_BUS_TIE_PB_IS_AUTO',
+  acEssFeed: 'A32NX_OVHD_ELEC_AC_ESS_FEED_PB_IS_NORMAL',
+  commercial: 'A32NX_OVHD_ELEC_COMMERCIAL_PB_IS_ON',
+  galyCab: 'A32NX_OVHD_ELEC_GALY_AND_CAB_PB_IS_AUTO',
+  hydEng1Pump: 'A32NX_OVHD_HYD_ENG_1_PUMP_PB_IS_AUTO',
+  hydEng2Pump: 'A32NX_OVHD_HYD_ENG_2_PUMP_PB_IS_AUTO',
+  hydBlueElecPump: 'A32NX_OVHD_HYD_EPUMPB_PB_IS_AUTO',
+  hydYellowElecPump: 'A32NX_OVHD_HYD_EPUMPY_PB_IS_AUTO',
+  hydPtu: 'A32NX_OVHD_HYD_PTU_PB_IS_AUTO',
+  adirsIr1: 'A32NX_OVHD_ADIRS_IR_1_PB_IS_ON',
+  adirsAdr1: 'A32NX_OVHD_ADIRS_ADR_1_PB_IS_ON',
+  adirsIr2: 'A32NX_OVHD_ADIRS_IR_2_PB_IS_ON',
+  adirsAdr2: 'A32NX_OVHD_ADIRS_ADR_2_PB_IS_ON',
+  adirsIr3: 'A32NX_OVHD_ADIRS_IR_3_PB_IS_ON',
+  adirsAdr3: 'A32NX_OVHD_ADIRS_ADR_3_PB_IS_ON',
+  engBleed1: 'A32NX_OVHD_PNEU_ENG_1_BLEED_PB_IS_AUTO',
+  engBleed2: 'A32NX_OVHD_PNEU_ENG_2_BLEED_PB_IS_AUTO',
+  hotAir: 'A32NX_OVHD_COND_HOT_AIR_PB_IS_ON',
+};
+
+/**
+ * GEN 1/2 and APU GEN are toggle events in the A32NX (FBW_Airbus_Engine_/APU_Generator_Switch),
+ * so they are sent only when the position differs; fuel MODE SEL stores MAN, the others normal.
+ */
+function overheadPushbutton(
+  button: OverheadPushbuttonId,
+  on: boolean,
+  current: Readonly<Record<OverheadPushbuttonId, boolean>>,
+): readonly SimAction[] {
+  switch (button) {
+    case 'gen1':
+      return current.gen1 === on ? [] : [event('TOGGLE_ALTERNATOR1')];
+    case 'gen2':
+      return current.gen2 === on ? [] : [event('TOGGLE_ALTERNATOR2')];
+    case 'apuGen':
+      return current.apuGen === on ? [] : [event('APU_GENERATOR_SWITCH_TOGGLE', 1)];
+    case 'fuelModeSel':
+      return [lvar('A32NX_OVHD_FUEL_MODESEL_MANUAL', flag(!on))];
+    case 'ramAir': // normal position = off
+      return [lvar('A32NX_AIRCOND_RAMAIR_TOGGLE', flag(!on))];
+    case 'busTie':
+    case 'acEssFeed':
+    case 'commercial':
+    case 'galyCab':
+    case 'hydEng1Pump':
+    case 'hydEng2Pump':
+    case 'hydBlueElecPump':
+    case 'hydYellowElecPump':
+    case 'hydPtu':
+    case 'adirsIr1':
+    case 'adirsIr2':
+    case 'adirsIr3':
+    case 'adirsAdr1':
+    case 'adirsAdr2':
+    case 'adirsAdr3':
+    case 'engBleed1':
+    case 'engBleed2':
+    case 'hotAir':
+      return [lvar(OVERHEAD_PUSHBUTTON_LVARS[button], flag(on))];
+    default:
+      return assertNever(button);
+  }
+}
+
+/** How long the fire TEST pushbutton is held: the handle and SQUIB/DISCH lights come on. */
+export const FIRE_TEST_HOLD_MS = 3_000;
+
+/** Discharge variable of each fire bottle (FBW_Airbus_FIRE_AGENT LEFT_SINGLE_CODE). */
+const FIRE_AGENT_LVARS: Readonly<Record<FireAgentId, string>> = {
+  eng1Agent1: 'A32NX_FIRE_ENG1_AGENT1_Discharge',
+  eng1Agent2: 'A32NX_FIRE_ENG1_AGENT2_Discharge',
+  apuAgent: 'A32NX_FIRE_APU_AGENT1_Discharge',
+  eng2Agent1: 'A32NX_FIRE_ENG2_AGENT1_Discharge',
+  eng2Agent2: 'A32NX_FIRE_ENG2_AGENT2_Discharge',
+};
+
+const ZONE_KNOB_LVARS: Readonly<Record<AirCondZone, string>> = {
+  cockpit: 'A32NX_OVHD_COND_CKPT_SELECTOR_KNOB',
+  fwdCabin: 'A32NX_OVHD_COND_FWD_SELECTOR_KNOB',
+  aftCabin: 'A32NX_OVHD_COND_AFT_SELECTOR_KNOB',
+};
+
+/** Temperature to the knob's 0-300 travel, on its 5-unit detents. */
+function zoneKnob(temperature: number): number {
+  const knob = ((temperature - ZONE_TEMP_RANGE.min) / 12) * ZONE_KNOB_MAX;
+  return Math.min(ZONE_KNOB_MAX, Math.max(0, Math.round(knob / 5) * 5));
 }

@@ -36,6 +36,12 @@ const useStyles = makeStyles({
     gap: tokens.spacingVerticalM,
   },
   option: { minHeight: touchTarget.standard },
+  radio: {
+    display: 'flex',
+    alignItems: 'center',
+    minHeight: touchTarget.standard,
+    '& .fui-Radio__indicator, & .fui-Radio__label': { marginBlock: 0 },
+  },
   hint: { color: tokens.colorNeutralForeground3 },
 });
 
@@ -57,7 +63,7 @@ export function DisplayCard() {
         {DENSITY_OPTIONS.map((option) => (
           <Radio
             key={option.value}
-            className={styles.option}
+            className={styles.radio}
             value={option.value}
             label={
               <>
@@ -91,6 +97,14 @@ export function DisplayCard() {
           prefs.setHaptics(data.checked);
         }}
       />
+      <Switch
+        className={styles.option}
+        checked={prefs.confirmDestructive}
+        label="Ask for confirmation before guarded or destructive actions"
+        onChange={(_, data) => {
+          prefs.setConfirmDestructive(data.checked);
+        }}
+      />
       <RadioGroup
         aria-label="Second pane on ultrawide screens (1920 px and wider)"
         value={pinned ?? 'none'}
@@ -99,9 +113,9 @@ export function DisplayCard() {
         }}
       >
         <span className={styles.hint}>Second pane on ultrawide screens (≥ 1920 px)</span>
-        <Radio className={styles.option} value="none" label="None" />
+        <Radio className={styles.radio} value="none" label="None" />
         {PINNABLE_PAGES.map((page) => (
-          <Radio key={page} className={styles.option} value={page} label={PIN_LABELS[page]} />
+          <Radio key={page} className={styles.radio} value={page} label={PIN_LABELS[page]} />
         ))}
       </RadioGroup>
       <Body1 as="p" className={styles.hint}>

@@ -1,7 +1,6 @@
 import {
   Body1,
   Button,
-  Card,
   Dialog,
   DialogActions,
   DialogBody,
@@ -15,7 +14,8 @@ import { useState } from 'react';
 import { StatusLight, touchTarget } from '@remote-cockpit/ui';
 import { useSimulatorConnection } from '../../../shared/api/use-telemetry-queries';
 import { usePairingStore } from '../../../shared/state/pairing-store';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
+import { Card } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
   root: {
@@ -23,12 +23,6 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     gap: tokens.spacingVerticalL,
     maxWidth: '960px',
-  },
-  card: {
-    padding: tokens.spacingHorizontalL,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalM,
   },
   facts: {
     display: 'grid',
@@ -48,16 +42,21 @@ export function ConnectionsPage() {
   const connection = useSimulatorConnection();
   const deviceId = usePairingStore((state) => state.deviceId);
   const clearPairing = usePairingStore((state) => state.clearPairing);
+  const confirmDestructive = usePreferencesStore((state) => state.confirmDestructive);
   const [confirming, setConfirming] = useState(false);
   const simulator = connection.data;
 
   return (
     <section className={styles.root} aria-labelledby="connections-title">
       <h2 id="connections-title">Connections</h2>
-      <Card className={styles.card}>
-        <IconHeading icon="connections" as="h3" variant="subtitle">
-          Simulator
-        </IconHeading>
+      <Card
+        id="connections-sim-title"
+        icon="connections"
+        title="Simulator"
+        titleStyle="sentence"
+        headingLevel="h3"
+        density="comfortable"
+      >
         {connection.isError ? (
           <StatusLight tone="warning" label="Server offline" />
         ) : simulator ? (
@@ -79,10 +78,14 @@ export function ConnectionsPage() {
           <Body1>Contacting the Remote Cockpit server…</Body1>
         )}
       </Card>
-      <Card className={styles.card}>
-        <IconHeading icon="device" as="h3" variant="subtitle">
-          This device
-        </IconHeading>
+      <Card
+        id="connections-device-title"
+        icon="device"
+        title="This device"
+        titleStyle="sentence"
+        headingLevel="h3"
+        density="comfortable"
+      >
         <dl className={styles.facts}>
           <dt className={styles.term}>Device id</dt>
           <dd className={styles.value}>{deviceId ?? 'not paired'}</dd>
@@ -91,7 +94,8 @@ export function ConnectionsPage() {
           className={styles.button}
           disabled={deviceId === null}
           onClick={() => {
-            setConfirming(true);
+            if (confirmDestructive) setConfirming(true);
+            else clearPairing();
           }}
         >
           Unpair this device…

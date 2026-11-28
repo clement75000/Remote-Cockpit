@@ -12,6 +12,12 @@ export interface SimVarDefinition {
   /** SimConnect unit name, or `null` for strings. */
   readonly unit: string | null;
   readonly type: SimVarType;
+  /**
+   * With an on-change rate, a change smaller than this (in `unit`) does not count as a change
+   * (SimConnect `fEpsilon`, compared with the last value sent). For analog values that move every
+   * frame (N1, fuel burn), so a block of switches is not re-sent at the frame rate. Default 0.
+   */
+  readonly epsilon?: number;
 }
 
 export type SimVarValue = number | string;
@@ -61,6 +67,15 @@ export interface SimConnectSession {
   transmitEventEx(name: string, values: readonly number[]): void;
   /** Writes one variable on the user aircraft: a SimVar or an `L:` variable. */
   setVariable(variable: SimVarDefinition, value: number): void;
+  /** Writes several SimVars in one data definition, so the simulator applies them at once. */
+  setVariables(
+    writes: readonly { readonly variable: SimVarDefinition; readonly value: number }[],
+  ): void;
+  /**
+   * Runs RPN calculator code in the simulator (`(>H:A32NX_ECP_CLR_1_PRESSED)`) through the
+   * MobiFlight WASM module's command channel. Without the module installed nothing happens.
+   */
+  executeCalculatorCode(code: string): void;
   /** Fires once when the simulator quits or the connection drops. */
   onClose(listener: () => void): Unsubscribe;
   close(): void;

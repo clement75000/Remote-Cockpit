@@ -8,10 +8,10 @@ const FLIGHT_DECK: Readonly<Record<string, string>> = {
   efis: '/flight/efis',
   radios: '/flight/radio',
   controls: '/aircraft/controls',
-  overhead: '/aircraft/overhead',
-  engines: '/aircraft/engines',
-  lighting: '/aircraft/lighting',
-  cabin: '/aircraft/lighting',
+  overhead: '/overhead/adirs',
+  engines: '/aircraft/controls',
+  lighting: '/overhead/press-lt',
+  cabin: '/overhead/press-lt',
   ground: '/aircraft/controls',
   status: '/settings/diagnostics',
 };
@@ -40,7 +40,7 @@ export function legacyRedirect(pathname: string): string | null {
     case 'aircraft':
       // The brakes have their cards on the flight controls page, the cabin's on the lights page.
       if (page === 'brakes') return '/aircraft/controls';
-      return page === 'cabin' ? '/aircraft/lighting' : null;
+      return page === 'cabin' ? '/overhead/press-lt' : null;
     default:
       return null;
   }

@@ -104,12 +104,21 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
   };
 
   const fanOut = (event: DomainEvent): void => {
-    const deliveries: [Channel, unknown][] = [];
+    // Nothing to build for nobody: samples arrive many times a second, clients may be none.
+    if (sessions.size === 0) return;
+    const deliveries: [Channel, () => unknown][] = [];
+    const lazily = <T>(build: () => T): (() => T) => {
+      let built: { value: T } | null = null;
+      return () => (built ??= { value: build() }).value;
+    };
+    const push = (...entries: [Channel, unknown][]): void => {
+      for (const [channel, payload] of entries) deliveries.push([channel, () => payload]);
+    };
     switch (event.type) {
       case 'simulator.connectionChanged':
-        deliveries.push(['simulator.connection', snapshot('simulator.connection')]);
+        push(['simulator.connection', snapshot('simulator.connection')]);
         if (event.status === 'disconnected') {
-          deliveries.push(
+          push(
             ['aircraft.identity', null],
             ['aircraft.position', null],
             ['aircraft.autoflight', null],
@@ -119,37 +128,38 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
           );
         }
         // The set in use follows the aircraft and the simulator.
-        deliveries.push(['cameraShortcuts', snapshot('cameraShortcuts')]);
+        push(['cameraShortcuts', snapshot('cameraShortcuts')]);
         break;
       case 'simulator.flightLoaded':
         break; // the services react; the plan change, if any, is pushed as `flightPlan`
       case 'aircraft.detected':
-        deliveries.push(
+        push(
           ['aircraft.identity', toAircraftIdentityDto(event.aircraft)],
           ['cameraShortcuts', snapshot('cameraShortcuts')],
         );
         break;
       case 'aircraft.stateSampled':
-        deliveries.push(['aircraft.position', toAircraftStateDto(event.state)]);
+        deliveries.push(['aircraft.position', lazily(() => toAircraftStateDto(event.state))]);
         break;
       case 'traffic.updated':
-        deliveries.push(['traffic', event.targets]);
+        push(['traffic', event.targets]);
         break;
       case 'aircraft.cockpitSampled':
+        // Throttled per client: built once, for the clients whose turn it is, or not at all.
         deliveries.push(
-          ['aircraft.autoflight', toAutoflightDto(event.state)],
-          ['aircraft.systems', toSystemsDto(event.state)],
+          ['aircraft.autoflight', lazily(() => toAutoflightDto(event.state))],
+          ['aircraft.systems', lazily(() => toSystemsDto(event.state))],
         );
         break;
       case 'aircraft.loadSampled':
-        deliveries.push(['aircraft.load', toAircraftLoadDto(event.load)]);
+        deliveries.push(['aircraft.load', lazily(() => toAircraftLoadDto(event.load))]);
         break;
       case 'command.statusChanged':
         // The whole recent log, not a delta: latest-value delivery then never loses an update.
-        deliveries.push(['commands', snapshot('commands')]);
+        push(['commands', snapshot('commands')]);
         break;
       case 'flightPlan.changed':
-        deliveries.push(
+        push(
           ['flightPlan', event.plan],
           ['flightPlan.progress', null], // a new plan starts sequencing afresh
         );
@@ -157,33 +167,33 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
       case 'flightPlan.progressed':
         deliveries.push([
           'flightPlan.progress',
-          toFlightPlanProgressDto(event.planId, event.progress),
+          lazily(() => toFlightPlanProgressDto(event.planId, event.progress)),
         ]);
         break;
       case 'vnav.profileChanged':
-        deliveries.push(['vnav', event.profile]);
+        push(['vnav', event.profile]);
         break;
       case 'vnav.statusUpdated':
-        deliveries.push(['vnav.status', event.status]);
+        push(['vnav.status', event.status]);
         break;
       case 'aircraft.phaseChanged':
         break; // the checklist service announces what is due in the new phase
       case 'checklist.sessionChanged':
         // The whole session, not a delta: latest-value delivery then never loses an update.
-        deliveries.push(['checklist', snapshot('checklist')]);
+        push(['checklist', snapshot('checklist')]);
         break;
       case 'camera.shortcutsChanged':
-        deliveries.push(['cameraShortcuts', snapshot('cameraShortcuts')]);
+        push(['cameraShortcuts', snapshot('cameraShortcuts')]);
         break;
       case 'network.snapshotUpdated':
         // Availability and time of the latest picture; clients refetch the data they show (REST).
-        deliveries.push(['network', snapshot('network')]);
+        push(['network', snapshot('network')]);
         break;
       default:
         assertNever(event);
     }
     for (const session of sessions) {
-      for (const [channel, payload] of deliveries) session.publish(channel, payload);
+      for (const [channel, payload] of deliveries) session.publishLazy(channel, payload);
     }
   };
   const unsubscribeBus = options.eventBus.subscribeAll(fanOut);

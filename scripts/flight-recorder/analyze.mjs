@@ -10,7 +10,10 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// import.meta.url is undefined in the bundled recorder .exe (build-exe.mjs), which never uses root.
+const root = import.meta.url
+  ? join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+  : process.cwd();
 export const RECORDINGS_DIR = join(root, '.data', 'recordings');
 
 /** Seconds around a note in which events are attributed to it. */
@@ -373,7 +376,7 @@ export function analyzeRecording(dir) {
 }
 
 // CLI
-if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+if (import.meta.url && resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   const arg = process.argv[2];
   if (arg === '--list') {
     for (const dir of listRecordings()) {

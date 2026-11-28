@@ -51,6 +51,7 @@ ws.on('event', (msg) => {
 
 - Query keys come from **one factory** (`queryKeys`), so there are no string literals scattered through components.
 - High-frequency channels use `structuralSharing`, and components select narrow slices (`select:`). A position update then does not re-render the FCU.
+- **Sampled channels follow the screen** (`shared/telemetry/channel-demand.ts`): `aircraft.position`, `aircraft.autoflight`, `aircraft.systems`, `aircraft.load`, `traffic`, `flightPlan.progress` and `vnav.status` are subscribed only while a mounted component observes their query, and released 5 s after the last one unmounts (so moving between pages that both show them does not churn). The event-driven channels (`ALWAYS_ON_CHANNELS` in `bridge.ts`) stay subscribed. A channel subscribed again answers with a snapshot, so a page never shows an old value for longer than one round trip. Telemetry queries must be read through `useQuery` for this to see them.
 
 ## 16.3 Optimistic commands
 

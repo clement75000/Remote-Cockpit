@@ -3,6 +3,8 @@ import type { Knots } from '../units';
 import type { CockpitState, Kilohertz, RadioId } from './cockpit-state';
 import {
   LANDING_ELEVATION_RANGE,
+  ZONE_TEMP_RANGE,
+  fireAgentZone,
   LIGHT_POSITIONS,
   PITCH_TRIM_RANGE,
   RUDDER_TRIM_LIMIT,
@@ -31,7 +33,10 @@ export type RejectionCode =
   | 'BARO_STD'
   | 'BRIGHTNESS_OUT_OF_RANGE'
   | 'LDG_ELEV_OUT_OF_RANGE'
+  | 'ZONE_TEMP_OUT_OF_RANGE'
   | 'EXT_PWR_NOT_AVAILABLE'
+  | 'FIRE_GUARD_CLOSED'
+  | 'FIRE_PUSHBUTTON_NOT_RELEASED'
   | 'TLA_OUT_OF_RANGE'
   | 'SPEEDBRAKE_OUT_OF_RANGE'
   | 'TRIM_OUT_OF_RANGE'
@@ -169,6 +174,14 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
         command.brightness <= 100
         ? null
         : reject('BRIGHTNESS_OUT_OF_RANGE', 'Brightness is a whole number from 0 to 100 %.');
+    case 'aircond.zoneTemp':
+      return command.temperature >= ZONE_TEMP_RANGE.min &&
+        command.temperature <= ZONE_TEMP_RANGE.max
+        ? null
+        : reject(
+            'ZONE_TEMP_OUT_OF_RANGE',
+            'Zone temperatures go from 18 °C (COLD) to 30 °C (HOT).',
+          );
     case 'press.landingElevation': {
       const { elevation } = command;
       const { min, max, step } = LANDING_ELEVATION_RANGE;
@@ -207,6 +220,9 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'apu.master':
     case 'apu.start':
     case 'apu.bleed':
+    case 'fire.guard':
+    case 'fire.agent':
+    case 'fire.test':
     case 'fire.pushButton':
     case 'radio.swap':
     case 'ground.parkingBrake':
@@ -218,12 +234,15 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'adirs.mode':
     case 'elec.battery':
     case 'elec.externalPower':
+    case 'overhead.pushbutton':
     case 'oxygen.crewSupply':
     case 'calls.press':
     case 'wiper.set':
     case 'antiIce.set':
     case 'antiIce.probeWindowHeat':
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
     case 'speedbrake.arm':
     case 'flaps.set':
     case 'gear.lever':
@@ -231,12 +250,15 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndRange':
+    case 'efis.navaid':
     case 'efis.ndFilter':
     case 'efis.arpt':
     case 'efis.terrOnNd':
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
     case 'transponder.mode':
     case 'transponder.system':
@@ -377,6 +399,17 @@ export function operationalRejection(
       return command.on && !cockpit.overhead.externalPower.available
         ? reject('EXT_PWR_NOT_AVAILABLE', 'No ground power unit is connected (no AVAIL light).')
         : null;
+    case 'fire.pushButton':
+      return command.released && !cockpit.firePanel.guards[command.zone]
+        ? reject('FIRE_GUARD_CLOSED', 'Lift the guard over the FIRE pushbutton first.')
+        : null;
+    case 'fire.agent':
+      return cockpit.fire[fireAgentZone(command.agent)]
+        ? null
+        : reject(
+            'FIRE_PUSHBUTTON_NOT_RELEASED',
+            'Release the FIRE pushbutton first: it arms the squibs (SQUIB light).',
+          );
     case 'fcu.setSpeedUnit':
     case 'fcu.setTrkFpa':
     case 'fcu.setAltitudeIncrement':
@@ -390,7 +423,8 @@ export function operationalRejection(
     case 'engine.mode':
     case 'apu.master':
     case 'apu.bleed':
-    case 'fire.pushButton':
+    case 'fire.guard':
+    case 'fire.test':
     case 'radio.setStandby':
     case 'radio.swap':
     case 'transponder.setCode':
@@ -412,16 +446,22 @@ export function operationalRejection(
     case 'antiIce.set':
     case 'antiIce.probeWindowHeat':
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
+    case 'aircond.zoneTemp':
     case 'efis.baroMode':
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndRange':
+    case 'efis.navaid':
     case 'efis.ndFilter':
     case 'efis.arpt':
     case 'efis.terrOnNd':
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
     case 'display.brightness':
     case 'transponder.mode':
@@ -435,6 +475,7 @@ export function operationalRejection(
     case 'press.ditching':
     case 'press.landingElevation':
     case 'panelLight.brightness':
+    case 'overhead.pushbutton':
       return null;
     default:
       return assertNever(command);
@@ -484,6 +525,19 @@ export function commandGuard(
             detail: `Shuts down engine ${String(command.engine)} in flight. Only for an ECAM or QRH procedure.`,
           };
     }
+    case 'fire.guard':
+    case 'fire.test':
+      return null;
+    case 'fire.agent':
+      return {
+        severity: 'warning',
+        // Each engine has two bottles: the confirmation names the one that goes.
+        title:
+          command.agent === 'apuAgent'
+            ? 'APU AGENT DISCH'
+            : `ENG ${command.agent.slice(3, 4)} AGENT ${command.agent.slice(-1)} DISCH`,
+        detail: 'Discharges the fire bottle. It cannot be undone.',
+      };
     case 'fire.pushButton':
       return command.released
         ? {
@@ -588,23 +642,30 @@ export function commandGuard(
     case 'fuel.pump':
     case 'fuel.crossfeed':
     case 'elec.externalPower':
+    case 'overhead.pushbutton':
     case 'oxygen.crewSupply':
     case 'calls.press':
     case 'wiper.set':
     case 'antiIce.set':
     case 'antiIce.probeWindowHeat':
     case 'aircond.pack':
+    case 'aircond.packFlow':
+    case 'aircond.xBleed':
+    case 'aircond.zoneTemp':
     case 'efis.setBaro':
     case 'efis.baroMode':
     case 'efis.baroUnit':
     case 'efis.ls':
     case 'efis.ndMode':
+    case 'efis.ndRange':
+    case 'efis.navaid':
     case 'efis.ndFilter':
     case 'efis.arpt':
     case 'efis.terrOnNd':
     case 'radar.sys':
     case 'radar.mode':
     case 'radar.gcs':
+    case 'radar.multiscan':
     case 'radar.pws':
     case 'display.brightness':
     case 'transponder.mode':

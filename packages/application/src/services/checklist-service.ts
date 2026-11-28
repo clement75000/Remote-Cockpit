@@ -33,7 +33,15 @@ export interface ChecklistServiceOptions {
   readonly aircraftState: Pick<IAircraftStateService, 'cockpit' | 'current'>;
   readonly flightPhase: Pick<FlightPhaseService, 'current'>;
   readonly onPersistError?: (error: unknown) => void;
+  /**
+   * Aircraft samples arrive many times a second; sensing runs at most this often on them
+   * (default 250 ms). Samples keep coming while connected, so a change is sensed at most this
+   * long plus one sample later. Pilot actions and phase changes always sense at once.
+   */
+  readonly senseEveryMs?: number;
 }
+
+const SENSE_EVERY_MS = 250;
 
 export type ChecklistUpdateError =
   | { readonly kind: 'unknownChecklist'; readonly checklistId: string }
@@ -49,8 +57,8 @@ export interface ChecklistSnapshot {
 /**
  * Normal checklists of the current flight (Phase 8, FR-OPS-07…09, ADR-0015). One session for the
  * whole installation, so every device shows the same progress; persisted on every change, so it
- * survives reloads and restarts. Items of the due checklist sense the aircraft state on every
- * sample. A flight loaded in the simulator starts a new session. Publishes
+ * survives reloads and restarts. Items of the due checklist sense the aircraft state on the
+ * samples (at most every `senseEveryMs`). A flight loaded in the simulator starts a new session. Publishes
  * `checklist.sessionChanged`.
  */
 export class ChecklistService {
@@ -73,10 +81,10 @@ export class ChecklistService {
     const bus = options.eventBus;
     this.unsubscribes = [
       bus.subscribe('aircraft.cockpitSampled', () => {
-        this.sense();
+        this.senseSample();
       }),
       bus.subscribe('aircraft.stateSampled', () => {
-        this.sense();
+        this.senseSample();
       }),
       bus.subscribe('aircraft.phaseChanged', () => {
         this.announce(); // what is due depends on the phase
@@ -150,6 +158,18 @@ export class ChecklistService {
 
   private freshSession(): ChecklistSession {
     return newChecklistSession(this.options.newId(), this.options.clock.now());
+  }
+
+  private lastSampleSense: number | null = null;
+
+  /** `sense` for an aircraft sample, at most every `senseEveryMs`. */
+  private senseSample(): void {
+    if (!this.options.aircraftState.cockpit()) return; // nothing to sense: keep the slot
+    const now = this.options.clock.now();
+    const every = this.options.senseEveryMs ?? SENSE_EVERY_MS;
+    if (this.lastSampleSense !== null && now - this.lastSampleSense < every) return;
+    this.lastSampleSense = now;
+    this.sense();
   }
 
   private sense(): void {

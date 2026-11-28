@@ -24,7 +24,7 @@ Phase 8 delivers the 15 A320 normal checklists (FR-OPS-07), auto-sensed items (F
 ### Only the **due** checklist senses
 
 - The due checklist is the first, in reading order, that is not complete and belongs to the current flight phase or a later one.
-- Only that checklist senses, live: a pending item whose predicate holds becomes `sensedComplete`, and a sensed item whose predicate stops holding returns to `pending`. Once the checklist is complete it **freezes**, and the next one due senses at once.
+- Only that checklist senses, live (on the aircraft samples, at most every 250 ms; pilot actions and phase changes sense at once): a pending item whose predicate holds becomes `sensedComplete`, and a sensed item whose predicate stops holding returns to `pending`. Once the checklist is complete it **freezes**, and the next one due senses at once.
 - Sensing every checklist of the current phase was rejected. In cold & dark, "APU BLEED … OFF" and "ENG MODE SEL … NORM" of AFTER START already hold, and would tick before the engines are even started. SECURING items would hold at the start of every flight.
 - Items the pilot checked or skipped are never touched by sensing. A tap on an AUTO item confirms it (`checked`); unchecking an item hands it back to sensing.
 

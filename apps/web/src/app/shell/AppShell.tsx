@@ -3,6 +3,7 @@ import { Outlet } from 'react-router';
 import { AlertStack, useAlertSources } from '../../features/alerts';
 import { useCheckNextShortcut } from '../../features/checklist';
 import { useWakeLock } from '../../shared/hooks/use-wake-lock';
+import { useViewportLock } from './use-viewport-lock';
 import { useGlobalShortcuts } from './use-global-shortcuts';
 import { InstrumentBar } from './InstrumentBar';
 import { SecondaryPane } from './SecondaryPane';
@@ -11,11 +12,12 @@ import { StatusStrip } from './StatusStrip';
 
 const useStyles = makeStyles({
   // A fixed-height frame: the strip, the section rail and the page keys never scroll away; each
-  // page owns its scroll regions (docs §7). `dvh` avoids the iOS address-bar jump. The rail is
-  // on the left at every size (a bottom bar ate a phone's height in landscape) and can be hidden.
+  // page owns its scroll regions (docs §7). It fills #root, fixed to the viewport (index.html), so
+  // iOS browsers can't scroll it under their bars. The rail is on the left at every size (a
+  // bottom bar ate a phone's height in landscape) and can be hidden.
   root: {
     display: 'grid',
-    height: '100dvh',
+    height: '100%',
     width: '100%',
     gridTemplateRows: 'auto minmax(0, 1fr) auto',
     gridTemplateColumns: 'auto minmax(0, 1fr)',
@@ -47,6 +49,7 @@ export function AppShell() {
   useGlobalShortcuts();
   useCheckNextShortcut();
   useWakeLock();
+  useViewportLock();
   return (
     <div className={styles.root}>
       <StatusStrip />

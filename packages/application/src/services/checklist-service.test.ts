@@ -12,6 +12,7 @@ import {
   timestamp,
   type CockpitState,
   type DomainEvent,
+  volts,
 } from '@remote-cockpit/domain';
 import { EventBus } from '../events/event-bus';
 import { sampleAircraftState, sampleDetectedA32nx } from '../testing/builders';
@@ -22,7 +23,7 @@ import { AircraftStateService } from './aircraft-state-service';
 import { ChecklistService } from './checklist-service';
 import { FlightPhaseService } from './flight-phase-service';
 
-function setup(repository = new InMemoryChecklistSessionRepository()) {
+function setup(repository = new InMemoryChecklistSessionRepository(), senseEveryMs = 0) {
   const eventBus = new EventBus();
   const events: DomainEvent[] = [];
   const clock = new ManualClock(1_000);
@@ -39,6 +40,7 @@ function setup(repository = new InMemoryChecklistSessionRepository()) {
     aircraftState,
     flightPhase,
     onPersistError: (error) => errors.push(error),
+    senseEveryMs,
   });
   eventBus.subscribeAll((event) => events.push(event));
   const cockpit = (state: CockpitState) => {
@@ -48,7 +50,7 @@ function setup(repository = new InMemoryChecklistSessionRepository()) {
     eventBus.publish({ type: 'aircraft.stateSampled', state: sampleAircraftState(position) });
   };
   const count = (type: DomainEvent['type']) => events.filter((e) => e.type === type).length;
-  return { eventBus, service, repository, cockpit, sample, count, errors, flightPhase };
+  return { eventBus, service, repository, cockpit, sample, count, errors, flightPhase, clock };
 }
 
 /** At the gate, batteries off: only the A32NX defaults that hold count. */
@@ -59,6 +61,84 @@ const atGateBatteriesOff = (): CockpitState => {
     overhead: {
       ...state.overhead,
       batteries: { bat1: false, bat2: false },
+      batteryVoltage: { bat1: volts(28), bat2: volts(27.6) },
+      pushbuttons: {
+        gen1: true,
+        gen2: true,
+        apuGen: true,
+        busTie: true,
+        acEssFeed: true,
+        commercial: true,
+        galyCab: true,
+        hydEng1Pump: true,
+        hydEng2Pump: true,
+        hydBlueElecPump: true,
+        hydYellowElecPump: true,
+        hydPtu: true,
+        fuelModeSel: true,
+        adirsIr1: true,
+        adirsIr2: true,
+        adirsIr3: true,
+        adirsAdr1: true,
+        adirsAdr2: true,
+        adirsAdr3: true,
+        engBleed1: true,
+        engBleed2: true,
+        hotAir: true,
+        ramAir: true,
+      },
+      lights: {
+        batteries: { bat1: { upper: false, lower: false }, bat2: { upper: false, lower: false } },
+        fuelPumps: {
+          l1: { upper: false, lower: false },
+          l2: { upper: false, lower: false },
+          c1: { upper: false, lower: false },
+          c2: { upper: false, lower: false },
+          r1: { upper: false, lower: false },
+          r2: { upper: false, lower: false },
+        },
+        crossfeed: { upper: false, lower: false },
+        externalPower: { upper: false, lower: false },
+        packs: { pack1: { upper: false, lower: false }, pack2: { upper: false, lower: false } },
+        antiIce: {
+          wing: { upper: false, lower: false },
+          eng1: { upper: false, lower: false },
+          eng2: { upper: false, lower: false },
+        },
+        probeWindowHeat: { upper: false, lower: false },
+        crewOxygen: { upper: false, lower: false },
+        pressModeSel: { upper: false, lower: false },
+        ditching: { upper: false, lower: false },
+        pushbuttons: {
+          gen1: { upper: false, lower: false },
+          gen2: { upper: false, lower: false },
+          apuGen: { upper: false, lower: false },
+          busTie: { upper: false, lower: false },
+          acEssFeed: { upper: false, lower: false },
+          commercial: { upper: false, lower: false },
+          galyCab: { upper: false, lower: false },
+          hydEng1Pump: { upper: false, lower: false },
+          hydEng2Pump: { upper: false, lower: false },
+          hydBlueElecPump: { upper: false, lower: false },
+          hydYellowElecPump: { upper: false, lower: false },
+          hydPtu: { upper: false, lower: false },
+          fuelModeSel: { upper: false, lower: false },
+          adirsIr1: { upper: false, lower: false },
+          adirsIr2: { upper: false, lower: false },
+          adirsIr3: { upper: false, lower: false },
+          adirsAdr1: { upper: false, lower: false },
+          adirsAdr2: { upper: false, lower: false },
+          adirsAdr3: { upper: false, lower: false },
+          engBleed1: { upper: false, lower: false },
+          engBleed2: { upper: false, lower: false },
+          hotAir: { upper: false, lower: false },
+          ramAir: { upper: false, lower: false },
+          idg1: { upper: false, lower: false },
+          idg2: { upper: false, lower: false },
+          adirsOnBat: { upper: false, lower: false },
+          apuBleed: { upper: false, lower: false },
+        },
+      },
       adirs: { ir1: 'off', ir2: 'off', ir3: 'off' },
     },
   };
@@ -158,6 +238,23 @@ describe('ChecklistService', () => {
     await service.settled();
     expect(repository.stored).toBe(service.snapshot().session);
     expect(count('checklist.sessionChanged')).toBeGreaterThan(0);
+  });
+
+  it('senses aircraft samples at most every senseEveryMs', async () => {
+    const { service, cockpit, sample, clock } = setup(undefined, 250);
+    await service.ready();
+    sample();
+    cockpit(atGateBatteriesOff()); // the first cockpit sample is sensed
+    expect(itemStatus(service.snapshot().session, 'cold-and-dark', 'crew-oxygen')).toBe(
+      'sensedComplete',
+    );
+    cockpit(sampleCockpitState()); // batteries on, but within 250 ms: not sensed yet
+    expect(itemStatus(service.snapshot().session, 'cold-and-dark', 'batteries')).toBe('pending');
+    clock.advance(250);
+    sample(); // the next sample senses the latest cockpit state
+    expect(itemStatus(service.snapshot().session, 'cold-and-dark', 'batteries')).toBe(
+      'sensedComplete',
+    );
   });
 
   it('does not announce a sample that changes nothing', async () => {

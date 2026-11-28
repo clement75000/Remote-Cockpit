@@ -67,6 +67,9 @@ the taxi assistant):
 $env:RC_MOCK_SCENARIO='ground'; .\start.ps1 mock
 ```
 
+`RC_MOCK_TIME_SCALE` (1–10, default 1) runs the scenario faster than real time, at the same
+sample rate. The e2e servers use 3.
+
 Never use mock mode on an untrusted network: the pairing code is fixed and public.
 
 ## Pairing a device
@@ -90,6 +93,32 @@ Type a note and press Enter to mark a moment; Ctrl+C stops and writes
 `.data/recordings/<timestamp>/` with a `summary.md`. Re-run the analysis with
 `pnpm record:analyze`.
 
+### Standalone recorder for beta testers
+
+Testers who run the installed app have no repository or Node.js. Build the recorder as one
+Windows executable (needs Node ≥ 25.5) and send them the file:
+
+```sh
+pnpm record:exe          # → dist/recorder/RemoteCockpitRecorder.exe
+```
+
+What the tester does:
+
+1. Start Remote Cockpit as usual, then double-click `RemoteCockpitRecorder.exe`. The `.exe` is not
+   code-signed, so the first launch needs SmartScreen's "More info" → "Run anyway".
+2. Type the 6-digit pairing code shown in the Remote Cockpit server window.
+3. Fly. Whenever something looks wrong, type a short note in the recorder window and press Enter.
+4. Type `stop` and press Enter. The recorder writes `recordings\<timestamp>.zip` next to the `.exe`
+   and opens it in Explorer. The tester sends you that zip.
+
+Unzip it into `.data/recordings/` and run `/flight-debug <folder>` in Claude Code. `session.json`
+records the commit the recorder was built from and the tester's Windows version. The
+`simulator.connection` channel shows the simulator version (2020/2024).
+
+Limitation: an attached recorder cannot see the server's own output, so `api.log` stays empty.
+Ask the tester to copy the server window's text if the summary points to a server-side problem.
+Command results, notes and all telemetry are still recorded.
+
 ## Useful settings
 
 All optional; full list with defaults in `.env.example`.
@@ -112,5 +141,9 @@ All optional; full list with defaults in `.env.example`.
 ```sh
 pnpm lint && pnpm typecheck && pnpm test
 pnpm e2e                                        # reuses a running pnpm dev
-E2E_WEB_PORT=5183 E2E_API_PORT=4390 pnpm e2e    # isolated servers (sets RC_MOCK_SCENARIO=ground)
+E2E_WEB_PORT=5183 E2E_API_PORT=4390 pnpm e2e    # isolated servers (ground scenario, mock clock ×3)
 ```
+
+The e2e suite runs in two projects. `tablet-landscape` runs every test. `tablet-portrait` runs
+only tests tagged `@layout` (`test('…', { tag: '@layout' }, …)`): tag a test there when what it
+checks depends on the orientation.

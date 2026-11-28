@@ -5,6 +5,7 @@ import {
   knots,
   nauticalMiles,
   vnavStatus,
+  type AircraftState,
   type FlightPlan,
   type VerticalProfile,
   type VerticalProfileError,
@@ -31,6 +32,8 @@ export type VerticalProfileAnswer =
 
 interface Computed {
   readonly plan: FlightPlan;
+  /** Cruise level standing in for the plan's missing one, `null` when the plan has its own. */
+  readonly fallbackCruiseFt: number | null;
   readonly answer: VerticalProfileAnswer;
 }
 
@@ -59,8 +62,13 @@ export class VnavService {
       // Published while the aircraft sample is handled: the state service already holds it.
       bus.subscribe('flightPlan.progressed', (event) => {
         const plan = options.flightPlans.current();
-        const profile = plan?.id === event.planId ? this.answerFor(plan).profile : null;
         const state = options.aircraftState.current();
+        if (state && !state.position.onGround) this.noteAltitude(event.planId, state);
+        const before = this.computed;
+        const profile = plan?.id === event.planId ? this.answerFor(plan).profile : null;
+        // The fallback cruise level changed the profile of the same plan: tell the clients.
+        if (plan && before?.plan === plan && this.computed !== before)
+          bus.publish({ type: 'vnav.profileChanged', profile });
         this.latest =
           profile && state && event.progress
             ? vnavStatus(
@@ -99,15 +107,45 @@ export class VnavService {
     for (const unsubscribe of this.unsubscribes) unsubscribe();
   }
 
-  /** Computed once per plan (plans are immutable: a change is a new object). */
+  /**
+   * Computed once per plan (plans are immutable: a change is a new object) and fallback cruise
+   * level.
+   */
   private answerFor(plan: FlightPlan | null): VerticalProfileAnswer {
     if (!plan) return { profile: null, unavailable: 'noPlan' };
-    if (this.computed?.plan === plan) return this.computed.answer;
-    const result = computeVerticalProfile(plan, this.performance);
+    const fallbackCruiseFt = this.fallbackCruiseFt(plan);
+    if (this.computed?.plan === plan && this.computed.fallbackCruiseFt === fallbackCruiseFt)
+      return this.computed.answer;
+    const result = computeVerticalProfile(
+      fallbackCruiseFt === null ? plan : { ...plan, cruiseAltitudeFt: fallbackCruiseFt },
+      this.performance,
+    );
     const answer: VerticalProfileAnswer = result.ok
       ? { profile: result.value, unavailable: null }
       : { profile: null, unavailable: result.error.kind };
-    this.computed = { plan, answer };
+    this.computed = { plan, fallbackCruiseFt, answer };
     return answer;
+  }
+
+  /** Highest level flown on the current plan, rounded to 100 ft. */
+  private highest: { readonly planId: string; readonly altitudeFt: number } | null = null;
+
+  private noteAltitude(planId: string, state: AircraftState): void {
+    const altitudeFt = Math.round(state.position.indicatedAltitude / 100) * 100;
+    const known = this.highest?.planId === planId ? this.highest.altitudeFt : 0;
+    if (altitudeFt > known) this.highest = { planId, altitudeFt };
+  }
+
+  /**
+   * The A32NX clears its CRZ FL in descent; when the app never saw it (started mid-descent),
+   * the highest level flown on this plan stands in, as the FMGC itself uses the aircraft
+   * altitude in descent. `null` when the plan has a cruise level of its own.
+   */
+  private fallbackCruiseFt(plan: FlightPlan): number | null {
+    const own =
+      (plan.cruiseAltitudeFt !== null && plan.cruiseAltitudeFt > 0) ||
+      plan.legs.some((leg) => leg.plannedAltitudeFt !== null);
+    if (own || this.highest?.planId !== plan.id) return null;
+    return this.highest.altitudeFt;
   }
 }

@@ -58,88 +58,100 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
       ) : (
         <Spinner className={styles.loading} label="Loading map…" />
       )}
-      <div className={styles.overlayTop}>
-        {notice ? (
-          <Caption1 className={styles.notice} role="status">
-            {notice}
-          </Caption1>
-        ) : null}
-        <TaxiAlerts alerts={map.stale ? [] : map.alerts} />
-      </div>
-      <div className={styles.data}>
-        <ValueReadout
-          label="GS"
-          accessibleLabel="Ground speed"
-          value={map.sample ? formatSpeed(map.sample.groundSpeed) : null}
-          unit="kt"
-          accessibleUnit="knots"
-          stale={map.stale}
-          caution={map.sample ? taxiTooFast(map.sample.onGround, map.sample.groundSpeed) : false}
-        />
-        <ValueReadout
-          label="TRK"
-          accessibleLabel="Track true"
-          value={map.sample ? formatHeading(map.sample.track) : null}
-          unit="°T"
-          accessibleUnit="degrees true"
-          stale={map.stale}
-        />
-        {map.airport ? (
-          <>
-            <ValueReadout
-              label="POS"
-              accessibleLabel="Position on airport"
-              value={map.location?.short ?? 'OFF AIRPORT'}
-              stale={map.stale}
-            />
-            {centrelineOffset !== null ? (
+      <div className={styles.topBar}>
+        <div className={styles.data}>
+          <ValueReadout
+            dense
+            label="GS"
+            accessibleLabel="Ground speed"
+            value={map.sample ? formatSpeed(map.sample.groundSpeed) : null}
+            unit="kt"
+            accessibleUnit="knots"
+            stale={map.stale}
+            caution={map.sample ? taxiTooFast(map.sample.onGround, map.sample.groundSpeed) : false}
+          />
+          <ValueReadout
+            dense
+            label="TRK"
+            accessibleLabel="Track true"
+            value={map.sample ? formatHeading(map.sample.track) : null}
+            unit="°T"
+            accessibleUnit="degrees true"
+            stale={map.stale}
+          />
+          {map.airport ? (
+            <>
               <ValueReadout
-                label="CL"
-                accessibleLabel="Distance from centreline"
-                value={centrelineOffset.toFixed(1)}
+                dense
+                label="POS"
+                accessibleLabel="Position on airport"
+                value={map.location?.short ?? 'OFF AIRPORT'}
+                stale={map.stale}
+              />
+              {centrelineOffset !== null ? (
+                <ValueReadout
+                  dense
+                  label="CL"
+                  accessibleLabel="Distance from centreline"
+                  value={centrelineOffset.toFixed(1)}
+                  unit="m"
+                  accessibleUnit="metres"
+                  stale={map.stale}
+                />
+              ) : null}
+            </>
+          ) : null}
+          {!map.progress && map.planProgress && map.nextWaypoint ? (
+            <>
+              <ValueReadout
+                dense
+                label="WPT"
+                accessibleLabel="Next waypoint"
+                value={map.nextWaypoint}
+                stale={map.stale}
+              />
+              <ValueReadout
+                dense
+                label="DIST"
+                accessibleLabel="Distance to next waypoint"
+                value={map.planProgress.distanceToNextNm.toFixed(1)}
+                unit="NM"
+                accessibleUnit="nautical miles"
+                stale={map.stale}
+              />
+            </>
+          ) : null}
+          {map.progress ? (
+            <>
+              <ValueReadout
+                dense
+                label="RMN"
+                accessibleLabel="Remaining taxi distance"
+                value={String(map.progress.remainingM)}
                 unit="m"
                 accessibleUnit="metres"
                 stale={map.stale}
               />
-            ) : null}
-          </>
-        ) : null}
-        {!map.progress && map.planProgress && map.nextWaypoint ? (
-          <>
-            <ValueReadout
-              label="WPT"
-              accessibleLabel="Next waypoint"
-              value={map.nextWaypoint}
-              stale={map.stale}
-            />
-            <ValueReadout
-              label="DIST"
-              accessibleLabel="Distance to next waypoint"
-              value={map.planProgress.distanceToNextNm.toFixed(1)}
-              unit="NM"
-              accessibleUnit="nautical miles"
-              stale={map.stale}
-            />
-          </>
-        ) : null}
-        {map.progress ? (
-          <>
-            <ValueReadout
-              label="RMN"
-              accessibleLabel="Remaining taxi distance"
-              value={String(map.progress.remainingM)}
-              unit="m"
-              accessibleUnit="metres"
-              stale={map.stale}
-            />
-            <ValueReadout
-              label="NEXT"
-              accessibleLabel="Next taxiway"
-              value={map.progress.nextLeg ?? (map.route?.limit.kind === 'stand' ? 'STAND' : 'HOLD')}
-              stale={map.stale}
-            />
-          </>
-        ) : null}
+              <ValueReadout
+                dense
+                label="NEXT"
+                accessibleLabel="Next taxiway"
+                value={
+                  map.progress.nextLeg ?? (map.route?.limit.kind === 'stand' ? 'STAND' : 'HOLD')
+                }
+                stale={map.stale}
+              />
+            </>
+          ) : null}
+        </div>
+        <div className={styles.overlayTop}>
+          {notice ? (
+            <Caption1 className={styles.notice} role="status">
+              {notice}
+            </Caption1>
+          ) : null}
+          <TaxiAlerts alerts={map.stale ? [] : map.alerts} />
+        </div>
       </div>
       <MapControls
         orientation={map.orientation}

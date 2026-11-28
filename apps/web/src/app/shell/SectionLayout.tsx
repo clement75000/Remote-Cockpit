@@ -1,11 +1,16 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { useCapability } from '../../features/flight-deck';
 import { PageKeys } from '../../shared/components/PageKeys';
 import { isSectionId } from '../../shared/sections';
 import { useLayoutStore } from '../../shared/state/layout-store';
 import { pageUrl, pageVisibleFor, type SectionDef } from '../navigation/section-model';
+import { SCROLLBAR_GUTTER_VAR, useScrollbarGutter } from './use-scrollbar-gutter';
+
+const GUTTER = `var(${SCROLLBAR_GUTTER_VAR}, 0px)`;
+/** 8px (spacingHorizontalS) between the cards and a classic scrollbar; 0 for overlay scrollbars. */
+const SCROLLBAR_GAP = `calc(min(${GUTTER}, 1px) * 8)`;
 
 const useStyles = makeStyles({
   root: {
@@ -16,7 +21,22 @@ const useStyles = makeStyles({
     minHeight: 0,
   },
   // The page keys never scroll away: only the page region scrolls (docs/architecture/17 §7).
-  page: { flexGrow: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' },
+  // `position: relative` makes it the containing block of absolutely positioned content (visually
+  // hidden labels, knob legends): without it they are placed against the page, escape this
+  // region's clipping and stretch the document, so the whole window scrolls.
+  page: {
+    position: 'relative',
+    flexGrow: 1,
+    minHeight: 0,
+    overflowY: 'auto',
+    overflowX: 'hidden',
+    // A classic (desktop) scrollbar gets its own room, with a gap, instead of the cards' right
+    // borders running flush into it; the room is kept on pages that fit, so nothing shifts.
+    scrollbarGutter: 'stable',
+    paddingRight: SCROLLBAR_GAP,
+  },
+  // The page keys end on the cards' right edge, whatever the device's scrollbar width.
+  keys: { flexShrink: 0, paddingRight: `calc(${GUTTER} + ${SCROLLBAR_GAP})` },
   srOnly: {
     position: 'absolute',
     width: '1px',
@@ -46,28 +66,33 @@ function useRememberPage(section: SectionDef): void {
 export function SectionLayout({ section }: { readonly section: SectionDef }) {
   const styles = useStyles();
   const can = useCapability();
+  const root = useRef<HTMLElement>(null);
+  const region = useRef<HTMLDivElement>(null);
+  useScrollbarGutter(root, region);
   useRememberPage(section);
   const pages = section.pages.filter((page) => pageVisibleFor(page, can));
   const [first] = pages;
   const base = `/${section.id}`;
   return (
-    <section className={styles.root} aria-labelledby="section-title">
+    <section ref={root} className={styles.root} aria-labelledby="section-title">
       <h1 id="section-title" className={styles.srOnly}>
         {section.label}
       </h1>
       {pages.length > 1 ? (
-        <PageKeys
-          label={`${section.label} pages`}
-          keys={pages.map((page) => ({
-            to: pageUrl(section, page),
-            label: page.key,
-            title: page.title,
-            icon: page.icon,
-            ...(page === first ? { alsoActiveAt: [base, `${base}/`] } : {}),
-          }))}
-        />
+        <div className={styles.keys}>
+          <PageKeys
+            label={`${section.label} pages`}
+            keys={pages.map((page) => ({
+              to: pageUrl(section, page),
+              label: page.key,
+              title: page.title,
+              icon: page.icon,
+              ...(page === first ? { alsoActiveAt: [base, `${base}/`] } : {}),
+            }))}
+          />
+        </div>
       ) : null}
-      <div className={styles.page}>
+      <div ref={region} className={styles.page}>
         <Routes>
           {first ? <Route index element={first.element} /> : null}
           {pages.flatMap((page) =>

@@ -1,13 +1,11 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
-import { Link } from 'react-router';
-import { aviationVars, touchTarget } from '@remote-cockpit/ui';
+import { aviationVars } from '@remote-cockpit/ui';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useNow } from '../../../shared/hooks/use-now';
 import { activeWaypoint, useFlightPlan, useFlightPlanProgress } from '../../navigation';
 import { PhaseTimeline, type OperationalPhase } from '../../phase';
 import { progressView } from '../models/dashboard-view';
-import { useCardStyles } from './dashboard-styles';
-import { IconHeading } from '../../../shared/components/IconHeading';
+import { Card, CardEmpty, CardLink } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
   route: {
@@ -64,24 +62,10 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase400,
     fontWeight: tokens.fontWeightBold,
   },
-  load: {
-    display: 'inline-grid',
-    placeItems: 'center',
-    minHeight: touchTarget.standard,
-    paddingInline: tokens.spacingHorizontalM,
-    borderRadius: tokens.borderRadiusMedium,
-    border: `${tokens.strokeWidthThin} solid ${aviationVars.avSelected}`,
-    color: tokens.colorNeutralForeground1,
-    fontFamily: tokens.fontFamilyMonospace,
-    fontWeight: tokens.fontWeightBold,
-    textDecorationLine: 'none',
-    alignSelf: 'flex-start',
-  },
 });
 
 /** Home › FLIGHT PROGRESS: origin → destination, distance flown, to go, ETA, and the phases. */
 export function FlightProgressCard({ phase }: { readonly phase: OperationalPhase | null }) {
-  const card = useCardStyles();
   const styles = useStyles();
   const plan = useFlightPlan().data ?? null;
   const progress = useFlightPlanProgress();
@@ -91,10 +75,7 @@ export function FlightProgressCard({ phase }: { readonly phase: OperationalPhase
   const view = progressView(plan, progress, position, now);
   const percent = `${String(Math.round((view?.fraction ?? 0) * 100))}%`;
   return (
-    <section className={card.card} aria-labelledby="home-progress-title">
-      <IconHeading icon="progress" id="home-progress-title" className={card.title}>
-        FLIGHT PROGRESS
-      </IconHeading>
+    <Card id="home-progress-title" icon="progress" title="FLIGHT PROGRESS">
       {view ? (
         <>
           <div className={styles.route}>
@@ -123,14 +104,11 @@ export function FlightProgressCard({ phase }: { readonly phase: OperationalPhase
           </div>
         </>
       ) : (
-        <>
-          <p className={card.muted}>No flight plan.</p>
-          <Link className={styles.load} to="/flight/plan">
-            LOAD FLIGHT PLAN ›
-          </Link>
-        </>
+        <CardEmpty action={<CardLink to="/flight/plan">LOAD FLIGHT PLAN ›</CardLink>}>
+          No flight plan.
+        </CardEmpty>
       )}
       <PhaseTimeline phase={phase} />
-    </section>
+    </Card>
   );
 }

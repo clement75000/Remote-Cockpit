@@ -38,6 +38,26 @@ const systems = (patch: {
     ground: { ...SYSTEMS.ground, parkingBrake: patch.parkingBrake ?? false },
     engines: { ...SYSTEMS.engines, engine1: eng(running >= 1), engine2: eng(running >= 2) },
     fire: { eng1: false, eng2: false, apu: false, ...patch.fire },
+    firePanel: {
+      guards: { eng1: false, eng2: false, apu: false },
+      agentsDischarged: {
+        eng1Agent1: false,
+        eng1Agent2: false,
+        apuAgent: false,
+        eng2Agent1: false,
+        eng2Agent2: false,
+      },
+      lights: {
+        handles: { eng1: false, eng2: false, apu: false },
+        agents: {
+          eng1Agent1: { upper: false, lower: false },
+          eng1Agent2: { upper: false, lower: false },
+          apuAgent: { upper: false, lower: false },
+          eng2Agent1: { upper: false, lower: false },
+          eng2Agent2: { upper: false, lower: false },
+        },
+      },
+    },
   };
 };
 

@@ -1,8 +1,7 @@
 import { mergeClasses } from '@fluentui/react-components';
 import type { ReactNode } from 'react';
 import type { IconName } from '../../../shared/icons';
-import { useCardCameraFollow } from '../hooks/use-camera';
-import { CardHeading } from './CardHeading';
+import { DeckCard } from './DeckCard';
 import { useControlStyles } from './control-styles';
 
 /** The icon of each panel legend, so panels are told apart at a glance (docs/architecture/17 §6). */
@@ -61,8 +60,12 @@ export interface ControlPanelProps {
   readonly wide?: boolean;
   /** Overrides the icon looked up from the legend. */
   readonly icon?: IconName;
-  /** Camera views saved on the card (default on; off for diagnostics). */
-  readonly camera?: boolean;
+  /** Camera views saved on the card (default on; off for diagnostics and on OVHD pages). */
+  readonly camera?: boolean | undefined;
+  /** The body takes the card's full height instead of being centred in it (a drawing that grows). */
+  readonly fill?: boolean;
+  /** Extra layout for this card in its page grid (e.g. a narrower wide card). */
+  readonly className?: string;
 }
 
 /** One cockpit panel: a titled card of controls, laid side by side as the card width allows. */
@@ -73,20 +76,20 @@ export function ControlPanel({
   tall = false,
   wide = false,
   icon,
-  camera = true,
+  camera,
+  fill = false,
+  className,
 }: ControlPanelProps) {
   const control = useControlStyles();
-  const follow = useCardCameraFollow(id);
   return (
-    <section
-      className={mergeClasses(control.panel, tall && control.tall, wide && control.wide)}
-      aria-labelledby={id}
-      onClickCapture={camera ? follow : undefined}
+    <DeckCard
+      icon={icon ?? panelIcon(title)}
+      id={id}
+      title={title}
+      camera={camera}
+      className={mergeClasses(tall && control.tall, wide && control.wide, className)}
     >
-      <CardHeading icon={icon ?? panelIcon(title)} id={id} title={title} camera={camera}>
-        {title}
-      </CardHeading>
-      <div className={control.switches}>{children}</div>
-    </section>
+      <div className={mergeClasses(control.switches, fill && control.switchesFill)}>{children}</div>
+    </DeckCard>
   );
 }

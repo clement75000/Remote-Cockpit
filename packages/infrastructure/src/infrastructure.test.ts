@@ -138,6 +138,30 @@ describe('MockSimulatorProvider', () => {
     expect(latest?.position.onGround).toBe(true);
     expect(latest?.position.groundSpeed).toBeLessThan(1);
   });
+
+  it('runs the scenario faster with a time scale', async () => {
+    const clock = new ManualClock();
+    const scheduler = new ManualScheduler(clock);
+    const provider = new MockSimulatorProvider({
+      scheduler,
+      clock,
+      sampleRateHz: 10,
+      timeScale: 4,
+    });
+    const samples: AircraftState[] = [];
+    provider.onEvent((event) => {
+      if (event.type === 'aircraft.stateSampled') samples.push(event.state);
+    });
+    await provider.connect();
+    // Climbing after a quarter of the real time the unscaled scenario needs to get there.
+    const climbAt = MOCK_SCENARIO.slice(
+      0,
+      MOCK_SCENARIO.findIndex((s) => s.name === 'climb'),
+    ).reduce((t, s) => t + s.durationS, 0);
+    scheduler.advance(((climbAt + 40) * 1_000) / 4);
+    const latest = samples.at(-1);
+    expect(latest && classifyFlightRegime(latest.position)).toBe('climb');
+  });
 });
 
 describe('scenario', () => {

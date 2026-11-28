@@ -35,10 +35,6 @@ export const BATTERIES: readonly Labelled<BatteryId>[] = [
   { id: 'bat1', label: 'BAT 1', name: 'Battery 1' },
   { id: 'bat2', label: 'BAT 2', name: 'Battery 2' },
 ];
-export const OFF_AUTO_OPTIONS: readonly SwitchOption<'off' | 'auto'>[] = [
-  { value: 'off', label: 'OFF' },
-  { value: 'auto', label: 'AUTO' },
-];
 
 /** FUEL panel, left to right. */
 export const FUEL_PUMPS: readonly Labelled<FuelPumpId>[] = [
@@ -59,11 +55,6 @@ export const ANTI_ICE: readonly Labelled<AntiIceId>[] = [
   { id: 'wing', label: 'WING', name: 'Wing anti-ice' },
   { id: 'eng1', label: 'ENG 1', name: 'Engine 1 anti-ice' },
   { id: 'eng2', label: 'ENG 2', name: 'Engine 2 anti-ice' },
-];
-/** PROBE/WINDOW HEAT: AUTO (out) heats with an engine running; ON forces it. */
-export const PROBE_HEAT_OPTIONS: readonly SwitchOption<'auto' | 'on'>[] = [
-  { value: 'auto', label: 'AUTO' },
-  { value: 'on', label: 'ON' },
 ];
 
 export const WIPERS: readonly Labelled<WiperId>[] = [

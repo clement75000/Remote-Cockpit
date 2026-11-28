@@ -7,6 +7,7 @@ import { useNetworkStations } from '../../../shared/api/use-network-queries';
 import { connectedFor } from '../models/network-view';
 import { NetworkStatusNotice } from './NetworkStatusNotice';
 import { useOnlineStyles } from './online-styles';
+import { Card } from '../../../shared/components/Card';
 
 /** Nearest airports with an ATIS shown after the flight's own. */
 const NEARBY_ATIS = 3;
@@ -40,21 +41,25 @@ export function AtisPage() {
           const atis = byIcao.get(icao)?.atis ?? [];
           const report = metars.data?.reports.find((r) => r.station === icao);
           return (
-            <section key={icao} className={styles.card} aria-label={`ATIS and METAR ${icao}`}>
-              <div className={styles.cardHeader}>
-                <span className={styles.code}>{icao}</span>
-                {(roles.get(icao) ?? []).map((role) => (
-                  <Badge key={role} appearance="outline" size="small">
-                    {role}
-                  </Badge>
-                ))}
-              </div>
+            <Card
+              key={icao}
+              id={`atis-${icao}-title`}
+              label={`ATIS and METAR ${icao}`}
+              icon="atis"
+              title={icao}
+              titleStyle="ident"
+              tags={(roles.get(icao) ?? []).map((role) => (
+                <Badge key={role} appearance="outline" size="small">
+                  {role}
+                </Badge>
+              ))}
+            >
               {atis.length === 0 ? (
                 <Caption1 className={styles.muted}>No ATIS online.</Caption1>
               ) : null}
               {atis.map((station) => (
                 <div key={station.callsign}>
-                  <div className={styles.cardHeader}>
+                  <div className={styles.chips}>
                     <Badge
                       appearance="filled"
                       size="extra-large"
@@ -78,7 +83,7 @@ export function AtisPage() {
                 </div>
               ))}
               {report ? <MetarCard report={report} now={now} /> : null}
-            </section>
+            </Card>
           );
         })}
       </div>

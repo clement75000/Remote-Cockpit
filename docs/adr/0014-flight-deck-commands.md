@@ -20,7 +20,7 @@ Phase 7 implements [ADR-0007](0007-intent-commands-with-readback.md) for the Fly
 - `expectedReadback(command, baseline)` is a **pure, aircraft-agnostic** predicate on that state: `fcu.setAltitude 35000` is confirmed when `autoflight.selectedAltitude === 35000`. `baseline` is the state at submit time, for relative effects such as a COM swap or a door that starts moving.
 - Aircraft profiles do two things only. They map their variables into `CockpitState` (the ACL), and they translate commands into `SimAction`s. A new aircraft therefore gets read-back for free once its ACL is right. The profile's translation receives the current state, so controls that only toggle (A32NX pushbuttons, seat belts, runway turn-off lights, doors) stay idempotent intents.
 - Commands state the **desired** state (`autoflight.set {button, on}`), never a toggle. Sending one twice is harmless, and its read-back is unambiguous.
-- The cockpit state is published as its own event, `aircraft.cockpitSampled`, read **on change every frame**. It is separate from the 10 Hz position sample, and it is sent to clients on the existing `aircraft.autoflight` (≤ 10 Hz) and `aircraft.systems` (≤ 4 Hz) channels.
+- The cockpit state is published as its own event, `aircraft.cockpitSampled`, read **on change every frame** (since 2026-11: checked every 2nd frame, with a change threshold on the analog values that drift on their own, see [13-simulator-integration.md](../architecture/13-simulator-integration.md#simulator-cpu-budget)). It is separate from the 10 Hz position sample, and it is sent to clients on the existing `aircraft.autoflight` (≤ 10 Hz) and `aircraft.systems` (≤ 4 Hz) channels.
 
 ### `CommandService` in the application layer owns the lifecycle
 

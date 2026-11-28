@@ -26,7 +26,7 @@ import {
   type ConnectionStatus,
 } from '@remote-cockpit/domain';
 import { initialKinematicState, step, type KinematicState } from './kinematics';
-import { applyMockCommand, initialMockCockpit, seededRandom } from './mock-cockpit';
+import { applyMockCommand, initialMockCockpit, mockFirePanel, seededRandom } from './mock-cockpit';
 import {
   INITIAL_MOCK_LOAD,
   boardingDone,
@@ -44,6 +44,11 @@ export interface MockSimulatorOptions {
   /** Samples per second (default 10). */
   readonly sampleRateHz?: number;
   readonly scenario?: readonly ScenarioSegment[];
+  /**
+   * Scenario seconds per real second (default 1). Above 1 the aircraft moves through its script
+   * faster, at the same sample rate and command latency: e2e tests then wait less for it.
+   */
+  readonly timeScale?: number;
   /**
    * Simulated command latency (send → aircraft reacts), drawn uniformly from this range with a
    * fixed seed. Default 30-100 ms, a typical SimConnect round trip.
@@ -68,6 +73,8 @@ const towards = (from: number, to: number, step: number): number =>
   Math.abs(to - from) <= step ? to : from + Math.sign(to - from) * step;
 /** How long a CALLS pushbutton stays held. */
 const CALL_HOLD_MS = 500;
+/** How long a fire TEST pushbutton stays held (as the A32NX profile holds it). */
+const FIRE_TEST_HOLD_MS = 3_000;
 /** IDENT squawks for about 18 s, then resets by itself. */
 const IDENT_MS = 18_000;
 
@@ -112,6 +119,7 @@ export class MockSimulatorProvider implements ISimulatorProvider {
   private elapsedS = 0;
   private ticks = 0;
   private readonly periodMs: number;
+  private readonly timeScale: number;
   private readonly scenario: readonly ScenarioSegment[];
   private cockpit: CockpitState;
   private load: MockLoad = INITIAL_MOCK_LOAD;
@@ -121,6 +129,7 @@ export class MockSimulatorProvider implements ISimulatorProvider {
 
   constructor(private readonly options: MockSimulatorOptions) {
     this.periodMs = 1000 / (options.sampleRateHz ?? 10);
+    this.timeScale = options.timeScale ?? 1;
     this.scenario = options.scenario ?? MOCK_SCENARIO;
     this.kinematics = initialKinematicState(this.scenario);
     this.cockpit = initialMockCockpit(options.clock.now());
@@ -202,6 +211,10 @@ export class MockSimulatorProvider implements ISimulatorProvider {
           ...s,
           overhead: { ...s.overhead, calls: { ...s.overhead.calls, [command.call]: false } },
         }));
+      });
+    } else if (command.type === 'fire.test') {
+      this.after(FIRE_TEST_HOLD_MS, () => {
+        update((s) => ({ ...s, firePanel: mockFirePanel(s.firePanel, s.fire) }));
       });
     } else if (command.type === 'press.manVs') {
       this.after(CALL_HOLD_MS, () => {
@@ -327,7 +340,7 @@ export class MockSimulatorProvider implements ISimulatorProvider {
   }
 
   private tick(): void {
-    const dtS = this.periodMs / 1000;
+    const dtS = (this.periodMs / 1000) * this.timeScale;
     const segment = segmentAt(this.scenario, this.elapsedS);
     this.elapsedS += dtS;
     if (segment !== this.currentSegment) {

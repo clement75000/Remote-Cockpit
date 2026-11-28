@@ -99,7 +99,7 @@ function renderAt(path: string, initial: ChecklistSessionDto | null = session())
 
 beforeEach(() => {
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
-  usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' } });
+  usePreferencesStore.setState({ theme: { kind: 'preset', id: 'dark' }, confirmDestructive: true });
   serverSession = session();
   fetchMock = vi.fn<Fetch>((url, init) => {
     const item = /^\/api\/v1\/checklists\/session\/([^/]+)\/items\/([^/]+)$/.exec(url);

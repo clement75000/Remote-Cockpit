@@ -23,6 +23,8 @@ import {
   type RadarMode,
   type RadarSys,
   type NdMode,
+  type NdRange,
+  type NavaidMode,
   type WiperSpeed,
   type CockpitState,
   type DoorPosition,
@@ -35,20 +37,44 @@ import {
   TCAS_MODES,
   TCAS_TRAFFIC,
   TRANSPONDER_MODES,
+  PACK_FLOW_POSITIONS,
+  X_BLEED_POSITIONS,
+  ZONE_TEMP_RANGE,
+  celsius,
+  type Celsius,
+  volts,
+  type FirePanelState,
+  type LensLights,
+  type OverheadIndicatorId,
+  type OverheadLights,
+  type OverheadPushbuttonId,
 } from '@remote-cockpit/domain';
 import type { SimVarDefinition, SimVarValue } from '../../session';
 import { A32NX_LOADING_VARIABLES, toA32nxLoadingState } from './a32nx-loading';
 
-const lvar = (name: string): SimVarDefinition => ({
+const lvar = (name: string, epsilon?: number): SimVarDefinition => ({
   name: `L:${name}`,
   unit: 'number',
   type: 'float64',
+  ...(epsilon === undefined ? {} : { epsilon }),
 });
-const simvar = (name: string, unit: string): SimVarDefinition => ({
+const simvar = (name: string, unit: string, epsilon?: number): SimVarDefinition => ({
   name,
   unit,
   type: 'float64',
+  ...(epsilon === undefined ? {} : { epsilon }),
 });
+
+/**
+ * Change thresholds for the analog values that drift every frame on their own (engines running,
+ * fuel burning). Without them the on-change cockpit block is re-sent at the simulator's frame rate
+ * (≈ 280 variables, 30-60 times a second). Values moved only by the pilot (trims, levers, knobs)
+ * keep 0: their read-back tolerances are tighter than any useful threshold.
+ */
+const N1_EPSILON = 0.2; // %
+const FUEL_WEIGHT_EPSILON_LB = 10;
+const FUEL_LINE_EPSILON_PSI = 0.5; // pump FAULT threshold is 6 psi
+const VOLTS_EPSILON = 0.05;
 
 /** `PUSHBACK STATE`: 3 = no pushback; anything else = the tug is pushing. */
 const pushbackActive = (state: number | undefined): boolean =>
@@ -120,6 +146,10 @@ export const ND_MODE_POSITIONS = [
   'arc',
   'plan',
 ] as const satisfies readonly NdMode[];
+/** `A32NX_FCU_EFIS_x_EFIS_RANGE`: 0 = 10 NM … 5 = 320 NM. */
+export const ND_RANGE_POSITIONS = [10, 20, 40, 80, 160, 320] as const satisfies readonly NdRange[];
+/** `A32NX_FCU_EFIS_x_NAVAID_n_MODE`: 0 = OFF, 1 = ADF, 2 = VOR. */
+export const NAVAID_POSITIONS = ['off', 'adf', 'vor'] as const satisfies readonly NavaidMode[];
 /** `XMLVAR_A320_WEATHERRADAR_SYS`: 0 = SYS 1, 1 = OFF, 2 = SYS 2. */
 export const RADAR_SYS_POSITIONS = ['sys1', 'off', 'sys2'] as const satisfies readonly RadarSys[];
 /** `XMLVAR_A320_WEATHERRADAR_MODE`: 0 = WX, 1 = WX+T, 2 = TURB, 3 = MAP. */
@@ -146,6 +176,8 @@ export const HPA_PER_INHG = 33.8639;
 /** FUEL panel: tank pumps are `FUELSYSTEM PUMP SWITCH:n`, the centre tank transfer valves `VALVE`. */
 export const FUEL_TANK_PUMPS = { l1: 2, l2: 5, r1: 3, r2: 6 } as const;
 export const FUEL_CENTRE_VALVES = { c1: 9, c2: 10 } as const;
+/** Fuel line read by each tank pump's FAULT legend (A320_NEO_INTERIOR.xml, FUEL_LINE). */
+export const FUEL_PUMP_LINES = { l1: 7, l2: 9, r1: 8, r2: 10 } as const;
 /** FUEL X FEED: `FUELSYSTEM VALVE:3` (A32NX_Interior_Misc.xml, FBW_Airbus_Fuel_Crossfeed). */
 export const FUEL_CROSSFEED_VALVE = 3;
 /** Wiper selectors are electrical circuits; the power setting is the speed (75 = SLOW). */
@@ -261,8 +293,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['eng2Master', simvar('FUELSYSTEM VALVE SWITCH:2', 'bool')],
   ['eng1State', lvar('A32NX_ENGINE_STATE:1')],
   ['eng2State', lvar('A32NX_ENGINE_STATE:2')],
-  ['eng1N1', lvar('A32NX_ENGINE_N1:1')],
-  ['eng2N1', lvar('A32NX_ENGINE_N1:2')],
+  ['eng1N1', lvar('A32NX_ENGINE_N1:1', N1_EPSILON)],
+  ['eng2N1', lvar('A32NX_ENGINE_N1:2', N1_EPSILON)],
   ['engMode', lvar('XMLVAR_ENG_MODE_SEL')],
   ['apuMaster', lvar('A32NX_OVHD_APU_MASTER_SW_PB_IS_ON')],
   ['apuStart', lvar('A32NX_OVHD_APU_START_PB_IS_ON')],
@@ -271,6 +303,21 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['fireEng1', lvar('A32NX_FIRE_BUTTON_ENG1')],
   ['fireEng2', lvar('A32NX_FIRE_BUTTON_ENG2')],
   ['fireApu', lvar('A32NX_FIRE_BUTTON_APU')],
+  // FIRE panel (A32NX_Interior_Fire.xml): guards, bottles, TEST, and the fire itself.
+  ['fireGuardEng1', lvar('A32NX_FIRE_GUARD_ENG1')],
+  ['fireGuardEng2', lvar('A32NX_FIRE_GUARD_ENG2')],
+  ['fireGuardApu', lvar('A32NX_FIRE_GUARD_APU')],
+  ['fireTestEng1', lvar('A32NX_FIRE_TEST_ENG1')],
+  ['fireTestEng2', lvar('A32NX_FIRE_TEST_ENG2')],
+  ['fireTestApu', lvar('A32NX_FIRE_TEST_APU')],
+  ['eng1Agent1', lvar('A32NX_FIRE_ENG1_AGENT1_Discharge')],
+  ['eng1Agent2', lvar('A32NX_FIRE_ENG1_AGENT2_Discharge')],
+  ['apuAgent', lvar('A32NX_FIRE_APU_AGENT1_Discharge')],
+  ['eng2Agent1', lvar('A32NX_FIRE_ENG2_AGENT1_Discharge')],
+  ['eng2Agent2', lvar('A32NX_FIRE_ENG2_AGENT2_Discharge')],
+  ['eng1OnFire', simvar('ENG ON FIRE:1', 'bool')],
+  ['eng2OnFire', simvar('ENG ON FIRE:2', 'bool')],
+  ['apuOnFire', simvar('APU ON FIRE DETECTED', 'bool')],
   // Radios (FR-FD-07)
   ['com1Active', simvar('COM ACTIVE FREQUENCY:1', 'kHz')],
   ['com1Standby', simvar('COM STANDBY FREQUENCY:1', 'kHz')],
@@ -316,6 +363,118 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['adirs3', lvar('A32NX_OVHD_ADIRS_IR_3_MODE_SELECTOR_KNOB')],
   ['bat1', lvar('A32NX_OVHD_ELEC_BAT_1_PB_IS_AUTO')],
   ['bat2', lvar('A32NX_OVHD_ELEC_BAT_2_PB_IS_AUTO')],
+  ['bat1Volts', lvar('A32NX_ELEC_BAT_1_POTENTIAL', VOLTS_EPSILON)],
+  // Pushbutton lens lights (ModelBehaviorDefs/A32NX/Airbus.xml, FBW_Push_Toggle): ANN LT on TEST
+  // (0) with DC 2 powered lights every legend; each legend also needs its own bus.
+  ['dc2Powered', lvar('A32NX_ELEC_DC_2_BUS_IS_POWERED')],
+  ['dcBatPowered', lvar('A32NX_ELEC_DC_BAT_BUS_IS_POWERED')],
+  ['acEssShedPowered', lvar('A32NX_ELEC_AC_ESS_SHED_BUS_IS_POWERED')],
+  ['acStatInvPowered', lvar('A32NX_ELEC_AC_STAT_INV_BUS_IS_POWERED')],
+  ['ac1Powered', lvar('A32NX_ELEC_AC_1_BUS_IS_POWERED')],
+  ['pack1Fault', lvar('A32NX_OVHD_COND_PACK_1_PB_HAS_FAULT')],
+  ['pressModeSelFault', lvar('A32NX_OVHD_PRESS_MODE_SEL_PB_HAS_FAULT')],
+  // ELEC / HYD / fuel MODE SEL pushbuttons (A320_NEO_INTERIOR.xml and their templates).
+  ['gen1', simvar('GENERAL ENG MASTER ALTERNATOR:1', 'bool')],
+  ['gen2', simvar('GENERAL ENG MASTER ALTERNATOR:2', 'bool')],
+  ['apuGen', simvar('APU GENERATOR SWITCH:1', 'bool')],
+  ['busTie', lvar('A32NX_OVHD_ELEC_BUS_TIE_PB_IS_AUTO')],
+  ['acEssFeed', lvar('A32NX_OVHD_ELEC_AC_ESS_FEED_PB_IS_NORMAL')],
+  ['commercial', lvar('A32NX_OVHD_ELEC_COMMERCIAL_PB_IS_ON')],
+  ['galyCab', lvar('A32NX_OVHD_ELEC_GALY_AND_CAB_PB_IS_AUTO')],
+  ['hydEng1Pump', lvar('A32NX_OVHD_HYD_ENG_1_PUMP_PB_IS_AUTO')],
+  ['hydEng2Pump', lvar('A32NX_OVHD_HYD_ENG_2_PUMP_PB_IS_AUTO')],
+  ['hydBlueElecPump', lvar('A32NX_OVHD_HYD_EPUMPB_PB_IS_AUTO')],
+  ['hydYellowElecPump', lvar('A32NX_OVHD_HYD_EPUMPY_PB_IS_AUTO')],
+  ['hydPtu', lvar('A32NX_OVHD_HYD_PTU_PB_IS_AUTO')],
+  ['fuelModeSelManual', lvar('A32NX_OVHD_FUEL_MODESEL_MANUAL')],
+  // ADIRS IR / ADR pushbuttons (FBW_Airbus_ADIRS_IR_/ADR_Button) and the ON BAT light.
+  ['adirsIr1', lvar('A32NX_OVHD_ADIRS_IR_1_PB_IS_ON')],
+  ['adirsIr1Fault', lvar('A32NX_OVHD_ADIRS_IR_1_PB_HAS_FAULT')],
+  ['adirsAdr1', lvar('A32NX_OVHD_ADIRS_ADR_1_PB_IS_ON')],
+  ['adirsAdr1Fault', lvar('A32NX_OVHD_ADIRS_ADR_1_PB_HAS_FAULT')],
+  ['adirsIr2', lvar('A32NX_OVHD_ADIRS_IR_2_PB_IS_ON')],
+  ['adirsIr2Fault', lvar('A32NX_OVHD_ADIRS_IR_2_PB_HAS_FAULT')],
+  ['adirsAdr2', lvar('A32NX_OVHD_ADIRS_ADR_2_PB_IS_ON')],
+  ['adirsAdr2Fault', lvar('A32NX_OVHD_ADIRS_ADR_2_PB_HAS_FAULT')],
+  ['adirsIr3', lvar('A32NX_OVHD_ADIRS_IR_3_PB_IS_ON')],
+  ['adirsIr3Fault', lvar('A32NX_OVHD_ADIRS_IR_3_PB_HAS_FAULT')],
+  ['adirsAdr3', lvar('A32NX_OVHD_ADIRS_ADR_3_PB_IS_ON')],
+  ['adirsAdr3Fault', lvar('A32NX_OVHD_ADIRS_ADR_3_PB_HAS_FAULT')],
+  ['adirsOnBat', lvar('A32NX_OVHD_ADIRS_ON_BAT_IS_ILLUMINATED')],
+  // AIR COND pushbuttons (FBW_Airbus_Engine_/APU_Bleed_Switch, HOT AIR, RAM AIR).
+  ['engBleed1', lvar('A32NX_OVHD_PNEU_ENG_1_BLEED_PB_IS_AUTO')],
+  ['engBleed1Fault', lvar('A32NX_OVHD_PNEU_ENG_1_BLEED_PB_HAS_FAULT')],
+  ['engBleed2', lvar('A32NX_OVHD_PNEU_ENG_2_BLEED_PB_IS_AUTO')],
+  ['engBleed2Fault', lvar('A32NX_OVHD_PNEU_ENG_2_BLEED_PB_HAS_FAULT')],
+  ['apuBleedFault', lvar('A32NX_OVHD_PNEU_APU_BLEED_PB_HAS_FAULT')],
+  ['hotAir', lvar('A32NX_OVHD_COND_HOT_AIR_PB_IS_ON')],
+  ['hotAirFault', lvar('A32NX_OVHD_COND_HOT_AIR_PB_HAS_FAULT')],
+  ['ramAir', lvar('A32NX_AIRCOND_RAMAIR_TOGGLE')],
+  ['ramAirFault', lvar('A32NX_AIRCOND_RAMAIR_FAULT')],
+  // AIR COND knobs: 3-position selectors (A32NX_AIRBUS_PACK_SELECTOR_TEMPLATE) and the zone
+  // temperature knobs, 0-300 for COLD 18 °C to HOT 30 °C (FBW_AIRLINER_Aircond_Knob_SubTemplate).
+  ['packFlow', lvar('A32NX_KNOB_OVHD_AIRCOND_PACKFLOW_Position')],
+  ['xBleed', lvar('A32NX_KNOB_OVHD_AIRCOND_XBLEED_Position')],
+  ['zoneCockpit', lvar('A32NX_OVHD_COND_CKPT_SELECTOR_KNOB')],
+  ['zoneFwdCabin', lvar('A32NX_OVHD_COND_FWD_SELECTOR_KNOB')],
+  ['zoneAftCabin', lvar('A32NX_OVHD_COND_AFT_SELECTOR_KNOB')],
+  ['gen1Fault', lvar('A32NX_OVHD_ELEC_ENG_GEN_1_PB_HAS_FAULT')],
+  ['gen2Fault', lvar('A32NX_OVHD_ELEC_ENG_GEN_2_PB_HAS_FAULT')],
+  ['apuGenFault', lvar('A32NX_OVHD_ELEC_APU_GEN_PB_HAS_FAULT')],
+  ['acEssFeedFault', lvar('A32NX_OVHD_ELEC_AC_ESS_FEED_PB_HAS_FAULT')],
+  ['galyCabFault', lvar('A32NX_OVHD_ELEC_GALY_AND_CAB_PB_HAS_FAULT')],
+  ['idg1Fault', lvar('A32NX_OVHD_ELEC_IDG_1_PB_HAS_FAULT')],
+  ['idg2Fault', lvar('A32NX_OVHD_ELEC_IDG_2_PB_HAS_FAULT')],
+  ['hydEng1PumpFault', lvar('A32NX_OVHD_HYD_ENG_1_PUMP_PB_HAS_FAULT')],
+  ['hydEng2PumpFault', lvar('A32NX_OVHD_HYD_ENG_2_PUMP_PB_HAS_FAULT')],
+  ['hydBlueElecPumpFault', lvar('A32NX_OVHD_HYD_EPUMPB_PB_HAS_FAULT')],
+  ['hydYellowElecPumpFault', lvar('A32NX_OVHD_HYD_EPUMPY_PB_HAS_FAULT')],
+  ['hydPtuFault', lvar('A32NX_OVHD_HYD_PTU_PB_HAS_FAULT')],
+  // Fuel MODE SEL FAULT: centre tank > 550 lb while a wing tank is < 11 000 lb.
+  ['fuelTankCentreLb', simvar('FUELSYSTEM TANK WEIGHT:1', 'pound', FUEL_WEIGHT_EPSILON_LB)],
+  ['fuelTankLeftLb', simvar('FUELSYSTEM TANK WEIGHT:2', 'pound', FUEL_WEIGHT_EPSILON_LB)],
+  ['fuelTankRightLb', simvar('FUELSYSTEM TANK WEIGHT:3', 'pound', FUEL_WEIGHT_EPSILON_LB)],
+  ['pack2Fault', lvar('A32NX_OVHD_COND_PACK_2_PB_HAS_FAULT')],
+  ['wingAntiIceFault', lvar('A32NX_PNEU_WING_ANTI_ICE_HAS_FAULT')],
+  ['wingAntiIceSelected', lvar('A32NX_PNEU_WING_ANTI_ICE_SYSTEM_SELECTED')],
+  ['ac2Powered', lvar('A32NX_ELEC_AC_2_BUS_IS_POWERED')],
+  // Tank pump FAULT: pump on and its line under 6 psi (FUEL_LINE in A320_NEO_INTERIOR.xml).
+  [
+    'fuelLineL1',
+    simvar(
+      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.l1)}`,
+      'psi',
+      FUEL_LINE_EPSILON_PSI,
+    ),
+  ],
+  [
+    'fuelLineL2',
+    simvar(
+      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.l2)}`,
+      'psi',
+      FUEL_LINE_EPSILON_PSI,
+    ),
+  ],
+  [
+    'fuelLineR1',
+    simvar(
+      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.r1)}`,
+      'psi',
+      FUEL_LINE_EPSILON_PSI,
+    ),
+  ],
+  [
+    'fuelLineR2',
+    simvar(
+      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.r2)}`,
+      'psi',
+      FUEL_LINE_EPSILON_PSI,
+    ),
+  ],
+  ['bat1Fault', lvar('A32NX_OVHD_ELEC_BAT_1_PB_HAS_FAULT')],
+  ['bat2Fault', lvar('A32NX_OVHD_ELEC_BAT_2_PB_HAS_FAULT')],
+  ['fuelXfeedOpen', simvar(`FUELSYSTEM VALVE OPEN:${String(FUEL_CROSSFEED_VALVE)}`, 'bool')],
+  ['bat2Volts', lvar('A32NX_ELEC_BAT_2_POTENTIAL', VOLTS_EPSILON)],
   ['extPwrAvailable', lvar('A32NX_EXT_PWR_AVAIL:1')],
   ['extPwrOn', lvar('A32NX_OVHD_ELEC_EXT_PWR_PB_IS_ON')],
   // 1 = pushbutton out (OFF light): no oxygen to the crew masks.
@@ -353,6 +512,9 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['efisLArpt', lvar('A32NX_FCU_EFIS_L_ARPT_LIGHT_ON')],
   ['efisLOption', lvar('A32NX_EFIS_L_OPTION')],
   ['efisLTerr', lvar('A32NX_EFIS_TERR_L_ACTIVE')],
+  ['efisLRange', lvar('A32NX_FCU_EFIS_L_EFIS_RANGE')],
+  ['efisLNavaid1', lvar('A32NX_FCU_EFIS_L_NAVAID_1_MODE')],
+  ['efisLNavaid2', lvar('A32NX_FCU_EFIS_L_NAVAID_2_MODE')],
   ['efisRBaroMode', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_MODE')],
   ['efisRBaroValueMode', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_VALUE_MODE')],
   ['efisRBaroValue', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_VALUE')],
@@ -366,10 +528,14 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['efisRArpt', lvar('A32NX_FCU_EFIS_R_ARPT_LIGHT_ON')],
   ['efisROption', lvar('A32NX_EFIS_R_OPTION')],
   ['efisRTerr', lvar('A32NX_EFIS_TERR_R_ACTIVE')],
+  ['efisRRange', lvar('A32NX_FCU_EFIS_R_EFIS_RANGE')],
+  ['efisRNavaid1', lvar('A32NX_FCU_EFIS_R_NAVAID_1_MODE')],
+  ['efisRNavaid2', lvar('A32NX_FCU_EFIS_R_NAVAID_2_MODE')],
   // Weather radar panel
   ['radarSys', lvar('XMLVAR_A320_WEATHERRADAR_SYS')],
   ['radarMode', lvar('XMLVAR_A320_WEATHERRADAR_MODE')],
   ['radarGcs', lvar('A32NX_RADAR_GCS_AUTO')],
+  ['radarMultiscan', lvar('A32NX_RADAR_MULTISCAN_AUTO')],
   ['radarPws', lvar('A32NX_SWITCH_RADAR_PWS_POSITION')],
   // Display brightness
   ['brtCaptPfd', pot('captPfd')],
@@ -383,6 +549,20 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['integMainPanel', panelPot('integMainPanel')],
   ['floodPedestal', panelPot('floodPedestal')],
   ['ovhdInteg', panelPot('ovhdInteg')],
+  // ECAM control panel key lights: their brightness, 0 when off (FBW SystemsHost, LitEcpKey).
+  ['ecpEng', lvar('A32NX_ECP_LIGHT_ENG')],
+  ['ecpBleed', lvar('A32NX_ECP_LIGHT_BLEED')],
+  ['ecpPress', lvar('A32NX_ECP_LIGHT_PRESS')],
+  ['ecpElec', lvar('A32NX_ECP_LIGHT_ELEC')],
+  ['ecpHyd', lvar('A32NX_ECP_LIGHT_HYD')],
+  ['ecpFuel', lvar('A32NX_ECP_LIGHT_FUEL')],
+  ['ecpApu', lvar('A32NX_ECP_LIGHT_APU')],
+  ['ecpCond', lvar('A32NX_ECP_LIGHT_COND')],
+  ['ecpDoor', lvar('A32NX_ECP_LIGHT_DOOR')],
+  ['ecpWheel', lvar('A32NX_ECP_LIGHT_BRAKES')],
+  ['ecpFctl', lvar('A32NX_ECP_LIGHT_FLT_CTL')],
+  ['ecpSts', lvar('A32NX_ECP_LIGHT_STS')],
+  ['ecpClr', lvar('A32NX_ECP_LIGHT_CLR_1')],
   // Flight controls (pedestal)
   ['tla1', lvar('A32NX_AUTOTHRUST_TLA:1')],
   ['tla2', lvar('A32NX_AUTOTHRUST_TLA:2')],
@@ -450,6 +630,196 @@ const doorPosition = (ratio: number): DoorPosition =>
 function pick<T>(table: readonly T[], value: number): T | null {
   return table[Math.round(value)] ?? null;
 }
+
+/**
+ * Lens lights exactly as the A32NX model lights them: FBW_Push_Toggle (ModelBehaviorDefs/A32NX/
+ * Airbus.xml) lights a legend when (its condition OR ANN LT TEST with DC 2) AND its bus is powered.
+ * Conditions come from the templates in A32NX_Interior_Elec.xml / _Misc.xml, and each button's bus
+ * (SEQ_POWERED) from its instance in SimObjects/.../model/A320_NEO_INTERIOR.xml.
+ */
+function overheadLights(
+  on: (key: VariableKey) => boolean,
+  v: (key: VariableKey) => number,
+): OverheadLights {
+  const test = Math.round(v('annLt')) === 0 && on('dc2Powered');
+  const lit = (condition: boolean, powered: boolean) => (condition || test) && powered;
+  const acEssShed = on('acEssShedPowered');
+  /** CABIN PRESS pushbuttons: AC ESS SHED or the static inverter. */
+  const pressBus = acEssShed || on('acStatInvPowered');
+  const batteryFaultBus = acEssShed || on('acStatInvPowered');
+  const battery = (auto: VariableKey, fault: VariableKey): LensLights => ({
+    upper: lit(on(fault), batteryFaultBus),
+    lower: lit(!on(auto), on('dcBatPowered')),
+  });
+  /** FBW_Airbus_Fuel_Pump: FAULT = on with its line under 6 psi; OFF = switched off. */
+  const pump = (key: VariableKey, line: VariableKey, powered: boolean): LensLights => ({
+    upper: lit(on(key) && v(line) < 6, powered),
+    lower: lit(!on(key), powered),
+  });
+  /** FBW_Airbus_Fuel_Jet_Pump (centre tank transfer valves): OFF only. */
+  const transfer = (key: VariableKey, powered: boolean): LensLights => ({
+    upper: lit(false, powered),
+    lower: lit(!on(key), powered),
+  });
+  return {
+    batteries: { bat1: battery('bat1', 'bat1Fault'), bat2: battery('bat2', 'bat2Fault') },
+    fuelPumps: {
+      l1: pump('fuelL1', 'fuelLineL1', acEssShed),
+      l2: pump('fuelL2', 'fuelLineL2', on('ac2Powered')),
+      c1: transfer('fuelC1', on('ac2Powered')),
+      c2: transfer('fuelC2', on('ac1Powered')),
+      r1: pump('fuelR1', 'fuelLineR1', acEssShed),
+      r2: pump('fuelR2', 'fuelLineR2', on('ac2Powered')),
+    },
+    crossfeed: {
+      upper: lit(on('fuelXfeedOpen'), acEssShed),
+      lower: lit(on('fuelXfeed'), acEssShed),
+    },
+    // FBW_Airbus_External_Power_Switch: AVAIL unpowered by default, ON on AC 1.
+    externalPower: {
+      upper: lit(on('extPwrAvailable') && !on('extPwrOn'), true),
+      lower: lit(on('extPwrAvailable') && on('extPwrOn'), on('ac1Powered')),
+    },
+    packs: {
+      pack1: { upper: lit(on('pack1Fault'), acEssShed), lower: lit(!on('pack1'), acEssShed) },
+      pack2: {
+        upper: lit(on('pack2Fault'), acEssShed || on('acStatInvPowered')),
+        lower: lit(!on('pack2'), acEssShed || on('acStatInvPowered')),
+      },
+    },
+    antiIce: {
+      wing: {
+        upper: lit(on('wingAntiIceFault'), acEssShed),
+        lower: lit(on('wingAntiIceSelected'), acEssShed),
+      },
+      eng1: {
+        upper: lit(false, on('ac1Powered')),
+        lower: lit(on('antiIceEng1'), on('ac1Powered')),
+      },
+      eng2: {
+        upper: lit(false, on('ac2Powered')),
+        lower: lit(on('antiIceEng2'), on('ac2Powered')),
+      },
+    },
+    probeWindowHeat: { upper: false, lower: lit(on('probeWindowHeat'), on('ac2Powered')) },
+    // OXYGEN CREW SUPPLY: OFF from PUSH_OVHD_OXYGEN_CREW itself (FBW_Push_Toggle TOGGLE_SIMVAR).
+    crewOxygen: { upper: lit(false, acEssShed), lower: lit(on('crewOxygenOff'), acEssShed) },
+    pressModeSel: {
+      upper: lit(on('pressModeSelFault'), pressBus),
+      lower: lit(!on('pressModeSelAuto'), pressBus),
+    },
+    ditching: { upper: false, lower: lit(on('pressDitching'), pressBus) },
+    pushbuttons: overheadPushbuttonLights(on, v, lit, acEssShed, pressBus),
+  };
+}
+
+/**
+ * ELEC, HYD and fuel MODE SEL lenses: the lower legend (OFF/ALTN/MAN) lights out of the normal
+ * position, the upper one on the button's FAULT variable; each on its SEQ_POWERED bus.
+ */
+function overheadPushbuttonLights(
+  on: (key: VariableKey) => boolean,
+  v: (key: VariableKey) => number,
+  lit: (condition: boolean, powered: boolean) => boolean,
+  acEssShed: boolean,
+  essOrInv: boolean,
+): Readonly<Record<OverheadPushbuttonId | OverheadIndicatorId, LensLights>> {
+  const ac1 = on('ac1Powered');
+  const ac2 = on('ac2Powered');
+  const button = (normal: boolean, fault: boolean, powered: boolean): LensLights => ({
+    upper: lit(fault, powered),
+    lower: lit(!normal, powered),
+  });
+  const modeSelFault =
+    v('fuelTankCentreLb') > 550 && (v('fuelTankLeftLb') < 11_000 || v('fuelTankRightLb') < 11_000);
+  return {
+    gen1: button(on('gen1'), on('gen1Fault'), essOrInv),
+    gen2: button(on('gen2'), on('gen2Fault'), essOrInv),
+    apuGen: button(on('apuGen'), on('apuGenFault'), essOrInv),
+    busTie: button(on('busTie'), false, essOrInv),
+    acEssFeed: button(on('acEssFeed'), on('acEssFeedFault'), ac2),
+    commercial: button(on('commercial'), false, ac2),
+    galyCab: button(on('galyCab'), on('galyCabFault'), acEssShed),
+    hydEng1Pump: button(on('hydEng1Pump'), on('hydEng1PumpFault'), ac1),
+    hydEng2Pump: button(on('hydEng2Pump'), on('hydEng2PumpFault'), ac2),
+    hydBlueElecPump: button(on('hydBlueElecPump'), on('hydBlueElecPumpFault'), acEssShed),
+    hydYellowElecPump: button(on('hydYellowElecPump'), on('hydYellowElecPumpFault'), ac2),
+    hydPtu: button(on('hydPtu'), on('hydPtuFault'), ac2),
+    fuelModeSel: button(!on('fuelModeSelManual'), modeSelFault, ac1),
+    // IR/ADR 1 and 3 on AC 1, 2 on AC 2 (A320_NEO_INTERIOR.xml).
+    adirsIr1: button(on('adirsIr1'), on('adirsIr1Fault'), ac1),
+    adirsIr2: button(on('adirsIr2'), on('adirsIr2Fault'), ac2),
+    adirsIr3: button(on('adirsIr3'), on('adirsIr3Fault'), ac1),
+    adirsAdr1: button(on('adirsAdr1'), on('adirsAdr1Fault'), ac1),
+    adirsAdr2: button(on('adirsAdr2'), on('adirsAdr2Fault'), ac2),
+    adirsAdr3: button(on('adirsAdr3'), on('adirsAdr3Fault'), ac1),
+    adirsOnBat: { upper: lit(on('adirsOnBat'), true), lower: false },
+    engBleed1: button(on('engBleed1'), on('engBleed1Fault'), ac1),
+    engBleed2: button(on('engBleed2'), on('engBleed2Fault'), ac2),
+    hotAir: button(on('hotAir'), on('hotAirFault'), essOrInv),
+    // RAM AIR: normal is off; its blue ON lights when selected.
+    ramAir: button(!on('ramAir'), on('ramAirFault'), acEssShed),
+    apuBleed: { upper: lit(on('apuBleedFault'), acEssShed), lower: lit(on('apuBleed'), acEssShed) },
+    idg1: { upper: lit(on('idg1Fault'), essOrInv), lower: lit(false, essOrInv) },
+    idg2: { upper: lit(on('idg2Fault'), essOrInv), lower: lit(false, essOrInv) },
+  };
+}
+
+/**
+ * FIRE panel as the A32NX lights it (A32NX_Interior_Fire.xml): the red FIRE pushbutton on TEST or
+ * a fire; each AGENT's SQUIB once its FIRE pushbutton is released and DISCH once discharged, both
+ * on TEST too. ANN LT TEST lights everything; each light needs its buses (A320_NEO_INTERIOR.xml).
+ */
+function firePanelState(
+  on: (key: VariableKey) => boolean,
+  v: (key: VariableKey) => number,
+): FirePanelState {
+  const annTest = Math.round(v('annLt')) === 0 && on('dc2Powered');
+  const essOrInv = on('acEssShedPowered') || on('acStatInvPowered');
+  const ac1 = on('ac1Powered');
+  const ac2 = on('ac2Powered');
+  const handle = (test: VariableKey, fire: VariableKey, powered: boolean) =>
+    (on(test) || on(fire) || annTest) && powered;
+  const agent = (
+    test: VariableKey,
+    released: VariableKey,
+    discharged: VariableKey,
+    powered: boolean,
+  ): LensLights => ({
+    upper: (on(test) || on(released) || annTest) && powered,
+    lower: (on(test) || on(discharged) || annTest) && powered,
+  });
+  return {
+    guards: { eng1: on('fireGuardEng1'), eng2: on('fireGuardEng2'), apu: on('fireGuardApu') },
+    agentsDischarged: {
+      eng1Agent1: on('eng1Agent1'),
+      eng1Agent2: on('eng1Agent2'),
+      apuAgent: on('apuAgent'),
+      eng2Agent1: on('eng2Agent1'),
+      eng2Agent2: on('eng2Agent2'),
+    },
+    lights: {
+      handles: {
+        eng1: handle('fireTestEng1', 'eng1OnFire', essOrInv || ac2),
+        eng2: handle('fireTestEng2', 'eng2OnFire', essOrInv || ac2),
+        apu: handle('fireTestApu', 'apuOnFire', essOrInv || ac1),
+      },
+      agents: {
+        eng1Agent1: agent('fireTestEng1', 'fireEng1', 'eng1Agent1', essOrInv),
+        eng1Agent2: agent('fireTestEng1', 'fireEng1', 'eng1Agent2', ac2),
+        apuAgent: agent('fireTestApu', 'fireApu', 'apuAgent', essOrInv),
+        eng2Agent1: agent('fireTestEng2', 'fireEng2', 'eng2Agent1', ac2),
+        eng2Agent2: agent('fireTestEng2', 'fireEng2', 'eng2Agent2', essOrInv),
+      },
+    },
+  };
+}
+
+/** Zone knob (0-300) to its temperature: COLD 18 °C to HOT 30 °C. */
+export const zoneTemp = (knob: number): Celsius =>
+  celsius(Math.round((ZONE_TEMP_RANGE.min + (knob / ZONE_KNOB_MAX) * 12) * 10) / 10);
+/** Full travel of a zone temperature knob. */
+export const ZONE_KNOB_MAX = 300;
 
 /** Anti-corruption layer: A32NX variables → domain `CockpitState`. `null` if malformed. */
 export function toA32nxCockpitState(
@@ -564,6 +934,7 @@ export function toA32nxCockpitState(
       bleed: on('apuBleed'),
     },
     fire: { eng1: on('fireEng1'), eng2: on('fireEng2'), apu: on('fireApu') },
+    firePanel: firePanelState(on, v),
     radios: {
       com1: { active: khz('com1Active'), standby: khz('com1Standby') },
       com2: { active: khz('com2Active'), standby: khz('com2Standby') },
@@ -602,6 +973,33 @@ export function toA32nxCockpitState(
       fuelCrossfeed: on('fuelXfeed'),
       adirs: { ir1: adirs1, ir2: adirs2, ir3: adirs3 },
       batteries: { bat1: on('bat1'), bat2: on('bat2') },
+      batteryVoltage: { bat1: volts(v('bat1Volts')), bat2: volts(v('bat2Volts')) },
+      pushbuttons: {
+        gen1: on('gen1'),
+        gen2: on('gen2'),
+        apuGen: on('apuGen'),
+        busTie: on('busTie'),
+        acEssFeed: on('acEssFeed'),
+        commercial: on('commercial'),
+        galyCab: on('galyCab'),
+        hydEng1Pump: on('hydEng1Pump'),
+        hydEng2Pump: on('hydEng2Pump'),
+        hydBlueElecPump: on('hydBlueElecPump'),
+        hydYellowElecPump: on('hydYellowElecPump'),
+        hydPtu: on('hydPtu'),
+        fuelModeSel: !on('fuelModeSelManual'),
+        adirsIr1: on('adirsIr1'),
+        adirsIr2: on('adirsIr2'),
+        adirsIr3: on('adirsIr3'),
+        adirsAdr1: on('adirsAdr1'),
+        adirsAdr2: on('adirsAdr2'),
+        adirsAdr3: on('adirsAdr3'),
+        engBleed1: on('engBleed1'),
+        engBleed2: on('engBleed2'),
+        hotAir: on('hotAir'),
+        ramAir: !on('ramAir'),
+      },
+      lights: overheadLights(on, v),
       externalPower: { available: on('extPwrAvailable'), on: on('extPwrOn') },
       crewOxygen: !on('crewOxygenOff'),
       calls: { mech: on('callMech'), all: on('callAll'), fwd: on('callFwd'), aft: on('callAft') },
@@ -612,6 +1010,15 @@ export function toA32nxCockpitState(
       antiIce: { wing: on('antiIceWing'), eng1: on('antiIceEng1'), eng2: on('antiIceEng2') },
       probeWindowHeat: on('probeWindowHeat'),
       packs: { pack1: on('pack1'), pack2: on('pack2') },
+      airCond: {
+        packFlow: pick(PACK_FLOW_POSITIONS, v('packFlow')) ?? 'norm',
+        xBleed: pick(X_BLEED_POSITIONS, v('xBleed')) ?? 'auto',
+        zoneTemps: {
+          cockpit: zoneTemp(v('zoneCockpit')),
+          fwdCabin: zoneTemp(v('zoneFwdCabin')),
+          aftCabin: zoneTemp(v('zoneAftCabin')),
+        },
+      },
       cabinPressure: {
         modeSelAuto: on('pressModeSelAuto'),
         landingElevation:
@@ -627,6 +1034,7 @@ export function toA32nxCockpitState(
       sys: pick(RADAR_SYS_POSITIONS, v('radarSys')) ?? 'off',
       mode: pick(RADAR_MODE_POSITIONS, v('radarMode')) ?? 'wx',
       gcs: v('radarGcs') > 0.5,
+      multiscan: v('radarMultiscan') > 0.5,
       pws: v('radarPws') > 0.5,
     },
     displays: {
@@ -642,6 +1050,25 @@ export function toA32nxCockpitState(
       integMainPanel: brightness('integMainPanel'),
       floodPedestal: brightness('floodPedestal'),
       ovhdInteg: brightness('ovhdInteg'),
+    },
+    ecamLights: {
+      toConfig: false,
+      emerCanc: false,
+      eng: v('ecpEng') > 0,
+      bleed: v('ecpBleed') > 0,
+      press: v('ecpPress') > 0,
+      elec: v('ecpElec') > 0,
+      hyd: v('ecpHyd') > 0,
+      fuel: v('ecpFuel') > 0,
+      apu: v('ecpApu') > 0,
+      cond: v('ecpCond') > 0,
+      door: v('ecpDoor') > 0,
+      wheel: v('ecpWheel') > 0,
+      fctl: v('ecpFctl') > 0,
+      all: false,
+      clr: v('ecpClr') > 0,
+      sts: v('ecpSts') > 0,
+      rcl: false,
     },
     flightControls: {
       thrustLevers: { lever1: leverAngle(v('tla1')), lever2: leverAngle(v('tla2')) },
@@ -689,6 +1116,8 @@ interface EfisKeys {
   /** Deprecated `A32NX_EFIS_x_OPTION` flags; 16 = airports. */
   readonly option: VariableKey;
   readonly terr: VariableKey;
+  readonly range: VariableKey;
+  readonly navaids: readonly [VariableKey, VariableKey];
 }
 
 const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
@@ -708,6 +1137,8 @@ const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
     arpt: 'efisLArpt',
     option: 'efisLOption',
     terr: 'efisLTerr',
+    range: 'efisLRange',
+    navaids: ['efisLNavaid1', 'efisLNavaid2'],
   },
   R: {
     baroMode: 'efisRBaroMode',
@@ -725,6 +1156,8 @@ const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
     arpt: 'efisRArpt',
     option: 'efisROption',
     terr: 'efisRTerr',
+    range: 'efisRRange',
+    navaids: ['efisRNavaid1', 'efisRNavaid2'],
   },
 };
 
@@ -738,7 +1171,10 @@ const FILTERS = ['cstr', 'wpt', 'vord', 'ndb'] as const satisfies readonly NdFil
 function efisPanel(v: (key: VariableKey) => number, keys: EfisKeys): EfisState | null {
   const baroMode = pick(BARO_MODES, v(keys.baroMode));
   const ndMode = pick(ND_MODE_POSITIONS, v(keys.ndMode));
-  if (!baroMode || !ndMode) return null;
+  const ndRange = pick(ND_RANGE_POSITIONS, v(keys.range));
+  const navaid1 = pick(NAVAID_POSITIONS, v(keys.navaids[0]));
+  const navaid2 = pick(NAVAID_POSITIONS, v(keys.navaids[1]));
+  if (!baroMode || !ndMode || ndRange === null || !navaid1 || !navaid2) return null;
   const valueMode = Math.round(v(keys.valueMode));
   const value = v(keys.value);
   return {
@@ -750,6 +1186,8 @@ function efisPanel(v: (key: VariableKey) => number, keys: EfisKeys): EfisState |
         : hectopascals(valueMode === BARO_VALUE_INHG ? value * HPA_PER_INHG : value),
     ls: v(keys.ls) > 0.5,
     ndMode,
+    ndRange,
+    navaids: [navaid1, navaid2],
     ndFilter: FILTERS.find((filter) => v(keys.filters[filter]) > 0.5) ?? 'none',
     arpt: v(keys.arpt) > 0.5 || hasFlag(v(keys.option), OPTION_AIRPORTS),
     terrOnNd: v(keys.terr) > 0.5,

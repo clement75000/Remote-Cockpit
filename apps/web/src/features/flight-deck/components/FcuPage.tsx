@@ -28,9 +28,15 @@ import { FcuKnobPanel } from './FcuKnobPanel';
 import { FcuModeRow } from './FcuModeRow';
 import { FcuWindow } from './FcuWindow';
 import { GuardDialog } from './GuardDialog';
+import { PanelMaterial, PanelSurface } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
-  root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
+  root: {
+    position: 'relative',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalM,
+  },
   // The glareshield, left to right, on one row from tablets up (docs/architecture/17 §8.2.1).
   glareshield: {
     display: 'grid',
@@ -47,7 +53,21 @@ const useStyles = makeStyles({
     '@media (min-width: 600px)': { gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' },
   },
   status: { minHeight: '20px' },
-  camera: { display: 'flex', justifyContent: 'flex-end' },
+  /**
+   * From tablets up, in the middle of the mode row, between FD · LS and the FCU's toggles: its own
+   * row cost the autoflight keys their place on screen. On phones, its own row.
+   */
+  camera: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    '@media (min-width: 600px)': {
+      position: 'absolute',
+      zIndex: 1,
+      top: `calc(${tokens.spacingHorizontalM} + ${tokens.strokeWidthThin})`,
+      left: '50%',
+      transform: 'translateX(-50%)',
+    },
+  },
 });
 
 /** Each control the status line can speak for: its targets and spoken name. */
@@ -119,86 +139,90 @@ export function FcuPage() {
       .toSorted((a, b) => b.at - a.at)[0]?.source;
 
   return (
-    <div className={styles.root} onClickCapture={follow}>
-      <div className={styles.camera}>
-        <CameraShortcut card={FCU_CARD} title="FCU" />
-      </div>
-      <FcuModeRow
-        autoflight={autoflight}
-        systems={systems}
-        fcu={fcu}
-        efis={can('efis')}
-        lifecycle={commands.lifecycle}
-        send={commands.send}
-      />
-      {fcu && phone ? (
-        <FcuKnobPanel
-          views={views}
-          selected={knob}
-          onSelect={setKnob}
-          lifecycle={(view) => commands.lifecycle(view.targets)}
-          onStep={step}
-          onPush={push}
-          onPull={pull}
-          haptics={haptics}
-        />
-      ) : null}
-      {fcu && !phone ? (
-        <div className={styles.glareshield}>
-          {views.map((view) => (
-            <FcuWindow
-              key={view.knob}
-              view={view}
-              lifecycle={commands.lifecycle(view.targets)}
-              disabled={false}
-              haptics={haptics}
-              onStep={(delta, accelerated) => {
-                step(view, delta, accelerated);
-              }}
-              onPush={() => {
-                push(view);
-              }}
-              onPull={() => {
-                pull(view);
-              }}
-            />
-          ))}
+    // The glareshield: one panel in the overhead's paint, lettering lit by the main panel and
+    // pedestal integral lighting (the aircraft's FCU lighting is not read separately).
+    <PanelMaterial texture="a320" integral={systems?.panelLights.integMainPanel ?? null}>
+      <PanelSurface className={styles.root} onClickCapture={follow}>
+        <div className={styles.camera}>
+          <CameraShortcut card={FCU_CARD} title="FCU" />
         </div>
-      ) : null}
-      {can('autopilot') ? (
-        <section className={styles.autoflight} aria-label="Autoflight">
-          {buttons.map(({ button, label, accessibleName }) => {
-            const lit = buttonLit(autoflight, button);
-            const shown = annunciator(lit, commands.lifecycle([`autoflight.${button}`]));
-            const legend = buttonLegend(autoflight, button);
-            return (
-              <AnnunciatorButton
-                key={button}
-                label={label}
-                accessibleName={accessibleName}
-                state={shown.state}
-                lit={shown.lit}
-                armed={buttonArmed(autoflight, button)}
-                size={CRITICAL_BUTTONS.has(button) ? 'critical' : 'control'}
-                {...(legend ? { legend } : {})}
-                onPress={() => {
-                  commands.send({ type: 'autoflight.set', button, on: !lit });
+        <FcuModeRow
+          autoflight={autoflight}
+          systems={systems}
+          fcu={fcu}
+          efis={can('efis')}
+          lifecycle={commands.lifecycle}
+          send={commands.send}
+        />
+        {fcu && phone ? (
+          <FcuKnobPanel
+            views={views}
+            selected={knob}
+            onSelect={setKnob}
+            lifecycle={(view) => commands.lifecycle(view.targets)}
+            onStep={step}
+            onPush={push}
+            onPull={pull}
+            haptics={haptics}
+          />
+        ) : null}
+        {fcu && !phone ? (
+          <div className={styles.glareshield}>
+            {views.map((view) => (
+              <FcuWindow
+                key={view.knob}
+                view={view}
+                lifecycle={commands.lifecycle(view.targets)}
+                disabled={false}
+                haptics={haptics}
+                onStep={(delta, accelerated) => {
+                  step(view, delta, accelerated);
+                }}
+                onPush={() => {
+                  push(view);
+                }}
+                onPull={() => {
+                  pull(view);
                 }}
               />
-            );
-          })}
-        </section>
-      ) : null}
-      <div className={styles.status}>
-        {latest ? (
-          <CommandStatus lifecycle={commands.lifecycle(latest.targets)} control={latest.label} />
+            ))}
+          </div>
         ) : null}
-      </div>
-      <GuardDialog
-        request={commands.guardRequest}
-        onConfirm={commands.confirmGuard}
-        onCancel={commands.cancelGuard}
-      />
-    </div>
+        {can('autopilot') ? (
+          <section className={styles.autoflight} aria-label="Autoflight">
+            {buttons.map(({ button, label, accessibleName }) => {
+              const lit = buttonLit(autoflight, button);
+              const shown = annunciator(lit, commands.lifecycle([`autoflight.${button}`]));
+              const legend = buttonLegend(autoflight, button);
+              return (
+                <AnnunciatorButton
+                  key={button}
+                  label={label}
+                  accessibleName={accessibleName}
+                  state={shown.state}
+                  lit={shown.lit}
+                  armed={buttonArmed(autoflight, button)}
+                  size={CRITICAL_BUTTONS.has(button) ? 'critical' : 'control'}
+                  {...(legend ? { legend } : {})}
+                  onPress={() => {
+                    commands.send({ type: 'autoflight.set', button, on: !lit });
+                  }}
+                />
+              );
+            })}
+          </section>
+        ) : null}
+        <div className={styles.status}>
+          {latest ? (
+            <CommandStatus lifecycle={commands.lifecycle(latest.targets)} control={latest.label} />
+          ) : null}
+        </div>
+        <GuardDialog
+          request={commands.guardRequest}
+          onConfirm={commands.confirmGuard}
+          onCancel={commands.cancelGuard}
+        />
+      </PanelSurface>
+    </PanelMaterial>
   );
 }

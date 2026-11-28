@@ -275,6 +275,9 @@ describe('airport routes', () => {
     expect(loadConfig({ RC_OVERPASS_URL: 'not a url' }).ok).toBe(false);
     expect(config().mockScenario).toBe('flight');
     expect(config({ RC_MOCK_SCENARIO: 'ground' }).mockScenario).toBe('ground');
+    expect(config().mockTimeScale).toBe(1);
+    expect(config({ RC_MOCK_TIME_SCALE: '3' }).mockTimeScale).toBe(3);
+    expect(loadConfig({ RC_MOCK_TIME_SCALE: '0.5' }).ok).toBe(false);
   });
 });
 

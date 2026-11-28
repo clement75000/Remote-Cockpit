@@ -12,6 +12,19 @@
         height: 100%;
         margin: 0;
       }
+      /* The document never scrolls (each page owns its scroll regions): iOS browsers otherwise
+         leave it scrolled after their bars or the keyboard move, hiding the status strip. */
+      html,
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      #root {
+        position: fixed;
+        inset: 0;
+        /* The shell fits exactly; a taller screen outside it (pairing, keyboard up) scrolls here. */
+        overflow: auto;
+      }
       body {
         background: #12161a;
       }

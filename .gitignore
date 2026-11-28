@@ -15,5 +15,5 @@ test-results/
 !apps/api/.env.mock
 .data/
 
-# Local screenshots
+# Local app screenshots
 shots/

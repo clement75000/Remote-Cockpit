@@ -59,29 +59,50 @@ const close = (a: GeoPoint, b: GeoPoint): boolean => {
   return dx * dx + dy * dy <= JUNCTION_M * JUNCTION_M;
 };
 
+const touches = (a: readonly GeoPoint[], b: readonly GeoPoint[]): boolean =>
+  a.some((point) => b.some((other) => close(point, other)));
+
 /**
- * The taxiways that meet `name` (a shared or nearby centreline point): the chips offered after it.
- * Unknown names or no airport: every taxiway, so the pilot is never stuck.
+ * The taxiways that meet `name` (a shared or nearby centreline point), directly or through
+ * unnamed links (OSM often leaves short connectors unnamed, and ATC never reads them): the
+ * chips offered after it. Unknown names or no airport: every taxiway, so the pilot is never stuck.
  */
 export function connectedTaxiways(airport: Airport | null, name: string | null): readonly string[] {
   const all = taxiwayNames(airport);
   if (!airport || !name) return all;
-  const own = airport.taxiways.filter((t) => t.name === name).flatMap((t) => t.centerline);
+  const own = airport.taxiways.filter((t) => t.name === name);
   if (own.length === 0) return all;
+  const unnamed = airport.taxiways.filter((t) => !t.name);
+  // Walk out from the taxiway through unnamed segments; named ones met on the way are the answer.
+  const reached = [...own];
+  const visited = new Set<(typeof unnamed)[number]>();
+  const queue = [...own];
+  for (let from = queue.shift(); from; from = queue.shift()) {
+    for (const link of unnamed) {
+      if (visited.has(link) || !touches(link.centerline, from.centerline)) continue;
+      visited.add(link);
+      reached.push(link);
+      queue.push(link);
+    }
+  }
   const connected = new Set<string>();
   for (const taxiway of airport.taxiways) {
     if (!taxiway.name || taxiway.name === name || connected.has(taxiway.name)) continue;
-    if (taxiway.centerline.some((point) => own.some((mine) => close(point, mine))))
+    if (reached.some((segment) => touches(taxiway.centerline, segment.centerline)))
       connected.add(taxiway.name);
   }
   return all.filter((candidate) => connected.has(candidate));
 }
 
-/** The taxiway chips to offer next: after a taxiway, the ones meeting it; else all of them. */
+/**
+ * The taxiway chips to offer next: after a taxiway, the ones meeting it, without the one just
+ * left (no B N B N ping-pong); before any taxiway, all of them.
+ */
 export function nextTaxiwayChips(
   airport: Airport | null,
   tokens: readonly ClearanceToken[],
 ): readonly string[] {
-  const last = tokens.findLast((token) => token.kind === 'taxiway');
-  return connectedTaxiways(airport, last?.kind === 'taxiway' ? last.name : null);
+  const names = tokens.flatMap((token) => (token.kind === 'taxiway' ? [token.name] : []));
+  const previous = names.at(-2);
+  return connectedTaxiways(airport, names.at(-1) ?? null).filter((name) => name !== previous);
 }

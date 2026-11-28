@@ -72,7 +72,7 @@ interface AircraftProfile {
   readonly load: LoadMapping | null; // what the aircraft carries, 1 Hz on change (Phase 10)
 }
 interface CockpitMapping {
-  readonly variables: readonly SimVarDefinition[]; // read every frame, on change
+  readonly variables: readonly SimVarDefinition[]; // checked every 2nd frame, on change (per-variable epsilon)
   readonly toCockpitState: (
     values: readonly SimVarValue[],
     sampledAt: Timestamp,
@@ -89,7 +89,7 @@ Simulator cameras are the same in every aircraft: `withCamera(mapping)` (`profil
 
 `LoadMapping { variables, toAircraftLoad }` is read once per second, on change, apart from the per-frame cockpit read-back, because fuel and weights change every frame in flight. The A32NX profile v5 adds the boarding and refuelling targets to the cockpit variables and translates `loading.loadsheet` into the flyPad's own writes (`a32nx-loading.ts`, [ADR-0017](../adr/0017-weight-and-balance-loadsheet.md)).
 
-The expected read-back is not part of the profile. It is the domain predicate `expectedReadback(command, baseline)` over `CockpitState` ([ADR-0014](../adr/0014-flight-deck-commands.md)). The A32NX profile v2 needs no H-events or calculator code (MobiFlight WASM). They will be added as a further executor when a profile needs them.
+The expected read-back is not part of the profile. It is the domain predicate `expectedReadback(command, baseline)` over `CockpitState` ([ADR-0014](../adr/0014-flight-deck-commands.md)). The ECAM control panel keys (CLR, RCL, EMER CANC, ALL, T.O CONFIG) are read by FBW only as H-events (`A32NX_ECP_<key>_PRESSED` / `_RELEASED`), which SimConnect cannot send. The `pressHEvent` action runs them as calculator code (`(>H:…)`) through the MobiFlight WASM module's `MobiFlight.Command` channel, so those keys need the module installed. Everything else still uses native SimConnect.
 
 **Properties:**
 
@@ -114,6 +114,15 @@ stateDiagram-v2
 - **Degraded mode:** if SimBridge is down, MCDU and OFP features are hidden and everything else works. If SimConnect is down, the sim is "Disconnected" (stale-marked UI).
 - The aircraft is re-detected on `SimStart`, aircraft change, or flight load.
 - **MSFS 2020/2024:** the version is read from SimConnect app info and exposed in `status()`. Version differences stay inside `packages/simconnect` (e.g. differing default event names).
+
+### Simulator CPU budget
+
+The API usually runs on the simulator PC, so everything it asks of MSFS is paid in frame time:
+
+- **Cockpit block** (≈ 280 variables): checked every 2nd frame (`framesOnChange`, every 2) and sent only on change. Values that drift on their own carry a SimConnect change threshold (`SimVarDefinition.epsilon`): N1 0.2 %, fuel tank weights 10 lb, fuel line pressures 0.5 psi, battery volts 0.05 V. Without it, the block was re-sent every frame as soon as the engines ran. Pilot-moved controls (trims, levers, knobs) keep 0, since their read-back tolerances are tighter. A quiet cockpit is still re-published every 500 ms from the position sample.
+- **Position:** every 4th frame. **Traffic:** every 2 s within 40 NM. **Load:** once a second, on change.
+- **FMS link:** a small change probe every 2 s; the full plan is serialised only when the probe changes (ADR-0012).
+- **Process priority:** the API lowers itself to below normal at startup (`RC_PROCESS_PRIORITY`), so the OS always runs MSFS first.
 
 ## 17.5 Read-back (command confirmation)
 

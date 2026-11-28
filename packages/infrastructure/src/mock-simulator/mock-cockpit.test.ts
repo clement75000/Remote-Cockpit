@@ -162,6 +162,9 @@ describe('applyMockCommand', () => {
       { type: 'efis.baroUnit', side: 'capt', unit: 'inHg' },
       { type: 'efis.ls', side: 'capt', on: true },
       { type: 'efis.ndMode', side: 'fo', mode: 'plan' },
+      { type: 'efis.ndRange', side: 'fo', range: 160 },
+      { type: 'efis.navaid', side: 'capt', navaid: 2, mode: 'vor' },
+      { type: 'efis.navaid', side: 'capt', navaid: 1, mode: 'adf' },
       { type: 'efis.ndFilter', side: 'capt', filter: 'vord' },
       { type: 'efis.arpt', side: 'capt', on: true },
       { type: 'efis.terrOnNd', side: 'fo', on: true },
@@ -172,6 +175,8 @@ describe('applyMockCommand', () => {
       { type: 'brakes.antiskid', on: false },
     ]);
     expect(state.efis.fo.baro).toBeNull();
+    expect(state.efis.fo.ndRange).toBe(160);
+    expect(state.efis.capt.navaids).toEqual(['adf', 'vor']);
     expect(applyAll([{ type: 'efis.baroMode', side: 'fo', mode: 'qnh' }], state).efis.fo.baro).toBe(
       1013,
     );

@@ -14,10 +14,10 @@ const ROUTES = [
   '/flight/plan',
   '/flight/vnav',
   '/flight/map',
-  '/aircraft/overhead',
-  '/aircraft/engines',
+  '/overhead/adirs',
+  '/overhead/elec-air',
+  '/overhead/press-lt',
   '/aircraft/controls',
-  '/aircraft/lighting',
   '/airport/taxi',
   '/airport/info',
   '/airport/services',
@@ -39,11 +39,7 @@ const ROUTES = [
   '/settings/about',
 ];
 
-// Each test sets its own viewport: running it under both projects would only double the time.
-// eslint-disable-next-line no-empty-pattern -- Playwright requires a destructuring pattern
-test.beforeEach(({}, testInfo) => {
-  test.skip(testInfo.project.name !== 'tablet-landscape', 'viewport set per test');
-});
+// Each test sets its own viewport, so none is tagged `@layout`: they run in one project only.
 
 const SIZES = [
   { name: 'phone portrait', width: 360, height: 740 },
@@ -71,22 +67,30 @@ function overflowing(page: Page): Promise<string[]> {
   });
 }
 
+/** Routes per test: small enough for the workers to share them, large enough to pair rarely. */
+const CHUNK = 10;
+const CHUNKS = Array.from({ length: Math.ceil(ROUTES.length / CHUNK) }, (_, i) =>
+  ROUTES.slice(i * CHUNK, (i + 1) * CHUNK),
+);
+
 for (const size of SIZES) {
-  test(`every page fits a ${size.name}`, async ({ page }) => {
-    test.setTimeout(240_000);
-    await page.setViewportSize({ width: size.width, height: size.height });
-    await pairDevice(page);
-    for (const route of ROUTES) {
-      await page.goto(route);
-      await expect(page.getByRole('heading', { level: 1 })).toBeAttached();
-      await page.waitForTimeout(500);
-      expect(await overflowing(page), route).toEqual([]);
-      for (const name of ['Night theme', 'Settings', 'Section menu'])
-        await expect(
-          page.getByRole(name === 'Settings' ? 'link' : 'button', { name, exact: true }),
-        ).toBeInViewport();
-    }
-  });
+  for (const routes of CHUNKS) {
+    test(`pages fit a ${size.name}: ${routes[0] ?? ''} …`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await pairDevice(page);
+      for (const route of routes) {
+        await page.goto(route);
+        await expect(page.getByRole('heading', { level: 1 })).toBeAttached();
+        // Late content (live data, the map) may still be arriving: retry until nothing overflows.
+        await expect.poll(() => overflowing(page), { message: route }).toEqual([]);
+        for (const name of ['Night theme', 'Settings', 'Section menu'])
+          await expect(
+            page.getByRole(name === 'Settings' ? 'link' : 'button', { name, exact: true }),
+          ).toBeInViewport();
+      }
+    });
+  }
 }
 
 test('the section rail hides and shows from the strip on a phone', async ({ page }) => {

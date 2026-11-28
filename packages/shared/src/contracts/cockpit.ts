@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 /** Wire vocabulary of the flight deck (mirrors `@remote-cockpit/domain` cockpit types). */
+/** Pushbutton lens halves as lit in the aircraft. */
+const lensLightsSchema = z.object({ upper: z.boolean(), lower: z.boolean() });
+
 export const speedUnitSchema = z.enum(['kt', 'mach']);
 export const altitudeIncrementSchema = z.union([z.literal(100), z.literal(1000)]);
 export const lightIdSchema = z.enum([
@@ -34,6 +37,13 @@ export const lightPositionSchema = z.enum([
 ]);
 export const engineModeSchema = z.enum(['crank', 'norm', 'ignStart']);
 export const fireZoneSchema = z.enum(['eng1', 'eng2', 'apu']);
+export const fireAgentIdSchema = z.enum([
+  'eng1Agent1',
+  'eng1Agent2',
+  'apuAgent',
+  'eng2Agent1',
+  'eng2Agent2',
+]);
 export const radioIdSchema = z.enum(['com1', 'com2', 'nav1', 'nav2']);
 export const doorIdSchema = z.enum(['main', 'catering', 'cargo']);
 export const autobrakeModeSchema = z.enum(['off', 'lo', 'med', 'max']);
@@ -41,7 +51,37 @@ export const fuelPumpIdSchema = z.enum(['l1', 'l2', 'c1', 'c2', 'r1', 'r2']);
 export const adirsIdSchema = z.enum(['ir1', 'ir2', 'ir3']);
 export const adirsModeSchema = z.enum(['off', 'nav', 'att']);
 export const batteryIdSchema = z.enum(['bat1', 'bat2']);
+/** Same list as the domain's OVERHEAD_PUSHBUTTON_IDS. */
+export const overheadPushbuttonIdSchema = z.enum([
+  'gen1',
+  'gen2',
+  'apuGen',
+  'busTie',
+  'acEssFeed',
+  'commercial',
+  'galyCab',
+  'hydEng1Pump',
+  'hydEng2Pump',
+  'hydBlueElecPump',
+  'hydYellowElecPump',
+  'hydPtu',
+  'fuelModeSel',
+  'adirsIr1',
+  'adirsIr2',
+  'adirsIr3',
+  'adirsAdr1',
+  'adirsAdr2',
+  'adirsAdr3',
+  'engBleed1',
+  'engBleed2',
+  'hotAir',
+  'ramAir',
+]);
+const overheadIndicatorIdSchema = z.enum(['idg1', 'idg2', 'adirsOnBat', 'apuBleed']);
 export const packIdSchema = z.enum(['pack1', 'pack2']);
+export const packFlowSchema = z.enum(['lo', 'norm', 'hi']);
+export const xBleedSchema = z.enum(['shut', 'auto', 'open']);
+export const airCondZoneSchema = z.enum(['cockpit', 'fwdCabin', 'aftCabin']);
 export const antiIceIdSchema = z.enum(['wing', 'eng1', 'eng2']);
 export const callIdSchema = z.enum(['mech', 'all', 'fwd', 'aft']);
 export const ecamButtonSchema = z.enum([
@@ -68,6 +108,15 @@ export const wiperSpeedSchema = z.enum(['off', 'slow', 'fast']);
 export const efisSideSchema = z.enum(['capt', 'fo']);
 export const baroUnitSchema = z.enum(['hPa', 'inHg']);
 export const ndModeSchema = z.enum(['roseLs', 'roseVor', 'roseNav', 'arc', 'plan']);
+export const ndRangeSchema = z.union([
+  z.literal(10),
+  z.literal(20),
+  z.literal(40),
+  z.literal(80),
+  z.literal(160),
+  z.literal(320),
+]);
+export const navaidModeSchema = z.enum(['adf', 'off', 'vor']);
 export const ndFilterSchema = z.enum(['none', 'cstr', 'wpt', 'vord', 'ndb']);
 export const radarSysSchema = z.enum(['sys1', 'off', 'sys2']);
 export const radarModeSchema = z.enum(['wx', 'wxT', 'turb', 'map']);
@@ -150,6 +199,9 @@ const efisDtoSchema = z.object({
   baro: z.number().nullable(),
   ls: z.boolean(),
   ndMode: ndModeSchema,
+  ndRange: ndRangeSchema,
+  /** ADF / OFF / VOR switches 1 and 2. */
+  navaids: z.tuple([navaidModeSchema, navaidModeSchema]).readonly(),
   ndFilter: ndFilterSchema,
   arpt: z.boolean(),
   terrOnNd: z.boolean(),
@@ -172,6 +224,14 @@ export const systemsDtoSchema = z
       bleed: z.boolean(),
     }),
     fire: z.record(fireZoneSchema, z.boolean()),
+    firePanel: z.object({
+      guards: z.record(fireZoneSchema, z.boolean()),
+      agentsDischarged: z.record(fireAgentIdSchema, z.boolean()),
+      lights: z.object({
+        handles: z.record(fireZoneSchema, z.boolean()),
+        agents: z.record(fireAgentIdSchema, lensLightsSchema),
+      }),
+    }),
     radios: z.object({
       /** Frequencies in kHz. */
       com1: radioDtoSchema,
@@ -200,6 +260,8 @@ export const systemsDtoSchema = z
       fuelCrossfeed: z.boolean(),
       adirs: z.record(adirsIdSchema, adirsModeSchema),
       batteries: z.record(batteryIdSchema, z.boolean()),
+      /** V. */
+      batteryVoltage: z.record(batteryIdSchema, z.number()),
       externalPower: z.object({ available: z.boolean(), on: z.boolean() }),
       crewOxygen: z.boolean(),
       calls: z.record(callIdSchema, z.boolean()),
@@ -207,6 +269,12 @@ export const systemsDtoSchema = z
       antiIce: z.record(antiIceIdSchema, z.boolean()),
       probeWindowHeat: z.boolean(),
       packs: z.record(packIdSchema, z.boolean()),
+      airCond: z.object({
+        packFlow: packFlowSchema,
+        xBleed: xBleedSchema,
+        /** °C */
+        zoneTemps: z.record(airCondZoneSchema, z.number()),
+      }),
       cabinPressure: z.object({
         modeSelAuto: z.boolean(),
         /** ft; `null` = AUTO. */
@@ -214,18 +282,38 @@ export const systemsDtoSchema = z
         manVs: manVsDirectionSchema.nullable(),
         ditching: z.boolean(),
       }),
+      pushbuttons: z.record(overheadPushbuttonIdSchema, z.boolean()),
+      lights: z.object({
+        batteries: z.record(batteryIdSchema, lensLightsSchema),
+        fuelPumps: z.record(fuelPumpIdSchema, lensLightsSchema),
+        crossfeed: lensLightsSchema,
+        externalPower: lensLightsSchema,
+        packs: z.record(packIdSchema, lensLightsSchema),
+        antiIce: z.record(antiIceIdSchema, lensLightsSchema),
+        probeWindowHeat: lensLightsSchema,
+        crewOxygen: lensLightsSchema,
+        pressModeSel: lensLightsSchema,
+        ditching: lensLightsSchema,
+        pushbuttons: z.record(
+          z.union([overheadPushbuttonIdSchema, overheadIndicatorIdSchema]),
+          lensLightsSchema,
+        ),
+      }),
     }),
     efis: z.record(efisSideSchema, efisDtoSchema),
     radar: z.object({
       sys: radarSysSchema,
       mode: radarModeSchema,
       gcs: z.boolean(),
+      multiscan: z.boolean(),
       pws: z.boolean(),
     }),
     /** Brightness, 0-100 %. */
     displays: z.record(displayIdSchema, z.number()),
     /** Panel lighting knobs, 0-100 %. */
     panelLights: z.record(panelLightIdSchema, z.number()),
+    /** ECAM control panel key lights (SD page shown, STS, CLR); unlit keys are false. */
+    ecamLights: z.record(ecamButtonSchema, z.boolean()),
     flightControls: z.object({
       /** Thrust lever angles (TLA), degrees: -20 MAX REV … 45 TOGA. */
       thrustLevers: z.object({ lever1: z.number(), lever2: z.number() }),

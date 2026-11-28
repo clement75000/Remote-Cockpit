@@ -6,10 +6,11 @@ import { pairDevice } from './fixtures';
  * (`RC_MOCK_SCENARIO=ground`) on real Paris-CDG geometry: the unnamed link → taxiway Q → Q5 →
  * past the holding point of runway 27L onto the runway. The pilot enters the clearance before
  * Q5; the app draws the route, counts down to the holding point and warns when the aircraft
- * runs past it.
+ * runs past it. The e2e server runs the mock 3× faster (`RC_MOCK_TIME_SCALE`): one loop takes
+ * about 25 s, and each wait below allows close to two.
  */
 test('guides a taxi from a typed clearance and warns at the hold-short point', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(120_000);
   await pairDevice(page);
   await page.getByTitle('Airport').click();
   await page
@@ -28,7 +29,7 @@ test('guides a taxi from a typed clearance and warns at the hold-short point', a
   // Wait for a point of the loop before Q5, so the whole clearance lies ahead.
   const map = page.getByRole('region', { name: 'Moving map' });
   await expect(map.getByRole('group', { name: /^Position on airport, (TLN|TWY Q)$/ })).toBeVisible({
-    timeout: 120_000,
+    timeout: 45_000,
   });
 
   const taxiPanel = page.locator('[aria-labelledby="taxi-panel-title"]');
@@ -45,11 +46,11 @@ test('guides a taxi from a typed clearance and warns at the hold-short point', a
   await expect(
     map.getByRole('group', { name: /^Remaining taxi distance, \d+ metres$/ }),
   ).toBeVisible();
-  await expect(map.getByText('HOLD SHORT RWY 27L AHEAD')).toBeVisible({ timeout: 110_000 });
+  await expect(map.getByText('HOLD SHORT RWY 27L AHEAD')).toBeVisible({ timeout: 45_000 });
   // The mock does not stop at the holding point: it rolls onto the runway, raising a warning.
   await expect(
     map.getByRole('alert').filter({ hasText: 'STOP: HOLD SHORT RWY 27L PASSED' }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: 20_000 });
 
   await taxiPanel.getByRole('button', { name: 'Clear route' }).click();
   await expect(map.getByRole('group', { name: /Remaining taxi distance/ })).toBeHidden();

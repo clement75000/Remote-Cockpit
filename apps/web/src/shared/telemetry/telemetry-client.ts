@@ -22,6 +22,7 @@ export type TelemetryStatus = 'connecting' | 'open' | 'closed';
 export interface TelemetryClientOptions {
   readonly url: string;
   readonly token: string;
+  /** Channels subscribed from the start; `subscribe` / `unsubscribe` change the set later. */
   readonly channels: readonly Channel[];
   readonly onMessage: (message: ServerMessage) => void;
   /** The server rejected the token (WS close 4401): the device must pair again. */
@@ -43,7 +44,8 @@ const PING_INTERVAL_MS = 10_000;
  * WebSocket telemetry client (docs/architecture/11-api-design.md §15.2): authenticates, subscribes,
  * keeps the link alive with pings and reconnects with exponential backoff (0.5 s → 8 s).
  * Every reconnect re-subscribes, and the server answers with fresh snapshots, so no gap
- * bookkeeping is needed for latest-value channels.
+ * bookkeeping is needed for latest-value channels. The channel set can change while connected:
+ * a channel nobody shows need not be sent (docs/architecture/12-state-management.md).
  */
 export class TelemetryClient {
   private socket: SocketLike | null = null;
@@ -54,11 +56,28 @@ export class TelemetryClient {
   private pingId = 0;
   private readonly timers: NonNullable<TelemetryClientOptions['timers']>;
   private readonly createSocket: (url: string) => SocketLike;
+  private readonly channels: Set<Channel>;
 
   constructor(private readonly options: TelemetryClientOptions) {
+    this.channels = new Set(options.channels);
     this.timers = options.timers ?? globalThis;
     this.createSocket =
       options.createSocket ?? ((url) => new WebSocket(url) as unknown as SocketLike);
+  }
+
+  /** Adds channels; the server answers each new one with a snapshot. */
+  subscribe(channels: readonly Channel[]): void {
+    const added = channels.filter((channel) => !this.channels.has(channel));
+    for (const channel of added) this.channels.add(channel);
+    if (added.length > 0) this.send({ v: WS_PROTOCOL_VERSION, kind: 'subscribe', channels: added });
+  }
+
+  /** Removes channels: the server stops sending them. */
+  unsubscribe(channels: readonly Channel[]): void {
+    const removed = channels.filter((channel) => this.channels.has(channel));
+    for (const channel of removed) this.channels.delete(channel);
+    if (removed.length > 0)
+      this.send({ v: WS_PROTOCOL_VERSION, kind: 'unsubscribe', channels: removed });
   }
 
   start(): void {
@@ -84,11 +103,9 @@ export class TelemetryClient {
     this.socket = socket;
     socket.onopen = () => {
       this.send({ v: WS_PROTOCOL_VERSION, kind: 'auth', token: this.options.token });
-      this.send({
-        v: WS_PROTOCOL_VERSION,
-        kind: 'subscribe',
-        channels: [...this.options.channels],
-      });
+      // The server handles messages in order: this waits for the authentication.
+      if (this.channels.size > 0)
+        this.send({ v: WS_PROTOCOL_VERSION, kind: 'subscribe', channels: [...this.channels] });
     };
     socket.onmessage = (event) => {
       this.onMessage(event.data);

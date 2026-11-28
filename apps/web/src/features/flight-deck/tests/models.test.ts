@@ -13,7 +13,7 @@ import { guardFor, serverGuard } from '../models/guard';
 import { visiblePages } from '../models/pages';
 import { lightOptions } from '../models/panels';
 import { formatFrequency, parseFrequency, parseSquawk } from '../models/radio';
-import { brightnessAfter, formatBaro, ndFilterAfter, parseBaro } from '../models/efis';
+import { baroAfter, brightnessAfter, formatBaro, ndFilterAfter, parseBaro } from '../models/efis';
 import {
   angleAtFraction,
   detentAt,
@@ -280,9 +280,11 @@ describe('guards, availability and pages', () => {
   it('hides pages the aircraft cannot use', () => {
     const only = (caps: readonly Capability[]) => (c: Capability) => caps.includes(c);
     expect(visiblePages(only(['radios'])).map((p) => p.label)).toEqual(['RADIO']);
-    expect(visiblePages(() => true)).toHaveLength(9);
+    // LIGHTS moved to the overhead (OVHD › PRESS/LT), ENG into F/CTL beside the landing gear.
+    expect(visiblePages(() => true)).toHaveLength(6);
     expect(visiblePages(only(['camera'])).map((p) => p.label)).toEqual(['VIEWS']);
-    expect(visiblePages(only(['fuelSystem'])).map((p) => p.label)).toEqual(['OVHD']);
+    // The overhead is its own section now (OVERHEAD_PAGES), no longer a flight deck page.
+    expect(visiblePages(only(['fuelSystem']))).toEqual([]);
     expect(visiblePages(only(['brakes', 'doors'])).map((p) => p.label)).toEqual(['SERVICES']);
     expect(lightOptions('nose').map((o) => o.label)).toEqual(['OFF', 'TAXI', 'T.O.']);
     expect(lightOptions('navLogo').map((o) => o.label)).toEqual(['OFF', '1', '2']);
@@ -290,6 +292,13 @@ describe('guards, availability and pages', () => {
 });
 
 describe('EFIS entries', () => {
+  it('turns the baro knob one detent in the unit shown, within range', () => {
+    expect(baroAfter(1013.2, 'hPa', 1)).toBe(1014);
+    expect(baroAfter(1013.21, 'inHg', -1)).toBeCloseTo(29.91 * 33.8639, 6);
+    expect(baroAfter(1100, 'hPa', 1)).toBe(1100);
+    expect(baroAfter(null, 'hPa', 1)).toBeNull();
+  });
+
   it('shows the baro window in its unit, STD when standard', () => {
     expect(formatBaro(null, 'hPa')).toBe('STD');
     expect(formatBaro(1013.2, 'hPa')).toBe('1013');

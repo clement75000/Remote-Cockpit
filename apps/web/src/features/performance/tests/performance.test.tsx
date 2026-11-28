@@ -257,7 +257,7 @@ describe('Operations › Performance', () => {
     expect(screen.getByRole('link', { name: 'PERF' })).toBeDefined();
     expect(screen.getByRole('note').textContent).toBe('SIMULATION USE ONLY · ADVISORY');
     expect(screen.getByRole('status', { name: 'Takeoff possible' })).toBeDefined();
-    const readouts = screen.getByRole('region', { name: 'Takeoff performance' });
+    const readouts = screen.getByRole('region', { name: /^TAKEOFF · CONF/ });
     expect(within(readouts).getByText('FLEX')).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: 'TOW plus 100' }));

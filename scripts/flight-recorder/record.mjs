@@ -11,6 +11,9 @@
  * While it runs, type a note and press Enter to mark a moment ("AP1 button did nothing").
  * Ctrl+C stops the session, writes the files below and the summary (analyze.mjs).
  *
+ * Built as RemoteCockpitRecorder.exe (`pnpm record:exe`, build-exe.mjs) it attaches to
+ * http://127.0.0.1:4380 (or --attach URL), asks for the pairing code and zips the recording.
+ *
  * .data/recordings/<timestamp>/
  *   session.json    mode, git commit, start/end, health at start and end
  *   api.log         raw server output (pino JSON lines, web dev-server lines)
@@ -22,12 +25,24 @@
 import { spawn, execFileSync } from 'node:child_process';
 import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { platform, release } from 'node:os';
 import { createInterface } from 'node:readline';
+import { isSea } from 'node:sea';
 import { fileURLToPath } from 'node:url';
 import { analyzeRecording, describeCommand } from './analyze.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const recordingsDir = join(root, '.data', 'recordings');
+/**
+ * Standalone = the RemoteCockpitRecorder.exe built by build-exe.mjs, for beta testers who run the
+ * installed app and have no repository: it always attaches, asks for the pairing code, saves next
+ * to the .exe and zips the recording so it can be sent back.
+ */
+const standalone = isSea();
+const root = import.meta.url
+  ? join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+  : process.cwd();
+const recordingsDir = standalone
+  ? join(dirname(process.execPath), 'recordings')
+  : join(root, '.data', 'recordings');
 const tokenFile = join(recordingsDir, '.recorder-token.json');
 
 const ALL_CHANNELS = [
@@ -55,7 +70,7 @@ const flag = (name) => {
   const index = argv.indexOf(name);
   return index === -1 ? null : (argv[index + 1] ?? null);
 };
-const attachUrl = flag('--attach');
+const attachUrl = flag('--attach') ?? (standalone ? 'http://127.0.0.1:4380' : null);
 const pairingCodeArg = flag('--code');
 const mode = attachUrl
   ? 'attach'
@@ -83,9 +98,15 @@ const session = {
   mode,
   startedAt: new Date().toISOString(),
   endedAt: /** @type {string | null} */ (null),
-  gitCommit: git('rev-parse', '--short', 'HEAD'),
-  gitBranch: git('rev-parse', '--abbrev-ref', 'HEAD'),
-  gitDirty: (git('status', '--porcelain') ?? '') !== '',
+  recorder: standalone ? 'standalone-exe' : 'script',
+  // The .exe carries the commit it was built from (build-exe.mjs); the API's own version is in
+  // the health snapshots below.
+  gitCommit: standalone
+    ? (process.env.RC_RECORDER_COMMIT ?? null)
+    : git('rev-parse', '--short', 'HEAD'),
+  gitBranch: standalone ? null : git('rev-parse', '--abbrev-ref', 'HEAD'),
+  gitDirty: standalone ? false : (git('status', '--porcelain') ?? '') !== '',
+  os: `${platform()} ${release()}`,
   apiUrl: '',
   healthAtStart: /** @type {unknown} */ (null),
   healthAtEnd: /** @type {unknown} */ (null),
@@ -237,6 +258,13 @@ async function obtainToken() {
   const saved = readToken();
   if (saved && (await tokenWorks(saved))) return saved;
   for (let attempt = 0; attempt < 60 && !stopping; attempt += 1) {
+    if (attachUrl && !latestPairingCode && process.stdin.isTTY) {
+      const answer = await ask(
+        'Pairing code (6 digits, shown in the Remote Cockpit server window): ',
+      );
+      latestPairingCode = answer.replace(/\D/g, '') || null;
+      continue;
+    }
     if (latestPairingCode) {
       const response = await fetch(`${apiBase}/api/v1/pairing`, {
         method: 'POST',
@@ -248,6 +276,11 @@ async function obtainToken() {
         writeFileSync(tokenFile, JSON.stringify({ token, pairedAt: new Date().toISOString() }));
         say(C.green, 'Recorder paired with the API.');
         return token;
+      }
+      if (attachUrl && process.stdin.isTTY) {
+        say(C.red, 'That code did not work. Check it and type it again.');
+        latestPairingCode = null;
+        continue;
       }
       if (attachUrl) {
         console.error(
@@ -398,12 +431,33 @@ function noteContext() {
   return { position: position ?? null, autoflight: autoflight ?? null, recentCommands };
 }
 
+/** @type {((line: string) => void) | null} the next input line answers a question instead */
+let answerPending = null;
+
+/** Asks one question on the console; the answer is not recorded as a note. */
+function ask(question) {
+  process.stdout.write(paint(C.cyan, question));
+  return new Promise((resolve) => {
+    answerPending = resolve;
+  });
+}
+
 function startNotes() {
   // terminal: false keeps the console in cooked mode, so Ctrl+C still reaches the servers.
   const rl = createInterface({ input: process.stdin, terminal: false });
   rl.on('line', (line) => {
     const text = line.trim();
+    if (answerPending) {
+      const resolve = answerPending;
+      answerPending = null;
+      resolve(text);
+      return;
+    }
     if (!text) return;
+    if (/^(stop|quit|exit|q)$/i.test(text)) {
+      void stop();
+      return;
+    }
     writeJsonl(noteLog, { t: new Date().toISOString(), text, context: noteContext() });
     say(C.cyan, `📝 noted: ${text}`);
   });
@@ -430,6 +484,17 @@ async function begin() {
   while (!apiReady && !stopping) await delay(500);
   if (stopping) return;
   session.apiUrl = apiBase;
+  if (attachUrl) {
+    let warned = false;
+    while (!stopping) {
+      const health = await fetchHealth();
+      if (!(health && typeof health === 'object' && 'unreachable' in health)) break;
+      if (!warned) say(C.yellow, `Waiting for Remote Cockpit at ${apiBase} — start the app.`);
+      warned = true;
+      await delay(3_000);
+    }
+    if (stopping) return;
+  }
   session.healthAtStart ??= await fetchHealth();
   const token = await obtainToken();
   if (!token) {
@@ -459,11 +524,33 @@ async function stop() {
   try {
     const summaryPath = analyzeRecording(dir);
     console.log(`\nRecording saved: ${dir}\nSummary:         ${summaryPath}`);
-    console.log('Ask Claude: "/flight-debug" (it analyses the latest recording).');
+    if (!standalone) console.log('Ask Claude: "/flight-debug" (it analyses the latest recording).');
   } catch (error) {
     console.error(`Recording saved in ${dir}, but the summary failed:`, error);
   }
+  if (standalone) await finishStandalone();
   process.exit(0);
+}
+
+/** Zips the recording for the tester to send, shows it in Explorer, keeps the window open. */
+async function finishStandalone() {
+  const zip = `${dir}.zip`;
+  try {
+    // Windows 10+ ships bsdtar, which writes a .zip with -a. Called by full path: a GNU tar
+    // earlier on PATH (Git Bash) cannot.
+    const tar =
+      process.platform === 'win32'
+        ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+        : 'tar';
+    execFileSync(tar, ['-a', '-c', '-f', zip, '-C', recordingsDir, stamp], { stdio: 'ignore' });
+    console.log(paint(C.green, `\nSend this file to the developer:\n  ${zip}\n`));
+    if (process.platform === 'win32') {
+      spawn('explorer.exe', [`/select,${zip}`], { detached: true, stdio: 'ignore' }).unref();
+    }
+  } catch {
+    console.log(paint(C.yellow, `\nZip this folder and send it to the developer:\n  ${dir}\n`));
+  }
+  if (process.stdin.isTTY) await ask('Press Enter to close this window.');
 }
 
 process.on('SIGINT', () => void stop());
@@ -473,7 +560,7 @@ console.log(paint(C.cyan, `Flight recorder — mode: ${mode} — saving to ${dir
 console.log(
   paint(
     C.dim,
-    'Type a note + Enter to mark a moment (e.g. "AP1 button did nothing"). Ctrl+C to stop.\n',
+    'Type a note + Enter to mark a moment (e.g. "AP1 button did nothing").\nType "stop" + Enter (or press Ctrl+C) to finish.\n',
   ),
 );
 if (!attachUrl) startServer();

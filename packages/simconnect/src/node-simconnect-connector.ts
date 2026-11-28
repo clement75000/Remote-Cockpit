@@ -33,6 +33,15 @@ const FIRST_TRANSMIT_EVENT = 0x4001;
 /** `SIMCONNECT_GROUP_PRIORITY_HIGHEST` (a const enum in node-simconnect, not usable here). */
 const GROUP_PRIORITY_HIGHEST = 1;
 
+/**
+ * MobiFlight WASM module, default client: commands such as `MF.SimVars.Set.<calculator code>` are
+ * written as a 256-byte string to its `MobiFlight.Command` client data area. The IDs are ours.
+ */
+const MOBIFLIGHT_COMMAND_AREA = 'MobiFlight.Command';
+const MOBIFLIGHT_MESSAGE_SIZE = 256;
+const MOBIFLIGHT_COMMAND_CLIENT_DATA = 0x4000;
+const MOBIFLIGHT_COMMAND_DEFINITION = 0x4000;
+
 /** The protocol fields are unsigned; the simulator reads them as int32. */
 const unsigned = (value: number): number => Math.trunc(value) >>> 0;
 
@@ -86,7 +95,13 @@ class NodeSimConnectSession implements SimConnectSession {
   ): Unsubscribe {
     const id = this.nextId++;
     for (const variable of variables) {
-      this.handle.addToDataDefinition(id, variable.name, variable.unit, dataType(variable.type));
+      this.handle.addToDataDefinition(
+        id,
+        variable.name,
+        variable.unit,
+        dataType(variable.type),
+        variable.epsilon ?? 0,
+      );
     }
     const listener = (recv: RecvData) => {
       if (!isSimObjectData(recv) || recv.requestID !== id) return;
@@ -260,6 +275,59 @@ class NodeSimConnectSession implements SimConnectSession {
       arrayCount: 0,
       tagged: false,
     });
+  }
+
+  setVariables(
+    writes: readonly { readonly variable: SimVarDefinition; readonly value: number }[],
+  ): void {
+    if (this.closed || writes.length === 0) return;
+    const key = writes.map(({ variable }) => variable.name).join('|');
+    let definition = this.writeDefinitions.get(key);
+    if (definition === undefined) {
+      definition = this.nextId++;
+      for (const { variable } of writes)
+        this.handle.addToDataDefinition(
+          definition,
+          variable.name,
+          variable.unit,
+          SimConnectDataType.FLOAT64,
+        );
+      this.writeDefinitions.set(key, definition);
+    }
+    const buffer = new RawBuffer(8 * writes.length);
+    for (const { value } of writes) buffer.writeFloat64(value);
+    this.handle.setDataOnSimObject(definition, SimConnectConstants.OBJECT_ID_USER, {
+      buffer,
+      arrayCount: 0,
+      tagged: false,
+    });
+  }
+
+  /** Set once the MobiFlight command area is mapped on this connection. */
+  private mobiFlightMapped = false;
+
+  executeCalculatorCode(code: string): void {
+    if (this.closed) return;
+    if (!this.mobiFlightMapped) {
+      this.handle.mapClientDataNameToID(MOBIFLIGHT_COMMAND_AREA, MOBIFLIGHT_COMMAND_CLIENT_DATA);
+      this.handle.addToClientDataDefinition(
+        MOBIFLIGHT_COMMAND_DEFINITION,
+        0,
+        MOBIFLIGHT_MESSAGE_SIZE,
+      );
+      this.mobiFlightMapped = true;
+    }
+    const message = Buffer.alloc(MOBIFLIGHT_MESSAGE_SIZE);
+    // NUL-terminated: at most size − 1 bytes of text.
+    message.write(`MF.SimVars.Set.${code}`, 0, MOBIFLIGHT_MESSAGE_SIZE - 1, 'latin1');
+    this.handle.setClientData(
+      MOBIFLIGHT_COMMAND_CLIENT_DATA,
+      MOBIFLIGHT_COMMAND_DEFINITION,
+      0,
+      0,
+      MOBIFLIGHT_MESSAGE_SIZE,
+      message,
+    );
   }
 
   onClose(listener: () => void): Unsubscribe {

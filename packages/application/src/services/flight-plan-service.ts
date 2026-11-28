@@ -130,6 +130,7 @@ export class FlightPlanService {
    */
   private onFlightLoaded(): void {
     this.progressState = null;
+    this.fmsCruise = null;
     const hadImport = this.imported !== null;
     if (hadImport) void this.replaceImported(null); // announces, unless the FMS has the say
     // Clients drop the old progress with the plan they are told about.
@@ -237,7 +238,8 @@ export class FlightPlanService {
       this.failures = 0;
       this.fmsAuthoritative = true;
       this.link = { status: 'connected', detail: '' };
-      const { input, activeLegIndex } = result.snapshot;
+      const { activeLegIndex } = result.snapshot;
+      const input = this.withKnownCruise(result.snapshot.input);
       const signature = JSON.stringify({ ...input, importedAt: 0 });
       if (signature !== this.live?.signature) {
         this.live = { plan: buildFlightPlan(input), activeLegIndex, signature };
@@ -251,6 +253,7 @@ export class FlightPlanService {
         this.failures = 0;
         this.fmsAuthoritative = true;
         this.live = null;
+        this.fmsCruise = null;
       } else if (++this.failures >= DROP_LIVE_AFTER) {
         // Connection trouble only counts after a few tries (avoids flicker on one bad read).
         this.fmsAuthoritative = false;
@@ -272,6 +275,30 @@ export class FlightPlanService {
       void this.pollFms();
     }, interval);
   }
+
+  /**
+   * The A32NX clears its CRZ FL on entering the descent phase, as the real FMGC does, but the
+   * plan still has one: keep the level last read for this flight, else the imported plan's level
+   * when it describes the same flight.
+   */
+  private withKnownCruise(input: FlightPlanInput): FlightPlanInput {
+    if (input.cruiseAltitudeFt !== null) {
+      this.fmsCruise = { planId: input.id, altitudeFt: input.cruiseAltitudeFt };
+      return input;
+    }
+    const imported = this.imported;
+    const fromImport =
+      imported?.origin.icao === input.origin.icao &&
+      imported.destination.icao === input.destination.icao
+        ? imported.cruiseAltitudeFt
+        : null;
+    const known =
+      (this.fmsCruise?.planId === input.id ? this.fmsCruise.altitudeFt : null) ?? fromImport;
+    return known === null ? input : { ...input, cruiseAltitudeFt: known };
+  }
+
+  /** CRZ FL last read from the FMS, for {@link withKnownCruise}. */
+  private fmsCruise: { readonly planId: string; readonly altitudeFt: number } | null = null;
 
   private async activate(input: FlightPlanInput): Promise<FlightPlan> {
     const plan = buildFlightPlan(input);

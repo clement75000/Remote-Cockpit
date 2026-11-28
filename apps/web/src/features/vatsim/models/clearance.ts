@@ -112,3 +112,45 @@ export function clearanceChecks(
   }
   return checks;
 }
+
+/**
+ * What ATC has entered in the pilot's network flight plan (FR-NET-06). A squawk assignment is how
+ * a clearance shows on the network; the feed carries nothing else of it (no runway, SID, initial
+ * climb or departure frequency), so those stay for the pilot to copy.
+ */
+export interface AtcAssignment {
+  readonly squawk: string | null;
+  readonly clearedTo: string | null;
+}
+
+export const NO_ASSIGNMENT: AtcAssignment = { squawk: null, clearedTo: null };
+
+/** The assignment a filed plan shows: none until ATC assigns a squawk. */
+export function atcAssignment(
+  plan: { readonly assignedSquawk: string | null; readonly arrival: string | null } | null,
+): AtcAssignment {
+  if (!plan?.assignedSquawk) return NO_ASSIGNMENT;
+  return { squawk: plan.assignedSquawk, clearedTo: plan.arrival };
+}
+
+const ASSIGNED_FIELDS = ['squawk', 'clearedTo'] as const;
+
+/**
+ * The clearance once ATC's latest assignment is applied: a field takes a newly assigned value
+ * when the pilot left it empty or it still holds the previous assignment. A code the pilot typed
+ * is never overwritten, and a field the pilot cleared is not refilled with the same value.
+ */
+export function applyAtcAssignment(
+  clearance: Clearance,
+  previous: AtcAssignment,
+  next: AtcAssignment,
+): Clearance {
+  let result = clearance;
+  for (const field of ASSIGNED_FIELDS) {
+    const value = next[field];
+    if (value === null || value === previous[field]) continue;
+    const current = clearance[field];
+    if (current === '' || current === previous[field]) result = { ...result, [field]: value };
+  }
+  return result;
+}

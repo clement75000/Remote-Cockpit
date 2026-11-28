@@ -3,7 +3,7 @@ import { MAX_PAGES_PER_SECTION, SECTION_IDS, sectionOf } from '../../shared/sect
 import { useLayoutStore } from '../../shared/state/layout-store';
 import { isTypingTarget, shortcutAction } from '../shell/use-global-shortcuts';
 import { legacyRedirect } from './legacy-redirects';
-import { pageUrl, pageVisibleFor } from './section-model';
+import { pageUrl, pageVisibleFor, resumePath } from './section-model';
 import { SECTIONS, SETTINGS } from './sections';
 
 describe('section table', () => {
@@ -74,7 +74,8 @@ describe('keyboard shortcuts', () => {
   it('maps Alt+digits to sections and Alt+arrows to pages', () => {
     expect(shortcutAction(key({ code: 'Digit0' }))).toEqual({ kind: 'section', index: 0 });
     expect(shortcutAction(key({ code: 'Digit5' }))).toEqual({ kind: 'section', index: 5 });
-    expect(shortcutAction(key({ code: 'Digit7' }))).toBeNull();
+    expect(shortcutAction(key({ code: 'Digit7' }))).toEqual({ kind: 'section', index: 7 });
+    expect(shortcutAction(key({ code: 'Digit8' }))).toBeNull();
     expect(shortcutAction(key({ key: 'ArrowLeft' }))).toEqual({ kind: 'page', step: -1 });
     expect(shortcutAction(key({ key: 'ArrowRight' }))).toEqual({ kind: 'page', step: 1 });
     expect(shortcutAction(key({ code: 'Digit1', altKey: false }))).toBeNull();
@@ -115,5 +116,18 @@ describe('layout store', () => {
       lastPage: null,
       pinned: '/ops/checklists',
     });
+  });
+});
+
+describe('resumePath', () => {
+  const aircraft = { id: 'aircraft' as const, pages: [{ path: 'engines' }, { path: 'controls' }] };
+  it('reopens a remembered page only while it still belongs to the section', () => {
+    expect(resumePath(aircraft, '/aircraft/controls', '/aircraft')).toBe('/aircraft/controls');
+    expect(resumePath(aircraft, '/aircraft/engines/apu', '/aircraft')).toBe(
+      '/aircraft/engines/apu',
+    );
+    // The overhead moved to its own section: an old remembered link must not hijack ACFT.
+    expect(resumePath(aircraft, '/aircraft/overhead', '/aircraft')).toBe('/aircraft');
+    expect(resumePath(aircraft, undefined, '/aircraft')).toBe('/aircraft');
   });
 });

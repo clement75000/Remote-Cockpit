@@ -30,6 +30,12 @@ Claude cannot fly. Give them the steps from "How to use" at the bottom and stop 
 - `$ARGUMENTS` empty → latest recording. `list` → run `node scripts/flight-recorder/analyze.mjs --list` and ask which one.
 - Regenerate the summary (it may be missing if the session crashed):
   `node scripts/flight-recorder/analyze.mjs [folder]`, then read `summary.md`.
+- A **zip from a beta tester** (made by `RemoteCockpitRecorder.exe`, `pnpm record:exe`): unzip it
+  into `.data/recordings/` first. `session.json` then has `recorder: "standalone-exe"`, the commit
+  the .exe was built from and the tester's `os`. `api.log` is empty (an attached recorder cannot
+  see the server output): rely on command outcomes, notes and `ws.jsonl`, and ask the user for
+  the tester's server-window text if a server-side cause is suspected. Check
+  `simulator.connection.simulatorVersion` to tell MSFS 2020 from 2024.
 - Check `session.json`: if `gitCommit` differs from `git rev-parse --short HEAD`, the code changed
   since the recording; look at `git log <commit>..HEAD` before blaming current code, and say so.
   `gitDirty: true` means the session ran uncommitted code.
