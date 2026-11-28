@@ -221,7 +221,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
     });
 
     let frame = 0;
-    let lastFrame = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let zoomedToAircraft = false;
     // What the last frame drew. Frames that would look the same are skipped, so a parked aircraft
     // costs no GPU time (tablet battery, simulator PC).
@@ -251,10 +251,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
     // In the same frame as every map repaint (pan, zoom, follow), so the two never drift apart.
     map.on('render', paint);
     paintOverlay.current = paint;
-    const render = (now: number) => {
-      frame = requestAnimationFrame(render);
-      if (now - lastFrame < FRAME_INTERVAL_MS) return;
-      lastFrame = now;
+    const render = () => {
       const { sample, follow, orientation, traffic } = latest.current;
       // Traffic labels follow the own altitude, so traffic changes at telemetry rate: update its
       // source in place rather than restyling the whole map each time.
@@ -295,9 +292,18 @@ export function MapView({ ref, ...props }: MapViewProps) {
         paint();
       }
     };
-    frame = requestAnimationFrame(render);
+    // A timer, not a requestAnimationFrame loop: an animation frame requested every display
+    // refresh keeps Chrome's whole frame pipeline (page, compositor, GPU process) awake at 60-144
+    // Hz even when nothing is drawn. One animation frame is requested per tick, to draw in sync
+    // with the display.
+    const tick = () => {
+      timer = setTimeout(tick, FRAME_INTERVAL_MS);
+      frame = requestAnimationFrame(render);
+    };
+    tick();
 
     return () => {
+      clearTimeout(timer);
       cancelAnimationFrame(frame);
       paintOverlay.current = null;
       overlay.remove();
