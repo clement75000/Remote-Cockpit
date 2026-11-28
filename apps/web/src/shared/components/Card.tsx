@@ -1,7 +1,16 @@
 import { makeStyles, mergeClasses, tokens, typographyStyles } from '@fluentui/react-components';
-import { createContext, useContext, type MouseEventHandler, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type MouseEventHandler, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { aviationVars, touchTarget } from '@remote-cockpit/ui';
+import {
+  aviationVars,
+  cardTextures,
+  panelMaterialVars,
+  touchTarget,
+  type CardTexture,
+  type PanelLighting,
+  type PanelVars,
+} from '@remote-cockpit/ui';
+import { useResolvedTheme } from '../theme/use-theme';
 import type { IconName } from '../icons';
 import { IconHeading } from './IconHeading';
 
@@ -25,6 +34,13 @@ const useStyles = makeStyles({
     gap: tokens.spacingVerticalS,
     paddingTop: tokens.spacingVerticalS,
   },
+  /** A cockpit panel's material under its controls (decoration; off when the OS forces colours). */
+  a320: {
+    ...cardTextures.a320,
+    // Faces carry their own lettering and lit glow; the engraving is for the paint only.
+    '& button': { textShadow: 'none' },
+    '@media (forced-colors: active)': { backgroundImage: 'none', boxShadow: 'none' },
+  },
   /** Panels of cockpit controls: more air between the legend and the switches. */
   comfortable: { gap: tokens.spacingVerticalM },
   // Stale data: an amber edge as well as the written chip, never colour alone.
@@ -40,6 +56,8 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
     minWidth: 0,
   },
+  /** On a textured card the legend steps right, clear of the top-left fastener beside its icon. */
+  headerTextured: { paddingInlineStart: tokens.spacingHorizontalS },
   actions: {
     display: 'flex',
     alignItems: 'center',
@@ -93,6 +111,91 @@ const useStyles = makeStyles({
  */
 export const CardDensityContext = createContext<'compact' | null>(null);
 
+/** A page of one cockpit panel (OVHD) gives every card under it that panel's texture. */
+export const CardTextureContext = createContext<CardTexture | null>(null);
+
+/** What lights those panels (the aircraft's integral lighting knob), for Night's lettering. */
+export const PanelLightingContext = createContext<PanelLighting | undefined>(undefined);
+
+/**
+ * The CSS variables that put an element under a panel material, lit as the page's panels are:
+ * a card's own, or something laid over the panels (the OVHD page's camera keys).
+ */
+export function usePanelMaterial(texture: CardTexture | null): PanelVars | undefined {
+  const built = useResolvedTheme();
+  const lighting = useContext(PanelLightingContext);
+  const integral = lighting?.integral ?? null;
+  return useMemo(
+    () => (texture === null ? undefined : panelMaterialVars(built, texture, { integral })),
+    [built, texture, integral],
+  );
+}
+
+/**
+ * Puts every card under it in a cockpit panel's material, its lettering lit by the aircraft's
+ * integral lighting knob for those panels (0–100 %, `null` when unknown).
+ */
+export function PanelMaterial({
+  texture,
+  integral,
+  children,
+}: {
+  readonly texture: CardTexture;
+  readonly integral: number | null | undefined;
+  readonly children: ReactNode;
+}) {
+  return (
+    <CardTextureContext.Provider value={texture}>
+      <PanelLightingContext.Provider value={{ integral: integral ?? null }}>
+        {children}
+      </PanelLightingContext.Provider>
+    </CardTextureContext.Provider>
+  );
+}
+
+/** Something laid over a page's panels (its camera keys), in their material. */
+export function InPanelMaterial({
+  className,
+  children,
+}: {
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  const material = usePanelMaterial(useContext(CardTextureContext));
+  return (
+    <div className={className} style={material}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * A panel drawn without a card's header (the FCU's glareshield): the card surface in the page's
+ * material, with its fasteners, holding whatever layout the page gives it.
+ */
+export function PanelSurface({
+  className,
+  children,
+  onClickCapture,
+}: {
+  readonly className?: string;
+  readonly children: ReactNode;
+  readonly onClickCapture?: MouseEventHandler<HTMLElement> | undefined;
+}) {
+  const styles = useStyles();
+  const texture = useContext(CardTextureContext);
+  const material = usePanelMaterial(texture);
+  return (
+    <div
+      className={mergeClasses(styles.card, texture !== null && styles[texture], className)}
+      style={material}
+      onClickCapture={onClickCapture}
+    >
+      {children}
+    </div>
+  );
+}
+
 export interface CardProps {
   /** Unique id of the heading, which names the card. */
   readonly id: string;
@@ -114,6 +217,8 @@ export interface CardProps {
   readonly status?: 'stale' | null;
   /** `comfortable`: panels of cockpit controls; `compact`: dense pages. */
   readonly density?: 'compact' | 'regular' | 'comfortable';
+  /** Background material of the card; defaults to the page's (`CardTextureContext`), else none. */
+  readonly texture?: CardTexture | undefined;
   /** `article` for a self-contained document (briefing, OFP part); default `section`. */
   readonly as?: 'section' | 'article';
   readonly headingLevel?: 'h2' | 'h3';
@@ -135,6 +240,7 @@ export function Card({
   actions,
   status,
   density: densityProp = 'regular',
+  texture: textureProp,
   as: Tag = 'section',
   headingLevel = 'h2',
   className,
@@ -142,19 +248,24 @@ export function Card({
 }: CardProps) {
   const styles = useStyles();
   const density = useContext(CardDensityContext) ?? densityProp;
+  const pageTexture = useContext(CardTextureContext);
+  const texture = textureProp ?? pageTexture;
+  const material = usePanelMaterial(texture);
   const stale = status === 'stale';
   return (
     <Tag
       className={mergeClasses(
         styles.card,
         density !== 'regular' && styles[density],
+        texture !== null && styles[texture],
         stale && styles.stale,
         className,
       )}
       {...(label === undefined ? { 'aria-labelledby': id } : { 'aria-label': label })}
+      style={material}
       onClickCapture={onClickCapture}
     >
-      <div className={styles.header}>
+      <div className={mergeClasses(styles.header, texture !== null && styles.headerTextured)}>
         <IconHeading icon={icon} id={id} as={headingLevel} className={styles[titleStyle]}>
           {title}
         </IconHeading>

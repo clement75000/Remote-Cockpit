@@ -27,6 +27,7 @@ import {
   percentile,
   trimAngle,
   LIGHT_POSITIONS,
+  ECAM_LIGHTS_OFF,
   readbackHint,
   requiredCapability,
   validateCommand,
@@ -257,6 +258,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     floodPedestal: percent(50),
     ovhdInteg: percent(50),
   },
+  ecamLights: ECAM_LIGHTS_OFF,
   flightControls: {
     thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
     speedbrake: { handle: percent(0), groundSpoilersArmed: false },

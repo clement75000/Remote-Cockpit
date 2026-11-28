@@ -15,13 +15,6 @@ import { RotaryControl } from './RotaryControl';
 type AirCond = NonNullable<SystemsDto>['overhead']['airCond'];
 
 const useStyles = makeStyles({
-  /** COCKPIT | FWD CABIN | AFT CABIN side by side, as on the panel. */
-  zones: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: tokens.spacingHorizontalL,
-  },
   /** The zone knob, its selected temperature read under it. */
   zone: { display: 'flex', flexDirection: 'column', alignItems: 'center' },
   temp: {
@@ -74,38 +67,41 @@ export function XBleedKnob({ airCond, commands }: AirCondKnobProps) {
   );
 }
 
-/** COCKPIT, FWD CABIN and AFT CABIN temperature knobs, COLD to HOT, as on the overhead. */
-export function ZoneTempKnobs({ airCond, commands }: AirCondKnobProps) {
+type ZoneId = (typeof AIR_COND_ZONES)[number]['id'];
+
+/** One zone temperature knob, COLD to HOT, its selected temperature read under it. */
+export function ZoneTempKnob({
+  airCond,
+  commands,
+  zone,
+}: AirCondKnobProps & { readonly zone: ZoneId }) {
   const styles = useStyles();
+  const info = AIR_COND_ZONES.find((candidate) => candidate.id === zone);
+  if (!info) return null;
+  const { id, label, name } = info;
+  const current = airCond.zoneTemps[id];
   return (
-    <div className={styles.zones}>
-      {AIR_COND_ZONES.map(({ id, label, name }) => {
-        const current = airCond.zoneTemps[id];
-        return (
-          <div key={id} className={styles.zone}>
-            <RotaryControl
-              label={label}
-              accessibleLabel={name}
-              options={ZONE_TEMP_OPTIONS}
-              value={zoneTempDetent(current)}
-              compact
-              sweep={240}
-              framedLabel
-              lifecycle={commands.lifecycle([`aircond.${id}`])}
-              onSelect={(value) => {
-                commands.send({
-                  type: 'aircond.zoneTemp',
-                  zone: id,
-                  temperature: celsius(Number(value)),
-                });
-              }}
-            />
-            <output className={styles.temp} aria-label={`${name} ${formatZoneTemp(current)}`}>
-              {formatZoneTemp(current)}
-            </output>
-          </div>
-        );
-      })}
+    <div className={styles.zone}>
+      <RotaryControl
+        label={label}
+        accessibleLabel={name}
+        options={ZONE_TEMP_OPTIONS}
+        value={zoneTempDetent(current)}
+        compact
+        sweep={240}
+        framedLabel
+        lifecycle={commands.lifecycle([`aircond.${id}`])}
+        onSelect={(value) => {
+          commands.send({
+            type: 'aircond.zoneTemp',
+            zone: id,
+            temperature: celsius(Number(value)),
+          });
+        }}
+      />
+      <output className={styles.temp} aria-label={`${name} ${formatZoneTemp(current)}`}>
+        {formatZoneTemp(current)}
+      </output>
     </div>
   );
 }

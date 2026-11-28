@@ -62,6 +62,8 @@ export interface ControlPanelProps {
   readonly icon?: IconName;
   /** Camera views saved on the card (default on; off for diagnostics and on OVHD pages). */
   readonly camera?: boolean | undefined;
+  /** The body takes the card's full height instead of being centred in it (a drawing that grows). */
+  readonly fill?: boolean;
   /** Extra layout for this card in its page grid (e.g. a narrower wide card). */
   readonly className?: string;
 }
@@ -75,6 +77,7 @@ export function ControlPanel({
   wide = false,
   icon,
   camera,
+  fill = false,
   className,
 }: ControlPanelProps) {
   const control = useControlStyles();
@@ -86,7 +89,7 @@ export function ControlPanel({
       camera={camera}
       className={mergeClasses(tall && control.tall, wide && control.wide, className)}
     >
-      <div className={control.switches}>{children}</div>
+      <div className={mergeClasses(control.switches, fill && control.switchesFill)}>{children}</div>
     </DeckCard>
   );
 }

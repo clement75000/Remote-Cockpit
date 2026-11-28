@@ -27,8 +27,9 @@ export const useFireHandleStyles = makeStyles({
   /** The panel cut-out, framed in the panel's legend colour; the whole of it is the button. */
   housing: {
     position: 'relative',
-    width: `calc(${touchTarget.critical} * 1.6)`,
-    height: touchTarget.critical,
+    // Larger than any other key, as the guarded FIRE pushbuttons dominate the real panel.
+    width: `calc(${touchTarget.critical} * 2)`,
+    height: `calc(${touchTarget.critical} * 1.25)`,
     // Room for the tab under the guard.
     marginBottom: tokens.spacingVerticalM,
     padding: tokens.spacingHorizontalXS,
@@ -65,7 +66,7 @@ export const useFireHandleStyles = makeStyles({
   },
   /** Released: the pushbutton stands proud of the panel. */
   released: { transform: 'translateY(-4px) scale(1.03)', boxShadow: tokens.shadow16 },
-  fire: { fontSize: tokens.fontSizeHero700, lineHeight: '1', letterSpacing: '0.02em' },
+  fire: { fontSize: tokens.fontSizeHero800, lineHeight: '1', letterSpacing: '0.02em' },
   push: { fontSize: tokens.fontSizeBase300, letterSpacing: '0.08em' },
   /** The red guard: a thick frame over a translucent red window. */
   guard: {

@@ -32,6 +32,17 @@ const useStyles = makeStyles({
     },
     ':active': { transform: 'scale(0.92)', boxShadow: pressed('6px') },
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
+    position: 'relative',
+    // On a panel material (`--rc-relief`): the key's lit dome, inside its bezel.
+    '::after': {
+      content: '""',
+      position: 'absolute',
+      inset: '5px',
+      borderRadius: '50%',
+      backgroundImage: `radial-gradient(circle at 38% 30%, color-mix(in srgb, ${tokens.colorNeutralForeground1} 26%, transparent), transparent 65%)`,
+      opacity: 'var(--rc-relief, 0)',
+      pointerEvents: 'none',
+    },
   },
   /** CALLS: larger keys, as on the overhead. */
   large: {

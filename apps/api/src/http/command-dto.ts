@@ -199,6 +199,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     radar,
     displays,
     panelLights,
+    ecamLights,
     flightControls,
     loading,
     camera,
@@ -217,6 +218,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     radar,
     displays,
     panelLights,
+    ecamLights,
     flightControls,
     loading: loading && {
       ...loading,

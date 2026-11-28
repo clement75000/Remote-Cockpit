@@ -1,79 +1,37 @@
-import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import { useSystems } from '../hooks/use-cockpit';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { PACKS } from '../models/overhead';
 import { OVERHEAD_BUTTONS } from '../models/overhead-pushbuttons';
 import { PACK_PB } from '../models/pushbuttons';
-import { PackFlowKnob, XBleedKnob, ZoneTempKnobs } from './AirCondKnobs';
+import { PackFlowKnob, XBleedKnob, ZoneTempKnob } from './AirCondKnobs';
 import { ControlPanel } from './ControlPanel';
 import { OverheadButton } from './OverheadButton';
 import { PushbuttonControl } from './PushbuttonControl';
 import { PushbuttonGroup } from './PushbuttonGroup';
+import { LineCell, SchematicBox, SchematicGrid, SchematicItem } from './PanelSchematic';
 
-const useStyles = makeStyles({
-  layout: {
-    width: '100%',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalM,
-    // Size container: from 40rem the rows share seven columns with ELEC above (wrap below).
-    containerType: 'inline-size',
-  },
-  /**
-   * Seven equal columns, as ELEC: PACK FLOW · – · COCKPIT · FWD CABIN · AFT CABIN · – · HOT AIR,
-   * then PACK 1 · ENG 1 BLEED · RAM AIR · APU BLEED · X BLEED · ENG 2 BLEED · PACK 2. Wrappers
-   * (zone knobs, bleeds) dissolve so their items take the columns.
-   */
-  columns: {
-    '@container (min-width: 40rem)': {
-      display: 'grid',
-      gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-      justifyItems: 'center',
-      alignItems: 'start',
-      columnGap: tokens.spacingHorizontalS,
-      '& > :nth-child(2)': { display: 'contents' },
-      '& > :last-child': { gridColumn: '7' },
-    },
-  },
-  /** Top row: the zone knobs from column 3, so FWD CABIN is the middle column. */
-  zonesFrom3: {
-    '@container (min-width: 40rem)': { '& > :nth-child(2) > :first-child': { gridColumn: '3' } },
-  },
-  /**
-   * Rows as on the overhead: PACK FLOW | the three zone knobs | HOT AIR, then PACK 1 | the bleed
-   * row | PACK 2. When the card is too narrow, the middle part wraps under the outer ones.
-   */
-  row: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    // Top-aligned: titles share one line, and since every pushbutton title reserves two lines
-    // (PushbuttonGroup) the lenses do too, beside knobs of other heights (PACK FLOW, X BLEED).
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: tokens.spacingHorizontalL,
-  },
-  /** ENG 1 BLEED, RAM AIR, APU BLEED, X BLEED, ENG 2 BLEED. */
-  bleeds: {
-    flexGrow: 1,
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'flex-start',
-    justifyContent: 'space-around',
-    gap: tokens.spacingHorizontalS,
-  },
-});
+/**
+ * Seven columns: PACK FLOW over PACK 1, ENG 1 BLEED under the PACK 1 box, COCKPIT over RAM AIR,
+ * FWD CABIN over APU BLEED, AFT CABIN over X BLEED, ENG 2 BLEED under the PACK 2 box, HOT AIR
+ * over PACK 2.
+ */
+const COLUMNS = 'repeat(7, minmax(max-content, 1fr))';
 
 export interface AirCondPanelProps {
   readonly overhead: NonNullable<SystemsDto>['overhead'];
   readonly commands: FlightDeckCommands;
 }
 
-/** Overhead AIR COND panel, lit as the aircraft lights it. */
+/**
+ * Overhead AIR COND panel, lit as the aircraft lights it, with its printed ducts: the packs feed
+ * the zones (RAM AIR too, crossing the bleed line), the engine and APU bleeds feed the bleed line
+ * and the packs, X BLEED a valve on it.
+ */
 export function AirCondPanel({ overhead, commands }: AirCondPanelProps) {
-  const styles = useStyles();
   // APU BLEED is worked through the APU state.
   const apuBleed = useSystems().data?.apu.bleed ?? false;
+  const knobs = { airCond: overhead.airCond, commands };
   const pack = (index: 0 | 1) => {
     const info = PACKS[index];
     if (!info) return null;
@@ -99,38 +57,79 @@ export function AirCondPanel({ overhead, commands }: AirCondPanelProps) {
   const apu = OVERHEAD_BUTTONS.apuBleed;
   return (
     <ControlPanel title="AIR COND" id="aircond-title">
-      <div className={styles.layout}>
-        <div className={mergeClasses(styles.row, styles.columns, styles.zonesFrom3)}>
-          <PackFlowKnob airCond={overhead.airCond} commands={commands} />
-          <ZoneTempKnobs airCond={overhead.airCond} commands={commands} />
+      <SchematicGrid columns={COLUMNS} wide>
+        <SchematicItem column={1} row={1}>
+          <PackFlowKnob {...knobs} />
+        </SchematicItem>
+        <SchematicItem column={3} row={1}>
+          <ZoneTempKnob {...knobs} zone="cockpit" />
+        </SchematicItem>
+        <SchematicItem column={4} row={1}>
+          <ZoneTempKnob {...knobs} zone="fwdCabin" />
+        </SchematicItem>
+        <SchematicItem column={5} row={1}>
+          <ZoneTempKnob {...knobs} zone="aftCabin" />
+        </SchematicItem>
+        <SchematicItem column={7} row={1}>
           <OverheadButton id="hotAir" overhead={overhead} commands={commands} />
-        </div>
-        <div className={mergeClasses(styles.row, styles.columns)}>
+        </SchematicItem>
+        {/* The packs' duct to the three zones. */}
+        <LineCell column={2} row={2} across="right" down="line" />
+        <LineCell column={3} row={2} across="full" up="arrow" down="line" tall />
+        <LineCell column={4} row={2} across="full" up="arrow" />
+        <LineCell column={5} row={2} across="full" up="arrow" />
+        <LineCell column={6} row={2} across="left" down="line" />
+        <LineCell column={2} row={3} up="line" down="line" />
+        <LineCell column={3} row={3} up="line" down="line" />
+        <LineCell column={6} row={3} up="line" down="line" />
+        <SchematicBox column={2} row={3}>
+          PACK 1
+        </SchematicBox>
+        <SchematicBox column={6} row={3}>
+          PACK 2
+        </SchematicBox>
+        {/* The bleed line: engine and APU bleeds, X BLEED on it; RAM AIR crosses it. */}
+        <LineCell column={2} row={4} across="right" up="line" down="line" />
+        <LineCell column={3} row={4} across="full" up="line" down="line" hop />
+        <LineCell column={4} row={4} across="full" down="line" />
+        <LineCell column={5} row={4} across="full" down="line" valve />
+        <LineCell column={6} row={4} across="left" up="line" down="line" />
+        <SchematicItem column={1} row={5}>
           {pack(0)}
-          <div className={styles.bleeds}>
-            <OverheadButton id="engBleed1" overhead={overhead} commands={commands} />
-            <OverheadButton id="ramAir" overhead={overhead} commands={commands} />
-            <PushbuttonGroup title={apu.title}>
-              <PushbuttonControl
-                label={apu.title.join(' ')}
-                accessibleLabel={apu.name}
-                spec={apu.spec}
-                hideLabel
-                framed
-                on={apuBleed}
-                lights={overhead.lights.pushbuttons.apuBleed}
-                lifecycle={commands.lifecycle(['apu.bleed'])}
-                onToggle={(on) => {
-                  commands.send({ type: 'apu.bleed', on });
-                }}
-              />
-            </PushbuttonGroup>
-            <XBleedKnob airCond={overhead.airCond} commands={commands} />
-            <OverheadButton id="engBleed2" overhead={overhead} commands={commands} />
-          </div>
+        </SchematicItem>
+        <SchematicItem column={2} row={5} bracket>
+          <OverheadButton id="engBleed1" overhead={overhead} commands={commands} />
+        </SchematicItem>
+        <SchematicItem column={3} row={5} bracket>
+          <OverheadButton id="ramAir" overhead={overhead} commands={commands} />
+        </SchematicItem>
+        <SchematicItem column={4} row={5} bracket>
+          <PushbuttonGroup title={apu.title}>
+            <PushbuttonControl
+              label={apu.title.join(' ')}
+              accessibleLabel={apu.name}
+              spec={apu.spec}
+              hideLabel
+              framed
+              on={apuBleed}
+              lights={overhead.lights.pushbuttons.apuBleed}
+              lifecycle={commands.lifecycle(['apu.bleed'])}
+              onToggle={(on) => {
+                commands.send({ type: 'apu.bleed', on });
+              }}
+            />
+          </PushbuttonGroup>
+        </SchematicItem>
+        <SchematicItem column={5} row={5}>
+          <XBleedKnob {...knobs} />
+        </SchematicItem>
+        <SchematicItem column={6} row={5} bracket>
+          <OverheadButton id="engBleed2" overhead={overhead} commands={commands} />
+        </SchematicItem>
+        <SchematicItem column={7} row={5}>
           {pack(1)}
-        </div>
-      </div>
+        </SchematicItem>
+      </SchematicGrid>
     </ControlPanel>
   );
 }

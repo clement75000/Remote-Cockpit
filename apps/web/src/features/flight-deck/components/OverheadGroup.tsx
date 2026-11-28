@@ -86,7 +86,7 @@ export function OverheadGroup({ tab, systems, commands, can }: OverheadGroupProp
       );
     case 'pressLt':
       // The overhead's lower part: OXYGEN, CALLS and WIPER on the left; ANTI ICE | CABIN PRESS,
-      // then EXT LT | APU | INT LT on the right. Each panel is its own card.
+      // then the lights. Each panel is its own card.
       return (
         <div className={control.overheadLower}>
           <div className={control.groupStack}>
@@ -113,17 +113,15 @@ export function OverheadGroup({ tab, systems, commands, can }: OverheadGroupProp
             ) : null}
           </div>
           <div className={control.lightsColumn}>
-            {/* One grid for both rows when there is room: ANTI ICE & SIGNS end where EXT LT ends,
-                CABIN PRESS starts where APU starts. Narrower, each row wraps on its own. */}
-            <div className={control.lightsGrid}>
-              <div className={mergeClasses(control.overheadRow, control.lightsRow)}>
-                {/* SIGNS under ANTI ICE, in the room CABIN PRESS leaves beside them. */}
-                <div className={mergeClasses(control.groupStack, control.fillLast)}>
-                  {can('overhead') ? (
-                    <AntiIcePanel overhead={overhead} commands={commands} />
-                  ) : null}
-                  {can('lighting') ? <SignsPanel systems={systems} commands={commands} /> : null}
-                </div>
+            {/* As on the overhead: ANTI ICE, APU and EXT LT in the middle; CABIN PRESS, then INT LT
+                over SIGNS on the right (INT LT gets the width of its single row). */}
+            <div className={control.pressLtColumns}>
+              <div className={mergeClasses(control.groupStack, control.fillLast)}>
+                {can('overhead') ? <AntiIcePanel overhead={overhead} commands={commands} /> : null}
+                {can('apu') ? <ApuPanel apu={systems.apu} commands={commands} /> : null}
+                {can('lighting') ? <ExtLtPanel systems={systems} commands={commands} /> : null}
+              </div>
+              <div className={mergeClasses(control.groupStack, control.fillLast)}>
                 {can('overhead') ? (
                   <CabinPressPanel
                     pressure={overhead.cabinPressure}
@@ -131,23 +129,8 @@ export function OverheadGroup({ tab, systems, commands, can }: OverheadGroupProp
                     commands={commands}
                   />
                 ) : null}
-              </div>
-              <div className={mergeClasses(control.overheadRow, control.lightsRow)}>
-                {can('lighting') ? (
-                  <div className={control.rowWidest}>
-                    <ExtLtPanel systems={systems} commands={commands} />
-                  </div>
-                ) : null}
-                {can('apu') ? (
-                  <div className={control.rowNarrow}>
-                    <ApuPanel apu={systems.apu} commands={commands} />
-                  </div>
-                ) : null}
-                {can('lighting') ? (
-                  <div className={control.rowWide}>
-                    <IntLightsPanel systems={systems} commands={commands} />
-                  </div>
-                ) : null}
+                {can('lighting') ? <IntLightsPanel systems={systems} commands={commands} /> : null}
+                {can('lighting') ? <SignsPanel systems={systems} commands={commands} /> : null}
               </div>
             </div>
           </div>

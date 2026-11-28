@@ -138,53 +138,51 @@ export const useControlStyles = makeStyles({
       '& section[aria-labelledby="fuel-title"]': { gridArea: 'fuel', alignSelf: 'stretch' },
     },
     // Side by side once FIRE keeps its one row beside ADIRS's three knobs (27rem + 840 px).
-    '@container (min-width: 80.5rem)': { gridTemplateColumns: '27rem minmax(0, 1fr)' },
+    // ADIRS runs the full height of the stack beside it, as one overhead, its controls centred.
+    '@container (min-width: 80.5rem)': {
+      gridTemplateColumns: '27rem minmax(0, 1fr)',
+      alignItems: 'stretch',
+      '& > :first-child > section': { flexGrow: 1 },
+    },
   },
   /**
-   * The overhead's lower part: cards side by side on one row as on the aircraft (ANTI ICE | CABIN
-   * PRESS, then EXT LT | APU | INT LT), wrapping when narrow.
+   * PRESS/LT: two equal columns (ANTI ICE, APU, EXT LT | CABIN PRESS, INT LT, SIGNS) from 50rem,
+   * stacked below, and the overhead's own arrangement from 61rem. Each column's last card takes
+   * the spare height.
    */
-  overheadRow: {
+  pressLtColumns: {
     display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'stretch',
+    flexDirection: 'column',
     gap: tokens.spacingHorizontalM,
-    minWidth: 0,
-    '& > *': { flex: '1 1 18rem', minWidth: 0 },
+    flexGrow: 1,
+    '@container (min-width: 50rem)': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      alignItems: 'stretch',
+    },
+    // Room for the overhead's own layout: ANTI ICE over EXT LT and APU, CABIN PRESS over INT LT
+    // and SIGNS. The column stacks dissolve so their cards take the areas.
+    '@container (min-width: 61rem)': {
+      gridTemplateColumns: 'minmax(25rem, 1fr) auto minmax(26.75rem, 1fr)',
+      gridTemplateRows: 'auto auto 1fr',
+      gridTemplateAreas: '"anti anti cabin" "ext apu intlt" "ext apu signs"',
+      '& > *': { display: 'contents' },
+      '& section[aria-labelledby="anti-ice-title"]': { gridArea: 'anti' },
+      '& section[aria-labelledby="cabin-press-title"]': { gridArea: 'cabin' },
+      '& section[aria-labelledby="ext-lt-title"]': { gridArea: 'ext' },
+      '& section[aria-labelledby="ovhd-apu-title"]': { gridArea: 'apu' },
+      // MASTER SW above START, as on the overhead, in APU's narrow column.
+      '& [data-apu-keys]': { flexDirection: 'column', alignItems: 'center' },
+      '& section[aria-labelledby="int-lt-title"]': { gridArea: 'intlt' },
+      '& section[aria-labelledby="signs-title"]': { gridArea: 'signs' },
+    },
   },
-  /** PRESS/LT right column: the container the lights grid lays itself out by. */
+  /** PRESS/LT beside OXYGEN, CALLS and WIPERS: the container its columns lay themselves out by. */
   lightsColumn: {
     display: 'flex',
     flexDirection: 'column',
     minWidth: 0,
     containerType: 'inline-size',
-  },
-  /**
-   * PRESS/LT: ANTI ICE · SIGNS | CABIN PRESS over EXT LT | APU | INT LT. From 60rem the two
-   * rows share one column grid, so the gutters line up (were 6 px apart). The column minimums keep
-   * EXT LT's four switch columns (4 × 6.5rem + gaps + padding, with slack for zoom rounding: else a third row of switches made
-   * the page too tall for a 700 px screen) and INT LT's two. Narrower, each row wraps on its own.
-   */
-  lightsGrid: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingHorizontalM,
-    flexGrow: 1,
-    '& > :last-child': { flexGrow: 1 },
-    '@container (min-width: 60rem)': {
-      display: 'grid',
-      gridTemplateColumns: 'minmax(30.25rem, 1.15fr) auto minmax(21.25rem, 1fr)',
-      gridTemplateRows: 'auto 1fr',
-    },
-  },
-  /** The rows of `lightsGrid`: their cards become its cells when it is a grid. */
-  lightsRow: {
-    '@container (min-width: 60rem)': {
-      display: 'contents',
-      // ANTI ICE & SIGNS over EXT LT; CABIN PRESS over APU and INT LT.
-      '& > :first-child': { gridColumn: '1' },
-      '& > :nth-child(2):last-child': { gridColumn: '2 / -1' },
-    },
   },
   /** The overhead's lower part: OXYGEN, CALLS and WIPER on the left of the wide panels. */
   overheadLower: {
@@ -202,24 +200,6 @@ export const useControlStyles = makeStyles({
       alignItems: 'stretch',
       '& > div > :last-child': { flexGrow: 1 },
     },
-  },
-  /** In an `overheadRow`: a card that takes its own width only (APU). */
-  rowNarrow: { flex: '0 0 auto', display: 'flex', gridColumn: '2', '& > *': { flexGrow: 1 } },
-  /** In an `overheadRow`: the widest card (EXT LT: its three-position switches need room). */
-  rowWidest: {
-    flex: '3 1 28rem',
-    display: 'flex',
-    gridColumn: '1',
-    minWidth: 0,
-    '& > *': { flexGrow: 1 },
-  },
-  /** In an `overheadRow`: a card that takes the larger share (EXT LT, INT LT). */
-  rowWide: {
-    flex: '2 1 24rem',
-    display: 'flex',
-    gridColumn: '3',
-    minWidth: 0,
-    '& > *': { flexGrow: 1 },
   },
   /** A card of an OVHD group across every column (FIRE keeps its one row). */
   groupFull: { gridColumn: '1 / -1', minWidth: 0 },
@@ -357,9 +337,14 @@ export const useControlStyles = makeStyles({
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'flex-start',
+    // A card stretched to its row's height keeps its controls in the middle, not at the top.
+    flexGrow: 1,
+    alignContent: 'center',
     columnGap: tokens.spacingHorizontalXL,
     rowGap: tokens.spacingVerticalM,
   },
+  /** A panel whose body takes the card's height (the thrust quadrant): stretched, not centred. */
+  switchesFill: { alignContent: 'stretch' },
   button: {
     minWidth: touchTarget.flightControl,
     minHeight: touchTarget.flightControl,
@@ -387,6 +372,7 @@ export const useControlStyles = makeStyles({
   segmentWindow: { fontSize: tokens.fontSizeHero800 },
   caption: {
     fontSize: tokens.fontSizeBase200,
+    lineHeight: tokens.lineHeightBase300,
     fontWeight: tokens.fontWeightSemibold,
     letterSpacing: '0.06em',
     color: tokens.colorNeutralForeground3,

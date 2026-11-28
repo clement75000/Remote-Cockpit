@@ -21,6 +21,8 @@ import {
   type OverheadPushbuttonId,
   celsius,
   volts,
+  ECAM_LIGHTS_OFF,
+  ECAM_PAGE_KEYS,
 } from '@remote-cockpit/domain';
 import { assertNever } from '@remote-cockpit/shared';
 import { initialMockLoading } from './mock-load';
@@ -229,6 +231,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       floodPedestal: percent(50),
       ovhdInteg: percent(50),
     },
+    ecamLights: ECAM_LIGHTS_OFF,
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
       speedbrake: { handle: percent(0), groundSpoilersArmed: false },
@@ -616,8 +619,13 @@ export function applyMockCommand(
           })
         : state;
     case 'camera.reset':
-    case 'ecam.press':
       return state;
+    case 'ecam.press':
+      // A page key shows its page (lit) or, pressed again, goes back to the automatic page.
+      if (!ECAM_PAGE_KEYS.has(command.button)) return state;
+      return with_({
+        ecamLights: { ...ECAM_LIGHTS_OFF, [command.button]: !state.ecamLights[command.button] },
+      });
     case 'loading.loadsheet':
       // The provider then boards and refuels at the aircraft's rates.
       return with_({

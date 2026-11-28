@@ -21,12 +21,17 @@ const START_PB: PushbuttonSpec = {
 };
 
 const useStyles = makeStyles({
-  /** MASTER SW above START, as on the overhead. */
+  /**
+   * MASTER SW beside START when the card is wide; above it in its own column of the overhead
+   * layout (PRESS/LT sets that through `data-apu-keys`).
+   */
   stack: {
     display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: tokens.spacingVerticalS,
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    columnGap: tokens.spacingHorizontalXXL,
+    rowGap: tokens.spacingVerticalS,
   },
 });
 
@@ -43,7 +48,7 @@ export function ApuPanel({ apu, commands }: ApuPanelProps) {
   const styles = useStyles();
   return (
     <ControlPanel title="APU" id="ovhd-apu-title">
-      <div className={styles.stack}>
+      <div className={styles.stack} data-apu-keys="">
         <PushbuttonGroup title={['MASTER SW']} oneLine>
           <PushbuttonControl
             label="MASTER SW"

@@ -45,6 +45,9 @@ export function NdFilterButtons({ side, owner, filter, arpt, commands }: NdFilte
             accessibleName={`${owner} ND ${name}`}
             state={shown.state}
             lit={shown.lit}
+            // Three lines over the legend, lit green when the filter is on, as on the EFIS panel.
+            indicator="lines"
+            lineTone="green"
             onPress={() => {
               setPressed(id);
               commands.send({ type: 'efis.ndFilter', side, filter: ndFilterAfter(filter, id) });
@@ -57,6 +60,8 @@ export function NdFilterButtons({ side, owner, filter, arpt, commands }: NdFilte
         accessibleName={`${owner} ND airports`}
         state={airports.state}
         lit={airports.lit}
+        indicator="lines"
+        lineTone="green"
         onPress={() => {
           commands.send({ type: 'efis.arpt', side, on: !arpt });
         }}

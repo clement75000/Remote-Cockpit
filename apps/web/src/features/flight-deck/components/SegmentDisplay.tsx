@@ -50,6 +50,8 @@ const GLYPHS: Readonly<Record<string, string>> = {
   '8': 'abcdefg',
   '9': 'abcdfg',
   '-': 'g',
+  /** The BAT voltmeters' unit, as the panel's segment display draws it. */
+  V: 'bcdef',
   ' ': '',
 };
 

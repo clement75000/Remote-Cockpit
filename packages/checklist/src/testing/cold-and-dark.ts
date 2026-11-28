@@ -15,6 +15,7 @@ import {
   GEAR_DOWN_LOCKED,
   volts,
   celsius,
+  ECAM_LIGHTS_OFF,
 } from '@remote-cockpit/domain';
 import type { SensingState } from '../predicate';
 
@@ -238,6 +239,7 @@ export function coldAndDarkCockpit(): CockpitState {
       floodPedestal: percent(0),
       ovhdInteg: percent(0),
     },
+    ecamLights: ECAM_LIGHTS_OFF,
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
       speedbrake: { handle: percent(0), groundSpoilersArmed: false },

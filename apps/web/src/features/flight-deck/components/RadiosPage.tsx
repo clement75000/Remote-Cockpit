@@ -14,6 +14,7 @@ import { useControlStyles } from './control-styles';
 import { CameraShortcut } from './CameraShortcut';
 import { CardCameraContext } from './card-camera-context';
 import { DeckCard } from './DeckCard';
+import { PanelMaterial } from '../../../shared/components/Card';
 import { useCardCameraFollow } from '../hooks/use-camera';
 
 const useStyles = makeStyles({
@@ -148,21 +149,26 @@ export function RadiosPage() {
   };
 
   return (
-    <div className={styles.container}>
-      <div className={mergeClasses(control.panels, styles.grid)} onClickCapture={follow}>
-        <div className={styles.camera}>
-          <CameraShortcut card={RADIO_CARD} title="Radio" />
+    // The pedestal's RMPs and ATC/TCAS panel: the overhead's paint, lettering lit by the main
+    // panel and pedestal integral lighting.
+    <PanelMaterial texture="a320" integral={systems.panelLights.integMainPanel}>
+      <div className={styles.container}>
+        <div className={mergeClasses(control.panels, styles.grid)} onClickCapture={follow}>
+          {/* On the page, above the cards: in the page's colours, not the panel's. */}
+          <div className={styles.camera}>
+            <CameraShortcut card={RADIO_CARD} title="Radio" />
+          </div>
+          {RADIOS.map(({ id, label }) => radioPanel(id, label))}
+          <CardCameraContext.Provider value={false}>
+            <AtcPanel radios={radios} commands={commands} />
+          </CardCameraContext.Provider>
+          <GuardDialog
+            request={commands.guardRequest}
+            onConfirm={commands.confirmGuard}
+            onCancel={commands.cancelGuard}
+          />
         </div>
-        {RADIOS.map(({ id, label }) => radioPanel(id, label))}
-        <CardCameraContext.Provider value={false}>
-          <AtcPanel radios={radios} commands={commands} />
-        </CardCameraContext.Provider>
-        <GuardDialog
-          request={commands.guardRequest}
-          onConfirm={commands.confirmGuard}
-          onCancel={commands.cancelGuard}
-        />
       </div>
-    </div>
+    </PanelMaterial>
   );
 }

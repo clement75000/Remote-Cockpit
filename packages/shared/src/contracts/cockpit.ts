@@ -312,6 +312,8 @@ export const systemsDtoSchema = z
     displays: z.record(displayIdSchema, z.number()),
     /** Panel lighting knobs, 0-100 %. */
     panelLights: z.record(panelLightIdSchema, z.number()),
+    /** ECAM control panel key lights (SD page shown, STS, CLR); unlit keys are false. */
+    ecamLights: z.record(ecamButtonSchema, z.boolean()),
     flightControls: z.object({
       /** Thrust lever angles (TLA), degrees: -20 MAX REV … 45 TOGA. */
       thrustLevers: z.object({ lever1: z.number(), lever2: z.number() }),

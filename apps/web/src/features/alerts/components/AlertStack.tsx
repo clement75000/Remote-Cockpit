@@ -65,6 +65,19 @@ const useStyles = makeStyles({
 const MAX_SHOWN = 3;
 const MAP_PAGES: ReadonlySet<string> = new Set(['/airport/taxi', '/flight/map']);
 
+/**
+ * Pages of cockpit panels filled edge to edge with controls (OVHD, ACFT, FCU, EFIS, RADIO): a toast in the corner
+ * would sit on a key or a lever. Only warnings pop up there; cautions and advisories wait in the
+ * strip counter.
+ */
+const PANEL_PAGE_PREFIXES: readonly string[] = [
+  '/overhead/',
+  '/aircraft/',
+  '/flight/fcu',
+  '/flight/efis',
+  '/flight/radio',
+];
+
 function LiveAlerts({
   alerts,
   role,
@@ -105,8 +118,10 @@ export function AlertStack() {
   const { pathname } = useLocation();
   // The map pages show the taxi alerts over the map, with their distances: not twice.
   const onMap = MAP_PAGES.has(pathname);
+  const onPanels = PANEL_PAGE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const shown = shownAlerts(entries, now)
     .filter((alert) => !(onMap && alert.source === 'taxi'))
+    .filter((alert) => !(onPanels && alert.severity !== 'warning'))
     .slice(0, MAX_SHOWN);
   const close = () => {
     setListOpen(false);

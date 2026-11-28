@@ -336,6 +336,41 @@ export const ECAM_BUTTONS = [
   'rcl',
 ] as const;
 export type EcamButton = (typeof ECAM_BUTTONS)[number];
+/** Every ECAM control panel key dark. */
+export const ECAM_LIGHTS_OFF: Readonly<Record<EcamButton, boolean>> = {
+  toConfig: false,
+  emerCanc: false,
+  eng: false,
+  bleed: false,
+  press: false,
+  elec: false,
+  hyd: false,
+  fuel: false,
+  apu: false,
+  cond: false,
+  door: false,
+  wheel: false,
+  fctl: false,
+  all: false,
+  clr: false,
+  sts: false,
+  rcl: false,
+};
+/** The keys that call an SD page (STS included): one at a time is lit, the page shown. */
+export const ECAM_PAGE_KEYS: ReadonlySet<EcamButton> = new Set([
+  'eng',
+  'bleed',
+  'press',
+  'elec',
+  'hyd',
+  'fuel',
+  'apu',
+  'cond',
+  'door',
+  'wheel',
+  'fctl',
+  'sts',
+]);
 export type WiperId = 'left' | 'right';
 export type WiperSpeed = 'off' | 'slow' | 'fast';
 /** CABIN PRESS MAN V/S CTL: a spring-loaded toggle, back to neutral when released. */
@@ -630,6 +665,11 @@ export interface CockpitState {
   readonly displays: Readonly<Record<DisplayId, Percent>>;
   /** Panel lighting knobs. */
   readonly panelLights: Readonly<Record<PanelLightId, Percent>>;
+  /**
+   * ECAM control panel key lights: the SD page shown, STS, CLR. Keys without a light (ALL, RCL,
+   * EMER CANC, T.O CONFIG) are always false.
+   */
+  readonly ecamLights: Readonly<Record<EcamButton, boolean>>;
   readonly flightControls: FlightControlsState;
   /** `null` when the aircraft has no boarding it can be asked for. */
   readonly loading: LoadingState | null;

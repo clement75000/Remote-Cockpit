@@ -34,6 +34,11 @@ const useStyles = makeStyles({
   },
   // The quadrant takes what the SYNC key leaves, and may shrink below its drawing size: at
   // 100 % of the row beside the key it ran out of the card on narrower (laptop) columns.
+  /**
+   * The DETENT keys end level with the ENGINES card's FIRE / FAULT light beside them, whose
+   * status caption (gap + one caption line, control-styles `caption`) sits below it.
+   */
+  detent: { marginBottom: `calc(${tokens.spacingVerticalXS} + ${tokens.lineHeightBase300})` },
   lever: {
     flex: '1 1 0',
     minWidth: 0,
@@ -70,7 +75,7 @@ export function ThrustPanel({ levers, commands }: ThrustPanelProps) {
     );
   };
   return (
-    <ControlPanel title="THRUST LEVERS" id="thrust-title" tall>
+    <ControlPanel title="THRUST LEVERS" id="thrust-title" tall fill>
       <div className={styles.body}>
         <div className={styles.quadrant}>
           <div className={styles.lever}>
@@ -85,18 +90,20 @@ export function ThrustPanel({ levers, commands }: ThrustPanelProps) {
             }}
           />
         </div>
-        <SwitchControl
-          label="DETENT"
-          accessibleLabel="Thrust lever detent"
-          options={THRUST_OPTIONS}
-          value={together}
-          stretch
-          {...(together === null ? { note: shown } : {})}
-          lifecycle={commands.lifecycle(TARGETS)}
-          onSelect={(detent) => {
-            set(leverAngle(THRUST_DETENTS[detent]));
-          }}
-        />
+        <div className={styles.detent}>
+          <SwitchControl
+            label="DETENT"
+            accessibleLabel="Thrust lever detent"
+            options={THRUST_OPTIONS}
+            value={together}
+            stretch
+            {...(together === null ? { note: shown } : {})}
+            lifecycle={commands.lifecycle(TARGETS)}
+            onSelect={(detent) => {
+              set(leverAngle(THRUST_DETENTS[detent]));
+            }}
+          />
+        </div>
       </div>
     </ControlPanel>
   );

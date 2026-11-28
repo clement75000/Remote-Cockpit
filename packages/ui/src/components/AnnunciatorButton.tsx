@@ -58,6 +58,16 @@ export interface AnnunciatorButtonProps {
   readonly litDescription?: string;
   /** `critical` (72 px) for AP1, AP2, A/THR, LOC, APPR; `control` (64 px) otherwise. */
   readonly size?: 'control' | 'critical';
+  /**
+   * `bar` (default): one status bar under the label. `lines`: three thin lines above the label, lit
+   * when the key is on, as on the ECAM control panel and the EFIS ND filter keys. `none`: a key
+   * without a light.
+   */
+  readonly indicator?: 'bar' | 'lines' | 'none';
+  /** The lit colour of the `lines`: white (ECAM keys) or green (EFIS ND filters). */
+  readonly lineTone?: 'white' | 'green';
+  /** `red`: a red key, as EMER CANC on the ECAM control panel. */
+  readonly face?: 'red' | undefined;
 }
 
 const STATE_DESCRIPTION: Readonly<Record<AnnunciatorState, string>> = {
@@ -104,6 +114,19 @@ const useStyles = makeStyles({
     padding: tokens.spacingVerticalXS,
     backgroundColor: tokens.colorNeutralBackground1,
     ...shorthands.borderColor(tokens.colorNeutralStroke2),
+    position: 'relative',
+    // On a panel material (`--rc-relief`): a reflection across the lens glass, gone once a legend
+    // lights so it never dims a FAULT or an ON.
+    '::after': {
+      content: '""',
+      position: 'absolute',
+      inset: 0,
+      borderRadius: 'inherit',
+      backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${tokens.colorNeutralForeground1} 14%, transparent), transparent 45%)`,
+      opacity: 'var(--rc-relief, 0)',
+      pointerEvents: 'none',
+    },
+    ':has([data-lit="true"])::after': { opacity: 0 },
   },
   lens: {
     width: '100%',
@@ -151,6 +174,34 @@ const useStyles = makeStyles({
   legendActive: { color: aviationVars.avNormal },
   legendArmed: { color: aviationVars.avSelected },
   barFault: { backgroundColor: aviationVars.avCaution },
+  /**
+   * A red key face: the warning red deepened with the key's own face, so its light legend keeps
+   * text contrast (a bright red would not).
+   */
+  redFace: {
+    backgroundColor: `color-mix(in srgb, ${aviationVars.avWarning} 60%, ${tokens.colorNeutralBackground1})`,
+    color: tokens.colorNeutralForeground1,
+  },
+  /** ECAM and EFIS keys: three thin lines over the legend, dark until the key is lit. */
+  ecamLines: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+    width: '42%',
+  },
+  ecamLine: {
+    height: '2px',
+    borderRadius: '1px',
+    backgroundColor: tokens.colorNeutralStroke2,
+  },
+  ecamLineLit: {
+    backgroundColor: tokens.colorNeutralForeground1,
+    boxShadow: `0 0 4px ${tokens.colorNeutralForeground1}`,
+  },
+  ecamLineLitGreen: {
+    backgroundColor: aviationVars.avNormal,
+    boxShadow: `0 0 4px ${aviationVars.avNormal}`,
+  },
   pending: {
     ...shorthands.borderColor(aviationVars.avSelected),
     '@media (prefers-reduced-motion: no-preference)': {
@@ -223,6 +274,7 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
       className={mergeClasses(
         styles.root,
         props.size === 'critical' && styles.critical,
+        props.face === 'red' && styles.redFace,
         props.lights && styles.lensButton,
         state === 'pending' && styles.pending,
         state === 'failed' && styles.failed,
@@ -234,6 +286,19 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
       disabled={disabled}
       onClick={onPress}
     >
+      {props.indicator === 'lines' ? (
+        <span className={styles.ecamLines} data-testid="annunciator-bar" aria-hidden="true">
+          {[0, 1, 2].map((line) => (
+            <span
+              key={line}
+              className={mergeClasses(
+                styles.ecamLine,
+                lit && (props.lineTone === 'green' ? styles.ecamLineLitGreen : styles.ecamLineLit),
+              )}
+            />
+          ))}
+        </span>
+      ) : null}
       {props.lights && props.hideLabel ? null : <span>{label}</span>}
       {props.legend ? (
         <span
@@ -248,7 +313,7 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
       ) : null}
       {props.lights ? (
         <Lens lights={props.lights} />
-      ) : (
+      ) : props.indicator === 'lines' || props.indicator === 'none' ? null : (
         <span className={barClass} data-testid="annunciator-bar" aria-hidden="true" />
       )}
     </button>

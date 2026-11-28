@@ -138,14 +138,17 @@ describe('Flight Deck › guarded actions', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('ENG 1 MASTER OFF')).toBeDefined();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    // Gone from the page, not only hidden: a dialog still closing would hide the next one.
     await waitFor(() => {
-      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(screen.queryByRole('alertdialog', { hidden: true })).toBeNull();
     });
     expect(posted()).toEqual([]);
 
     fireEvent.click(within(master).getByRole('button', { name: 'OFF' }));
+    // Under a full parallel test run the modal can take over a second to become accessible.
+    const confirm = await screen.findByRole('alertdialog', {}, { timeout: 5000 });
     fireEvent.click(
-      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Confirm' }),
+      await within(confirm).findByRole('button', { name: 'Confirm' }, { timeout: 5000 }),
     );
     await waitFor(() => {
       expect(posted()).toEqual([

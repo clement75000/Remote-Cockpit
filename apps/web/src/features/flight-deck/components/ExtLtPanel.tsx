@@ -3,10 +3,13 @@ import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { EXTERIOR_LIGHTS, lightOptions } from '../models/panels';
 import { ControlPanel } from './ControlPanel';
+import { DualToggleSwitch } from './DualToggleSwitch';
 import { ToggleSwitchControl } from './ToggleSwitch';
 
 const useStyles = makeStyles({
   /** The overhead EXT LT panel's switches, in its order, as many per row as fit. */
+  /** Size container: four fixed columns once they fit. */
+  container: { width: '100%', containerType: 'inline-size' },
   grid: {
     width: '100%',
     display: 'grid',
@@ -16,7 +19,11 @@ const useStyles = makeStyles({
     // Top-aligned: switch titles share one line (bottom-aligned, the 3-position switches pushed
     // their 2-position neighbours' titles ~30 px lower).
     alignItems: 'start',
+    // As on the overhead: STROBE, BEACON, WING, NAV & LOGO, then RWY TURN OFF, LAND (L under
+    // BEACON, R under WING) and NOSE. Never more than four columns.
+    '@container (min-width: 25rem)': { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' },
   },
+  pair: { gridColumn: 'span 2' },
 });
 
 export interface ExtLtPanelProps {
@@ -29,20 +36,38 @@ export function ExtLtPanel({ systems, commands }: ExtLtPanelProps) {
   const styles = useStyles();
   return (
     <ControlPanel title="EXT LT" id="ext-lt-title">
-      <div className={styles.grid}>
-        {EXTERIOR_LIGHTS.map(({ light, label, accessibleLabel }) => (
-          <ToggleSwitchControl
-            key={light}
-            label={label}
-            accessibleLabel={accessibleLabel}
-            options={lightOptions(light)}
-            value={systems.lighting[light]}
-            lifecycle={commands.lifecycle([`lighting.${light}`])}
-            onSelect={(position) => {
-              commands.send({ type: 'lighting.set', light, position });
-            }}
-          />
-        ))}
+      <div className={styles.container}>
+        <div className={styles.grid}>
+          {EXTERIOR_LIGHTS.map(({ light, label, accessibleLabel }) =>
+            light === 'landing' ? (
+              // L and R under one LAND bracket, as on the overhead: two columns.
+              <div key={light} className={styles.pair}>
+                <DualToggleSwitch
+                  label={label}
+                  accessibleLabel={accessibleLabel}
+                  options={lightOptions(light)}
+                  value={systems.lighting[light]}
+                  lifecycle={commands.lifecycle([`lighting.${light}`])}
+                  onSelect={(position) => {
+                    commands.send({ type: 'lighting.set', light, position });
+                  }}
+                />
+              </div>
+            ) : (
+              <ToggleSwitchControl
+                key={light}
+                label={label}
+                accessibleLabel={accessibleLabel}
+                options={lightOptions(light)}
+                value={systems.lighting[light]}
+                lifecycle={commands.lifecycle([`lighting.${light}`])}
+                onSelect={(position) => {
+                  commands.send({ type: 'lighting.set', light, position });
+                }}
+              />
+            ),
+          )}
+        </div>
       </div>
     </ControlPanel>
   );

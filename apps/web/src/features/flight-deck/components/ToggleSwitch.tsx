@@ -7,9 +7,11 @@ import { CommandStatus } from './CommandStatus';
 /** Height of one printed position: the whole switch is the touch target, split in halves. */
 const ROW = '30px';
 
-const useStyles = makeStyles({
+export const useToggleSwitchStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' },
   name: {
+    // Long titles on two lines, as printed (ICE IND & / STBY COMPASS), not over the next switch.
+    maxWidth: '9em',
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase200,
     fontWeight: tokens.fontWeightBold,
@@ -119,6 +121,74 @@ const useStyles = makeStyles({
   failed: { outline: `2px solid ${aviationVars.avCaution}`, outlineOffset: '-2px' },
 });
 
+export type LeverWay = 'up' | 'down' | 'mid';
+
+/** Up for the upper positions, down for the lower ones, end-on in the middle of three. */
+export function leverWay(index: number, rows: number): LeverWay {
+  const middle = (rows - 1) / 2;
+  const at = index < 0 ? middle : index;
+  return at < middle ? 'up' : at > middle ? 'down' : 'mid';
+}
+
+/** One touch target over a switch: its upper half moves the lever up a step, its lower half down. */
+export function SwitchHalves({
+  accessibleLabel,
+  disabled,
+  onStep,
+}: {
+  readonly accessibleLabel: string;
+  readonly disabled: boolean | undefined;
+  readonly onStep: (towards: -1 | 1) => void;
+}) {
+  const styles = useToggleSwitchStyles();
+  return (
+    <>
+      <button
+        type="button"
+        tabIndex={-1}
+        className={mergeClasses(styles.half, styles.upper)}
+        aria-label={`${accessibleLabel}: move up`}
+        disabled={disabled}
+        onClick={() => {
+          onStep(-1);
+        }}
+      />
+      <button
+        type="button"
+        tabIndex={-1}
+        className={mergeClasses(styles.half, styles.lower)}
+        aria-label={`${accessibleLabel}: move down`}
+        disabled={disabled}
+        onClick={() => {
+          onStep(1);
+        }}
+      />
+    </>
+  );
+}
+
+/** The bezel and its bat-handle lever, pointing the way the switch is set. */
+export function SwitchBezel({ way }: { readonly way: LeverWay }) {
+  const styles = useToggleSwitchStyles();
+  return (
+    <span aria-hidden="true" className={styles.bezel}>
+      <span className={styles.ring} />
+      <span
+        className={mergeClasses(
+          styles.lever,
+          way === 'up' ? styles.leverUp : way === 'down' ? styles.leverDown : styles.leverMid,
+        )}
+      />
+      <span
+        className={mergeClasses(
+          styles.tip,
+          way === 'up' ? styles.tipUp : way === 'down' ? styles.tipDown : styles.tipMid,
+        )}
+      />
+    </span>
+  );
+}
+
 export interface ToggleSwitchControlProps<V extends string> {
   /** Printed above the switch, e.g. "STROBE". */
   readonly label: string;
@@ -141,7 +211,7 @@ export interface ToggleSwitchControlProps<V extends string> {
  */
 export function ToggleSwitchControl<V extends string>(props: ToggleSwitchControlProps<V>) {
   const { options, value, lifecycle, onSelect } = props;
-  const styles = useStyles();
+  const styles = useToggleSwitchStyles();
   // Top to bottom, as printed: the last option (ON) on top.
   const printed = [...options].reverse();
   const index = printed.findIndex((option) => option.value === value);
@@ -151,10 +221,7 @@ export function ToggleSwitchControl<V extends string>(props: ToggleSwitchControl
     const next = printed[Math.min(rows - 1, Math.max(0, (index < 0 ? rows - 1 : index) + towards))];
     if (next && next.value !== value) onSelect(next.value);
   };
-  // Up for the upper positions, down for the lower ones, end-on in the middle of three.
-  const middle = (rows - 1) / 2;
-  const at = index < 0 ? middle : index;
-  const way = at < middle ? 'up' : at > middle ? 'down' : 'mid';
+  const way = leverWay(index, rows);
   return (
     <div className={styles.root}>
       <span
@@ -175,42 +242,12 @@ export function ToggleSwitchControl<V extends string>(props: ToggleSwitchControl
             state === 'failed' && styles.failed,
           )}
         >
-          {/* One touch target: its upper half moves the lever up a step, its lower half down. */}
-          <button
-            type="button"
-            tabIndex={-1}
-            className={mergeClasses(styles.half, styles.upper)}
-            aria-label={`${props.accessibleLabel}: move up`}
+          <SwitchHalves
+            accessibleLabel={props.accessibleLabel}
             disabled={props.disabled}
-            onClick={() => {
-              step(-1);
-            }}
+            onStep={step}
           />
-          <button
-            type="button"
-            tabIndex={-1}
-            className={mergeClasses(styles.half, styles.lower)}
-            aria-label={`${props.accessibleLabel}: move down`}
-            disabled={props.disabled}
-            onClick={() => {
-              step(1);
-            }}
-          />
-          <span aria-hidden="true" className={styles.bezel}>
-            <span className={styles.ring} />
-            <span
-              className={mergeClasses(
-                styles.lever,
-                way === 'up' ? styles.leverUp : way === 'down' ? styles.leverDown : styles.leverMid,
-              )}
-            />
-            <span
-              className={mergeClasses(
-                styles.tip,
-                way === 'up' ? styles.tipUp : way === 'down' ? styles.tipDown : styles.tipMid,
-              )}
-            />
-          </span>
+          <SwitchBezel way={way} />
           <div className={styles.positions}>
             {printed.map((option, i) => (
               <button

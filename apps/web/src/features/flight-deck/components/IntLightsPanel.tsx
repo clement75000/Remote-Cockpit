@@ -20,7 +20,15 @@ const useStyles = makeStyles({
     alignItems: 'start',
     // The knob centres itself: shrink it to its legend, so OVHD INTEG LT starts on the column edge.
     '& > :first-child': { justifySelf: 'start' },
+    // As on the overhead, one row: OVHD INTEG LT, ICE IND & STBY COMPASS, the dome light, ANN LT.
+    '@container (min-width: 25rem)': {
+      gridTemplateColumns: 'repeat(4, max-content)',
+      justifyContent: 'space-between',
+      columnGap: tokens.spacingHorizontalS,
+    },
   },
+  /** Size container: the single row once it fits. */
+  container: { width: '100%', containerType: 'inline-size' },
 });
 
 export interface IntLightsPanelProps {
@@ -33,21 +41,23 @@ export function IntLightsPanel({ systems, commands }: IntLightsPanelProps) {
   const styles = useStyles();
   return (
     <ControlPanel title="INT LT" id="int-lt-title">
-      <div className={styles.grid}>
-        <IntegLtKnob panelLights={systems.panelLights} commands={commands} />
-        {INTERIOR_LIGHTS.map(({ light, label, accessibleLabel }) => (
-          <ToggleSwitchControl
-            key={light}
-            label={label}
-            accessibleLabel={accessibleLabel}
-            options={lightOptions(light)}
-            value={systems.lighting[light]}
-            lifecycle={commands.lifecycle([`lighting.${light}`])}
-            onSelect={(position) => {
-              commands.send({ type: 'lighting.set', light, position });
-            }}
-          />
-        ))}
+      <div className={styles.container}>
+        <div className={styles.grid}>
+          <IntegLtKnob panelLights={systems.panelLights} commands={commands} />
+          {INTERIOR_LIGHTS.map(({ light, label, accessibleLabel }) => (
+            <ToggleSwitchControl
+              key={light}
+              label={label}
+              accessibleLabel={accessibleLabel}
+              options={lightOptions(light)}
+              value={systems.lighting[light]}
+              lifecycle={commands.lifecycle([`lighting.${light}`])}
+              onSelect={(position) => {
+                commands.send({ type: 'lighting.set', light, position });
+              }}
+            />
+          ))}
+        </div>
       </div>
     </ControlPanel>
   );

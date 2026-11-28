@@ -1,4 +1,5 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
+import { aviationVars } from '@remote-cockpit/ui';
 import { FIRE_AGENT_IDS, type FireAgentId, type FireZone } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
@@ -27,15 +28,24 @@ const FIRE_TARGETS: readonly string[] = [
 ];
 
 const useStyles = makeStyles({
-  panel: { width: '100%', display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalS },
+  panel: {
+    width: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalS,
+    // Size container: the dividers show only while the three zones share one row.
+    containerType: 'inline-size',
+  },
   /** ENG 1 | APU | ENG 2, left to right as on the overhead. */
   row: {
     width: '100%',
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: tokens.spacingHorizontalS,
+    // The zones close together around their dividers, as on the panel, not spread to the edges.
+    justifyContent: 'center',
+    columnGap: tokens.spacingHorizontalXXL,
+    rowGap: tokens.spacingVerticalS,
   },
   zone: {
     display: 'flex',
@@ -43,6 +53,14 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
   },
   side: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
+  /** The white line printed between ENG 1, APU and ENG 2; gone once the zones wrap. */
+  divider: {
+    alignSelf: 'stretch',
+    width: tokens.strokeWidthThick,
+    marginBlock: tokens.spacingVerticalXS,
+    backgroundColor: aviationVars.avPanelLegend,
+    '@container (max-width: 45.99rem)': { display: 'none' },
+  },
 });
 
 export interface FirePanelProps {
@@ -106,12 +124,18 @@ export function FirePanel({ systems, commands, can }: FirePanelProps) {
             {agent('eng1Agent2', 'AGENT 2')}
           </div>
         ) : null}
+        {can('engines') && can('apu') ? (
+          <span aria-hidden="true" className={styles.divider} />
+        ) : null}
         {can('apu') ? (
           <div className={styles.zone}>
             {agent('apuAgent', 'AGENT')}
             {handle('apu', 'APU', 'APU fire pushbutton')}
             <div className={styles.side}>{test('apu')}</div>
           </div>
+        ) : null}
+        {can('engines') && can('apu') ? (
+          <span aria-hidden="true" className={styles.divider} />
         ) : null}
         {can('engines') ? (
           <div className={styles.zone}>

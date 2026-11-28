@@ -1,10 +1,11 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import type { AdirsId } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
+import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import type { ReactNode } from 'react';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { ControlPanel } from './ControlPanel';
-import { OverheadButton, OverheadIndicator } from './OverheadButton';
+import { OverheadButton } from './OverheadButton';
 
 const useStyles = makeStyles({
   layout: {
@@ -25,6 +26,32 @@ const useStyles = makeStyles({
     justifyItems: 'center',
     gap: tokens.spacingHorizontalS,
   },
+  /** ADIRS printed over its ON BAT light, as on the panel. */
+  onBat: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
+  printed: {
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightBold,
+    letterSpacing: '0.08em',
+    color: aviationVars.avPanelLegend,
+  },
+  /** The ON BAT light: a flat lens, wider than a key, lit amber from within. */
+  lens: {
+    display: 'grid',
+    placeItems: 'center',
+    width: `calc(${touchTarget.flightControl} * 1.6)`,
+    height: `calc(${touchTarget.flightControl} * 0.6)`,
+    border: `${tokens.strokeWidthThick} solid ${tokens.colorNeutralStroke2}`,
+    borderRadius: tokens.borderRadiusSmall,
+    backgroundColor: tokens.colorNeutralBackground1,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightBold,
+    letterSpacing: '0.08em',
+    color: tokens.colorNeutralForeground3,
+  },
+  unlit: { opacity: 0.3 },
+  lit: { color: aviationVars.avCaution, textShadow: '0 0 6px currentColor' },
   column: {
     display: 'flex',
     flexDirection: 'column',
@@ -32,6 +59,25 @@ const useStyles = makeStyles({
     gap: tokens.spacingVerticalS,
   },
 });
+
+/** ADIRS printed over the ON BAT light (read from the aircraft; it has no switch). */
+function OnBatLight({ lit }: { readonly lit: boolean }) {
+  const styles = useStyles();
+  return (
+    <div
+      className={styles.onBat}
+      role="status"
+      aria-label={`ADIRS on battery: ${lit ? 'on' : 'off'}`}
+    >
+      <span className={styles.printed} aria-hidden="true">
+        ADIRS
+      </span>
+      <span className={styles.lens} aria-hidden="true">
+        <span className={lit ? styles.lit : styles.unlit}>ON BAT</span>
+      </span>
+    </div>
+  );
+}
 
 /** Left to right as on the panel: ADIRS 1, 3, 2. */
 const COLUMNS = [
@@ -53,7 +99,7 @@ export function AdirsPanel({ overhead, commands, knob }: AdirsPanelProps) {
   return (
     <ControlPanel title="ADIRS" id="adirs-title">
       <div className={styles.layout}>
-        <OverheadIndicator id="adirsOnBat" overhead={overhead} commands={commands} />
+        <OnBatLight lit={overhead.lights.pushbuttons.adirsOnBat.upper} />
         <div className={styles.columns}>
           {COLUMNS.map(({ id, ir, adr }) => (
             <div key={id} className={styles.column}>

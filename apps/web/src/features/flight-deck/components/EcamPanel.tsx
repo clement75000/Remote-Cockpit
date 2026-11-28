@@ -1,4 +1,5 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { ECAM_PAGE_KEYS, type EcamButton } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import { AnnunciatorButton, touchTarget } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
@@ -56,8 +57,13 @@ const useStyles = makeStyles({
   c6: { [KEY_LAYOUT]: { gridColumn: 6 } },
 });
 
+/** The keys with a light: the SD page keys, STS and CLR. */
+const ECAM_LIT_KEYS: ReadonlySet<EcamButton> = new Set([...ECAM_PAGE_KEYS, 'clr']);
+
 interface EcamPanelProps {
   readonly displays: NonNullable<SystemsDto>['displays'];
+  /** Which keys the aircraft lights (the SD page shown, STS, CLR). */
+  readonly lights: NonNullable<SystemsDto>['ecamLights'];
   readonly commands: FlightDeckCommands;
 }
 
@@ -65,7 +71,7 @@ interface EcamPanelProps {
  * ECAM control panel as on the pedestal: UPPER and LOWER DISPLAY brightness knobs on the left;
  * T.O CONFIG, EMER CANC, the SD page keys, CLR (both ends), STS and RCL on the right.
  */
-export function EcamPanel({ displays, commands }: EcamPanelProps) {
+export function EcamPanel({ displays, lights, commands }: EcamPanelProps) {
   const styles = useStyles();
   return (
     <ControlPanel title="ECAM" id="ecam-title">
@@ -88,7 +94,7 @@ export function EcamPanel({ displays, commands }: EcamPanelProps) {
           </div>
           <div className={styles.keys}>
             {ECAM_KEY_LAYOUT.map(({ key: { id, label, name }, row, column }) => {
-              const shown = annunciator(false, commands.lifecycle([`ecam.${id}`]));
+              const shown = annunciator(lights[id], commands.lifecycle([`ecam.${id}`]));
               return (
                 <div
                   key={`${id}-${String(column)}`}
@@ -103,6 +109,10 @@ export function EcamPanel({ displays, commands }: EcamPanelProps) {
                     accessibleName={name}
                     state={shown.state}
                     lit={shown.lit}
+                    // Only the keys the aircraft lights carry the three lines (not ALL, RCL…).
+                    indicator={ECAM_LIT_KEYS.has(id) ? 'lines' : 'none'}
+                    face={id === 'emerCanc' ? 'red' : undefined}
+                    litDescription="lit"
                     onPress={() => {
                       commands.send({ type: 'ecam.press', button: id });
                     }}

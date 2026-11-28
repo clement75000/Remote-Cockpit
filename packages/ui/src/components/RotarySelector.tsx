@@ -1,5 +1,5 @@
 import { mergeClasses } from '@fluentui/react-components';
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { SwitchOption, SwitchSelectorState } from './SwitchSelector';
 import { detentAngles, nearestDetent, pointerAngle, polar, stepDetent } from './rotary-geometry';
 import { KNOB_RADIUS, LEGEND_RADIUS, TICK_RADIUS, VIEW, useRotaryStyles } from './rotary-styles';
@@ -46,6 +46,7 @@ export function RotarySelector<V extends string>(props: RotarySelectorProps<V>) 
   const [target, setTarget] = useState<number | null>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const legends = useRef<(HTMLButtonElement | null)[]>([]);
+  const domeId = `knob-dome-${useId().replace(/:/g, '')}`;
 
   const angles = detentAngles(options.length, props.sweep);
   const index = options.findIndex((option) => option.value === value);
@@ -152,6 +153,18 @@ export function RotarySelector<V extends string>(props: RotarySelectorProps<V>) 
                 pending && styles.bodyPending,
                 state === 'failed' && styles.bodyFailed,
               )}
+            />
+            <radialGradient id={domeId} cx="0.38" cy="0.3" r="0.75">
+              <stop offset="0" className={styles.domeLight} />
+              <stop offset="1" className={styles.domeShade} />
+            </radialGradient>
+            <circle cx={VIEW.cx} cy={VIEW.cy} r={KNOB_RADIUS - 2.5} className={styles.knurl} />
+            <circle
+              cx={VIEW.cx}
+              cy={VIEW.cy}
+              r={KNOB_RADIUS - 5}
+              fill={`url(#${domeId})`}
+              className={styles.dome}
             />
             {ghost === undefined ? null : (
               <line

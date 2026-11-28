@@ -59,6 +59,21 @@ export const useRotaryStyles = makeStyles({
   },
   bodyPending: { stroke: aviationVars.avSelected, strokeDasharray: '6 5' },
   bodyFailed: { stroke: aviationVars.avCaution },
+  /**
+   * Panel relief (`--rc-relief`, set by a panel material; 0 elsewhere): the knurled skirt and the
+   * lit dome of a real knob.
+   */
+  knurl: {
+    fill: 'none',
+    stroke: tokens.colorNeutralStroke2,
+    strokeWidth: 3,
+    strokeDasharray: '2 2.6',
+    opacity: 'var(--rc-relief, 0)',
+    pointerEvents: 'none',
+  },
+  dome: { opacity: 'var(--rc-relief, 0)', pointerEvents: 'none' },
+  domeLight: { stopColor: tokens.colorNeutralForeground1, stopOpacity: 0.28 },
+  domeShade: { stopColor: tokens.colorNeutralForeground1, stopOpacity: 0 },
   cap: { fill: tokens.colorNeutralBackground1, stroke: tokens.colorNeutralStroke2, strokeWidth: 1 },
   rotor: {
     transformBox: 'view-box',

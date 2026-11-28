@@ -46,6 +46,19 @@ Themes are **generated and contrast-checked**, never hand-maintained token by to
   - Canvas and map code uses `useThemeColors()`.
   - A new token pairing gets a new entry in `CONTRAST_REQUIREMENTS`.
 
+### Panel materials
+
+A card that replicates a cockpit panel can take that panel's **material** (`packages/ui/src/theme/textures.ts`). Today there is one, `a320`. The OVHD, ACFT (F/CTL), FCU, EFIS and RADIO pages use it, because the A320's overhead, glareshield and pedestal panels share the same paint.
+
+- **Paint:** the material remaps Fluent's neutral and brand tokens inside the card: blue-grey panel, near-black button faces, white lettering. The panel is the same colour in every theme, as in the aircraft. Night dims it instead of repainting it.
+- **Status colours:** aviation colours come from the active theme, so CVD and Night tuning stay, and they are made readable on the faces (4.5:1) and the paint (3:1). Light themes use the dark-surface palette on the panel. `textures.test.ts` checks every preset.
+- **Texture:** grain, a soft light from above, four fasteners (the same 5 px from both edges in every corner), and engraved lettering. All of it is decoration only, and is turned off under forced colours.
+- **Relief:** knob domes and knurling, key domes, and the glass on unlit lenses show only where the material sets `--rc-relief`. Shared components stay flat elsewhere.
+- **Night lighting:** in Night, the panel lettering follows the integral lighting knob that lights those panels in the aircraft: OVHD INTEG LT on OVHD pages, and the main panel and pedestal knob on ACFT, FCU, EFIS and RADIO. It goes from dim floodlit grey to a warm glow and never drops below 4.5:1.
+- **Printed schematics:** the FUEL, HYD, ELEC and AIR COND networks are drawn with `PanelSchematic`. It provides boxed names, lines, arrows, crossings, valves and brackets on a grid whose columns abut, so lines run unbroken. The lines use the material's printed-line colour (`--rc-panel-line`, green on the A320), which is separate from the status green and checked at 3:1 on the paint. They name systems and never report a status. The drawing is hidden from screen readers, and it is left out when the card is too narrow (under 30rem, or 46rem for ELEC and AIR COND), where the controls wrap as before. Panel dividers (FIRE) use the lettering colour.
+- **Usage:** a page wraps its cards in `<PanelMaterial texture integral>`. A key laid over a card (OVHD's camera keys) uses `<InPanelMaterial>`. A panel with no card header (the FCU's glareshield, one surface for the whole page) uses `<PanelSurface>`. Anything on the page background keeps the page's colours. A drawing that must take the card's full height (the thrust quadrant) sets `fill` on its `ControlPanel`, because panel bodies are otherwise centred.
+- **Alerts:** on these panel pages only warnings pop up as toasts. Cautions and advisories wait in the strip counter, so a toast never covers a control.
+
 ## 12.2 Typography
 
 | Token                           | Use                           | Font                                                                        |

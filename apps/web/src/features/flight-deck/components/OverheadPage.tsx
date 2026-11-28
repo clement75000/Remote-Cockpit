@@ -10,7 +10,11 @@ import { ControlsUnavailable } from './ControlsUnavailable';
 import { GuardDialog } from './GuardDialog';
 import { OverheadGroup } from './OverheadGroup';
 import { useControlStyles } from './control-styles';
-import { CardDensityContext } from '../../../shared/components/Card';
+import {
+  CardDensityContext,
+  InPanelMaterial,
+  PanelMaterial,
+} from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
   group: { position: 'relative' },
@@ -52,22 +56,25 @@ export function OverheadPage({ group }: OverheadPageProps) {
   return (
     <FitHeight>
       <CardDensityContext.Provider value="compact">
-        <div
-          className={mergeClasses(control.overheadGroup, control.compactCards, styles.group)}
-          onClickCapture={follow}
-        >
-          <div className={styles.camera}>
-            <CameraShortcut card={OVERHEAD_CARD} title="OVHD" />
+        {/* Every OVHD card in the overhead's paint, lettering and fasteners. */}
+        <PanelMaterial texture="a320" integral={systems.panelLights.ovhdInteg}>
+          <div
+            className={mergeClasses(control.overheadGroup, control.compactCards, styles.group)}
+            onClickCapture={follow}
+          >
+            <InPanelMaterial className={styles.camera}>
+              <CameraShortcut card={OVERHEAD_CARD} title="OVHD" />
+            </InPanelMaterial>
+            <CardCameraContext.Provider value={false}>
+              <OverheadGroup tab={group} systems={systems} commands={commands} can={can} />
+            </CardCameraContext.Provider>
+            <GuardDialog
+              request={commands.guardRequest}
+              onConfirm={commands.confirmGuard}
+              onCancel={commands.cancelGuard}
+            />
           </div>
-          <CardCameraContext.Provider value={false}>
-            <OverheadGroup tab={group} systems={systems} commands={commands} can={can} />
-          </CardCameraContext.Provider>
-          <GuardDialog
-            request={commands.guardRequest}
-            onConfirm={commands.confirmGuard}
-            onCancel={commands.cancelGuard}
-          />
-        </div>
+        </PanelMaterial>
       </CardDensityContext.Provider>
     </FitHeight>
   );

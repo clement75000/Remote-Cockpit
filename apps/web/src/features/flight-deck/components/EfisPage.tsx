@@ -1,4 +1,5 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
+import { PanelMaterial } from '../../../shared/components/Card';
 import { FitHeight } from '../../../shared/components/FitHeight';
 import { useAutoflight, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
@@ -55,35 +56,43 @@ export function EfisPage() {
 
   return (
     <FitHeight>
-      <div className={styles.page}>
-        <div className={control.efisPanels}>
-          {EFIS_SIDES.map(({ id, label, name }) => (
-            <EfisPanel
-              key={id}
-              side={id}
-              title={label}
-              owner={name}
-              efis={systems.efis[id]}
-              flightDirector={flightDirector}
-              commands={commands}
-            />
-          ))}
+      {/* The glareshield's EFIS panels and the pedestal's: the overhead's paint, lettering lit
+          by the main panel and pedestal integral lighting. */}
+      <PanelMaterial texture="a320" integral={systems.panelLights.integMainPanel}>
+        <div className={styles.page}>
+          <div className={control.efisPanels}>
+            {EFIS_SIDES.map(({ id, label, name }) => (
+              <EfisPanel
+                key={id}
+                side={id}
+                title={label}
+                owner={name}
+                efis={systems.efis[id]}
+                flightDirector={flightDirector}
+                commands={commands}
+              />
+            ))}
+          </div>
+          <div className={styles.lower}>
+            <div className={styles.radar}>
+              <RadarPanel radar={systems.radar} commands={commands} />
+            </div>
+            <div className={styles.lighting}>
+              <PanelLightingPanel values={systems.panelLights} commands={commands} />
+            </div>
+            <div className={styles.brightness}>
+              <DisplayBrightnessPanel displays={systems.displays} commands={commands} />
+            </div>
+            <div className={styles.ecam}>
+              <EcamPanel
+                displays={systems.displays}
+                lights={systems.ecamLights}
+                commands={commands}
+              />
+            </div>
+          </div>
         </div>
-        <div className={styles.lower}>
-          <div className={styles.radar}>
-            <RadarPanel radar={systems.radar} commands={commands} />
-          </div>
-          <div className={styles.lighting}>
-            <PanelLightingPanel values={systems.panelLights} commands={commands} />
-          </div>
-          <div className={styles.brightness}>
-            <DisplayBrightnessPanel displays={systems.displays} commands={commands} />
-          </div>
-          <div className={styles.ecam}>
-            <EcamPanel displays={systems.displays} commands={commands} />
-          </div>
-        </div>
-      </div>
+      </PanelMaterial>
     </FitHeight>
   );
 }

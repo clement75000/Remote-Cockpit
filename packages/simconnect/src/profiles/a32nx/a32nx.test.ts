@@ -89,6 +89,9 @@ describe('A32NX cockpit read-back (ACL)', () => {
     expect(state.radios.atc).toEqual({ system: 1, mode: 'auto', altReporting: true, ident: false });
     expect(state.radios.tcas).toEqual({ mode: 'taRa', traffic: 'all' });
     expect(state.panelLights.floodMainPanel).toBe(50);
+    expect(state.ecamLights.eng).toBe(true);
+    expect(state.ecamLights.bleed).toBe(false);
+    expect(state.ecamLights.all).toBe(false);
     expect(state.ground).toEqual({
       parkingBrake: true,
       doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
