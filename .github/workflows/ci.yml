@@ -1,3 +1,8 @@
+# Runner: the repository variable CI_RUNNER (Settings → Secrets and variables → Actions → Variables)
+#   - unset                              → GitHub-hosted ubuntu-latest
+#   - ["self-hosted","Windows","X64"]    → the self-hosted Windows runner (a JSON label list)
+#   - any single label, e.g. ubuntu-24.04
+# The same variable picks the runner of notify-installer.yml.
 name: CI
 
 on:
@@ -11,7 +16,7 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: ${{ startsWith(vars.CI_RUNNER, '[') && fromJSON(vars.CI_RUNNER) || vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -30,7 +35,7 @@ jobs:
       - run: pnpm audit --prod --audit-level high
 
   e2e:
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: ${{ startsWith(vars.CI_RUNNER, '[') && fromJSON(vars.CI_RUNNER) || vars.CI_RUNNER || 'ubuntu-latest' }}
     needs: verify
     steps:
       - uses: actions/checkout@v4
@@ -40,10 +45,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @remote-cockpit/web exec playwright install chromium
+      # System libraries are only needed (and only installable) on Linux.
+      - run: pnpm --filter @remote-cockpit/web exec playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
       - run: pnpm e2e
         env:
-          # Isolated servers so CI never reuses a dev server running on the runner host.
+          # Isolated servers, so CI never reuses a dev server running on a self-hosted runner's host.
           E2E_WEB_PORT: 5183
           E2E_API_PORT: 4390
       - if: failure()

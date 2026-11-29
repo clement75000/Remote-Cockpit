@@ -19,25 +19,28 @@ jobs:
       vars.INSTALLER_AUTOBUILD == 'true' &&
       contains(format(',{0},', vars.INSTALLER_AUTOBUILD_BRANCHES || 'main,dev'),
                format(',{0},', github.ref_name))
-    runs-on: [self-hosted, Windows, X64]
+    # Same runner switch as ci.yml (repository variable CI_RUNNER; unset = ubuntu-latest).
+    runs-on: ${{ startsWith(vars.CI_RUNNER, '[') && fromJSON(vars.CI_RUNNER) || vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
+      # JavaScript on the runner's own Node: no shell needed, so it runs on Linux and Windows alike.
       - name: Send repository_dispatch to the installer repo
-        # Windows PowerShell: always present on the Windows runner (bash may not be on its PATH).
-        shell: powershell
+        uses: actions/github-script@v7
         env:
           TOKEN: ${{ secrets.INSTALLER_DISPATCH_TOKEN }}
           BRANCH: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
-        run: |
-          if (-not $env:TOKEN) {
-            Write-Output "::warning::INSTALLER_AUTOBUILD is on but INSTALLER_DISPATCH_TOKEN is not set; skipping."
-            exit 0
-          }
-          $body = @{
-            event_type     = 'app-pushed'
-            client_payload = @{ app = 'remote-cockpit'; branch = $env:BRANCH; sha = $env:SHA }
-          } | ConvertTo-Json -Compress
-          Invoke-RestMethod -Method Post -Uri 'https://api.github.com/repos/clement75000/App-Installer/dispatches' `
-            -Headers @{ Authorization = "Bearer $env:TOKEN"; Accept = 'application/vnd.github+json' } `
-            -ContentType 'application/json' -Body $body
-          Write-Output "Requested an installer build of $env:BRANCH ($env:SHA)."
+        with:
+          github-token: ${{ secrets.INSTALLER_DISPATCH_TOKEN || github.token }}
+          script: |
+            const { TOKEN, BRANCH, SHA } = process.env;
+            if (!TOKEN) {
+              core.warning('INSTALLER_AUTOBUILD is on but INSTALLER_DISPATCH_TOKEN is not set; skipping.');
+              return;
+            }
+            await github.rest.repos.createDispatchEvent({
+              owner: 'clement75000',
+              repo: 'App-Installer',
+              event_type: 'app-pushed',
+              client_payload: { app: 'remote-cockpit', branch: BRANCH, sha: SHA },
+            });
+            core.info(`Requested an installer build of ${BRANCH} (${SHA}).`);
