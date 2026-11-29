@@ -8,7 +8,7 @@ import type { IAircraftStateService, Unsubscribe } from '../ports';
 
 export interface FlightPhaseServiceOptions {
   readonly eventBus: EventBus;
-  /** The latest cockpit read-back (flaps, parking brake) refines the phase when available. */
+  /** The latest cockpit read-back (flaps, parking brake, pushback, engines) refines the phase when available. */
   readonly aircraftState: Pick<IAircraftStateService, 'cockpit'>;
 }
 
@@ -32,6 +32,11 @@ export class FlightPhaseService {
           position: event.state.position,
           flaps: cockpit?.flightControls.flaps ?? null,
           parkingBrake: cockpit?.ground.parkingBrake ?? null,
+          pushback: cockpit?.ground.pushback ?? null,
+          engineRunning: cockpit
+            ? cockpit.engines.engine1.state === 'running' ||
+              cockpit.engines.engine2.state === 'running'
+            : null,
         });
         if (this.tracker.phase !== previous) {
           bus.publish({ type: 'aircraft.phaseChanged', phase: this.tracker.phase });
