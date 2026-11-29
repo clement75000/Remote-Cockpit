@@ -250,6 +250,7 @@ export function coldAndDarkCockpit(): CockpitState {
       landingGear: GEAR_DOWN_LOCKED,
     },
     loading: null,
+    simQnh: hectopascals(1018),
     camera: {
       mode: 'cockpit',
       view: { type: 'pilot', index: 2 },

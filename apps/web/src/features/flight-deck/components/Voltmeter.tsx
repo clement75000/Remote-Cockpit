@@ -16,6 +16,13 @@ const useStyles = makeStyles({
     letterSpacing: '0.08em',
     color: aviationVars.avPanelLegend,
   },
+  /** The frame printed round the bezel on the panel: a light outline, panel paint inside it. */
+  frame: {
+    display: 'inline-flex',
+    padding: tokens.spacingHorizontalS,
+    border: `${tokens.strokeWidthThin} solid ${aviationVars.avPanelLegend}`,
+    borderRadius: tokens.borderRadiusXLarge,
+  },
   /** The raised bezel the display window is set in, as on the panel. */
   bezel: {
     display: 'inline-flex',
@@ -45,8 +52,10 @@ export function Voltmeter({
       <span className={styles.label} aria-hidden="true">
         {label}
       </span>
-      <span className={styles.bezel} aria-hidden="true">
-        <SegmentDisplay className={styles.display} text={`${text} V`} />
+      <span className={styles.frame} aria-hidden="true">
+        <span className={styles.bezel}>
+          <SegmentDisplay className={styles.display} text={`${text} V`} />
+        </span>
       </span>
     </div>
   );

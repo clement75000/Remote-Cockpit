@@ -50,6 +50,19 @@ export function formatBaro(baroHpa: number | null, unit: BaroUnit): string {
   return unit === 'hPa' ? String(Math.round(baroHpa)) : (baroHpa / HPA_PER_INHG).toFixed(2);
 }
 
+/**
+ * The simulator's sea-level pressure as a baro setting (what its "set altimeter" key, B, would
+ * set), rounded to what the window can show; `null` while unknown or outside the domain range.
+ */
+export function simQnhSetting(simQnhHpa: number | null, unit: BaroUnit): Hectopascals | null {
+  if (simQnhHpa === null || !Number.isFinite(simQnhHpa)) return null;
+  const hpa =
+    unit === 'hPa'
+      ? Math.round(simQnhHpa)
+      : (Math.round((simQnhHpa / HPA_PER_INHG) * 100) / 100) * HPA_PER_INHG;
+  return hpa >= BARO_MIN_HPA && hpa <= BARO_MAX_HPA ? hectopascals(hpa) : null;
+}
+
 export type BaroInput =
   | { readonly ok: true; readonly pressure: Hectopascals }
   | { readonly ok: false; readonly message: string };

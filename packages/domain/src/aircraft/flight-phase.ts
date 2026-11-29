@@ -39,6 +39,10 @@ export interface FlightPhaseSample {
   /** FLAPS lever, when the cockpit is read. */
   readonly flaps?: FlapsPosition | null;
   readonly parkingBrake?: boolean | null;
+  /** A pushback tug is pushing the aircraft, when the cockpit is read. */
+  readonly pushback?: boolean | null;
+  /** At least one engine is running, when the cockpit is read. */
+  readonly engineRunning?: boolean | null;
 }
 
 export interface FlightPhaseTracker {
@@ -81,11 +85,20 @@ const since = (holds: boolean, previous: Timestamp | null, now: Timestamp): Time
 const lasted = (start: Timestamp | null, now: Timestamp, ms: number): boolean =>
   start !== null && now - start >= ms;
 
+/**
+ * Moving on the ground at taxi speed, but not taxiing under the aircraft's own power: the tug is
+ * pushing it back, or no engine runs. Engines are often started during the push, so the pushback
+ * stays part of the pre-flight (its checklists stay due). Unknown cues never hold the taxi back.
+ */
+const pushedNotTaxiing = (sample: FlightPhaseSample): boolean =>
+  sample.pushback === true || sample.engineRunning === false;
+
 /** The phase of a first sample, with no history (start-up mid-flight, or a new flight). */
 export function initialFlightPhase(sample: FlightPhaseSample): FlightPhase {
   const { onGround, groundSpeed, verticalSpeed, altitudeMsl } = sample.position;
   if (onGround) {
     if (groundSpeed < TAXI_MIN_GROUND_SPEED_KT) return 'preflight';
+    if (groundSpeed < TAXI_MAX_GROUND_SPEED_KT && pushedNotTaxiing(sample)) return 'preflight';
     return groundSpeed < TAXI_MAX_GROUND_SPEED_KT ? 'taxiOut' : 'takeoff';
   }
   if (verticalSpeed > LEVEL_VERTICAL_SPEED_FPM) return 'climb';
@@ -147,7 +160,7 @@ function onGroundPhase(
     case 'preflight':
     case 'parked':
       if (rolling) return 'takeoff';
-      return gs >= TAXI_MIN_GROUND_SPEED_KT ? 'taxiOut' : phase;
+      return gs >= TAXI_MIN_GROUND_SPEED_KT && !pushedNotTaxiing(sample) ? 'taxiOut' : phase;
     case 'taxiOut':
       return rolling ? 'takeoff' : phase;
     case 'takeoff':

@@ -340,6 +340,25 @@ describe('Online workspace', () => {
     expect(within(enroute).getByText(/OVERHEAD · Paris/)).toBeTruthy();
   });
 
+  it('filters the ATC list by station type and by search text', async () => {
+    renderAt('/online/controllers');
+    await screen.findByRole('article', { name: 'ATC at LFPG' });
+    fireEvent.click(screen.getByRole('button', { name: 'Ground' }));
+    const lfpg = screen.getByRole('article', { name: 'ATC at LFPG' });
+    expect(within(lfpg).getByText('LFPG_GND')).toBeTruthy();
+    expect(within(lfpg).queryByText('LFPG_TWR')).toBeNull();
+    expect(screen.queryByRole('article', { name: 'ATC at LFPO' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'En-route control' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    fireEvent.change(screen.getByRole('searchbox', { name: /Search ATC/ }), {
+      target: { value: 'orly' },
+    });
+    expect(screen.getByRole('article', { name: 'ATC at LFPO' })).toBeTruthy();
+    expect(screen.queryByRole('article', { name: 'ATC at LFPG' })).toBeNull();
+    expect(screen.getByText('No sector matches.')).toBeTruthy();
+  });
+
   it('shows the ATIS letter beside the live METAR', async () => {
     renderAt('/online/atis');
     const lfpg = await screen.findByRole('region', { name: 'ATIS and METAR LFPG' });

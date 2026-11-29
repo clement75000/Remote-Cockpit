@@ -29,6 +29,7 @@ export type RejectionCode =
   | 'NOT_AVAILABLE_ON_GROUND'
   | 'NO_ENGINE_RUNNING'
   | 'DOOR_MOVING'
+  | 'PUSHBACK_ATTACHED'
   | 'BARO_OUT_OF_RANGE'
   | 'BARO_STD'
   | 'BRIGHTNESS_OUT_OF_RANGE'
@@ -201,6 +202,7 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'camera.setMode':
     case 'camera.reset':
     case 'ecam.press':
+    case 'groundService.toggle':
       return null;
     case 'loading.loadsheet':
       return validLoadsheet(command)
@@ -343,6 +345,15 @@ export function operationalRejection(
         );
       return cockpit.ground.doors[command.door] === 'moving'
         ? reject('DOOR_MOVING', 'The door is moving: wait until it is fully open or closed.')
+        : null;
+    case 'groundService.toggle':
+      if (!context.onGround || context.groundSpeed >= STOPPED_BELOW_KT)
+        return reject(
+          'NOT_STOPPED_ON_GROUND',
+          'Ground services come only when the aircraft is stopped on the ground.',
+        );
+      return cockpit.ground.pushback
+        ? reject('PUSHBACK_ATTACHED', 'The pushback tug is attached: ground services are gone.')
         : null;
     case 'autoflight.set': {
       if (!command.on || !context.onGround) return null;
@@ -683,6 +694,7 @@ export function commandGuard(
     case 'camera.reset':
     case 'ecam.press':
     case 'panelLight.brightness':
+    case 'groundService.toggle':
       return null;
     default:
       return assertNever(command);

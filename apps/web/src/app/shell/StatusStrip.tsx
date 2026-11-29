@@ -37,9 +37,11 @@ const useStyles = makeStyles({
   },
   // Never shrunk: the link, the phase and the alerts are always on screen.
   fixed: { display: 'flex', alignItems: 'center', gap: 'inherit', flexShrink: 0, minWidth: 0 },
-  // Quick keys, COM, VATSIM, checklist and clock: scrolls sideways when the width runs out,
-  // instead of pushing Night and Settings off the screen.
+  // Quick keys, COM, VATSIM, checklist and clock. A size container: as it narrows, its items
+  // drop their labels in stages (`@container` rules in each item) instead of being clipped;
+  // only past the last stage does it scroll sideways, never pushing Night and Settings away.
   middle: {
+    containerType: 'inline-size',
     display: 'flex',
     alignItems: 'center',
     gap: 'inherit',
@@ -62,13 +64,15 @@ const useStyles = makeStyles({
     fontFamily: tokens.fontFamilyMonospace,
     fontVariantNumeric: 'tabular-nums',
     flexShrink: 0,
+    // Last stage before scrolling: the clock gives way to the links.
+    '@container (max-width: 479px)': { display: 'none' },
   },
   end: { marginInlineStart: 'auto' },
 });
 
 /**
  * Persistent status strip: each element opens its page (connection → Diagnostics, phase → Home,
- * alerts → the alert list, MAP / THR quick keys, COM1 → RADIO, checklist → the checklist due).
+ * alerts → the alert list, MAP / EFIS quick keys, COM1 → RADIO, checklist → the checklist due).
  * The menu key shows or hides the section rail.
  */
 export function StatusStrip() {

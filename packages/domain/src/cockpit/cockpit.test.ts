@@ -269,6 +269,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     landingGear: GEAR_DOWN_LOCKED,
   },
   loading: null,
+  simQnh: hectopascals(1018),
   camera: {
     mode: 'cockpit',
     view: { type: 'pilot', index: 2 },
@@ -424,6 +425,26 @@ describe('operationalRejection', () => {
       },
     });
     expect(operationalRejection(door, onGround({ cockpit: moving }))?.code).toBe('DOOR_MOVING');
+  });
+
+  it('calls ground services only when stopped on the ground, without the pushback tug', () => {
+    const gpu: AircraftCommand = { type: 'groundService.toggle', service: 'gpu' };
+    expect(validateCommand(gpu)).toBeNull();
+    expect(operationalRejection(gpu, onGround())).toBeNull();
+    expect(operationalRejection(gpu, onGround({ onGround: false }))?.code).toBe(
+      'NOT_STOPPED_ON_GROUND',
+    );
+    expect(operationalRejection(gpu, onGround({ groundSpeed: knots(3) }))?.code).toBe(
+      'NOT_STOPPED_ON_GROUND',
+    );
+    const pushing = cockpit({ ground: { ...cockpit().ground, pushback: true } });
+    expect(operationalRejection(gpu, onGround({ cockpit: pushing }))?.code).toBe(
+      'PUSHBACK_ATTACHED',
+    );
+    expect(commandGuard(gpu, onGround())).toBeNull();
+    // A request the simulator does not report: confirmed once taken.
+    expect(expectedReadback(gpu, cockpit())(cockpit())).toBe(true);
+    expect(readbackHint(gpu)).toBeNull();
   });
 
   it('refuses an APU start with the master off, and speeds in the wrong unit', () => {
@@ -604,6 +625,12 @@ describe('commandTarget and requiredCapability', () => {
     expect(commandTarget({ type: 'engine.master', engine: 2, on: true })).toBe('engine2.master');
     expect(commandTarget({ type: 'radio.swap', radio: 'nav2' })).toBe('radio.nav2.swap');
     expect(commandTarget({ type: 'door.set', door: 'cargo', open: true })).toBe('door.cargo');
+    expect(commandTarget({ type: 'groundService.toggle', service: 'jetway' })).toBe(
+      'groundService.jetway',
+    );
+    expect(requiredCapability({ type: 'groundService.toggle', service: 'catering' })).toBe(
+      'groundServices',
+    );
   });
 
   it('maps every command group to a capability', () => {

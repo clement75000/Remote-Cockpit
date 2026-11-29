@@ -38,7 +38,7 @@ export function ExtLtPanel({ systems, commands }: ExtLtPanelProps) {
     <ControlPanel title="EXT LT" id="ext-lt-title">
       <div className={styles.container}>
         <div className={styles.grid}>
-          {EXTERIOR_LIGHTS.map(({ light, label, accessibleLabel }) =>
+          {EXTERIOR_LIGHTS.map(({ light, label, accessibleLabel, handle }) =>
             light === 'landing' ? (
               // L and R under one LAND bracket, as on the overhead: two columns.
               <div key={light} className={styles.pair}>
@@ -56,6 +56,7 @@ export function ExtLtPanel({ systems, commands }: ExtLtPanelProps) {
             ) : (
               <ToggleSwitchControl
                 key={light}
+                handle={handle}
                 label={label}
                 accessibleLabel={accessibleLabel}
                 options={lightOptions(light)}

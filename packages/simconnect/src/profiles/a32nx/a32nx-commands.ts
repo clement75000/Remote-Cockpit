@@ -11,6 +11,7 @@ import type {
   FcuKnob,
   FireAgentId,
   FuelPumpId,
+  GroundServiceId,
   LightId,
   LightPosition,
   OverheadPushbuttonId,
@@ -74,6 +75,16 @@ const eventEx = (name: string, ...values: number[]): SimAction => ({
 });
 const lvar = (name: string, value: number): SimAction => ({ kind: 'setLVar', name, value });
 const flag = (on: boolean) => (on ? 1 : 0);
+
+/** The events the flyPad sends for each ground service (EFB `A320Services`). */
+const GROUND_SERVICE_EVENTS: Readonly<
+  Record<GroundServiceId, { readonly name: string; readonly value: number }>
+> = {
+  jetway: { name: 'TOGGLE_JETWAY', value: 0 },
+  gpu: { name: 'REQUEST_POWER_SUPPLY', value: 1 },
+  baggage: { name: 'REQUEST_LUGGAGE', value: 1 },
+  catering: { name: 'REQUEST_CATERING', value: 1 },
+};
 
 const KNOB: Readonly<Record<FcuKnob, string>> = {
   speed: 'SPD',
@@ -468,6 +479,12 @@ export function translateA32nxCommand(
       const position = current.ground.doors[command.door];
       const atTarget = command.open ? position !== 'closed' : position === 'closed';
       return atTarget ? [] : [event('TOGGLE_AIRCRAFT_EXIT', DOOR_EXITS[command.door])];
+    }
+    case 'groundService.toggle': {
+      // The flyPad SERVICES buttons: each simulator event calls the vehicle or sends it away. The
+      // FBW GPU management connects EXT PWR once the GPU is plugged in (interactive point 8).
+      const { name, value } = GROUND_SERVICE_EVENTS[command.service];
+      return [event(name, value)];
     }
     case 'brakes.autobrake':
       return current.ground.autobrake === command.mode

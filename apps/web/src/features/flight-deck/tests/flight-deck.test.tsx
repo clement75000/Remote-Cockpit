@@ -286,6 +286,26 @@ describe('Flight Deck › systems pages', () => {
     ).toBeDefined();
   });
 
+  it('calls ground services, showing the door each serves and the GPU state', async () => {
+    renderPage('/airport/services');
+    // Fixture: catering door moving, cargo door open, no external power.
+    expect(screen.getByText('MAIN DOOR CLOSED')).toBeDefined();
+    expect(screen.getByText('CARGO DOOR OPEN')).toBeDefined();
+    expect(screen.getByText('NOT CONNECTED')).toBeDefined();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Jet bridge: call or send away. MAIN DOOR CLOSED' }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ground power unit: call or send away. NOT CONNECTED' }),
+    );
+    await waitFor(() => {
+      expect(posted().map((body) => (body as { command: unknown }).command)).toEqual([
+        { type: 'groundService.toggle', service: 'jetway' },
+        { type: 'groundService.toggle', service: 'gpu' },
+      ]);
+    });
+  });
+
   it('explains missing data, hides unsupported pages and shows the command round trip', () => {
     renderPage('/flight/radio', {
       systems: null,
@@ -385,6 +405,12 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('QNH (hPa)'));
     fireEvent.keyDown(screen.getByLabelText('QNH (hPa)'), { key: 'Escape' });
     expect(screen.queryByLabelText('QNH (hPa)')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'First officer QNH: set the simulator value 30.17 inHg' }),
+    ).toHaveProperty('disabled', true);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Captain QNH: set the simulator value 1022 hPa' }),
+    );
     const nd = screen.getByRole('radiogroup', { name: 'First officer ND mode' });
     fireEvent.click(within(nd).getByRole('radio', { name: 'PLAN' }));
     const range = screen.getByRole('radiogroup', { name: 'Captain ND range' });
@@ -397,6 +423,7 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     await waitFor(() => {
       expect(posted()).toEqual([
         { command: { type: 'efis.setBaro', side: 'capt', pressure: 1009 }, guardConfirmed: false },
+        { command: { type: 'efis.setBaro', side: 'capt', pressure: 1022 }, guardConfirmed: false },
         { command: { type: 'efis.ndMode', side: 'fo', mode: 'plan' }, guardConfirmed: false },
         { command: { type: 'efis.ndRange', side: 'capt', range: 160 }, guardConfirmed: false },
         {

@@ -2,13 +2,12 @@ import { makeStyles, tokens } from '@fluentui/react-components';
 
 /** Styles shared by the Online pages: cards that fit a tablet, monospaced aviation values. */
 export const useOnlineStyles = makeStyles({
+  // No scrolling of its own: the section's page region is the one scroller (a second one here
+  // gave the Online pages two vertical scrollbars).
   page: {
     display: 'flex',
     flexDirection: 'column',
     gap: tokens.spacingVerticalM,
-    height: '100%',
-    minHeight: 0,
-    overflowY: 'auto',
     paddingBottom: tokens.spacingVerticalM,
   },
   grid: {

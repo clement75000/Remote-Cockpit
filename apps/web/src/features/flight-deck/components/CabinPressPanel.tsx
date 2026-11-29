@@ -65,6 +65,7 @@ export function CabinPressPanel({ pressure, lights, commands }: CabinPressPanelP
       <div className={styles.line}>
         <ToggleSwitchControl
           twoLineTitle
+          handle="bat"
           label="MAN V/S CTL"
           accessibleLabel="Manual vertical speed control"
           options={MAN_VS_OPTIONS}
@@ -102,6 +103,7 @@ export function CabinPressPanel({ pressure, lights, commands }: CabinPressPanelP
             options={LDG_ELEV_OPTIONS}
             value={ldgElevDetent(elevation)}
             sweep={270}
+            knob="skirt"
             hideLabel
             lifecycle={commands.lifecycle(['press.landingElevation'])}
             onSelect={(value) => {

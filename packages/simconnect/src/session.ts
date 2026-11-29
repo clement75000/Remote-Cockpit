@@ -59,6 +59,16 @@ export interface SimConnectSession {
    */
   onFlightLoaded(listener: (flight: string) => void): Unsubscribe;
   /**
+   * Path of the user aircraft's `aircraft.cfg` (SimConnect system state `AircraftLoaded`), e.g.
+   * `SimObjects\Airplanes\FlyByWire_A320_NEO\aircraft.cfg`. Resolves `''` when unknown.
+   */
+  aircraftPath(): Promise<string>;
+  /**
+   * The simulator finished loading an aircraft (SimConnect system event `AircraftLoaded`): a new
+   * aircraft or livery. `path` is its `aircraft.cfg`, as `aircraftPath` answers it.
+   */
+  onAircraftLoaded(listener: (path: string) => void): Unsubscribe;
+  /**
    * Sends a simulator event to the user aircraft: a K-event (`PARKING_BRAKES`) or a custom
    * aircraft event (`A32NX.FCU_AP_1_PUSH`). Negative values are sent as their 32-bit pattern.
    */

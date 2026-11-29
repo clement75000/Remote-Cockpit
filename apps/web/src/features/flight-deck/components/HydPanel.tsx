@@ -19,7 +19,7 @@ export interface HydPanelProps {
  */
 export function HydPanel({ overhead, commands }: HydPanelProps) {
   return (
-    <ControlPanel title="HYD" id="hyd-title">
+    <ControlPanel title="HYD" sideTitle id="hyd-title">
       <SchematicGrid columns={COLUMNS}>
         <SchematicBox column={1} row={1}>
           GREEN

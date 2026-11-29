@@ -26,6 +26,7 @@ export const PANEL_ICONS: Readonly<Record<string, IconName>> = {
   'AUTO BRK': 'brakes',
   'A/SKID & N/W STRG': 'brakes',
   DOORS: 'services',
+  'GROUND SERVICES': 'services',
   'EXT LT': 'lighting',
   'SIGNS · INT LT': 'signs',
   CALLS: 'calls',
@@ -64,6 +65,10 @@ export interface ControlPanelProps {
   readonly camera?: boolean | undefined;
   /** The body takes the card's full height instead of being centred in it (a drawing that grows). */
   readonly fill?: boolean;
+  /** The legend printed upright down both sides (FIRE, HYD, FUEL, ELEC, AIR COND on the overhead). */
+  readonly sideTitle?: boolean;
+  /** On the header's right: the page's camera shortcut when this card carries it (OVHD). */
+  readonly actions?: ReactNode;
   /** Extra layout for this card in its page grid (e.g. a narrower wide card). */
   readonly className?: string;
 }
@@ -78,6 +83,8 @@ export function ControlPanel({
   icon,
   camera,
   fill = false,
+  sideTitle = false,
+  actions,
   className,
 }: ControlPanelProps) {
   const control = useControlStyles();
@@ -87,6 +94,8 @@ export function ControlPanel({
       id={id}
       title={title}
       camera={camera}
+      actions={actions}
+      titlePlacement={sideTitle ? 'side' : 'header'}
       className={mergeClasses(tall && control.tall, wide && control.wide, className)}
     >
       <div className={mergeClasses(control.switches, fill && control.switchesFill)}>{children}</div>

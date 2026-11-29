@@ -49,7 +49,7 @@ export function FuelPanel({ overhead, commands }: FuelPanelProps) {
     />
   );
   return (
-    <ControlPanel title="FUEL" id="fuel-title">
+    <ControlPanel title="FUEL" sideTitle id="fuel-title">
       <SchematicGrid columns={COLUMNS}>
         <SchematicBox column={1} row={1}>
           ENG 1
@@ -89,14 +89,14 @@ export function FuelPanel({ overhead, commands }: FuelPanelProps) {
             {pump('l2', '2')}
           </PushbuttonGroup>
         </SchematicItem>
-        <SchematicItem column={2} row={3} bracket>
-          <PushbuttonGroup title={['CTR TK', 'L XFR']}>{pump('c1')}</PushbuttonGroup>
+        <SchematicItem column={2} row={3} bracket bracketLabel={{ text: 'CTR TK', side: 'end' }}>
+          <PushbuttonGroup title={['PUMP 1']}>{pump('c1')}</PushbuttonGroup>
         </SchematicItem>
         <SchematicItem column={3} row={3}>
           <OverheadButton id="fuelModeSel" overhead={overhead} commands={commands} />
         </SchematicItem>
-        <SchematicItem column={4} row={3} bracket>
-          <PushbuttonGroup title={['CTR TK', 'R XFR']}>{pump('c2')}</PushbuttonGroup>
+        <SchematicItem column={4} row={3} bracket bracketLabel={{ text: 'CTR TK', side: 'start' }}>
+          <PushbuttonGroup title={['PUMP 2']}>{pump('c2')}</PushbuttonGroup>
         </SchematicItem>
         <SchematicItem column={5} row={3} bracket>
           <PushbuttonGroup title={['R TK PUMPS']}>

@@ -13,7 +13,14 @@ import { guardFor, serverGuard } from '../models/guard';
 import { visiblePages } from '../models/pages';
 import { lightOptions } from '../models/panels';
 import { formatFrequency, parseFrequency, parseSquawk } from '../models/radio';
-import { baroAfter, brightnessAfter, formatBaro, ndFilterAfter, parseBaro } from '../models/efis';
+import {
+  baroAfter,
+  brightnessAfter,
+  formatBaro,
+  ndFilterAfter,
+  parseBaro,
+  simQnhSetting,
+} from '../models/efis';
 import {
   angleAtFraction,
   detentAt,
@@ -286,6 +293,7 @@ describe('guards, availability and pages', () => {
     // The overhead is its own section now (OVERHEAD_PAGES), no longer a flight deck page.
     expect(visiblePages(only(['fuelSystem']))).toEqual([]);
     expect(visiblePages(only(['brakes', 'doors'])).map((p) => p.label)).toEqual(['SERVICES']);
+    expect(visiblePages(only(['groundServices'])).map((p) => p.label)).toEqual(['SERVICES']);
     expect(lightOptions('nose').map((o) => o.label)).toEqual(['OFF', 'TAXI', 'T.O.']);
     expect(lightOptions('navLogo').map((o) => o.label)).toEqual(['OFF', '1', '2']);
   });
@@ -415,5 +423,17 @@ describe('ndFilterAfter', () => {
     expect(ndFilterAfter('none', 'wpt')).toBe('wpt');
     expect(ndFilterAfter('wpt', 'wpt')).toBe('none');
     expect(ndFilterAfter('wpt', 'ndb')).toBe('ndb');
+  });
+});
+
+describe('simQnhSetting', () => {
+  it('rounds the simulator pressure to what the baro window shows', () => {
+    expect(simQnhSetting(1021.6, 'hPa')).toBe(1022);
+    expect(simQnhSetting(1013.25, 'inHg')).toBeCloseTo(29.92 * 33.8639, 6);
+  });
+  it('is null while unknown or out of range', () => {
+    expect(simQnhSetting(null, 'hPa')).toBeNull();
+    expect(simQnhSetting(Number.NaN, 'hPa')).toBeNull();
+    expect(simQnhSetting(600, 'hPa')).toBeNull();
   });
 });

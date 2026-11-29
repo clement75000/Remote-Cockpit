@@ -62,11 +62,13 @@ const useStyles = makeStyles({
  */
 export function AircraftStateCard() {
   const styles = useStyles();
-  const state = useAircraftState().data ?? null;
+  const stateQuery = useAircraftState();
+  const state = stateQuery.data ?? null;
   const autoflight = useAutoflight().data ?? null;
   const landingGear = useSystems().data?.flightControls.landingGear ?? null;
   const now = useNow(1_000);
-  const stale = state !== null && now - state.sampledAt > STALE_AFTER_MS;
+  // Client receive time: the server's sampledAt is on the sim PC's clock, which may differ.
+  const stale = state !== null && now - stateQuery.dataUpdatedAt > STALE_AFTER_MS;
   const position = state && !stale ? state.position : null;
   const gear = landingGear && !stale ? gearIndication(landingGear) : null;
   const summary = autoflight ? autoflightSummary(autoflight) : null;

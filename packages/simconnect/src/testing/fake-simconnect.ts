@@ -55,6 +55,28 @@ export class FakeSimConnectSession implements SimConnectSession {
     };
   }
 
+  /** What `aircraftPath` answers (the `aircraft.cfg` of the loaded aircraft). */
+  loadedAircraftPath = '';
+
+  aircraftPath(): Promise<string> {
+    return Promise.resolve(this.loadedAircraftPath);
+  }
+
+  private readonly aircraftListeners = new Set<(path: string) => void>();
+
+  onAircraftLoaded(listener: (path: string) => void): Unsubscribe {
+    this.aircraftListeners.add(listener);
+    return () => {
+      this.aircraftListeners.delete(listener);
+    };
+  }
+
+  /** Simulates the simulator loading an aircraft: `aircraftPath` answers it from now on. */
+  loadAircraft(path: string): void {
+    this.loadedAircraftPath = path;
+    for (const listener of [...this.aircraftListeners]) listener(path);
+  }
+
   /** Every event and variable write, in order. */
   readonly actions: (
     | { readonly kind: 'event'; readonly name: string; readonly value: number }

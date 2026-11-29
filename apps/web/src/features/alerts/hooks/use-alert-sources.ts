@@ -48,9 +48,11 @@ function useLinkAndTelemetry(): void {
     }
   }, [kind, provider, connection, sync, notify]);
 
-  const sampledAt = useAircraftState().data?.sampledAt ?? null;
+  // Client receive time, not the server's sampledAt: the two clocks may differ by seconds.
+  const aircraftState = useAircraftState();
+  const receivedAt = aircraftState.data ? aircraftState.dataUpdatedAt : null;
   const now = useNow(1_000);
-  const stale = staleAlerts(sampledAt, now, connected, STALE_AFTER_MS).length > 0;
+  const stale = staleAlerts(receivedAt, now, connected, STALE_AFTER_MS).length > 0;
   useEffect(() => {
     sync('telemetry', stale ? [STALE_ALERT] : []);
   }, [stale, sync]);

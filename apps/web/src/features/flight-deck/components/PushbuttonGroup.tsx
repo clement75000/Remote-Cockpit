@@ -25,7 +25,7 @@ const useStyles = makeStyles({
 });
 
 export interface PushbuttonGroupProps {
-  /** Panel legend, one entry per printed line, e.g. ["CTR TK", "L XFR"]. */
+  /** Panel legend, one entry per printed line, e.g. ["CREW", "SUPPLY"]. */
   readonly title: readonly string[];
   readonly children: ReactNode;
   /**

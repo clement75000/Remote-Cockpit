@@ -149,6 +149,7 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'press.manVs':
     case 'press.ditching':
     case 'ecam.press':
+    case 'groundService.toggle':
       return null;
     case 'camera.setMode':
     case 'camera.selectView':
@@ -393,6 +394,10 @@ export function expectedReadback(
       return () => true;
     case 'camera.reset':
       // Recentring changes nothing the state shows: done once the simulator took it.
+      return () => true;
+    case 'groundService.toggle':
+      // A request: the vehicle takes tens of seconds to come or go, and the simulator does not
+      // report the jet bridge or the trucks. Done once the simulator took it.
       return () => true;
     case 'loading.loadsheet':
       return ({ loading }) =>

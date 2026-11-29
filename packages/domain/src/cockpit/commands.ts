@@ -22,6 +22,7 @@ import type {
   EcamButton,
   DisplayId,
   DoorId,
+  GroundServiceId,
   EfisSide,
   NdFilter,
   RadarMode,
@@ -107,6 +108,8 @@ export type AircraftCommand =
   | { readonly type: 'tcas.traffic'; readonly traffic: TcasTraffic }
   | { readonly type: 'ground.parkingBrake'; readonly on: boolean }
   | { readonly type: 'door.set'; readonly door: DoorId; readonly open: boolean }
+  /** Calls a ground service, or sends it away when it is there (as the flyPad buttons do). */
+  | { readonly type: 'groundService.toggle'; readonly service: GroundServiceId }
   | { readonly type: 'brakes.autobrake'; readonly mode: AutobrakeMode }
   | { readonly type: 'brakes.antiskid'; readonly on: boolean }
   // Overhead panel
@@ -274,6 +277,8 @@ export function commandTarget(command: AircraftCommand): string {
       return 'ground.parkingBrake';
     case 'door.set':
       return `door.${command.door}`;
+    case 'groundService.toggle':
+      return `groundService.${command.service}`;
     case 'brakes.autobrake':
       return 'brakes.autobrake';
     case 'brakes.antiskid':
@@ -418,6 +423,8 @@ export function requiredCapability(command: AircraftCommand): Capability {
       return 'brakes';
     case 'door.set':
       return 'doors';
+    case 'groundService.toggle':
+      return 'groundServices';
     case 'fuel.pump':
     case 'fuel.crossfeed':
       return 'fuelSystem';

@@ -242,6 +242,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       landingGear: GEAR_DOWN_LOCKED,
     },
     loading: initialMockLoading(),
+    simQnh: hectopascals(1018),
     camera: {
       mode: 'cockpit',
       view: { type: 'pilot', index: 2 },
@@ -495,6 +496,9 @@ export function applyMockCommand(
           doors: { ...state.ground.doors, [command.door]: 'moving' },
         },
       });
+    case 'groundService.toggle':
+      // The vehicle comes or goes after a while (MockSimulatorProvider).
+      return state;
     case 'brakes.autobrake':
       return with_({ ground: { ...state.ground, autobrake: command.mode } });
     case 'brakes.antiskid':

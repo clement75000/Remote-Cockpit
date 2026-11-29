@@ -149,7 +149,9 @@ type AircraftCommand =
   | { type: 'radio.swap'; radio: RadioId }
   | { type: 'transponder.setCode'; code: string }
   | { type: 'ground.parkingBrake'; on: boolean }
-  | { type: 'door.set'; door: 'main' | 'catering' | 'cargo'; open: boolean };
+  | { type: 'door.set'; door: 'main' | 'catering' | 'cargo'; open: boolean }
+  // Calls the vehicle or sends it away (flyPad SERVICES); confirmed once the simulator takes it.
+  | { type: 'groundService.toggle'; service: 'jetway' | 'gpu' | 'baggage' | 'catering' };
 ```
 
 **Lifecycle (aggregate `CommandExecution`):**

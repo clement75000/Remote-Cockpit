@@ -96,6 +96,7 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'transponder.setCode':
     case 'ground.parkingBrake':
     case 'door.set':
+    case 'groundService.toggle':
     case 'brakes.autobrake':
     case 'brakes.antiskid':
     case 'fuel.pump':
@@ -202,6 +203,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     ecamLights,
     flightControls,
     loading,
+    simQnh,
     camera,
   } = state;
   return {
@@ -225,6 +227,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
       targetPassengers: [...loading.targetPassengers],
       targetCargo: [...loading.targetCargo],
     },
+    simQnh,
     camera,
   };
 }

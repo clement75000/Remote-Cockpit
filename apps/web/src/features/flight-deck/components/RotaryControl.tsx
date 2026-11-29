@@ -16,6 +16,7 @@ export interface RotaryControlProps<V extends string> {
   readonly mini?: boolean;
   readonly sweep?: number;
   readonly framedLabel?: boolean;
+  readonly knob?: 'round' | 'skirt';
 }
 
 /** An overhead rotary knob with the fate of its last command underneath. */

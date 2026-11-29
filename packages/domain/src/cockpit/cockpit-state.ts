@@ -233,6 +233,14 @@ export interface TcasState {
 export type DoorId = 'main' | 'catering' | 'cargo';
 export type DoorPosition = 'closed' | 'moving' | 'open';
 
+/**
+ * Simulator ground services the pilot can call or send away: jet bridge, ground power unit and
+ * the baggage and catering trucks. The simulator does not report the jet bridge or the trucks, so
+ * they are momentary requests; the GPU shows through EXT PWR AVAIL.
+ */
+export const GROUND_SERVICE_IDS = ['jetway', 'gpu', 'baggage', 'catering'] as const;
+export type GroundServiceId = (typeof GROUND_SERVICE_IDS)[number];
+
 /** AUTO BRK selection; `off` = disarmed. */
 export type AutobrakeMode = 'off' | 'lo' | 'med' | 'max';
 
@@ -660,6 +668,11 @@ export interface CockpitState {
   readonly ground: GroundState;
   readonly overhead: OverheadState;
   readonly efis: Readonly<Record<EfisSide, EfisState>>;
+  /**
+   * Sea-level pressure of the simulator's weather: the QNH the simulator's "set altimeter" key (B)
+   * puts in the baro window. `null` when it is not read.
+   */
+  readonly simQnh: Hectopascals | null;
   readonly radar: RadarState;
   /** Display brightness knobs. */
   readonly displays: Readonly<Record<DisplayId, Percent>>;

@@ -160,6 +160,30 @@ describe('A320 normal checklists', () => {
     }
   });
 
+  it('senses the TCAS item from the TCAS mode knob: only TA/RA ticks it', () => {
+    const sensor = checklist('before-takeoff').items.find((item) => item.id === 'tcas')?.sensor;
+    if (!sensor) throw new Error('the TCAS item has no sensor');
+    const withTcas = (mode: 'stby' | 'ta' | 'taRa') =>
+      sensing((cockpit) => ({
+        ...cockpit,
+        radios: { ...cockpit.radios, tcas: { ...cockpit.radios.tcas, mode } },
+      }));
+    expect(evaluatePredicate(sensor, withTcas('stby'))).toBe(false);
+    expect(evaluatePredicate(sensor, withTcas('ta'))).toBe(false);
+    expect(evaluatePredicate(sensor, withTcas('taRa'))).toBe(true);
+  });
+
+  it('senses WEATHER RADAR & PWS: ticked only with the radar SYS and PWS both off', () => {
+    const sensor = checklist('after-landing').items.find((item) => item.id === 'radar')?.sensor;
+    if (!sensor) throw new Error('the radar item has no sensor');
+    const withRadar = (sys: 'sys1' | 'off', pws: boolean) =>
+      sensing((cockpit) => ({ ...cockpit, radar: { ...cockpit.radar, sys, pws } }));
+    expect(evaluatePredicate(sensor, withRadar('sys1', true))).toBe(false);
+    expect(evaluatePredicate(sensor, withRadar('off', true))).toBe(false);
+    expect(evaluatePredicate(sensor, withRadar('sys1', false))).toBe(false);
+    expect(evaluatePredicate(sensor, withRadar('off', false))).toBe(true);
+  });
+
   it('senses most items, so a pilot flying the flows has little to tap', () => {
     const items = A320.checklists.flatMap((definition) => definition.items);
     const sensed = items.filter((item) => item.sensor).length;

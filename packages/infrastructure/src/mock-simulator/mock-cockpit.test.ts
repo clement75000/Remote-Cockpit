@@ -234,6 +234,20 @@ describe('MockSimulatorProvider commands', () => {
     return { provider, scheduler, cockpits, latest: () => cockpits.at(-1)! };
   }
 
+  it('brings the GPU and the trucks after a while, the trucks opening their door', async () => {
+    const { provider, scheduler, latest } = await connected();
+    await provider.execute({ type: 'groundService.toggle', service: 'gpu' });
+    await provider.execute({ type: 'groundService.toggle', service: 'catering' });
+    scheduler.advance(100);
+    expect(latest().overhead.externalPower.available).toBe(false);
+    scheduler.advance(5_000);
+    expect(latest().overhead.externalPower.available).toBe(true);
+    expect(latest().ground.doors.catering).toBe('open');
+    await provider.execute({ type: 'groundService.toggle', service: 'gpu' });
+    scheduler.advance(5_100);
+    expect(latest().overhead.externalPower).toEqual({ available: false, on: false });
+  });
+
   it('reacts within 30-100 ms, then finishes slow processes', async () => {
     const { provider, scheduler, latest } = await connected();
     await provider.execute({ type: 'apu.master', on: true });

@@ -46,6 +46,7 @@ export const fireAgentIdSchema = z.enum([
 ]);
 export const radioIdSchema = z.enum(['com1', 'com2', 'nav1', 'nav2']);
 export const doorIdSchema = z.enum(['main', 'catering', 'cargo']);
+export const groundServiceIdSchema = z.enum(['jetway', 'gpu', 'baggage', 'catering']);
 export const autobrakeModeSchema = z.enum(['off', 'lo', 'med', 'max']);
 export const fuelPumpIdSchema = z.enum(['l1', 'l2', 'c1', 'c2', 'r1', 'r2']);
 export const adirsIdSchema = z.enum(['ir1', 'ir2', 'ir3']);
@@ -349,6 +350,8 @@ export const systemsDtoSchema = z
         targetFuel: z.number(),
       })
       .nullable(),
+    /** Sea-level pressure of the simulator's weather (hPa); `null` when it is not read. */
+    simQnh: z.number().nullable(),
     /** Simulator cameras; `null` when they are not read. */
     camera: z
       .object({

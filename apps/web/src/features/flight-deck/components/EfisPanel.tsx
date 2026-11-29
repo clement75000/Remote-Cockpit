@@ -38,6 +38,8 @@ export interface EfisPanelProps {
   /** "Captain" or "First officer", for spoken names. */
   readonly owner: string;
   readonly efis: NonNullable<SystemsDto>['efis'][EfisSide];
+  /** The simulator's sea-level pressure (hPa), for the SIM QNH key; `null` while unknown. */
+  readonly simQnh: number | null;
   /** Flight directors on, as read back; `null` while unknown (the FD key is then left out). */
   readonly flightDirector: boolean | null;
   readonly commands: FlightDeckCommands;
@@ -49,7 +51,7 @@ export interface EfisPanelProps {
  * and TERR ON ND.
  */
 export function EfisPanel(props: EfisPanelProps) {
-  const { side, title, owner, efis, flightDirector, commands } = props;
+  const { side, title, owner, efis, simQnh, flightDirector, commands } = props;
   const styles = useStyles();
   const fd =
     flightDirector === null
@@ -69,7 +71,7 @@ export function EfisPanel(props: EfisPanelProps) {
       <div className={styles.body}>
         <div className={styles.layout}>
           <div className={styles.column}>
-            <EfisBaro side={side} owner={owner} efis={efis} commands={commands} />
+            <EfisBaro side={side} owner={owner} efis={efis} simQnh={simQnh} commands={commands} />
             <div className={styles.pair}>
               {fd === null || flightDirector === null ? null : (
                 <AnnunciatorButton

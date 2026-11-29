@@ -4,7 +4,10 @@ import { A32NX_COCKPIT_SIMVARS, toA32nxCockpitState } from './a32nx/a32nx-cockpi
 import { withCamera } from './camera';
 import { A32NX_LOAD_VARIABLES, toA32nxLoad } from './a32nx/a32nx-loading';
 
-/** FlyByWire A32NX. Titles seen in the wild: "FlyByWire A320neo (LEAP)", "Airbus A320 Neo FlyByWire". */
+/**
+ * FlyByWire A32NX. Titles seen in the wild: "FlyByWire A320neo (LEAP)", "Airbus A320 Neo FlyByWire";
+ * third-party liveries use any title, so the package folder (`FlyByWire_A320_NEO`) also matches.
+ */
 export const a32nxProfile: AircraftProfile = {
   typeId: 'FBW_A32NX',
   // v2 (Phase 7): flight deck read-back and commands. v3: overhead, EFIS, brakes, displays.
@@ -12,8 +15,10 @@ export const a32nxProfile: AircraftProfile = {
   // v5 (Phase 10): boarding and refuelling targets, what is on board, the aircraft's CG.
   version: 6,
   verifiedWith: 'FlyByWire A32NX stable 0.12 / development 2026-11',
-  matches: (title) =>
-    /a32nx/i.test(title) || (/flybywire|\bfbw\b/i.test(title) && /a320/i.test(title)),
+  matches: ({ title, path }) =>
+    /a32nx/i.test(title) ||
+    (/flybywire|\bfbw\b/i.test(title) && /a320/i.test(title)) ||
+    /flybywire[_ -]?a32(0|nx)/i.test(path),
   capabilities: {
     aircraftType: 'FBW_A32NX',
     capabilities: new Set([
@@ -24,6 +29,7 @@ export const a32nxProfile: AircraftProfile = {
       'apu',
       'radios',
       'doors',
+      'groundServices',
       'brakes',
       'mcdu',
       'fuelSystem',
@@ -61,7 +67,8 @@ const PROFILES: readonly AircraftProfile[] = [a32nxProfile];
 
 export function resolveProfile(
   title: string,
+  path = '',
   profiles: readonly AircraftProfile[] = PROFILES,
 ): AircraftProfile {
-  return profiles.find((profile) => profile.matches(title)) ?? genericProfile;
+  return profiles.find((profile) => profile.matches({ title, path })) ?? genericProfile;
 }

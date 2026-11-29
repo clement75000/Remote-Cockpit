@@ -8,6 +8,7 @@ import { BARO_UNIT_OPTIONS, baroAfter, formatBaro, parseBaro } from '../models/e
 import { CommandStatus } from './CommandStatus';
 import { EntryField } from './EntryField';
 import { RotaryControl } from './RotaryControl';
+import { SimQnhButton } from './SimQnhButton';
 import { lifecycleBorder } from './FcuWindow';
 import { useFcuStyles } from './fcu-styles';
 import { useBaroStyles as useStyles } from './efis-baro-styles';
@@ -17,6 +18,8 @@ export interface EfisBaroProps {
   /** "Captain" or "First officer", for spoken names. */
   readonly owner: string;
   readonly efis: NonNullable<SystemsDto>['efis'][EfisSide];
+  /** The simulator's sea-level pressure (hPa); `null` while unknown. */
+  readonly simQnh: number | null;
   readonly commands: FlightDeckCommands;
 }
 
@@ -25,7 +28,7 @@ export interface EfisBaroProps {
  * the baro knob (turn with − / +, tap to pull for STD or push back to QNH). Tapping the window
  * opens a typed QNH entry in its place; it closes on SET, Escape or when focus leaves it.
  */
-export function EfisBaro({ side, owner, efis, commands }: EfisBaroProps) {
+export function EfisBaro({ side, owner, efis, simQnh, commands }: EfisBaroProps) {
   const styles = useStyles();
   const fcu = useFcuStyles();
   const [typing, setTyping] = useState(false);
@@ -114,6 +117,15 @@ export function EfisBaro({ side, owner, efis, commands }: EfisBaroProps) {
       </div>
       <CommandStatus lifecycle={modeLifecycle} control={`${owner} baro reference`}>
         <div className={styles.knobRow}>
+          <SimQnhButton
+            owner={owner}
+            simQnh={simQnh}
+            unit={efis.baroUnit}
+            disabled={std}
+            onSet={(pressure) => {
+              commands.send({ type: 'efis.setBaro', side, pressure });
+            }}
+          />
           {step(-1, '−')}
           <button
             type="button"

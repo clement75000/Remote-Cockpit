@@ -109,6 +109,16 @@ export interface LoadMapping {
 }
 
 /**
+ * The aircraft the simulator has loaded. A livery sets its own `title` (e.g. "Airbus A320 Neo Air
+ * France"), so the `path` of its `aircraft.cfg` (`SimObjects\Airplanes\FlyByWire_A320_NEO\...`)
+ * is what identifies the aircraft whatever the livery. Empty when not known.
+ */
+export interface LoadedAircraft {
+  readonly title: string;
+  readonly path: string;
+}
+
+/**
  * Aircraft-specific knowledge for one aircraft type (docs/architecture/13-simulator-integration.md
  * §17.3). Profiles are pure data and pure functions: no I/O, unit-tested without a simulator.
  */
@@ -118,8 +128,8 @@ export interface AircraftProfile {
   readonly version: number;
   /** Aircraft releases this profile was verified against. Informational. */
   readonly verifiedWith: string;
-  /** Matches the simulator's `TITLE` simvar. */
-  readonly matches: (title: string) => boolean;
+  /** Matches the loaded aircraft: its `TITLE` simvar or its `aircraft.cfg` path. */
+  readonly matches: (aircraft: LoadedAircraft) => boolean;
   readonly capabilities: AircraftCapabilities;
   /** Flight deck read-back and commands; `null` = position only (no Flight Deck controls). */
   readonly cockpit: CockpitMapping | null;

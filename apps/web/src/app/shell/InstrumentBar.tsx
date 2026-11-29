@@ -78,13 +78,16 @@ function Indicator({ indicator }: { readonly indicator: BarIndicator }) {
  */
 export function InstrumentBar() {
   const styles = useStyles();
-  const state = useAircraftState().data ?? null;
-  const systems = useSystems().data ?? null;
+  const stateQuery = useAircraftState();
+  const systemsQuery = useSystems();
+  const state = stateQuery.data ?? null;
+  const systems = systemsQuery.data ?? null;
   const plan = useFlightPlan().data ?? null;
   const progress = useFlightPlanProgress();
   const now = useNow(1_000);
-  const stateStale = state !== null && now - state.sampledAt > STALE_AFTER_MS;
-  const systemsStale = systems !== null && now - systems.sampledAt > STALE_AFTER_MS;
+  // Client receive times: the server's sampledAt is on the sim PC's clock, which may differ.
+  const stateStale = state !== null && now - stateQuery.dataUpdatedAt > STALE_AFTER_MS;
+  const systemsStale = systems !== null && now - systemsQuery.dataUpdatedAt > STALE_AFTER_MS;
   const live = stateStale ? null : state;
   const flight = flightIndicators(live);
   const config = systemIndicators(systemsStale ? null : systems, live?.position.onGround ?? null);

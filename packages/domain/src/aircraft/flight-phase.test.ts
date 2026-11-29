@@ -22,6 +22,8 @@ interface Fly {
   readonly alt?: number;
   readonly flaps?: FlapsPosition | null;
   readonly parkingBrake?: boolean | null;
+  readonly pushback?: boolean | null;
+  readonly engineRunning?: boolean | null;
 }
 
 const sample = (at: number, f: Fly = {}): FlightPhaseSample => ({
@@ -34,6 +36,8 @@ const sample = (at: number, f: Fly = {}): FlightPhaseSample => ({
   },
   ...(f.flaps === undefined ? {} : { flaps: f.flaps }),
   ...(f.parkingBrake === undefined ? {} : { parkingBrake: f.parkingBrake }),
+  ...(f.pushback === undefined ? {} : { pushback: f.pushback }),
+  ...(f.engineRunning === undefined ? {} : { engineRunning: f.engineRunning }),
 });
 
 /** Feeds samples one second apart and returns the tracker. */
@@ -180,6 +184,31 @@ describe('flight phase', () => {
     flight.hold(3, airborne({ vs: 1500, alt: 2000 })).hold(2, { gs: 15 });
     flight.hold(PARKED_WITHOUT_BRAKE_DATA_AFTER_MS / 1000 + 5, { parkingBrake: false });
     expect(flight.phase).toBe('taxiIn');
+  });
+
+  it('stays in pre-flight while the tug pushes back, engines starting or not', () => {
+    const flight = new Flight().hold(10, { parkingBrake: true });
+    flight.hold(30, { gs: 4, parkingBrake: false, pushback: true, engineRunning: false });
+    flight.hold(30, { gs: 4, parkingBrake: false, pushback: true, engineRunning: true });
+    expect(flight.phase).toBe('preflight');
+    flight.hold(60, { parkingBrake: true, pushback: false, engineRunning: true }); // tug away
+    expect(flight.phase).toBe('preflight');
+    flight.hold(1, { gs: 10, parkingBrake: false, pushback: false, engineRunning: true });
+    expect(flight.phase).toBe('taxiOut');
+  });
+
+  it('does not taxi out without an engine running', () => {
+    const flight = new Flight().hold(1, {});
+    flight.hold(5, { gs: 5, engineRunning: false }); // towed
+    expect(flight.phase).toBe('preflight');
+    flight.hold(1, { gs: 5, engineRunning: true });
+    expect(flight.phase).toBe('taxiOut');
+  });
+
+  it('calls a first sample under pushback pre-flight', () => {
+    expect(initialFlightPhase(sample(0, { gs: 4, pushback: true }))).toBe('preflight');
+    expect(initialFlightPhase(sample(0, { gs: 4, engineRunning: false }))).toBe('preflight');
+    expect(initialFlightPhase(sample(0, { gs: 4, pushback: false }))).toBe('taxiOut');
   });
 
   it('departs again from parked', () => {

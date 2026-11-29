@@ -25,7 +25,8 @@ const useStyles = makeStyles({
     // knob column and the right half centred against the taller.
     alignItems: 'center',
     justifyContent: 'center',
-    columnGap: tokens.spacingHorizontalXXL,
+    // L, not wider: the knob column and the one-line TCAS row just fit a tablet's half-width card.
+    columnGap: tokens.spacingHorizontalL,
     rowGap: tokens.spacingVerticalL,
   },
   right: {
