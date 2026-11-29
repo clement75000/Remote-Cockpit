@@ -14,6 +14,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The same shell on every runner: PowerShell 7 (preinstalled on GitHub's, installed machine-wide on
+# the self-hosted Windows one).
+defaults:
+  run:
+    shell: pwsh
+
 jobs:
   verify:
     runs-on: ${{ startsWith(vars.CI_RUNNER, '[') && fromJSON(vars.CI_RUNNER) || vars.CI_RUNNER || 'ubuntu-latest' }}
