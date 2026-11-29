@@ -29,8 +29,10 @@ const NEARBY_TIMEOUT_MS = 3_000;
 const AIRCRAFT_PATH_TIMEOUT_MS = 3_000;
 /** Client event ID of our `FlightLoaded` subscription (any ID unused by this connection). */
 const FLIGHT_LOADED_EVENT = 0x4000;
-/** Client event IDs for transmitted events start here (after `FLIGHT_LOADED_EVENT`). */
-const FIRST_TRANSMIT_EVENT = 0x4001;
+/** Client event ID of our `AircraftLoaded` subscription. */
+const AIRCRAFT_LOADED_EVENT = 0x4001;
+/** Client event IDs for transmitted events start here (after the system event IDs). */
+const FIRST_TRANSMIT_EVENT = 0x4002;
 /** `SIMCONNECT_GROUP_PRIORITY_HIGHEST` (a const enum in node-simconnect, not usable here). */
 const GROUP_PRIORITY_HIGHEST = 1;
 
@@ -211,6 +213,22 @@ class NodeSimConnectSession implements SimConnectSession {
   }
 
   private flightLoadedListeners = 0;
+
+  onAircraftLoaded(listener: (path: string) => void): Unsubscribe {
+    const handler = (recv: { clientEventId: number; fileName: string }) => {
+      if (recv.clientEventId === AIRCRAFT_LOADED_EVENT) listener(recv.fileName);
+    };
+    if (this.aircraftLoadedListeners++ === 0)
+      this.handle.subscribeToSystemEvent(AIRCRAFT_LOADED_EVENT, 'AircraftLoaded');
+    this.handle.on('eventFilename', handler);
+    return () => {
+      this.handle.off('eventFilename', handler);
+      if (--this.aircraftLoadedListeners === 0 && !this.closed)
+        this.handle.unsubscribeFromSystemEvent(AIRCRAFT_LOADED_EVENT);
+    };
+  }
+
+  private aircraftLoadedListeners = 0;
 
   aircraftPath(): Promise<string> {
     if (this.closed) return Promise.resolve('');

@@ -71,6 +71,7 @@ export function EfisPage() {
                 title={label}
                 owner={name}
                 efis={systems.efis[id]}
+                simQnh={systems.simQnh}
                 flightDirector={flightDirector}
                 commands={commands}
               />

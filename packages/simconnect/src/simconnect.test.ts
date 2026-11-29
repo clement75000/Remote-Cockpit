@@ -177,6 +177,42 @@ describe('SimConnectTransport', () => {
     expect(types).toEqual(['GENERIC', 'GENERIC']);
   });
 
+  it('corrects a path asked mid-load when the simulator announces the loaded aircraft', async () => {
+    const { connector, transport, events } = setup();
+    await transport.start();
+    connector.session.push('TITLE', ['Airbus A320 Neo Air France']); // path not known yet
+    await Promise.resolve();
+    connector.session.loadAircraft(FBW_PATH);
+    connector.session.loadAircraft(FBW_PATH); // same aircraft: no re-detect
+    const types = events.flatMap((e) =>
+      e.type === 'aircraft.detected' ? [e.aircraft.identity.typeId] : [],
+    );
+    expect(types).toEqual(['GENERIC', 'FBW_A32NX']);
+  });
+
+  it('lets an AircraftLoaded event win over an older path answer', async () => {
+    const { connector, transport, events } = setup();
+    await transport.start();
+    connector.session.push('TITLE', ['Airbus A320 Neo Air France']); // asks, answer pending: ''
+    connector.session.loadAircraft(FBW_PATH);
+    await Promise.resolve();
+    expect(events.filter((e) => e.type === 'aircraft.detected').at(-1)).toMatchObject({
+      aircraft: { identity: { typeId: 'FBW_A32NX' } },
+    });
+  });
+
+  it('waits for a title before detecting from an AircraftLoaded event', async () => {
+    const { connector, transport, events } = setup();
+    await transport.start();
+    connector.session.loadAircraft(FBW_PATH);
+    expect(events.some((e) => e.type === 'aircraft.detected')).toBe(false);
+    connector.session.push('TITLE', ['Airbus A320 Neo Air France']);
+    await Promise.resolve();
+    expect(events.filter((e) => e.type === 'aircraft.detected').at(-1)).toMatchObject({
+      aircraft: { identity: { typeId: 'FBW_A32NX' } },
+    });
+  });
+
   it('announces every flight the simulator loads, restarts included', async () => {
     const { connector, transport, events } = setup();
     await transport.start();

@@ -4,6 +4,7 @@ import type { SwitchOption, SwitchSelectorState } from './SwitchSelector';
 import { detentAngles, nearestDetent, pointerAngle, polar, stepDetent } from './rotary-geometry';
 import { KNOB_RADIUS, LEGEND_RADIUS, TICK_RADIUS, VIEW, useRotaryStyles } from './rotary-styles';
 import { useSettleFlash } from './settle-flash';
+import { SkirtBody, SkirtFin, SkirtScale } from './SkirtKnob';
 
 export interface RotarySelectorProps<V extends string> {
   /** Knob name as on the panel, e.g. "IR 1". */
@@ -27,6 +28,11 @@ export interface RotarySelectorProps<V extends string> {
   readonly sweep?: number;
   /** The name printed in a white rectangle, as above the AIR COND zone knobs. */
   readonly framedLabel?: boolean;
+  /**
+   * `round` (default): a dark knob with a white pointer. `skirt`: the A320 overhead's light-grey
+   * skirt knob with its pointer fin, over a printed scale arc (PACK FLOW).
+   */
+  readonly knob?: 'round' | 'skirt';
 }
 
 /** Drag further than this (px) and the gesture is a turn, not a tap. */
@@ -47,6 +53,7 @@ export function RotarySelector<V extends string>(props: RotarySelectorProps<V>) 
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const legends = useRef<(HTMLButtonElement | null)[]>([]);
   const domeId = `knob-dome-${useId().replace(/:/g, '')}`;
+  const skirt = props.knob === 'skirt';
 
   const angles = detentAngles(options.length, props.sweep);
   const index = options.findIndex((option) => option.value === value);
@@ -126,7 +133,8 @@ export function RotarySelector<V extends string>(props: RotarySelectorProps<V>) 
           viewBox={`0 0 ${String(VIEW.width)} ${String(VIEW.height)}`}
           aria-hidden="true"
         >
-          {angles.map((angle, i) => {
+          {skirt ? <SkirtScale angles={angles} current={current} /> : null}
+          {(skirt ? [] : angles).map((angle, i) => {
             const from = polar(VIEW.cx, VIEW.cy, TICK_RADIUS.inner, angle);
             const to = polar(VIEW.cx, VIEW.cy, TICK_RADIUS.outer, angle);
             return (
@@ -144,28 +152,34 @@ export function RotarySelector<V extends string>(props: RotarySelectorProps<V>) 
             className={mergeClasses(state === 'failed' && styles.shake)}
             style={{ transformOrigin: `${String(VIEW.cx)}px ${String(VIEW.cy)}px` }}
           >
+            {skirt ? <SkirtBody gradientId={domeId} /> : null}
             <circle
               cx={VIEW.cx}
               cy={VIEW.cy}
               r={KNOB_RADIUS}
               className={mergeClasses(
                 styles.body,
+                skirt && styles.bodySkirt,
                 pending && styles.bodyPending,
                 state === 'failed' && styles.bodyFailed,
               )}
             />
-            <radialGradient id={domeId} cx="0.38" cy="0.3" r="0.75">
-              <stop offset="0" className={styles.domeLight} />
-              <stop offset="1" className={styles.domeShade} />
-            </radialGradient>
-            <circle cx={VIEW.cx} cy={VIEW.cy} r={KNOB_RADIUS - 2.5} className={styles.knurl} />
-            <circle
-              cx={VIEW.cx}
-              cy={VIEW.cy}
-              r={KNOB_RADIUS - 5}
-              fill={`url(#${domeId})`}
-              className={styles.dome}
-            />
+            {skirt ? null : (
+              <>
+                <radialGradient id={domeId} cx="0.38" cy="0.3" r="0.75">
+                  <stop offset="0" className={styles.domeLight} />
+                  <stop offset="1" className={styles.domeShade} />
+                </radialGradient>
+                <circle cx={VIEW.cx} cy={VIEW.cy} r={KNOB_RADIUS - 2.5} className={styles.knurl} />
+                <circle
+                  cx={VIEW.cx}
+                  cy={VIEW.cy}
+                  r={KNOB_RADIUS - 5}
+                  fill={`url(#${domeId})`}
+                  className={styles.dome}
+                />
+              </>
+            )}
             {ghost === undefined ? null : (
               <line
                 x1={VIEW.cx}
@@ -187,16 +201,20 @@ export function RotarySelector<V extends string>(props: RotarySelectorProps<V>) 
                   transformOrigin: `${String(VIEW.cx)}px ${String(VIEW.cy)}px`,
                 }}
               >
-                <line
-                  x1={VIEW.cx}
-                  y1={VIEW.cy - 6}
-                  x2={VIEW.cx}
-                  y2={VIEW.cy - KNOB_RADIUS + 4}
-                  className={styles.pointer}
-                />
+                {skirt ? (
+                  <SkirtFin gradientId={domeId} />
+                ) : (
+                  <line
+                    x1={VIEW.cx}
+                    y1={VIEW.cy - 6}
+                    x2={VIEW.cx}
+                    y2={VIEW.cy - KNOB_RADIUS + 4}
+                    className={styles.pointer}
+                  />
+                )}
               </g>
             )}
-            <circle cx={VIEW.cx} cy={VIEW.cy} r={8} className={styles.cap} />
+            {skirt ? null : <circle cx={VIEW.cx} cy={VIEW.cy} r={8} className={styles.cap} />}
           </g>
         </svg>
         <div

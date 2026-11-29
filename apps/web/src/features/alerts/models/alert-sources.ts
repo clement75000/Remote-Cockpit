@@ -58,13 +58,18 @@ export const STALE_ALERT: AlertInput = {
   route: '/settings/diagnostics',
 };
 
+/**
+ * `receivedAt` is when this client last received a sample, on the client's own clock. Never
+ * compare the server's `sampledAt` with the local clock: a device whose clock is a few seconds off
+ * the sim PC's would see every sample as stale.
+ */
 export function staleAlerts(
-  sampledAt: number | null,
+  receivedAt: number | null,
   now: number,
   connected: boolean,
   staleAfterMs: number,
 ): readonly AlertInput[] {
-  return connected && sampledAt !== null && now - sampledAt > staleAfterMs ? [STALE_ALERT] : [];
+  return connected && receivedAt !== null && now - receivedAt > staleAfterMs ? [STALE_ALERT] : [];
 }
 
 /** "fcu.altitude" → "FCU ALTITUDE". */
@@ -85,6 +90,7 @@ const PAGE_OF_TARGET: readonly (readonly [string, string])[] = [
   ['engine', '/aircraft/controls'],
   ['apu', '/overhead/press-lt'],
   ['door', '/airport/services'],
+  ['groundService', '/airport/services'],
   ['ground', '/aircraft/controls'],
   ['brakes', '/aircraft/controls'],
 ];

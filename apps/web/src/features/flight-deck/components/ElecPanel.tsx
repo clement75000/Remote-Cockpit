@@ -32,7 +32,7 @@ export function ElecPanel({ overhead, commands }: ElecPanelProps) {
     <OverheadButton id={id} overhead={overhead} commands={commands} />
   );
   return (
-    <ControlPanel title="ELEC" id="elec-title">
+    <ControlPanel title="ELEC" sideTitle id="elec-title">
       <SchematicGrid columns={COLUMNS} wide>
         {/* COMMERCIAL over GALY & CAB over IDG 1, as on the panel. */}
         <SchematicItem column={1} row={1}>

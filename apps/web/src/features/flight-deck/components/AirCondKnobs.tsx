@@ -41,6 +41,7 @@ export function PackFlowKnob({ airCond, commands }: AirCondKnobProps) {
       accessibleLabel="Pack flow"
       options={PACK_FLOW_OPTIONS}
       value={airCond.packFlow}
+      knob="skirt"
       compact
       lifecycle={commands.lifecycle(['aircond.packFlow'])}
       onSelect={(flow) => {
@@ -56,6 +57,7 @@ export function XBleedKnob({ airCond, commands }: AirCondKnobProps) {
     <RotaryControl
       label="X BLEED"
       accessibleLabel="Crossbleed"
+      knob="skirt"
       options={X_BLEED_OPTIONS}
       value={airCond.xBleed}
       compact
@@ -85,6 +87,7 @@ export function ZoneTempKnob({
       <RotaryControl
         label={label}
         accessibleLabel={name}
+        knob="skirt"
         options={ZONE_TEMP_OPTIONS}
         value={zoneTempDetent(current)}
         compact

@@ -19,7 +19,12 @@ const useStyles = makeStyles({
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
   },
   row: { display: 'inline-flex', alignItems: 'baseline', gap: tokens.spacingHorizontalXS },
-  label: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
+  label: {
+    color: tokens.colorNeutralForeground3,
+    fontSize: tokens.fontSizeBase200,
+    // Status strip running short (third stage): the frequency alone.
+    '@container (max-width: 559px)': { display: 'none' },
+  },
   value: { color: aviationVars.avNormal },
 });
 

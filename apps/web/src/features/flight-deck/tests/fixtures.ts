@@ -268,6 +268,7 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     targetCargo: [1_660, 1_420, 1_235, 876],
     targetFuel: 9_800,
   },
+  simQnh: 1021.6,
   camera: {
     mode: 'cockpit',
     view: { type: 'pilot', index: 2 },
@@ -302,6 +303,7 @@ export const IDENTITY: NonNullable<AircraftIdentityDto> = {
     'autopilot',
     'brakes',
     'doors',
+    'groundServices',
     'engines',
     'fcu',
     'lighting',

@@ -32,11 +32,13 @@ export const useBaroStyles = makeStyles({
     ':disabled': { cursor: 'not-allowed' },
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
   },
-  /** −, the PULL STD knob, +: the knob turns by the keys and pulls / pushes by a tap. */
+  /**
+   * SIM QNH in the free space on the left, then −, the PULL STD knob, +: the knob turns by the keys
+   * and pulls / pushes by a tap. The outer columns share the spare width, so the knob stays centred.
+   */
   knobRow: {
     display: 'grid',
-    gridTemplateColumns: 'auto auto auto',
-    justifyContent: 'center',
+    gridTemplateColumns: 'minmax(0, 1fr) auto auto auto minmax(0, 1fr)',
     alignItems: 'center',
     gap: tokens.spacingHorizontalM,
   },

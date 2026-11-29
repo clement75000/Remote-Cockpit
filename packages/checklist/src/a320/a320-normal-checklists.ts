@@ -277,7 +277,12 @@ const BEFORE_TAKEOFF: ChecklistDefinition = {
   items: [
     { id: 'takeoff-briefing', challenge: 'TAKEOFF BRIEFING', response: 'CONFIRMED' },
     { id: 'cabin', challenge: 'CABIN', response: 'READY' },
-    { id: 'tcas', challenge: 'TCAS', response: 'TA / RA' },
+    {
+      id: 'tcas',
+      challenge: 'TCAS',
+      response: 'TA / RA',
+      sensor: equals(c('radios.tcas.mode'), 'taRa'),
+    },
     { id: 'packs', challenge: 'PACKS', response: 'AS RQRD' },
     { id: 'strobe', challenge: 'STROBE LT', response: 'ON', sensor: light('strobe', 'on') },
     {
@@ -440,7 +445,12 @@ const AFTER_LANDING: ChecklistDefinition = {
     },
     { id: 'nose-light', challenge: 'NOSE LIGHT', response: 'TAXI', sensor: light('nose', 'taxi') },
     { id: 'apu', challenge: 'APU', response: 'START (AS RQRD)' },
-    { id: 'radar', challenge: 'WEATHER RADAR & PWS', response: 'OFF' },
+    {
+      id: 'radar',
+      challenge: 'WEATHER RADAR & PWS',
+      response: 'OFF',
+      sensor: all(equals(c('radar.sys'), 'off'), equals(c('radar.pws'), false)),
+    },
   ],
 };
 

@@ -91,13 +91,15 @@ export interface AdirsPanelProps {
   readonly commands: FlightDeckCommands;
   /** The OFF / NAV / ATT mode knob of one ADIRS, drawn by the page. */
   readonly knob: (id: AdirsId) => ReactNode;
+  /** On the header's right: the OVHD page's camera shortcut, which this card carries. */
+  readonly actions?: ReactNode;
 }
 
 /** Overhead ADIRS panel: ON BAT light, then IR pushbutton, mode knob and ADR pushbutton per unit. */
-export function AdirsPanel({ overhead, commands, knob }: AdirsPanelProps) {
+export function AdirsPanel({ overhead, commands, knob, actions }: AdirsPanelProps) {
   const styles = useStyles();
   return (
-    <ControlPanel title="ADIRS" id="adirs-title">
+    <ControlPanel title="ADIRS" id="adirs-title" actions={actions}>
       <div className={styles.layout}>
         <OnBatLight lit={overhead.lights.pushbuttons.adirsOnBat.upper} />
         <div className={styles.columns}>

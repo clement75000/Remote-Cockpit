@@ -210,6 +210,9 @@ const FASTENER =
  */
 export const FASTENER_INSET = '5px';
 
+/** A fastener's diameter: things lined up on the screws (the overhead's side legends) use it. */
+export const FASTENER_SIZE = '9px';
+
 /** The four fasteners, one per corner, then the light and the grain from the card's corner. */
 const FASTENER_POSITIONS = [
   `left ${FASTENER_INSET} top ${FASTENER_INSET}`,

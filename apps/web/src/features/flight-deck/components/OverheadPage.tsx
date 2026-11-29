@@ -19,15 +19,28 @@ import {
 const useStyles = makeStyles({
   group: { position: 'relative' },
   /**
-   * On the header line of the top-right card, as the card camera keys sit on other pages (OVHD
-   * cards carry none): its own row cost 48 px, the difference between fitting a 700 px screen or not.
+   * On the top-right card's corner, above a side legend's printed line (OVHD cards carry no camera
+   * keys of their own): its own row cost 48 px, the difference between fitting a 700 px screen or not.
+   * Placed where a card header's camera key sits (FIRE/FUEL's ADIRS card, the other sections).
    */
   camera: {
     position: 'absolute',
     zIndex: 1,
-    top: `calc(${tokens.spacingVerticalS} + ${tokens.strokeWidthThin})`,
+    top: `calc(${tokens.spacingVerticalM} + ${tokens.strokeWidthThin})`,
     right: `calc(${tokens.spacingHorizontalM} + ${tokens.strokeWidthThin})`,
     display: 'flex',
+  },
+  /**
+   * Over a side legend (ELEC/AIR): where ELEC's schematic goes compact (card under 46rem), its
+   * keys fill the card's top row and the saved-view chips would cover their names: the camera keys
+   * take a row of their own there.
+   */
+  cameraOverLegend: {
+    '@container (max-width: 52rem)': {
+      position: 'static',
+      gridColumn: '1 / -1',
+      justifySelf: 'end',
+    },
   },
 });
 
@@ -52,6 +65,10 @@ export function OverheadPage({ group }: OverheadPageProps) {
   const can = useCapability();
   const commands = useFlightDeckCommands();
   if (!systems) return <ControlsUnavailable />;
+  // The page's one camera shortcut (views saved for the whole OVHD section): in the ADIRS card's
+  // header on FIRE/FUEL, where it has room; floating over the top-right card elsewhere.
+  const inAdirs = group === 'adirs' && can('overhead');
+  const camera = <CameraShortcut card={OVERHEAD_CARD} title="OVHD" />;
 
   return (
     <FitHeight>
@@ -62,11 +79,24 @@ export function OverheadPage({ group }: OverheadPageProps) {
             className={mergeClasses(control.overheadGroup, control.compactCards, styles.group)}
             onClickCapture={follow}
           >
-            <InPanelMaterial className={styles.camera}>
-              <CameraShortcut card={OVERHEAD_CARD} title="OVHD" />
-            </InPanelMaterial>
+            {inAdirs ? null : (
+              <InPanelMaterial
+                className={mergeClasses(
+                  styles.camera,
+                  group === 'elecAir' && styles.cameraOverLegend,
+                )}
+              >
+                {camera}
+              </InPanelMaterial>
+            )}
             <CardCameraContext.Provider value={false}>
-              <OverheadGroup tab={group} systems={systems} commands={commands} can={can} />
+              <OverheadGroup
+                tab={group}
+                systems={systems}
+                commands={commands}
+                can={can}
+                {...(inAdirs ? { camera } : {})}
+              />
             </CardCameraContext.Provider>
             <GuardDialog
               request={commands.guardRequest}

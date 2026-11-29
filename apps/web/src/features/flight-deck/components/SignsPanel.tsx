@@ -49,9 +49,10 @@ export function SignsPanel({ systems, commands }: SignsPanelProps) {
     <ControlPanel title="SIGNS" id="signs-title">
       <div className={styles.container}>
         <div className={styles.grid}>
-          {CABIN_SIGNS.map(({ light, label, accessibleLabel }) => (
+          {CABIN_SIGNS.map(({ light, label, accessibleLabel, handle }) => (
             <ToggleSwitchControl
               key={light}
+              handle={handle}
               label={label}
               accessibleLabel={accessibleLabel}
               options={lightOptions(light)}

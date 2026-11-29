@@ -12,7 +12,7 @@ export const QUICK_KEYS: readonly {
 }[] = [
   { to: '/flight/fcu', label: 'FCU', name: 'Flight control unit', icon: 'fcu' },
   { to: '/flight/map', label: 'MAP', name: 'Moving map', icon: 'map' },
-  { to: '/aircraft/controls', label: 'THR', name: 'Thrust levers', icon: 'flightControls' },
+  { to: '/flight/efis', label: 'EFIS', name: 'EFIS control panel', icon: 'efis' },
   { to: '/airport/taxi', label: 'TAXI', name: 'Taxi map', icon: 'taxi' },
 ];
 
@@ -30,6 +30,8 @@ const useStyles = makeStyles({
       minWidth: touchTarget.minimum,
       minHeight: touchTarget.minimum,
     },
+    // Status strip running out of width: narrower keys, still a full touch target.
+    '@container (max-width: 679px)': { minWidth: touchTarget.minimum },
     paddingInline: tokens.spacingHorizontalS,
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
     borderRadius: tokens.borderRadiusMedium,
@@ -46,11 +48,15 @@ const useStyles = makeStyles({
       color: tokens.colorNeutralForeground1,
     },
   },
-  // Below desktop width the icon only; the accessible name stays.
-  label: { '@media (max-width: 1023px), (max-height: 499px)': { display: 'none' } },
+  // The icon only when the status strip's middle group runs short (second stage), or on short
+  // screens; the accessible name stays.
+  label: {
+    '@container (max-width: 679px)': { display: 'none' },
+    '@media (max-height: 499px)': { display: 'none' },
+  },
 });
 
-/** Status strip › quick keys: FCU, moving map, thrust levers and taxi map, one tap from anywhere. */
+/** Status strip › quick keys: FCU, moving map, EFIS and taxi map, one tap from anywhere. */
 export function QuickKeys() {
   const styles = useStyles();
   return (

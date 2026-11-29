@@ -29,6 +29,7 @@ export const a32nxProfile: AircraftProfile = {
       'apu',
       'radios',
       'doors',
+      'groundServices',
       'brakes',
       'mcdu',
       'fuelSystem',

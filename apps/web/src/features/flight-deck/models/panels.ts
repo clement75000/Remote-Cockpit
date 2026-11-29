@@ -13,39 +13,78 @@ export interface LightSwitch {
   readonly light: LightId;
   readonly label: string;
   readonly accessibleLabel: string;
+  readonly handle: LeverHandle;
 }
 
 /** An exterior light, shown on its own card with its own icon. */
+/**
+ * The handle on an overhead light switch, as fitted on the A320: a flat ridged paddle (STROBE,
+ * BEACON, NAV & LOGO), a ball-tipped bat lever (WING, RWY TURN OFF, NOSE) or LAND's wide paddle
+ * with three holes. Different shapes let the pilot find a switch by touch.
+ */
+export type LeverHandle = 'flat' | 'bat' | 'land';
+
 export interface ExteriorLight extends LightSwitch {
   readonly icon: IconName;
 }
 
 /** Overhead panel EXT LT, left to right. */
 export const EXTERIOR_LIGHTS: readonly ExteriorLight[] = [
-  { light: 'strobe', label: 'STROBE', accessibleLabel: 'Strobe lights', icon: 'strobeLight' },
-  { light: 'beacon', label: 'BEACON', accessibleLabel: 'Beacon', icon: 'beaconLight' },
-  { light: 'wing', label: 'WING', accessibleLabel: 'Wing lights', icon: 'wingLight' },
+  {
+    light: 'strobe',
+    label: 'STROBE',
+    accessibleLabel: 'Strobe lights',
+    icon: 'strobeLight',
+    handle: 'flat',
+  },
+  {
+    light: 'beacon',
+    label: 'BEACON',
+    accessibleLabel: 'Beacon',
+    icon: 'beaconLight',
+    handle: 'flat',
+  },
+  {
+    light: 'wing',
+    label: 'WING',
+    accessibleLabel: 'Wing lights',
+    icon: 'wingLight',
+    handle: 'bat',
+  },
   {
     light: 'navLogo',
     label: 'NAV & LOGO',
     accessibleLabel: 'Navigation and logo lights',
     icon: 'navLight',
+    handle: 'flat',
   },
   {
     light: 'runwayTurnoff',
     label: 'RWY TURN OFF',
     accessibleLabel: 'Runway turn-off lights',
     icon: 'turnoffLight',
+    handle: 'bat',
   },
-  { light: 'landing', label: 'LAND', accessibleLabel: 'Landing lights', icon: 'landingLight' },
-  { light: 'nose', label: 'NOSE', accessibleLabel: 'Nose light', icon: 'noseLight' },
+  {
+    light: 'landing',
+    label: 'LAND',
+    accessibleLabel: 'Landing lights',
+    icon: 'landingLight',
+    handle: 'land',
+  },
+  { light: 'nose', label: 'NOSE', accessibleLabel: 'Nose light', icon: 'noseLight', handle: 'bat' },
 ];
 
 /** Overhead panel SIGNS and INT LT. */
 export const CABIN_SIGNS: readonly LightSwitch[] = [
-  { light: 'seatBelts', label: 'SEAT BELTS', accessibleLabel: 'Seat belt signs' },
-  { light: 'noSmoking', label: 'NO SMOKING', accessibleLabel: 'No smoking signs' },
-  { light: 'emerExit', label: 'EMER EXIT LT', accessibleLabel: 'Emergency exit lights' },
+  { light: 'seatBelts', label: 'SEAT BELTS', accessibleLabel: 'Seat belt signs', handle: 'bat' },
+  { light: 'noSmoking', label: 'NO SMOKING', accessibleLabel: 'No smoking signs', handle: 'bat' },
+  {
+    light: 'emerExit',
+    label: 'EMER EXIT LT',
+    accessibleLabel: 'Emergency exit lights',
+    handle: 'bat',
+  },
 ];
 
 /** Overhead panel INT LT switches, left to right. */
@@ -54,9 +93,10 @@ export const INTERIOR_LIGHTS: readonly LightSwitch[] = [
     light: 'iceIndStbyCompass',
     label: 'ICE IND & STBY COMPASS',
     accessibleLabel: 'Ice indicator and standby compass light',
+    handle: 'bat',
   },
-  { light: 'dome', label: 'DOME', accessibleLabel: 'Dome light' },
-  { light: 'annunciator', label: 'ANN LT', accessibleLabel: 'Annunciator lights' },
+  { light: 'dome', label: 'DOME', accessibleLabel: 'Dome light', handle: 'flat' },
+  { light: 'annunciator', label: 'ANN LT', accessibleLabel: 'Annunciator lights', handle: 'bat' },
 ];
 
 const POSITION_LABELS: Readonly<Record<LightPosition, string>> = {

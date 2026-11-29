@@ -104,6 +104,8 @@ export class SimConnectTransport implements StateTransport {
   private version: SimulatorVersion | null = null;
   private profile: AircraftProfile | null = null;
   private title = '';
+  /** Bumped by each path request and `AircraftLoaded` event: older answers are dropped. */
+  private pathAnswers = 0;
   private readonly cleanups: Unsubscribe[] = [];
   private readonly listeners = new Set<(event: ProviderEvent) => void>();
   private ownPosition: GeoPoint | null = null;
@@ -163,6 +165,9 @@ export class SimConnectTransport implements StateTransport {
       }),
       session.onFlightLoaded((flight) => {
         this.emit({ type: 'simulator.flightLoaded', flight: flight.trim() === '' ? null : flight });
+      }),
+      session.onAircraftLoaded((path) => {
+        this.onAircraftLoaded(path);
       }),
       session.subscribe(TITLE_SIMVAR, { kind: 'secondOnChange' }, ([title]) => {
         if (typeof title === 'string') this.onTitle(title);
@@ -353,18 +358,32 @@ export class SimConnectTransport implements StateTransport {
 
   /**
    * A new title (aircraft or livery loaded): detects from the title at once, then from the
-   * `aircraft.cfg` path, since a livery may use any title ("Airbus A320 Neo Air France").
+   * `aircraft.cfg` path, since a livery may use any title ("Airbus A320 Neo Air France"). The path
+   * is asked for once here, and the simulator's `AircraftLoaded` event updates it whenever an
+   * aircraft finishes loading, so an answer given mid-load (old or no path) is corrected.
    */
   private onTitle(title: string): void {
     if (title === this.title && this.profile) return;
     this.title = title;
     this.detect(resolveProfile(title));
     const session = this.session;
+    const answer = ++this.pathAnswers;
     void session?.aircraftPath().then((path) => {
-      if (this.session !== session || this.title !== title) return;
-      const profile = resolveProfile(title, path);
-      if (profile !== this.profile) this.detect(profile);
+      // A newer title or `AircraftLoaded` event knows better than this answer.
+      if (this.session === session && this.pathAnswers === answer) this.onPath(path);
     });
+  }
+
+  /** The simulator loaded an aircraft: its path is the latest word, pending answers are stale. */
+  private onAircraftLoaded(path: string): void {
+    this.pathAnswers += 1;
+    this.onPath(path);
+  }
+
+  private onPath(path: string): void {
+    if (!this.profile) return; // detected when the title arrives
+    const profile = resolveProfile(this.title, path);
+    if (profile !== this.profile) this.detect(profile);
   }
 
   private detect(profile: AircraftProfile): void {
@@ -427,6 +446,7 @@ export class SimConnectTransport implements StateTransport {
     this.session = null;
     this.profile = null;
     this.title = '';
+    this.pathAnswers += 1;
     this.version = null;
     this.setConnection('disconnected');
   }

@@ -44,9 +44,13 @@ export function IntLightsPanel({ systems, commands }: IntLightsPanelProps) {
       <div className={styles.container}>
         <div className={styles.grid}>
           <IntegLtKnob panelLights={systems.panelLights} commands={commands} />
-          {INTERIOR_LIGHTS.map(({ light, label, accessibleLabel }) => (
+          {INTERIOR_LIGHTS.map(({ light, label, accessibleLabel, handle }) => (
             <ToggleSwitchControl
               key={light}
+              // One title height for all (ICE IND & STBY COMPASS takes two lines), each title on
+              // its first line: titles and switches each sit on one line.
+              twoLineTitle="top"
+              handle={handle}
               label={label}
               accessibleLabel={accessibleLabel}
               options={lightOptions(light)}

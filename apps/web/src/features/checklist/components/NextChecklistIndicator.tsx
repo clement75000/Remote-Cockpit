@@ -21,6 +21,8 @@ const useStyles = makeStyles({
   },
   label: {
     color: tokens.colorNeutralForeground3,
+    // Status strip running short (first stage): the checklist title alone.
+    '@container (max-width: 759px)': { display: 'none' },
     '@media (max-width: 767px)': { display: 'none' },
   },
   title: { color: aviationVars.avSelected },

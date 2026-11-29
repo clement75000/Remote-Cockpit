@@ -2,7 +2,8 @@ import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars, touchTarget, type SwitchOption } from '@remote-cockpit/ui';
 import { selectorState, type ControlLifecycle } from '../models/command-lifecycle';
 import { CommandStatus } from './CommandStatus';
-import { SwitchBezel, SwitchHalves, leverWay, useToggleSwitchStyles } from './ToggleSwitch';
+import { HandleSwitch } from './HandleSwitch';
+import { SwitchHalves, leverWay, useToggleSwitchStyles } from './ToggleSwitch';
 
 /** The switch bezel's width (ToggleSwitch): its centre is where the bracket's ends come down. */
 const BEZEL_HALF = '22px';
@@ -65,8 +66,10 @@ const useStyles = makeStyles({
     bottom: 0,
     left: `calc(25% + ${GAP} / 4 + ${BEZEL_HALF})`,
     transform: 'translateX(-50%)',
-    alignItems: 'center',
+    // One width for every legend, each centred in it: ON, OFF and RETRACT on one axis.
+    alignItems: 'stretch',
   },
+  position: { justifyContent: 'center', textAlign: 'center' },
   /** At the start of its column, so R's switch sits right under the switch above it (WING). */
   side: {
     position: 'relative',
@@ -102,7 +105,9 @@ export interface DualToggleSwitchProps<V extends string> {
 
 /**
  * A pair of overhead switches under one bracket (LAND: L and R), spanning two columns of the
- * panel grid: L with its positions printed beside it, R under the next column's switch. Both work the same lights here: the aircraft profile sets left and right together, so
+ * panel grid: L with its positions printed beside it, R under the next column's switch. Each is
+ * drawn as the real LAND switch, its flat paddle thrown up (ON), down (RETRACT) or end-on (OFF).
+ * Both work the same lights here: the aircraft profile sets left and right together, so
  * either switch moves both, and both show the one read-back.
  */
 export function DualToggleSwitch<V extends string>(props: DualToggleSwitchProps<V>) {
@@ -129,7 +134,7 @@ export function DualToggleSwitch<V extends string>(props: DualToggleSwitchProps<
           disabled={false}
           onStep={step}
         />
-        <SwitchBezel way={way} />
+        <HandleSwitch way={way} handle="land" />
       </span>
     </div>
   );
@@ -156,7 +161,11 @@ export function DualToggleSwitch<V extends string>(props: DualToggleSwitchProps<
               <button
                 key={option.value}
                 type="button"
-                className={mergeClasses(toggle.position, i === index && toggle.current)}
+                className={mergeClasses(
+                  toggle.position,
+                  styles.position,
+                  i === index && toggle.current,
+                )}
                 aria-pressed={i === index}
                 aria-label={option.label === '' ? option.value : undefined}
                 // Keyboard and screen readers pick a position here; a tap goes to a switch.

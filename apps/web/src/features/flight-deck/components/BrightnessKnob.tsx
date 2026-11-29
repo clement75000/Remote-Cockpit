@@ -54,6 +54,8 @@ export interface BrightnessKnobProps {
   readonly value: number;
   readonly lifecycle: ControlLifecycle;
   readonly onSelect: (brightness: Percent) => void;
+  /** `skirt`: the overhead's grey skirt knob (OVHD INTEG LT); default: the dark round knob. */
+  readonly knob?: 'round' | 'skirt';
 }
 
 /**
@@ -83,6 +85,7 @@ export function BrightnessKnob(props: BrightnessKnobProps) {
           value={detent}
           mini
           sweep={240}
+          {...(props.knob ? { knob: props.knob } : {})}
           lifecycle={lifecycle}
           onSelect={(next) => {
             onSelect(percent(Number(next)));

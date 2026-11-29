@@ -57,6 +57,8 @@ export const useRotaryStyles = makeStyles({
     stroke: tokens.colorNeutralStroke1,
     strokeWidth: 2,
   },
+  /** Under a skirt knob the body is only its state outline (pending, failed), the skirt drawn beneath. */
+  bodySkirt: { fill: 'none', stroke: 'none' },
   bodyPending: { stroke: aviationVars.avSelected, strokeDasharray: '6 5' },
   bodyFailed: { stroke: aviationVars.avCaution },
   /**

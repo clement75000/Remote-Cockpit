@@ -287,6 +287,18 @@ describe('Aircraft status panel', () => {
     expect(screen.getByLabelText('Aircraft position').textContent).toBe("N49°00.58' E002°32.87'");
   });
 
+  it('judges staleness on the client clock, whatever the sim PC clock says', async () => {
+    // The sim PC clock is a minute behind this device: fresh samples must not read as stale.
+    routesByPath['GET /api/v1/aircraft/state'] = () =>
+      Response.json({ ...state, sampledAt: Date.now() - 60_000 });
+    renderApp('/settings/diagnostics');
+    await waitFor(() => {
+      expect(screen.getByRole('group', { name: 'Ground speed, 15 knots' })).toBeDefined();
+    });
+    expect(screen.queryByText('AIRCRAFT DATA STALE')).toBeNull();
+    expect(screen.queryByText('⚠ STALE')).toBeNull();
+  });
+
   it('explains why there is no data while the simulator is disconnected', async () => {
     routesByPath['GET /api/v1/health'] = () =>
       Response.json({ ...health, simulator: { ...simulator, connection: 'disconnected' } });

@@ -173,6 +173,7 @@ const useStyles = makeStyles({
   group: { display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch' },
   /** ┌──┐ over a set of keys, fed from the line above its middle. */
   bracket: {
+    position: 'relative',
     height: '8px',
     marginInline: `calc(-1 * ${tokens.spacingHorizontalXS})`,
     marginBottom: tokens.spacingVerticalXXS,
@@ -180,6 +181,22 @@ const useStyles = makeStyles({
     borderLeft: `${W} solid ${LINE}`,
     borderRight: `${W} solid ${LINE}`,
   },
+  /** Lettering printed on a bracket's line, beside the keys (CTR TK): it sits just past the corner. */
+  bracketLabel: {
+    position: 'absolute',
+    top: `calc(-1 * ${tokens.lineHeightBase200} / 2 - ${W} / 2)`,
+    paddingInline: tokens.spacingHorizontalXS,
+    backgroundColor: tokens.colorNeutralBackground2,
+    color: aviationVars.avPanelLegend,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightBold,
+    lineHeight: tokens.lineHeightBase200,
+    letterSpacing: '0.08em',
+    whiteSpace: 'nowrap',
+  },
+  bracketLabelEnd: { left: '100%' },
+  bracketLabelStart: { right: '100%' },
   content: { display: 'flex', justifyContent: 'center' },
 });
 
@@ -396,6 +413,7 @@ export function SchematicItem({
   span,
   rows,
   bracket = false,
+  bracketLabel,
   onLine = false,
   children,
 }: {
@@ -405,6 +423,11 @@ export function SchematicItem({
   /** Rows it spans (GALY & CAB beside the bus rows). */
   readonly rows?: number;
   readonly bracket?: boolean;
+  /**
+   * Lettering on the bracket's line, past its corner on one side (`end`: right, `start`: left),
+   * e.g. CTR TK printed between the two centre tank pumps.
+   */
+  readonly bracketLabel?: { readonly text: string; readonly side: 'start' | 'end' };
   readonly onLine?: boolean;
   readonly children: ReactNode;
 }) {
@@ -414,7 +437,20 @@ export function SchematicItem({
       className={mergeClasses(styles.group, onLine && styles.onLine)}
       style={at(column, row, span, rows)}
     >
-      {bracket ? <span aria-hidden="true" className={styles.bracket} {...DRAWING} /> : null}
+      {bracket ? (
+        <span aria-hidden="true" className={styles.bracket} {...DRAWING}>
+          {bracketLabel ? (
+            <span
+              className={mergeClasses(
+                styles.bracketLabel,
+                bracketLabel.side === 'end' ? styles.bracketLabelEnd : styles.bracketLabelStart,
+              )}
+            >
+              {bracketLabel.text}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
       <div className={styles.content}>{children}</div>
     </div>
   );

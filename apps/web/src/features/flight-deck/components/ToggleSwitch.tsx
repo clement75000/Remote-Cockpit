@@ -1,7 +1,9 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars, touchTarget, type SwitchOption } from '@remote-cockpit/ui';
 import { selectorState, type ControlLifecycle } from '../models/command-lifecycle';
+import type { LeverHandle } from '../models/panels';
 import { CommandStatus } from './CommandStatus';
+import { HandleSwitch } from './HandleSwitch';
 
 /** Height of one printed position; the lever spans them all. */
 /** Height of one printed position: the whole switch is the touch target, split in halves. */
@@ -25,6 +27,8 @@ export const useToggleSwitchStyles = makeStyles({
     lineHeight: tokens.lineHeightBase200,
     minHeight: `calc(${tokens.lineHeightBase200} * 2)`,
   },
+  /** The two lines' room with the text on the first, level with the titles beside it (INT LT). */
+  twoLineNameTop: { alignItems: 'flex-start' },
   body: {
     position: 'relative',
     display: 'flex',
@@ -200,8 +204,13 @@ export interface ToggleSwitchControlProps<V extends string> {
   readonly onSelect: (value: V) => void;
   /** Inactive (e.g. MAN V/S CTL while MODE SEL is on AUTO). */
   readonly disabled?: boolean;
-  /** Title on two lines' room, so it shares a line with pushbutton titles beside it. */
-  readonly twoLineTitle?: boolean;
+  /**
+   * Title on two lines' room, so switches side by side start on one line: `true` (or `bottom`)
+   * with the text on the lower line, as pushbutton titles beside it; `top` on the upper line.
+   */
+  readonly twoLineTitle?: boolean | 'top' | 'bottom';
+  /** Drawn as the real switch with this handle (EXT LT); default: the plain bat-handle lever. */
+  readonly handle?: LeverHandle;
 }
 
 /**
@@ -225,7 +234,11 @@ export function ToggleSwitchControl<V extends string>(props: ToggleSwitchControl
   return (
     <div className={styles.root}>
       <span
-        className={mergeClasses(styles.name, props.twoLineTitle && styles.twoLineName)}
+        className={mergeClasses(
+          styles.name,
+          props.twoLineTitle && styles.twoLineName,
+          props.twoLineTitle === 'top' && styles.twoLineNameTop,
+        )}
         aria-hidden="true"
       >
         {props.label}
@@ -247,7 +260,11 @@ export function ToggleSwitchControl<V extends string>(props: ToggleSwitchControl
             disabled={props.disabled}
             onStep={step}
           />
-          <SwitchBezel way={way} />
+          {props.handle ? (
+            <HandleSwitch way={way} handle={props.handle} />
+          ) : (
+            <SwitchBezel way={way} />
+          )}
           <div className={styles.positions}>
             {printed.map((option, i) => (
               <button

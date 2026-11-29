@@ -4,6 +4,8 @@ import { Link } from 'react-router';
 import {
   aviationVars,
   cardTextures,
+  FASTENER_INSET,
+  FASTENER_SIZE,
   panelMaterialVars,
   touchTarget,
   type CardTexture,
@@ -13,6 +15,12 @@ import {
 import { useResolvedTheme } from '../theme/use-theme';
 import type { IconName } from '../icons';
 import { IconHeading } from './IconHeading';
+
+/**
+ * Pulls a side legend's line out of the card's side padding onto the corner fasteners' centres:
+ * the fastener's inset plus its radius, less half the line, from the padding edge.
+ */
+const LINE_ON_FASTENERS = `calc(${FASTENER_INSET} + ${FASTENER_SIZE} / 2 - ${tokens.strokeWidthThick} / 2 - ${tokens.spacingHorizontalM})`;
 
 const useStyles = makeStyles({
   // One surface step up, no shadow (elevation by surface, docs/architecture/17 §6).
@@ -71,6 +79,48 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightBold,
     letterSpacing: '0.08em',
     color: tokens.colorNeutralForeground2,
+  },
+  /**
+   * Legend on both sides, read top to bottom, as printed on the A320 overhead's FIRE, HYD, FUEL, ELEC
+   * and AIR COND panels: the card lays its body between the two.
+   */
+  sideCard: { flexDirection: 'row', alignItems: 'stretch', gap: tokens.spacingHorizontalM },
+  sideBody: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalS,
+    flexGrow: 1,
+    minWidth: 0,
+  },
+  /** The legend runs the card's height, centred, a printed line beside it. */
+  sideLegend: {
+    alignSelf: 'stretch',
+    flexShrink: 0,
+    // The line stops short of the corner fasteners (and of the OVHD camera key over the top right).
+    marginTop: tokens.spacingVerticalXXL,
+    marginBottom: tokens.spacingVerticalXXL,
+    writingMode: 'vertical-rl',
+    textOrientation: 'upright',
+    textAlign: 'center',
+    lineHeight: 1,
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightBold,
+    letterSpacing: '0.12em',
+    color: tokens.colorNeutralForeground2,
+    userSelect: 'none',
+  },
+  /** The printed line runs outside the legend, on the card's edge side (as on the overhead). */
+  sideLegendStart: {
+    marginLeft: LINE_ON_FASTENERS,
+    marginRight: 0,
+    paddingLeft: tokens.spacingHorizontalS,
+    borderLeft: `${tokens.strokeWidthThick} solid currentColor`,
+  },
+  sideLegendEnd: {
+    marginLeft: 0,
+    marginRight: LINE_ON_FASTENERS,
+    paddingRight: tokens.spacingHorizontalS,
+    borderRight: `${tokens.strokeWidthThick} solid currentColor`,
   },
   /** Information card: Fluent Subtitle2, sentence case. */
   sentence: { ...typographyStyles.subtitle2 },
@@ -207,6 +257,11 @@ export interface CardProps {
    * `ident`: an identifier such as an ICAO code, route or callsign.
    */
   readonly titleStyle?: 'legend' | 'sentence' | 'ident';
+  /**
+   * `header` (default): the title on the card's top line. `side`: the legend printed upright down
+   * both sides, as on the A320 overhead's system panels (no icon; tags and actions above the body).
+   */
+  readonly titlePlacement?: 'header' | 'side';
   /** Shown right after the title: badges that qualify it (DEP, VFR, flight rules). */
   readonly tags?: ReactNode;
   /** Spoken name of the card when the title alone is too short ("METAR LFPG" for "LFPG"). */
@@ -235,6 +290,7 @@ export function Card({
   title,
   children,
   titleStyle = 'legend',
+  titlePlacement = 'header',
   tags,
   label,
   actions,
@@ -252,6 +308,19 @@ export function Card({
   const texture = textureProp ?? pageTexture;
   const material = usePanelMaterial(texture);
   const stale = status === 'stale';
+  const side = titlePlacement === 'side';
+  const extras = (
+    <>
+      {tags ? <div className={styles.tags}>{tags}</div> : null}
+      {stale || actions ? (
+        <div className={styles.actions}>
+          {stale ? <span className={styles.staleChip}>⚠ STALE</span> : null}
+          {actions}
+        </div>
+      ) : null}
+    </>
+  );
+  const HeadingTag = headingLevel;
   return (
     <Tag
       className={mergeClasses(
@@ -259,25 +328,41 @@ export function Card({
         density !== 'regular' && styles[density],
         texture !== null && styles[texture],
         stale && styles.stale,
+        side && styles.sideCard,
         className,
       )}
       {...(label === undefined ? { 'aria-labelledby': id } : { 'aria-label': label })}
       style={material}
       onClickCapture={onClickCapture}
     >
-      <div className={mergeClasses(styles.header, texture !== null && styles.headerTextured)}>
-        <IconHeading icon={icon} id={id} as={headingLevel} className={styles[titleStyle]}>
-          {title}
-        </IconHeading>
-        {tags ? <div className={styles.tags}>{tags}</div> : null}
-        {stale || actions ? (
-          <div className={styles.actions}>
-            {stale ? <span className={styles.staleChip}>⚠ STALE</span> : null}
-            {actions}
+      {side ? (
+        <>
+          <HeadingTag id={id} className={mergeClasses(styles.sideLegend, styles.sideLegendStart)}>
+            {title}
+          </HeadingTag>
+          <div className={styles.sideBody}>
+            {tags || stale || actions ? <div className={styles.header}>{extras}</div> : null}
+            {children}
           </div>
-        ) : null}
-      </div>
-      {children}
+          {/* The same legend printed on the right edge: decoration, the heading names the card. */}
+          <span
+            className={mergeClasses(styles.sideLegend, styles.sideLegendEnd)}
+            aria-hidden="true"
+          >
+            {title}
+          </span>
+        </>
+      ) : (
+        <>
+          <div className={mergeClasses(styles.header, texture !== null && styles.headerTextured)}>
+            <IconHeading icon={icon} id={id} as={headingLevel} className={styles[titleStyle]}>
+              {title}
+            </IconHeading>
+            {extras}
+          </div>
+          {children}
+        </>
+      )}
     </Tag>
   );
 }

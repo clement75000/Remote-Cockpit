@@ -209,6 +209,7 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   pressLdgElevKnob: 0,
   pressManVs: 1,
   pressDitching: 0,
+  seaLevelPressure: 1015.4,
   efisLBaroMode: 1,
   efisLBaroValueMode: 1,
   efisLBaroValue: 1013,

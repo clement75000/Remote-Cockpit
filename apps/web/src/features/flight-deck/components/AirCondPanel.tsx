@@ -56,7 +56,7 @@ export function AirCondPanel({ overhead, commands }: AirCondPanelProps) {
   };
   const apu = OVERHEAD_BUTTONS.apuBleed;
   return (
-    <ControlPanel title="AIR COND" id="aircond-title">
+    <ControlPanel title="AIR COND" sideTitle id="aircond-title">
       <SchematicGrid columns={COLUMNS} wide>
         <SchematicItem column={1} row={1}>
           <PackFlowKnob {...knobs} />

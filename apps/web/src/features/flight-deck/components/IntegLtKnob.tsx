@@ -13,6 +13,7 @@ export function IntegLtKnob({ panelLights, commands }: IntegLtKnobProps) {
     <BrightnessKnob
       title="OVHD INTEG LT"
       name="Overhead integral lighting"
+      knob="skirt"
       value={panelLights.ovhdInteg}
       lifecycle={commands.lifecycle(['panelLight.ovhdInteg'])}
       onSelect={(brightness) => {

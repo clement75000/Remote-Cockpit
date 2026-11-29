@@ -260,6 +260,7 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       targetCargo: [1_660, 1_420, 1_235, 876].map(kilograms),
       targetFuel: kilograms(9_800),
     },
+    simQnh: hectopascals(1018),
     camera: {
       mode: 'cockpit',
       view: { type: 'pilot', index: 2 },

@@ -503,6 +503,10 @@ describe('A32NX command translation', () => {
     [{ type: 'ground.parkingBrake', on: false }, [lv('A32NX_PARK_BRAKE_LEVER_POS', 0)]],
     [{ type: 'door.set', door: 'cargo', open: true }, [ev('TOGGLE_AIRCRAFT_EXIT', 6)]],
     [{ type: 'door.set', door: 'main', open: false }, []],
+    [{ type: 'groundService.toggle', service: 'jetway' }, [ev('TOGGLE_JETWAY')]],
+    [{ type: 'groundService.toggle', service: 'gpu' }, [ev('REQUEST_POWER_SUPPLY', 1)]],
+    [{ type: 'groundService.toggle', service: 'baggage' }, [ev('REQUEST_LUGGAGE', 1)]],
+    [{ type: 'groundService.toggle', service: 'catering' }, [ev('REQUEST_CATERING', 1)]],
   ])('%o', (command, expected) => {
     expect(actions(command)).toEqual(expected);
   });

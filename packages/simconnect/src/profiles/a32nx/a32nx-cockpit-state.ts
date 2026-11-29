@@ -498,6 +498,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['pressLdgElevKnob', lvar('XMLVAR_KNOB_OVHD_CABINPRESS_LDGELEV')],
   ['pressManVs', lvar('A32NX_OVHD_PRESS_MAN_VS_CTL_SWITCH')],
   ['pressDitching', lvar('A32NX_OVHD_PRESS_DITCHING_PB_IS_ON')],
+  // Simulator weather: the QNH the simulator's "set altimeter" key (B) would set
+  ['seaLevelPressure', simvar('SEA LEVEL PRESSURE', 'millibars', 0.1)],
   // EFIS control panels (L = captain, R = first officer)
   ['efisLBaroMode', lvar('A32NX_FCU_EFIS_L_DISPLAY_BARO_MODE')],
   ['efisLBaroValueMode', lvar('A32NX_FCU_EFIS_L_DISPLAY_BARO_VALUE_MODE')],
@@ -1090,6 +1092,7 @@ export function toA32nxCockpitState(
       }),
     },
     loading: toA32nxLoadingState(v),
+    simQnh: v('seaLevelPressure') > 0 ? hectopascals(v('seaLevelPressure')) : null,
     camera: null, // simulator cameras: added by `withCamera`
   };
 }

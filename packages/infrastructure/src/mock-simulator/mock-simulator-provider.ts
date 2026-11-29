@@ -24,6 +24,8 @@ import {
   type AircraftCapabilities,
   type AircraftState,
   type ConnectionStatus,
+  type DoorId,
+  type GroundServiceId,
 } from '@remote-cockpit/domain';
 import { initialKinematicState, step, type KinematicState } from './kinematics';
 import { applyMockCommand, initialMockCockpit, mockFirePanel, seededRandom } from './mock-cockpit';
@@ -61,6 +63,14 @@ export interface MockSimulatorOptions {
 const ENGINE_START_MS = 3_000;
 const APU_START_MS = 15_000;
 const DOOR_TRAVEL_MS = 5_000;
+/** A ground vehicle driving to the aircraft or away from it. */
+const GROUND_SERVICE_MS = 5_000;
+/** The door a docked jet bridge or truck opens, as the simulator does. */
+const SERVICE_DOORS: Readonly<Record<Exclude<GroundServiceId, 'gpu'>, DoorId>> = {
+  jetway: 'main',
+  baggage: 'cargo',
+  catering: 'catering',
+};
 /** Landing gear extension or retraction, about as long as the A320's. */
 const GEAR_TRAVEL_MS = 8_000;
 /** Flaps from retracted to FULL. */
@@ -88,6 +98,7 @@ const MOCK_CAPABILITIES: AircraftCapabilities = {
     'apu',
     'radios',
     'doors',
+    'groundServices',
     'brakes',
     'mcdu',
     'fuelSystem',
@@ -263,6 +274,25 @@ export class MockSimulatorProvider implements ISimulatorProvider {
           ...s,
           ground: { ...s.ground, doors: { ...s.ground.doors, [command.door]: position } },
         }));
+      });
+    } else if (command.type === 'groundService.toggle') {
+      const { service } = command;
+      this.after(GROUND_SERVICE_MS, () => {
+        update((s) => {
+          if (service === 'gpu') {
+            const available = !s.overhead.externalPower.available;
+            return {
+              ...s,
+              overhead: {
+                ...s.overhead,
+                externalPower: { available, on: available && s.overhead.externalPower.on },
+              },
+            };
+          }
+          const door = SERVICE_DOORS[service];
+          const position = s.ground.doors[door] === 'closed' ? 'open' : 'closed';
+          return { ...s, ground: { ...s.ground, doors: { ...s.ground.doors, [door]: position } } };
+        });
       });
     }
   }

@@ -1,5 +1,6 @@
 import { mergeClasses } from '@fluentui/react-components';
 import { assertNever, type SystemsDto } from '@remote-cockpit/shared';
+import type { ReactNode } from 'react';
 import type { useCapability } from '../hooks/use-cockpit';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { ADIRS, ADIRS_OPTIONS, WIPERS, WIPER_OPTIONS } from '../models/overhead';
@@ -26,10 +27,12 @@ export interface OverheadGroupProps {
   readonly systems: NonNullable<SystemsDto>;
   readonly commands: FlightDeckCommands;
   readonly can: ReturnType<typeof useCapability>;
+  /** The page's camera shortcut, for the card that carries it (ADIRS on FIRE/FUEL). */
+  readonly camera?: ReactNode;
 }
 
 /** The panels of one OVHD page, in overhead order. */
-export function OverheadGroup({ tab, systems, commands, can }: OverheadGroupProps) {
+export function OverheadGroup({ tab, systems, commands, can, camera }: OverheadGroupProps) {
   const control = useControlStyles();
   const { overhead } = systems;
   switch (tab) {
@@ -43,12 +46,14 @@ export function OverheadGroup({ tab, systems, commands, can }: OverheadGroupProp
               <AdirsPanel
                 overhead={overhead}
                 commands={commands}
+                actions={camera}
                 knob={(id) => {
                   const unit = ADIRS.find((a) => a.id === id);
                   return (
                     <RotaryControl
                       label={unit?.label ?? id}
                       accessibleLabel={unit?.name ?? id}
+                      knob="skirt"
                       options={ADIRS_OPTIONS}
                       value={overhead.adirs[id]}
                       protectFirst
@@ -66,7 +71,7 @@ export function OverheadGroup({ tab, systems, commands, can }: OverheadGroupProp
           </div>
           <div className={control.groupStack}>
             {can('engines') || can('apu') ? (
-              <ControlPanel title="FIRE" id="fire-title">
+              <ControlPanel title="FIRE" sideTitle id="fire-title">
                 <FirePanel systems={systems} commands={commands} can={can} />
               </ControlPanel>
             ) : null}
@@ -100,6 +105,7 @@ export function OverheadGroup({ tab, systems, commands, can }: OverheadGroupProp
                       key={id}
                       label={label}
                       accessibleLabel={name}
+                      knob="skirt"
                       options={WIPER_OPTIONS}
                       value={overhead.wipers[id]}
                       lifecycle={commands.lifecycle([`wiper.${id}`])}
