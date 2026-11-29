@@ -259,6 +259,7 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   ovhdInteg: 50,
   // ECAM control panel: the ENG page key lit (its brightness), the rest dark.
   ecpEng: 1,
+  toConfigNormal: 1,
   ecpBleed: 0,
   ecpPress: 0,
   ecpElec: 0,

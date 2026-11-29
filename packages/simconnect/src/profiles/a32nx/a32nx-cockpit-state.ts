@@ -565,6 +565,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['ecpFctl', lvar('A32NX_ECP_LIGHT_FLT_CTL')],
   ['ecpSts', lvar('A32NX_ECP_LIGHT_STS')],
   ['ecpClr', lvar('A32NX_ECP_LIGHT_CLR_1')],
+  // T.O CONFIG NORMAL memo: set by the FWS once a T.O CONFIG test passes (FBW SystemsHost).
+  ['toConfigNormal', lvar('A32NX_TO_CONFIG_NORMAL')],
   // Flight controls (pedestal)
   ['tla1', lvar('A32NX_AUTOTHRUST_TLA:1')],
   ['tla2', lvar('A32NX_AUTOTHRUST_TLA:2')],
@@ -1072,6 +1074,7 @@ export function toA32nxCockpitState(
       sts: v('ecpSts') > 0,
       rcl: false,
     },
+    toConfigNormal: v('toConfigNormal') > 0.5,
     flightControls: {
       thrustLevers: { lever1: leverAngle(v('tla1')), lever2: leverAngle(v('tla2')) },
       speedbrake: {

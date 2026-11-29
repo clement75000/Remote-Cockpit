@@ -6,7 +6,7 @@ import { ApiError, postJson } from '../../../shared/api/http-client';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
-import { controlLifecycle, type ControlLifecycle } from '../models/command-lifecycle';
+import { controlLifecycle, settledIds, type ControlLifecycle } from '../models/command-lifecycle';
 import { guardFor, serverGuard } from '../models/guard';
 import { useCommandLog } from './use-cockpit';
 
@@ -48,6 +48,9 @@ export function useFlightDeckCommands(): FlightDeckCommands {
   const [sending, setSending] = useState<readonly string[]>([]);
   /** Failures the server never saw (offline): refusals are in the server's log instead. */
   const [localErrors, setLocalErrors] = useState<ReadonlyMap<string, string>>(new Map());
+  /** Commands that had already settled when this page opened (first log seen): not replayed. */
+  const [past, setPast] = useState<ReadonlySet<string> | null>(null);
+  if (past === null && log !== undefined) setPast(settledIds(log));
 
   const { mutate } = useMutation({
     mutationKey: queryKeys.submitCommand(),
@@ -96,13 +99,13 @@ export function useFlightDeckCommands(): FlightDeckCommands {
 
   const lifecycle = useCallback(
     (targets: readonly string[]): ControlLifecycle => {
-      const current = controlLifecycle(log, targets, sending);
+      const current = controlLifecycle(log, targets, sending, past ?? undefined);
       const local = targets.map((target) => localErrors.get(target)).find((e) => e !== undefined);
       return local !== undefined && current.status !== 'pending'
         ? { status: 'failed', detail: local }
         : current;
     },
-    [log, sending, localErrors],
+    [log, sending, localErrors, past],
   );
 
   return {

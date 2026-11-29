@@ -683,6 +683,11 @@ export interface CockpitState {
    * EMER CANC, T.O CONFIG) are always false.
    */
   readonly ecamLights: Readonly<Record<EcamButton, boolean>>;
+  /**
+   * T.O CONFIG NORMAL memo: a T.O CONFIG test passed and the configuration is still good. Cleared
+   * when the configuration stops being normal, or once airborne.
+   */
+  readonly toConfigNormal: boolean;
   readonly flightControls: FlightControlsState;
   /** `null` when the aircraft has no boarding it can be asked for. */
   readonly loading: LoadingState | null;

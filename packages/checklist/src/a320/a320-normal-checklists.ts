@@ -265,7 +265,13 @@ const TAXI: ChecklistDefinition = {
       response: 'MAX',
       sensor: equals(c('ground.autobrake'), 'max'),
     },
-    { id: 'to-config', challenge: 'T.O CONFIG', response: 'TEST' },
+    {
+      id: 'to-config',
+      challenge: 'T.O CONFIG',
+      response: 'TEST',
+      // T.O CONFIG NORMAL memo: the test passed and the configuration still holds.
+      sensor: equals(c('toConfigNormal'), true),
+    },
     { id: 'atc-clearance', challenge: 'ATC CLEARANCE', response: 'CONFIRMED' },
   ],
 };
@@ -283,6 +289,7 @@ const BEFORE_TAKEOFF: ChecklistDefinition = {
       response: 'TA / RA',
       sensor: equals(c('radios.tcas.mode'), 'taRa'),
     },
+    { id: 'pws', challenge: 'PWS', response: 'AUTO', sensor: equals(c('radar.pws'), true) },
     { id: 'packs', challenge: 'PACKS', response: 'AS RQRD' },
     { id: 'strobe', challenge: 'STROBE LT', response: 'ON', sensor: light('strobe', 'on') },
     {

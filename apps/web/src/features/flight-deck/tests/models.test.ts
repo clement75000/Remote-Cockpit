@@ -5,6 +5,7 @@ import {
   controlLifecycle,
   lifecycleText,
   selectorState,
+  settledIds,
 } from '../models/command-lifecycle';
 import { formatLandingElevation, landingElevationAfter } from '../models/atc';
 import { controlsNotice } from '../models/availability';
@@ -60,6 +61,15 @@ describe('command lifecycle', () => {
     expect(lifecycle).toEqual({ status: 'failed', detail: 'No change within 1000 ms.' });
     expect(lifecycleText(lifecycle)).toBe('NOT CONFIRMED: No change within 1000 ms.');
     expect(controlLifecycle(log(failed), ['fcu.heading'], []).status).toBe('idle');
+  });
+
+  it('does not replay a failure that had settled before the page opened', () => {
+    const failed = execution({ id: 'c1', status: 'failed' });
+    const past = settledIds(log(failed));
+    expect(controlLifecycle(log(failed), ['fcu.altitude'], [], past).status).toBe('idle');
+    const newer = execution({ id: 'c2', status: 'failed' });
+    expect(controlLifecycle(log(newer, failed), ['fcu.altitude'], [], past).status).toBe('failed');
+    expect(settledIds(log(execution({ id: 'c3', status: 'pending' }))).size).toBe(0);
   });
 
   it('words every state and maps it onto annunciators and switches', () => {

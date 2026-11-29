@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useReducer } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { TrafficTarget } from '@remote-cockpit/domain';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
 import { queryKeys } from '../../../shared/api/query-keys';
@@ -14,7 +14,8 @@ import type { MapSample } from '../map/MapView';
 import { describeLocation } from '../models/airport-location';
 import { describeTaxiAlert } from '../models/taxi-alerts';
 import { useTaxiRouteStore } from '../state/taxi-route-store';
-import { followReducer } from '../models/map-camera';
+import type { FollowAction } from '../models/map-camera';
+import { useMapViewStore, type MapCamera, type MapViewId } from '../state/map-view-store';
 import { useAirportMap } from './use-airport-map';
 import { useFlightPlan, useFlightPlanProgress } from './use-flight-plan';
 import { useVnavMapMarkers } from '../../vnav';
@@ -28,7 +29,7 @@ import { mergeTraffic } from '../models/traffic-merge';
 const NO_SOURCES: readonly MapTileSourceDto[] = [];
 
 /** Everything the moving map needs; MovingMap stays purely presentational. */
-export function useMovingMap() {
+export function useMovingMap(viewId: MapViewId) {
   const state = useAircraftState();
   const sources = useMapSources();
   const built = useResolvedTheme();
@@ -36,7 +37,20 @@ export function useMovingMap() {
   const setOrientation = usePreferencesStore((s) => s.setMapOrientation);
   const layers = usePreferencesStore((s) => s.mapLayers);
   const setLayerVisible = usePreferencesStore((s) => s.setMapLayerVisible);
-  const [follow, dispatch] = useReducer(followReducer, true);
+  const follow = useMapViewStore((s) => s.views[viewId].follow);
+  const dispatchFollow = useMapViewStore((s) => s.dispatchFollow);
+  const saveViewCamera = useMapViewStore((s) => s.saveCamera);
+  const saveCamera = useCallback(
+    (camera: MapCamera) => {
+      saveViewCamera(viewId, camera);
+    },
+    [saveViewCamera, viewId],
+  );
+  const dispatch = (action: FollowAction) => {
+    dispatchFollow(viewId, action);
+  };
+  // Read once: the map starts from it and then reports moves; re-rendering on each would be waste.
+  const [initialCamera] = useState(() => useMapViewStore.getState().views[viewId].camera);
   const now = useNow(1_000);
 
   const p = state.data?.position;
@@ -142,6 +156,8 @@ export function useMovingMap() {
       setOrientation(orientation === 'northUp' ? 'trackUp' : 'northUp');
     },
     follow,
+    initialCamera,
+    saveCamera,
     onUserMoved: () => {
       dispatch({ type: 'userMoved' });
     },

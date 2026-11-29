@@ -246,6 +246,7 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     sts: false,
     rcl: false,
   },
+  toConfigNormal: false,
   flightControls: {
     thrustLevers: { lever1: 25, lever2: 25 },
     speedbrake: { handle: 0, groundSpoilersArmed: true },

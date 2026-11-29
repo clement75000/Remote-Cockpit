@@ -1,14 +1,14 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 
-/** Shared layout of the EFB pages: a scrolling grid of cards. */
+/**
+ * Shared layout of the EFB pages: a grid of cards. The shell's page region does the scrolling;
+ * a scroller here too gave the page two nested vertical scrollbars.
+ */
 export const useEfbStyles = makeStyles({
   root: {
     display: 'flex',
     flexDirection: 'column',
     gap: tokens.spacingVerticalM,
-    height: '100%',
-    minHeight: 0,
-    overflowY: 'auto',
     paddingBottom: tokens.spacingVerticalM,
   },
   grid: {

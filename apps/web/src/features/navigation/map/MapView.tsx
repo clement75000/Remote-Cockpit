@@ -15,6 +15,7 @@ import { looksTheSame, type OwnshipFrame } from '../models/map-redraw';
 import { BASEMAP_SOURCE, buildMapStyle, type MapContent } from '../models/map-style';
 import { EMPTY_OVERLAY, overlayPicture } from '../models/ownship-overlay';
 import { TRAFFIC_SOURCE, trafficFeatures } from '../models/traffic-layers';
+import type { MapCamera } from '../state/map-view-store';
 import { LABEL_PIXEL_RATIO, drawLabel } from './label-icon';
 import { OWNSHIP_PIXEL_RATIO, drawOwnshipIcon } from './ownship-icon';
 import { createOwnshipOverlay } from './ownship-overlay-canvas';
@@ -57,6 +58,10 @@ export interface MapViewProps {
   readonly sample: MapSample | null;
   readonly orientation: MapOrientation;
   readonly follow: boolean;
+  /** Where the map was left last time it was shown; `null` = start from the world view. */
+  readonly initialCamera: MapCamera | null;
+  /** The camera came to rest (pilot gesture, zoom key or follow step): remember it. */
+  readonly onCameraChange: (camera: MapCamera) => void;
   /** The pilot panned or rotated the map: stop following. */
   readonly onUserMoved: () => void;
   readonly onBaseMapError?: () => void;
@@ -144,6 +149,7 @@ export function MapView({ ref, ...props }: MapViewProps) {
     const container = containerRef.current;
     if (!container) return;
     let map: MapLibreMap;
+    const initialCamera = latest.current.initialCamera;
     try {
       map = new MapLibreMap({
         container,
@@ -155,8 +161,9 @@ export function MapView({ ref, ...props }: MapViewProps) {
           visibility: latest.current.visibility,
           traffic: latest.current.traffic,
         }),
-        center: [0, 20],
-        zoom: 2,
+        center: initialCamera ? [initialCamera.center.lon, initialCamera.center.lat] : [0, 20],
+        zoom: initialCamera?.zoom ?? 2,
+        bearing: initialCamera?.bearing ?? 0,
         attributionControl: { compact: true },
         // No label fade-in/out. A fade keeps MapLibre repainting at the display's refresh rate
         // (60-144 fps) for 300 ms after each camera move, and the follow loop moves the camera
@@ -215,6 +222,14 @@ export function MapView({ ref, ...props }: MapViewProps) {
     map.on('rotatestart', (event) => {
       if (event.originalEvent) latest.current.onUserMoved();
     });
+    map.on('moveend', () => {
+      const center = map.getCenter();
+      latest.current.onCameraChange({
+        center: { lat: center.lat, lon: center.lng },
+        zoom: map.getZoom(),
+        bearing: map.getBearing(),
+      });
+    });
     map.on('error', (event) => {
       if ('sourceId' in event && event.sourceId === BASEMAP_SOURCE)
         latest.current.onBaseMapError?.();
@@ -222,7 +237,8 @@ export function MapView({ ref, ...props }: MapViewProps) {
 
     let frame = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let zoomedToAircraft = false;
+    // A remembered view keeps the pilot's zoom: only a first visit zooms in on the aircraft.
+    let zoomedToAircraft = initialCamera !== null;
     // What the last frame drew. Frames that would look the same are skipped, so a parked aircraft
     // costs no GPU time (tablet battery, simulator PC).
     let drawn: OwnshipFrame | 'none' | null = null;

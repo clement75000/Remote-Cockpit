@@ -19,6 +19,7 @@ import {
   useFlightPlanProgress,
   useFmsLink,
 } from '../hooks/use-flight-plan';
+import { useScrollToActiveLeg } from '../hooks/use-scroll-to-active-leg';
 import { Card } from '../../../shared/components/Card';
 import { FlightPlanLegs } from './FlightPlanLegs';
 
@@ -93,6 +94,8 @@ export function FlightPlanPanel({ fill = false }: { readonly fill?: boolean } = 
   const active = plan && progress?.planId === plan.id ? progress : null;
   const error = simBrief.error ?? planFile.error ?? clear.error;
   const pending = simBrief.isPending || planFile.isPending;
+  const legsBox = useRef<HTMLDivElement>(null);
+  useScrollToActiveLeg(legsBox, active?.planId ?? null, active?.activeLegIndex ?? null);
   const hasConstraints = plan?.legs.some((leg) => leg.constraints.length > 0) ?? false;
 
   return (
@@ -224,7 +227,7 @@ export function FlightPlanPanel({ fill = false }: { readonly fill?: boolean } = 
               {plan.route}
             </Caption1>
           ) : null}
-          <div className={mergeClasses(styles.tableWrap, fill && styles.fillTable)}>
+          <div ref={legsBox} className={mergeClasses(styles.tableWrap, fill && styles.fillTable)}>
             <FlightPlanLegs
               plan={plan}
               activeLegIndex={active?.activeLegIndex ?? null}

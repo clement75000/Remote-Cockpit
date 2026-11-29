@@ -184,6 +184,24 @@ describe('A320 normal checklists', () => {
     expect(evaluatePredicate(sensor, withRadar('off', false))).toBe(true);
   });
 
+  it('senses PWS before takeoff: ticked only with the PWS switch on AUTO', () => {
+    const sensor = checklist('before-takeoff').items.find((item) => item.id === 'pws')?.sensor;
+    if (!sensor) throw new Error('the PWS item has no sensor');
+    const withPws = (pws: boolean) =>
+      sensing((cockpit) => ({ ...cockpit, radar: { ...cockpit.radar, pws } }));
+    expect(evaluatePredicate(sensor, withPws(false))).toBe(false);
+    expect(evaluatePredicate(sensor, withPws(true))).toBe(true);
+  });
+
+  it('senses T.O CONFIG from the T.O CONFIG NORMAL memo', () => {
+    const sensor = checklist('taxi').items.find((item) => item.id === 'to-config')?.sensor;
+    if (!sensor) throw new Error('the T.O CONFIG item has no sensor');
+    const withMemo = (toConfigNormal: boolean) =>
+      sensing((cockpit) => ({ ...cockpit, toConfigNormal }));
+    expect(evaluatePredicate(sensor, withMemo(false))).toBe(false);
+    expect(evaluatePredicate(sensor, withMemo(true))).toBe(true);
+  });
+
   it('senses most items, so a pilot flying the flows has little to tap', () => {
     const items = A320.checklists.flatMap((definition) => definition.items);
     const sensed = items.filter((item) => item.sensor).length;
