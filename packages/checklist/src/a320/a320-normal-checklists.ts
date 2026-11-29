@@ -81,7 +81,13 @@ const COLD_AND_DARK: ChecklistDefinition = {
       response: 'AUTO',
       sensor: light('noSmoking', 'auto'),
     },
-    { id: 'nav-logo', challenge: 'NAV & LOGO LT', response: 'AS RQRD' },
+    {
+      id: 'nav-logo',
+      challenge: 'NAV & LOGO LT',
+      response: 'ON',
+      // Either system: SYS 1 or SYS 2.
+      sensor: oneOf(c('lighting.navLogo'), ['sys1', 'sys2']),
+    },
   ],
 };
 

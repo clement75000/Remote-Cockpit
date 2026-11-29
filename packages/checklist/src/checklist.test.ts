@@ -202,6 +202,16 @@ describe('A320 normal checklists', () => {
     expect(evaluatePredicate(sensor, withMemo(true))).toBe(true);
   });
 
+  it('senses NAV & LOGO LT: ticked on either system, not off', () => {
+    const sensor = checklist('cold-and-dark').items.find((item) => item.id === 'nav-logo')?.sensor;
+    if (!sensor) throw new Error('the NAV & LOGO item has no sensor');
+    const withNavLogo = (navLogo: 'off' | 'sys1' | 'sys2') =>
+      sensing((cockpit) => ({ ...cockpit, lighting: { ...cockpit.lighting, navLogo } }));
+    expect(evaluatePredicate(sensor, withNavLogo('off'))).toBe(false);
+    expect(evaluatePredicate(sensor, withNavLogo('sys1'))).toBe(true);
+    expect(evaluatePredicate(sensor, withNavLogo('sys2'))).toBe(true);
+  });
+
   it('senses most items, so a pilot flying the flows has little to tap', () => {
     const items = A320.checklists.flatMap((definition) => definition.items);
     const sensed = items.filter((item) => item.sensor).length;
@@ -384,7 +394,13 @@ describe('auto-sensing', () => {
     const ready = sensing((cockpit) => ({
       ...poweredUp(cockpit),
       overhead: { ...poweredUp(cockpit).overhead, crewOxygen: true },
-      lighting: { ...cockpit.lighting, emerExit: 'arm', noSmoking: 'auto', seatBelts: 'on' },
+      lighting: {
+        ...cockpit.lighting,
+        emerExit: 'arm',
+        noSmoking: 'auto',
+        seatBelts: 'on',
+        navLogo: 'sys1',
+      },
       ground: { ...cockpit.ground, parkingBrake: true },
     }));
     const first = applySensing(A320, manual, 'preflight', ready).session;
