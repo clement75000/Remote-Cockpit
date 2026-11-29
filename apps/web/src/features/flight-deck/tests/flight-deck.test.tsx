@@ -450,8 +450,7 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
         { command: { type: 'radar.multiscan', auto: false }, guardConfirmed: false },
       ]);
     });
-    // A long walk through the whole page: under coverage on a busy runner it takes over 5 s.
-  }, 15_000);
+  });
 
   it('arms the autobrake from the Ground page', async () => {
     renderPage('/aircraft/controls');
