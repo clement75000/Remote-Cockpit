@@ -96,7 +96,6 @@ const COCKPIT_PREPARATION: ChecklistDefinition = {
   title: 'COCKPIT PREPARATION',
   phase: 'preflight',
   items: [
-    { id: 'gear-pins', challenge: 'GEAR PINS & COVERS', response: 'REMOVED' },
     { id: 'fuel-pumps', challenge: 'FUEL PUMPS', response: 'ON', sensor: fuelPumps(true) },
     {
       id: 'parking-brake',
@@ -156,6 +155,13 @@ const BEFORE_START: ChecklistDefinition = {
       ),
     },
     { id: 'beacon', challenge: 'BEACON', response: 'ON', sensor: light('beacon', 'on') },
+    {
+      id: 'gear-pins',
+      challenge: 'GEAR PINS & COVERS',
+      response: 'REMOVED',
+      // The A32NX takes its gear pins, covers and chocks away when the beacon comes on.
+      sensor: light('beacon', 'on'),
+    },
   ],
 };
 
@@ -271,6 +277,8 @@ const TAXI: ChecklistDefinition = {
       response: 'MAX',
       sensor: equals(c('ground.autobrake'), 'max'),
     },
+    // PWS on AUTO before the test, so T.O CONFIG checks the configuration the takeoff uses.
+    { id: 'pws', challenge: 'PWS', response: 'AUTO', sensor: equals(c('radar.pws'), true) },
     {
       id: 'to-config',
       challenge: 'T.O CONFIG',
@@ -295,7 +303,6 @@ const BEFORE_TAKEOFF: ChecklistDefinition = {
       response: 'TA / RA',
       sensor: equals(c('radios.tcas.mode'), 'taRa'),
     },
-    { id: 'pws', challenge: 'PWS', response: 'AUTO', sensor: equals(c('radar.pws'), true) },
     { id: 'packs', challenge: 'PACKS', response: 'AS RQRD' },
     { id: 'strobe', challenge: 'STROBE LT', response: 'ON', sensor: light('strobe', 'on') },
     {

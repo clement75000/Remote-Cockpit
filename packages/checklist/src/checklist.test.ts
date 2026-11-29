@@ -184,8 +184,22 @@ describe('A320 normal checklists', () => {
     expect(evaluatePredicate(sensor, withRadar('off', false))).toBe(true);
   });
 
-  it('senses PWS before takeoff: ticked only with the PWS switch on AUTO', () => {
-    const sensor = checklist('before-takeoff').items.find((item) => item.id === 'pws')?.sensor;
+  it('senses GEAR PINS & COVERS from the beacon, after the BEACON line', () => {
+    const items = checklist('before-start').items.map((item) => item.id);
+    expect(items.indexOf('gear-pins')).toBe(items.indexOf('beacon') + 1);
+    const sensor = checklist('before-start').items.find((item) => item.id === 'gear-pins')?.sensor;
+    if (!sensor) throw new Error('the GEAR PINS item has no sensor');
+    const withBeacon = (beacon: 'off' | 'on') =>
+      sensing((cockpit) => ({ ...cockpit, lighting: { ...cockpit.lighting, beacon } }));
+    expect(evaluatePredicate(sensor, withBeacon('off'))).toBe(false);
+    expect(evaluatePredicate(sensor, withBeacon('on'))).toBe(true);
+  });
+
+  it('senses PWS in the TAXI checklist, before T.O CONFIG', () => {
+    const items = checklist('taxi').items.map((item) => item.id);
+    expect(items.indexOf('pws')).toBeGreaterThanOrEqual(0);
+    expect(items.indexOf('pws')).toBeLessThan(items.indexOf('to-config'));
+    const sensor = checklist('taxi').items.find((item) => item.id === 'pws')?.sensor;
     if (!sensor) throw new Error('the PWS item has no sensor');
     const withPws = (pws: boolean) =>
       sensing((cockpit) => ({ ...cockpit, radar: { ...cockpit.radar, pws } }));
