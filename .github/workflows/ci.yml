@@ -26,6 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          # Per runner and per job: runners on one host share a home folder, so the default
+          # ~/setup-pnpm is wiped by one job while another is using it (EBUSY).
+          dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -46,6 +50,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          # Per runner and per job: runners on one host share a home folder, so the default
+          # ~/setup-pnpm is wiped by one job while another is using it (EBUSY).
+          dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc

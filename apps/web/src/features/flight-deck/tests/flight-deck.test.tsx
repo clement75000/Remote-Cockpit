@@ -155,7 +155,8 @@ describe('Flight Deck › guarded actions', () => {
         { command: { type: 'engine.master', engine: 1, on: false }, guardConfirmed: true },
       ]);
     });
-  });
+    // Room for the two 5 s waits above: the default 5 s per test is too short on a busy runner.
+  }, 15_000);
 
   it('opens the guard when the server asks for a confirmation the client did not expect', async () => {
     answer = (body) =>
