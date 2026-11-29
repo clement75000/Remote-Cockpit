@@ -19,9 +19,10 @@ jobs:
       vars.INSTALLER_AUTOBUILD == 'true' &&
       contains(format(',{0},', vars.INSTALLER_AUTOBUILD_BRANCHES || 'main,dev'),
                format(',{0},', github.ref_name))
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     steps:
       - name: Send repository_dispatch to the installer repo
+        shell: bash
         env:
           TOKEN: ${{ secrets.INSTALLER_DISPATCH_TOKEN }}
           BRANCH: ${{ github.ref_name }}

@@ -40,7 +40,19 @@ export const useAtcLegendStyles = makeStyles({
 const useStyles = makeStyles({
   atc: { display: 'flex', alignItems: 'stretch', gap: tokens.spacingHorizontalXS },
   stack: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
-  tcas: { display: 'flex', alignItems: 'flex-end', gap: tokens.spacingHorizontalS },
+  /**
+   * TRAFFIC, MODE and the legend on one line where the card allows; on a phone, too narrow for
+   * the 316 px row, MODE and the legend wrap under TRAFFIC instead of spilling out of the card.
+   */
+  tcas: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    columnGap: tokens.spacingHorizontalXS,
+    rowGap: tokens.spacingVerticalS,
+  },
+  /** MODE and its legend wrap together, so "TCAS" never sits alone on a line. */
+  tcasMode: { display: 'flex', alignItems: 'flex-end', gap: tokens.spacingHorizontalXS },
 });
 
 export interface KnobsProps {
@@ -129,21 +141,23 @@ export function TcasKnobs({ radios, commands }: KnobsProps) {
           commands.send({ type: 'tcas.traffic', traffic });
         }}
       />
-      <RotaryControl
-        label="MODE"
-        accessibleLabel="TCAS mode"
-        options={TCAS_MODE_OPTIONS}
-        value={tcas.mode}
-        hideLabel
-        compact
-        lifecycle={commands.lifecycle(['tcas.mode'])}
-        onSelect={(mode) => {
-          commands.send({ type: 'tcas.mode', mode });
-        }}
-      />
-      <span className={legend.vertical} aria-hidden="true">
-        TCAS
-      </span>
+      <div className={styles.tcasMode}>
+        <RotaryControl
+          label="MODE"
+          accessibleLabel="TCAS mode"
+          options={TCAS_MODE_OPTIONS}
+          value={tcas.mode}
+          hideLabel
+          compact
+          lifecycle={commands.lifecycle(['tcas.mode'])}
+          onSelect={(mode) => {
+            commands.send({ type: 'tcas.mode', mode });
+          }}
+        />
+        <span className={legend.vertical} aria-hidden="true">
+          TCAS
+        </span>
+      </div>
     </div>
   );
 }
