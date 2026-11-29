@@ -302,7 +302,8 @@ describe('Operations › Performance', () => {
     expect(screen.getByText(/^Check the runway length/)).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'RESET' }));
     expect(usePerformanceStore.getState().takeoff).toEqual(DEFAULT_TAKEOFF_DRAFT);
-  });
+    // A long walk through the whole page: under coverage on a busy runner it takes over 5 s.
+  }, 15_000);
 
   it('prefills the takeoff from the flight', () => {
     renderAt('/ops/performance/takeoff', { plan: true });
