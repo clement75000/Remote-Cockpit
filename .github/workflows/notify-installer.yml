@@ -19,11 +19,12 @@ jobs:
       vars.INSTALLER_AUTOBUILD == 'true' &&
       contains(format(',{0},', vars.INSTALLER_AUTOBUILD_BRANCHES || 'main,dev'),
                format(',{0},', github.ref_name))
-    runs-on: [self-hosted, Windows, X64]
+    # Same runner switch as ci.yml (repository variable CI_RUNNER; unset = ubuntu-latest).
+    runs-on: ${{ startsWith(vars.CI_RUNNER, '[') && fromJSON(vars.CI_RUNNER) || vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - name: Send repository_dispatch to the installer repo
-        # Windows PowerShell: always present on the Windows runner (bash may not be on its PATH).
-        shell: powershell
+        # PowerShell 7: on GitHub's runners, and installed machine-wide on the self-hosted one.
+        shell: pwsh
         env:
           TOKEN: ${{ secrets.INSTALLER_DISPATCH_TOKEN }}
           BRANCH: ${{ github.ref_name }}
