@@ -81,7 +81,13 @@ const COLD_AND_DARK: ChecklistDefinition = {
       response: 'AUTO',
       sensor: light('noSmoking', 'auto'),
     },
-    { id: 'nav-logo', challenge: 'NAV & LOGO LT', response: 'AS RQRD' },
+    {
+      id: 'nav-logo',
+      challenge: 'NAV & LOGO LT',
+      response: 'ON',
+      // Either system: SYS 1 or SYS 2.
+      sensor: oneOf(c('lighting.navLogo'), ['sys1', 'sys2']),
+    },
   ],
 };
 
@@ -265,7 +271,13 @@ const TAXI: ChecklistDefinition = {
       response: 'MAX',
       sensor: equals(c('ground.autobrake'), 'max'),
     },
-    { id: 'to-config', challenge: 'T.O CONFIG', response: 'TEST' },
+    {
+      id: 'to-config',
+      challenge: 'T.O CONFIG',
+      response: 'TEST',
+      // T.O CONFIG NORMAL memo: the test passed and the configuration still holds.
+      sensor: equals(c('toConfigNormal'), true),
+    },
     { id: 'atc-clearance', challenge: 'ATC CLEARANCE', response: 'CONFIRMED' },
   ],
 };
@@ -283,6 +295,7 @@ const BEFORE_TAKEOFF: ChecklistDefinition = {
       response: 'TA / RA',
       sensor: equals(c('radios.tcas.mode'), 'taRa'),
     },
+    { id: 'pws', challenge: 'PWS', response: 'AUTO', sensor: equals(c('radar.pws'), true) },
     { id: 'packs', challenge: 'PACKS', response: 'AS RQRD' },
     { id: 'strobe', challenge: 'STROBE LT', response: 'ON', sensor: light('strobe', 'on') },
     {

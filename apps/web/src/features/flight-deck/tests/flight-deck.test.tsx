@@ -265,26 +265,38 @@ describe('Flight Deck › systems pages', () => {
     });
   });
 
-  it('shows moving doors and the refusal reason from the server', () => {
+  it('shows moving doors and the refusal reason from the server', async () => {
+    const refused = execution({
+      target: 'door.cargo',
+      command: { type: 'door.set', door: 'cargo', open: false },
+      status: 'rejected',
+      outcome: {
+        code: 'NOT_STOPPED_ON_GROUND',
+        detail: 'Doors can only be operated when stopped on the ground.',
+      },
+    });
+    const { push } = renderPage('/airport/services');
+    expect(screen.getByText('MOVING')).toBeDefined();
+    push(log(refused));
+    expect(
+      await screen.findByRole('status', {
+        name: 'Forward cargo door: REFUSED: Doors can only be operated when stopped on the ground.',
+      }),
+    ).toBeDefined();
+  });
+
+  it('does not replay a refusal that settled before the page opened', () => {
     renderPage('/airport/services', {
       log: log(
         execution({
           target: 'door.cargo',
           command: { type: 'door.set', door: 'cargo', open: false },
           status: 'rejected',
-          outcome: {
-            code: 'NOT_STOPPED_ON_GROUND',
-            detail: 'Doors can only be operated when stopped on the ground.',
-          },
+          outcome: { code: 'NOT_STOPPED_ON_GROUND', detail: 'Doors only on the ground.' },
         }),
       ),
     });
-    expect(screen.getByText('MOVING')).toBeDefined();
-    expect(
-      screen.getByRole('status', {
-        name: 'Forward cargo door: REFUSED: Doors can only be operated when stopped on the ground.',
-      }),
-    ).toBeDefined();
+    expect(screen.queryByText(/REFUSED/)).toBeNull();
   });
 
   it('calls ground services, showing the door each serves and the GPU state', async () => {

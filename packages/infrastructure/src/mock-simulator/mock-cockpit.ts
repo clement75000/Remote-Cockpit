@@ -232,6 +232,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       ovhdInteg: percent(50),
     },
     ecamLights: ECAM_LIGHTS_OFF,
+    toConfigNormal: false,
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
       speedbrake: { handle: percent(0), groundSpoilersArmed: false },
@@ -625,6 +626,8 @@ export function applyMockCommand(
     case 'camera.reset':
       return state;
     case 'ecam.press':
+      // The simulated aircraft is always in takeoff configuration: the test passes.
+      if (command.button === 'toConfig') return with_({ toConfigNormal: true });
       // A page key shows its page (lit) or, pressed again, goes back to the automatic page.
       if (!ECAM_PAGE_KEYS.has(command.button)) return state;
       return with_({

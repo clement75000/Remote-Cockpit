@@ -241,6 +241,7 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       ovhdInteg: percent(50),
     },
     ecamLights: ECAM_LIGHTS_OFF,
+    toConfigNormal: false,
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
       speedbrake: { handle: percent(0), groundSpoilersArmed: false },

@@ -7,6 +7,7 @@ import { queryKeys } from '../../../shared/api/query-keys';
 import { usePairingStore } from '../../../shared/state/pairing-store';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { MovingMap } from '../components/MovingMap';
+import { INITIAL_MAP_VIEWS, useMapViewStore, type MapViewId } from '../state/map-view-store';
 
 // jsdom has no WebGL: replace the MapLibre component with a probe that exposes its props.
 const zoomIn = vi.fn();
@@ -21,9 +22,18 @@ vi.mock('../map/MapView', () => ({
         data-orientation={props.orientation}
         data-sources={props.sources.length}
         data-theme={props.built.definition.id}
+        data-initial-zoom={props.initialCamera?.zoom ?? 'none'}
       >
         <button type="button" onClick={props.onUserMoved}>
           simulate pan
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            props.onCameraChange({ center: { lat: 49, lon: 2.5 }, zoom: 13, bearing: 0 });
+          }}
+        >
+          simulate move end
         </button>
       </div>
     );
@@ -43,21 +53,22 @@ const position = {
   onGround: true,
 };
 
-function renderMap(withPosition = true) {
+function renderMap(withPosition = true, viewId: MapViewId = 'map') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(queryKeys.mapSources(), []);
   queryClient.setQueryData(
     queryKeys.aircraftState(),
     withPosition ? { sampledAt: Date.now(), position } : null,
   );
-  render(
+  return render(
     <AppProviders queryClient={queryClient}>
-      <MovingMap />
+      <MovingMap viewId={viewId} />
     </AppProviders>,
   );
 }
 
 beforeEach(() => {
+  useMapViewStore.setState({ views: INITIAL_MAP_VIEWS });
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
   usePreferencesStore.setState({
     theme: { kind: 'preset', id: 'dark' },
@@ -92,6 +103,33 @@ describe('MovingMap', () => {
     expect(view.dataset.follow).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Recenter on aircraft' }));
     expect(view.dataset.follow).toBe('true');
+  });
+
+  it('reopens on the view the pilot left, still not following', async () => {
+    const first = renderMap();
+    const view = await screen.findByTestId('map-view');
+    expect(view.dataset.initialZoom).toBe('none');
+    fireEvent.click(screen.getByRole('button', { name: 'simulate pan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'simulate move end' }));
+    first.unmount();
+
+    renderMap();
+    const reopened = await screen.findByTestId('map-view');
+    expect(reopened.dataset.initialZoom).toBe('13');
+    expect(reopened.dataset.follow).toBe('false');
+  });
+
+  it('keeps a separate view for each page', async () => {
+    const first = renderMap(true, 'map');
+    await screen.findByTestId('map-view');
+    fireEvent.click(screen.getByRole('button', { name: 'simulate pan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'simulate move end' }));
+    first.unmount();
+
+    renderMap(true, 'taxi');
+    const taxi = await screen.findByTestId('map-view');
+    expect(taxi.dataset.initialZoom).toBe('none');
+    expect(taxi.dataset.follow).toBe('true');
   });
 
   it('toggles and remembers north-up / track-up', async () => {
