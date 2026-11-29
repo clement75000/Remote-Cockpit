@@ -14,7 +14,10 @@ const useStyles = makeStyles({
    */
   // Longhands: Fluent sets paddingTop/paddingBottom, which a `paddingBlock` doesn't override.
   label: { lineHeight: tokens.lineHeightBase300, paddingTop: 0, paddingBottom: 0 },
+  /** The input gives way (down to its own minimum) before the form overflows a narrow card. */
+  field: { minWidth: 0 },
   input: {
+    minWidth: 0,
     minHeight: touchTarget.flightControl,
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase500,
@@ -74,6 +77,7 @@ export function EntryField(props: EntryFieldProps) {
       }}
     >
       <Field
+        className={styles.field}
         label={{
           children: label,
           className: caption ? mergeClasses(control.caption, styles.label) : styles.label,
