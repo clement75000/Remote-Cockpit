@@ -22,6 +22,10 @@ test.describe('startup and shell', () => {
       await page.getByTitle('Flight', { exact: true }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Flight' })).toBeVisible();
       await page.getByRole('navigation', { name: 'Flight pages' }).getByText('VNAV').click();
+      // The section remembers a page once it has rendered: wait for that before leaving it.
+      await expect
+        .poll(() => page.evaluate(() => localStorage.getItem('rc.layout')))
+        .toContain('/flight/vnav');
       await page.getByTitle('Operations').click();
       await expect(page.getByRole('heading', { level: 1, name: 'Operations' })).toBeVisible();
 
