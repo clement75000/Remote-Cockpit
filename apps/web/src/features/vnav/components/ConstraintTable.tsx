@@ -1,7 +1,12 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
 import type { VerticalProfileDto } from '@remote-cockpit/shared';
-import { formatAltitudeConstraint, formatLevel, pointDistanceView } from '../models/vnav-view';
+import {
+  formatAltitudeConstraint,
+  formatLevel,
+  pointDistanceView,
+  referenceSourceLabel,
+} from '../models/vnav-view';
 
 export interface ConstraintTableProps {
   readonly profile: VerticalProfileDto;
@@ -24,6 +29,23 @@ const useStyles = makeStyles({
   caution: { color: aviationVars.avCaution },
 });
 
+/** The plan source's own T/D (`FMS T/D`), beside the computed one, so both can be compared. */
+function referenceTodRows(profile: VerticalProfileDto) {
+  const ref = profile.reference;
+  const at = ref?.todDistanceFromOriginNm ?? null;
+  if (!ref || at === null) return [];
+  return [
+    {
+      key: 'reference-tod',
+      at,
+      ident: `${referenceSourceLabel(ref.source)} T/D`,
+      constraint: '',
+      predicted: formatLevel(profile.cruiseAltitudeFt),
+      met: true,
+    },
+  ];
+}
+
 /** TOC/TOD/BOD and every altitude constraint, with the predicted altitude (amber if missed). */
 export function ConstraintTable({ profile, aircraftDistanceFromOriginNm }: ConstraintTableProps) {
   const styles = useStyles();
@@ -45,6 +67,7 @@ export function ConstraintTable({ profile, aircraftDistanceFromOriginNm }: Const
       predicted: formatLevel(c.predictedAltitudeFt),
       met: c.met,
     })),
+    ...referenceTodRows(profile),
   ].sort((a, b) => a.at - b.at);
   return (
     <table className={styles.table} aria-label="Vertical profile points and constraints">
