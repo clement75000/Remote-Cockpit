@@ -773,8 +773,8 @@ describe('A32NX flight controls', () => {
         rudderTrim: -0.1,
         gearHandle: 0,
         gearNose: 0,
-        gearLeft: 0.4,
-        gearRight: 0.995,
+        gearLeft: 40,
+        gearRight: 99.5,
       }),
       at,
     );

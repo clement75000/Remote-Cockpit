@@ -542,21 +542,35 @@ describe('Flight Deck › flight controls', () => {
     renderPage('/aircraft/controls');
     const quadrant = screen.getByTitle('Thrust levers').closest('svg');
     if (!quadrant) throw new Error('quadrant expected');
-    // Drawn 340 units tall at 340 px: the track runs from y 26 (TOGA) to 314 (MAX REV).
-    quadrant.getBoundingClientRect = () => new DOMRect(0, 0, 240, 340);
+    // Drawn 560 units tall at 560 px: the track runs from y 30 (TOGA) to 530 (MAX REV).
+    quadrant.getBoundingClientRect = () => new DOMRect(0, 0, 380, 560);
     const pointer = (type: string, target: Element, clientY: number) => {
       fireEvent(target, new MouseEvent(type, { bubbles: true, clientY }));
     };
     const lever1 = screen.getByRole('slider', { name: 'Thrust lever 1' });
-    pointer('pointerdown', lever1, 136);
-    pointer('pointermove', quadrant, 70); // ≈ 35.1°: FLX/MCT
+    pointer('pointerdown', lever1, 184);
+    pointer('pointermove', quadrant, 107); // ≈ 35°: FLX/MCT
     expect(lever1.getAttribute('aria-valuetext')).not.toBe('CL');
-    pointer('pointerup', quadrant, 70);
+    pointer('pointerup', quadrant, 107);
     await waitFor(() => {
       expect(posted()).toEqual([
         { command: { type: 'thrust.set', angle: 35, lever: 1 }, guardConfirmed: false },
       ]);
     });
+  });
+
+  it('turns the pitch trim wheel beside the levers', async () => {
+    renderPage('/aircraft/controls');
+    const wheel = screen.getByRole('slider', { name: 'Pitch trim wheel' });
+    expect(wheel.getAttribute('aria-valuetext')).toBe('1.2 UP');
+    fireEvent.keyDown(wheel, { key: 'PageDown' });
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'trim.pitch', angle: 0.2 }, guardConfirmed: false },
+      ]);
+    });
+    // Shown where it was turned until the aircraft reads it back.
+    expect(wheel.getAttribute('aria-valuetext')).toBe('0.2 UP');
   });
 
   it('sets the speed brake, flaps and trims', async () => {
