@@ -100,6 +100,7 @@ export function coldAndDarkCockpit(): CockpitState {
       autobrake: 'off',
       antiskid: true,
       pushback: false,
+      tug: { status: 'none', systemEnabled: false, speedFactor: 0, steerFactor: 0 },
     },
     overhead: {
       fuelPumps: { l1: false, l2: false, c1: false, c2: false, r1: false, r2: false },

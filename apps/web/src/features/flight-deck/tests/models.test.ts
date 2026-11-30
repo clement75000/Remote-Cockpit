@@ -12,6 +12,7 @@ import { controlsNotice } from '../models/availability';
 import { buttonLit, fcuWindows, formatFcuVerticalSpeed, stepCommand } from '../models/fcu';
 import { guardFor, serverGuard } from '../models/guard';
 import { visiblePages } from '../models/pages';
+import { pushbackView, speedText, steerText, tugFactor } from '../models/pushback';
 import { lightOptions } from '../models/panels';
 import { formatFrequency, parseFrequency, parseSquawk } from '../models/radio';
 import {
@@ -445,5 +446,43 @@ describe('simQnhSetting', () => {
     expect(simQnhSetting(null, 'hPa')).toBeNull();
     expect(simQnhSetting(Number.NaN, 'hPa')).toBeNull();
     expect(simQnhSetting(600, 'hPa')).toBeNull();
+  });
+});
+
+describe('pushback model', () => {
+  const inputs = {
+    called: false,
+    status: 'none',
+    speedFactor: 0,
+    parkingBrake: true,
+  } as const;
+
+  it('tells the pilot what to do next and drives only an attached tug', () => {
+    expect(pushbackView(inputs)).toMatchObject({
+      tug: 'release',
+      tugNote: 'NO TUG',
+      canDrive: false,
+    });
+    expect(pushbackView({ ...inputs, called: true, status: 'inTransit' }).notice).toMatch(
+      /driving up/,
+    );
+    expect(pushbackView({ ...inputs, status: 'inTransit' }).notice).toMatch(/leaving/);
+    const attached = { ...inputs, called: true, status: 'attached' } as const;
+    expect(pushbackView(attached)).toMatchObject({ tug: 'call', canDrive: true });
+    expect(pushbackView({ ...attached, speedFactor: -0.3 }).notice).toMatch(/parking brake/);
+    expect(pushbackView({ ...attached, parkingBrake: false, speedFactor: -0.3 }).notice).toMatch(
+      /STOP/,
+    );
+  });
+
+  it('writes the factors for the pilot and snaps slider values', () => {
+    expect(speedText(0)).toBe('STOP');
+    expect(speedText(-0.4)).toBe('BACK 40 %');
+    expect(speedText(0.004)).toBe('STOP');
+    expect(steerText(0.25)).toBe('RIGHT 25 %');
+    expect(steerText(-1)).toBe('LEFT 100 %');
+    expect(steerText(0)).toBe('STRAIGHT');
+    expect(tugFactor(0.30000000000000004)).toBe(0.3);
+    expect(tugFactor(-1.4)).toBe(-1);
   });
 });

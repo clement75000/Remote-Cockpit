@@ -16,6 +16,8 @@ export interface SwitchControlProps<V extends string> {
   readonly hideLabel?: boolean;
   /** All positions on one row, sharing the width. */
   readonly stretch?: boolean;
+  /** Greys the switch out when the aircraft would ignore it. */
+  readonly disabled?: boolean;
 }
 
 /** An overhead switch with the fate of its last command underneath. */

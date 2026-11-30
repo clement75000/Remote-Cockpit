@@ -151,8 +151,20 @@ type AircraftCommand =
   | { type: 'ground.parkingBrake'; on: boolean }
   | { type: 'door.set'; door: 'main' | 'catering' | 'cargo'; open: boolean }
   // Calls the vehicle or sends it away (flyPad SERVICES); confirmed once the simulator takes it.
-  | { type: 'groundService.toggle'; service: 'jetway' | 'gpu' | 'baggage' | 'catering' };
+  | { type: 'groundService.toggle'; service: 'jetway' | 'gpu' | 'baggage' | 'catering' }
+  // Pushback tug (Airport › SERVICES › PUSHBACK). Calling needs the aircraft stopped on the
+  // ground; speed and steering need the tug attached. Factors are -1 … 1, as the flyPad sliders:
+  // speed negative = push back, 0 = stop; steering negative = left.
+  | { type: 'pushback.tug'; attached: boolean } // read-back: PUSHBACK STATE
+  | { type: 'pushback.speed'; factor: number } // read-back: within 0.005
+  | { type: 'pushback.steer'; factor: number };
 ```
+
+`GroundState.tug` holds the tug's read-back: `status` (`none` → `inTransit` → `attached`, the
+flyPad's rule: `PUSHBACK ATTACHED` against the NW STRG DISC memo), whether the aircraft's
+pushback system is enabled, and both commanded factors. The A32NX profile drives the FBW
+pushback system (`A32NX_PUSHBACK_SPD_FACTOR` / `_HDG_FACTOR`), which replaces the simulator's
+own tug movement; calling and releasing use the simulator's `TOGGLE_PUSHBACK` and `PUSHBACK WAIT`.
 
 **Lifecycle (aggregate `CommandExecution`):**
 

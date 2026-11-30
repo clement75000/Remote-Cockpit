@@ -101,6 +101,7 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
       autobrake: 'off',
       antiskid: true,
       pushback: false,
+      tug: { status: 'none', systemEnabled: false, speedFactor: 0, steerFactor: 0 },
     },
     overhead: {
       fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },

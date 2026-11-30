@@ -2,6 +2,7 @@ import { assertNever } from '@remote-cockpit/shared';
 import type { CockpitState } from './cockpit-state';
 import type { AircraftCommand, AutoflightButton } from './commands';
 import { cameraViewMode, sameCameraView } from './camera';
+import { TUG_FACTOR_TOLERANCE } from './pushback';
 
 /** True once the aircraft shows the state a command asked for. */
 export type ReadbackPredicate = (state: CockpitState) => boolean;
@@ -151,6 +152,11 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'ecam.press':
     case 'groundService.toggle':
       return null;
+    case 'pushback.tug':
+      return 'The tug comes only when the aircraft is stopped with the parking brake set or released.';
+    case 'pushback.speed':
+    case 'pushback.steer':
+      return 'The tug obeys only once attached, with the aircraft pushback system enabled.';
     case 'camera.setMode':
     case 'camera.selectView':
     case 'camera.reset':
@@ -399,6 +405,15 @@ export function expectedReadback(
       // A request: the vehicle takes tens of seconds to come or go, and the simulator does not
       // report the jet bridge or the trucks. Done once the simulator took it.
       return () => true;
+    case 'pushback.tug':
+      // The simulator's pushback state flips at once; the tug then drives up (IN TRANSIT).
+      return ({ ground }) => ground.pushback === command.attached;
+    case 'pushback.speed':
+      return ({ ground }) =>
+        Math.abs(ground.tug.speedFactor - command.factor) <= TUG_FACTOR_TOLERANCE;
+    case 'pushback.steer':
+      return ({ ground }) =>
+        Math.abs(ground.tug.steerFactor - command.factor) <= TUG_FACTOR_TOLERANCE;
     case 'loading.loadsheet':
       return ({ loading }) =>
         loading !== null &&
