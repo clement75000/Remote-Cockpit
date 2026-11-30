@@ -56,8 +56,11 @@ export interface AnnunciatorButtonProps {
   readonly hideLabel?: boolean;
   /** Spoken read-back when lit, e.g. "auto". Defaults to "engaged" (or "armed"). */
   readonly litDescription?: string;
-  /** `critical` (72 px) for AP1, AP2, A/THR, LOC, APPR; `control` (64 px) otherwise. */
-  readonly size?: 'control' | 'critical';
+  /**
+   * `critical` (72 px) for AP1, AP2, A/THR, LOC, APPR; `control` (64 px) otherwise; `minimum`
+   * (44 px) for an app-only option beside a drawing (thrust lever SYNC), not a cockpit key.
+   */
+  readonly size?: 'control' | 'critical' | 'minimum';
   /**
    * `bar` (default): one status bar under the label. `lines`: three thin lines above the label, lit
    * when the key is on, as on the ECAM control panel and the EFIS ND filter keys. `none`: a key
@@ -165,6 +168,14 @@ const useStyles = makeStyles({
     outlineOffset: '-2px',
   },
   critical: { minWidth: touchTarget.critical, minHeight: touchTarget.critical },
+  minimum: {
+    minWidth: touchTarget.minimum,
+    minHeight: touchTarget.minimum,
+    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
+    gap: '3px',
+    fontSize: tokens.fontSizeBase200,
+  },
+  barMinimum: { height: '4px' },
   legend: {
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase100,
@@ -253,6 +264,7 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
   const flash = useSettleFlash(state === 'pending', state === 'failed');
   const barClass = mergeClasses(
     styles.bar,
+    props.size === 'minimum' && styles.barMinimum,
     lit && !armed && state !== 'fault' && styles.barOn,
     lit && armed && state !== 'fault' && styles.barArmed,
     state === 'fault' && styles.barFault,
@@ -274,6 +286,7 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
       className={mergeClasses(
         styles.root,
         props.size === 'critical' && styles.critical,
+        props.size === 'minimum' && styles.minimum,
         props.face === 'red' && styles.redFace,
         props.lights && styles.lensButton,
         state === 'pending' && styles.pending,
