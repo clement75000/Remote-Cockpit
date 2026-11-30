@@ -1,4 +1,4 @@
-import type { VerticalProfileDto, VnavStatusDto } from '@remote-cockpit/shared';
+import { assertNever, type VerticalProfileDto, type VnavStatusDto } from '@remote-cockpit/shared';
 import { formatAltitude } from '../../../shared/format/aviation-format';
 
 /**
@@ -99,6 +99,22 @@ export function pointDistanceView(aircraftDistanceFromOriginNm: number | null): 
   };
 }
 
+type ReferenceSource = NonNullable<VerticalProfileDto['reference']>['source'];
+
+/** Short name of the plan source that computed the reference T/C and T/D: `FMS`, `SimBrief`. */
+export function referenceSourceLabel(source: ReferenceSource): string {
+  switch (source) {
+    case 'fms':
+      return 'FMS';
+    case 'simbrief':
+      return 'SimBrief';
+    case 'planFile':
+      return 'Plan';
+    default:
+      return assertNever(source);
+  }
+}
+
 /**
  * The plan source's own T/D against the computed one, e.g. `FMS T/D 1.4 NM before computed`.
  * `null` when the source gave no T/D.
@@ -107,7 +123,7 @@ export function referenceSummary(profile: VerticalProfileDto): string | null {
   const ref = profile.reference;
   const deltaNm = ref?.todDeltaNm ?? null;
   if (!ref || deltaNm === null) return null;
-  const source = ref.source === 'fms' ? 'FMS' : ref.source === 'simbrief' ? 'SimBrief' : 'Plan';
+  const source = referenceSourceLabel(ref.source);
   const delta = Math.abs(deltaNm);
   if (delta < 0.05) return `${source} T/D matches the computed T/D`;
   // Positive delta: the computed TOD is later, i.e. the source's T/D comes first.
