@@ -53,6 +53,16 @@ describe('tile sources', () => {
     expect(isValidTileTemplate('https://example.com/{z}/{x}.png')).toBe(false);
     expect(isValidTileTemplate('file:///tiles/{z}/{x}/{y}.png')).toBe(false);
     expect(isValidTileTemplate('{z}{x}{y}')).toBe(false);
+    // {x} and {y} must come after {z}.
+    expect(isValidTileTemplate('https://example.com/{x}/{y}/{z}.png')).toBe(false);
+    expect(isValidTileTemplate('https://example.com/{x}/{z}/{y}.png')).toBe(false);
+    expect(isValidTileTemplate('https://example.com/{z}/{x}/{z}/{y}.png')).toBe(true);
+  });
+
+  it('validates a long malformed template in linear time', () => {
+    const started = Date.now();
+    expect(isValidTileTemplate(`https://example.com/${'{z}'.repeat(100_000)}`)).toBe(false);
+    expect(Date.now() - started).toBeLessThan(500);
   });
 
   it('provides OpenStreetMap with its mandatory attribution', () => {

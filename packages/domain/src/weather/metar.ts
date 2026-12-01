@@ -125,9 +125,16 @@ const toKnots = (value: number, unit: string): number =>
       ? Math.round(value * KT_PER_KMH)
       : value;
 
+/** `text` without the run of `char` at its end. A loop: `/=+$/` is quadratic on a long `=` run. */
+function withoutTrailing(text: string, char: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === char) end -= 1;
+  return text.slice(0, end);
+}
+
 /** Decodes one METAR (or SPECI). `null` when the text has no station identifier. */
 export function parseMetar(raw: string, now: number): Metar | null {
-  const text = raw.trim().replace(/=+$/, '').replace(/\s+/g, ' ');
+  const text = withoutTrailing(raw.trim(), '=').replace(/\s+/g, ' ');
   const tokens = text.split(' ');
   let i = 0;
   if (tokens[i] === 'METAR' || tokens[i] === 'SPECI') i++;
