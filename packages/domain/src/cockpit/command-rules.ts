@@ -12,6 +12,7 @@ import {
 } from './cockpit-state';
 import type { AircraftCommand, AutoflightButton } from './commands';
 import { MAX_CAMERA_VIEW_INDEX } from './camera';
+import { validTugFactor } from './pushback';
 
 /** Why a command was refused before reaching the aircraft. */
 export type RejectionCode =
@@ -30,6 +31,9 @@ export type RejectionCode =
   | 'NO_ENGINE_RUNNING'
   | 'DOOR_MOVING'
   | 'PUSHBACK_ATTACHED'
+  | 'NOT_ON_GROUND'
+  | 'TUG_NOT_ATTACHED'
+  | 'TUG_FACTOR_OUT_OF_RANGE'
   | 'BARO_OUT_OF_RANGE'
   | 'BARO_STD'
   | 'BRIGHTNESS_OUT_OF_RANGE'
@@ -203,7 +207,13 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'camera.reset':
     case 'ecam.press':
     case 'groundService.toggle':
+    case 'pushback.tug':
       return null;
+    case 'pushback.speed':
+    case 'pushback.steer':
+      return validTugFactor(command.factor)
+        ? null
+        : reject('TUG_FACTOR_OUT_OF_RANGE', 'Tug speed and steering go from -1 to 1.');
     case 'loading.loadsheet':
       return validLoadsheet(command)
         ? null
@@ -355,6 +365,19 @@ export function operationalRejection(
       return cockpit.ground.pushback
         ? reject('PUSHBACK_ATTACHED', 'The pushback tug is attached: ground services are gone.')
         : null;
+    case 'pushback.tug':
+      if (!context.onGround)
+        return reject('NOT_ON_GROUND', 'A pushback tug only works on the ground.');
+      return command.attached && context.groundSpeed >= STOPPED_BELOW_KT
+        ? reject('NOT_STOPPED_ON_GROUND', 'Stop the aircraft before calling the pushback tug.')
+        : null;
+    case 'pushback.speed':
+    case 'pushback.steer':
+      if (!context.onGround)
+        return reject('NOT_ON_GROUND', 'A pushback tug only works on the ground.');
+      return cockpit.ground.tug.status === 'attached'
+        ? null
+        : reject('TUG_NOT_ATTACHED', 'Call the pushback tug and wait until it is attached.');
     case 'autoflight.set': {
       if (!command.on || !context.onGround) return null;
       const name = INHIBITED_ON_GROUND[command.button];
@@ -695,6 +718,9 @@ export function commandGuard(
     case 'ecam.press':
     case 'panelLight.brightness':
     case 'groundService.toggle':
+    case 'pushback.tug':
+    case 'pushback.speed':
+    case 'pushback.steer':
       return null;
     default:
       return assertNever(command);

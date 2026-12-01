@@ -1,4 +1,5 @@
 import type { CameraState } from './camera';
+import type { TugState } from './pushback';
 import type { Brand } from '@remote-cockpit/shared';
 import type {
   DegreesMagnetic,
@@ -253,6 +254,8 @@ export interface GroundState {
   readonly antiskid: boolean;
   /** A pushback tug is attached and pushing (drives the PUSHBACK phase, docs/architecture/17 §5.1). */
   readonly pushback: boolean;
+  /** The pushback tug: whether it is there and what it was told to do. */
+  readonly tug: TugState;
 }
 
 // ── Overhead panel ───────────────────────────────────────────────────────────

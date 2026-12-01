@@ -319,6 +319,48 @@ describe('Flight Deck › systems pages', () => {
     });
   });
 
+  it('calls the pushback tug, then drives it with the sliders and STOP once attached', async () => {
+    renderPage('/airport/services');
+    expect(screen.getByText('NO TUG')).toBeDefined();
+    const speed = screen.getByRole('slider', { name: 'Tug speed' });
+    expect((speed as HTMLInputElement).disabled).toBe(true);
+    const tug = screen.getByRole('group', { name: 'Pushback tug' });
+    fireEvent.click(within(tug).getByRole('button', { name: 'CALL' }));
+    await waitFor(() => {
+      expect(posted().map((body) => (body as { command: unknown }).command)).toEqual([
+        { type: 'pushback.tug', attached: true },
+      ]);
+    });
+  });
+
+  it('sends the slider position and STOP to an attached tug', async () => {
+    const attached: NonNullable<SystemsDto> = {
+      ...SYSTEMS,
+      ground: {
+        ...SYSTEMS.ground,
+        parkingBrake: false,
+        pushback: true,
+        tug: { status: 'attached', systemEnabled: true, speedFactor: 0, steerFactor: 0 },
+      },
+    };
+    renderPage('/airport/services', { systems: attached });
+    expect(screen.getByText('ATTACHED')).toBeDefined();
+    fireEvent.change(screen.getByRole('slider', { name: 'Tug speed' }), {
+      target: { value: '-0.4' },
+    });
+    expect(screen.getByText('BACK 40 %')).toBeDefined();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Stop the tug: speed and steering to zero' }),
+    );
+    await waitFor(() => {
+      expect(posted().map((body) => (body as { command: unknown }).command)).toEqual([
+        { type: 'pushback.speed', factor: -0.4 },
+        { type: 'pushback.speed', factor: 0 },
+        { type: 'pushback.steer', factor: 0 },
+      ]);
+    });
+  });
+
   it('explains missing data, hides unsupported pages and shows the command round trip', () => {
     renderPage('/flight/radio', {
       systems: null,

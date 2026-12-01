@@ -12,6 +12,8 @@ export const useControlStyles = makeStyles({
     // Each card is as tall as its controls: no empty box under a short card in a tall row.
     alignItems: 'start',
   },
+  /** A `panels` page whose cards side by side share one height (Airport › SERVICES). */
+  panelsEven: { alignItems: 'stretch' },
   /** A position indicator with its IN TRANSIT badge on the same line. */
   indicatorRow: {
     display: 'flex',
@@ -345,6 +347,8 @@ export const useControlStyles = makeStyles({
   },
   /** A panel whose body takes the card's height (the thrust quadrant): stretched, not centred. */
   switchesFill: { alignContent: 'stretch' },
+  /** Controls start under the legend, so cards of one height line up their first rows. */
+  switchesTop: { alignContent: 'flex-start' },
   button: {
     minWidth: touchTarget.flightControl,
     minHeight: touchTarget.flightControl,

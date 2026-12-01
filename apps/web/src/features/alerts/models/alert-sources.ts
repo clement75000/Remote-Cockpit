@@ -91,6 +91,7 @@ const PAGE_OF_TARGET: readonly (readonly [string, string])[] = [
   ['apu', '/overhead/press-lt'],
   ['door', '/airport/services'],
   ['groundService', '/airport/services'],
+  ['pushback', '/airport/services'],
   ['ground', '/aircraft/controls'],
   ['brakes', '/aircraft/controls'],
 ];

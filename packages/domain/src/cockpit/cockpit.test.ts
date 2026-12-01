@@ -119,6 +119,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     autobrake: 'off',
     antiskid: true,
     pushback: false,
+    tug: { status: 'none', systemEnabled: false, speedFactor: 0, steerFactor: 0 },
   },
   overhead: {
     fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
@@ -446,6 +447,31 @@ describe('operationalRejection', () => {
     // A request the simulator does not report: confirmed once taken.
     expect(expectedReadback(gpu, cockpit())(cockpit())).toBe(true);
     expect(readbackHint(gpu)).toBeNull();
+  });
+
+  it('calls the pushback tug only when stopped on the ground, and drives it only once attached', () => {
+    const call: AircraftCommand = { type: 'pushback.tug', attached: true };
+    const release: AircraftCommand = { type: 'pushback.tug', attached: false };
+    const speed: AircraftCommand = { type: 'pushback.speed', factor: -0.4 };
+    const steer: AircraftCommand = { type: 'pushback.steer', factor: 0.25 };
+    expect(operationalRejection(call, onGround())).toBeNull();
+    expect(operationalRejection(call, onGround({ groundSpeed: knots(3) }))?.code).toBe(
+      'NOT_STOPPED_ON_GROUND',
+    );
+    expect(operationalRejection(release, onGround({ groundSpeed: knots(3) }))).toBeNull();
+    expect(operationalRejection(call, onGround({ onGround: false }))?.code).toBe('NOT_ON_GROUND');
+    expect(operationalRejection(speed, onGround())?.code).toBe('TUG_NOT_ATTACHED');
+    expect(operationalRejection(steer, onGround({ onGround: false }))?.code).toBe('NOT_ON_GROUND');
+    const attached = cockpit({
+      ground: {
+        ...cockpit().ground,
+        pushback: true,
+        tug: { status: 'attached', systemEnabled: true, speedFactor: 0, steerFactor: 0 },
+      },
+    });
+    expect(operationalRejection(speed, onGround({ cockpit: attached }))).toBeNull();
+    expect(operationalRejection(steer, onGround({ cockpit: attached }))).toBeNull();
+    expect(commandGuard(speed, onGround({ cockpit: attached }))).toBeNull();
   });
 
   it('refuses an APU start with the master off, and speeds in the wrong unit', () => {
@@ -1257,5 +1283,49 @@ describe('ECAM control panel keys', () => {
     expect(commandTarget({ type: 'ecam.press', button: 'fctl' })).toBe('ecam.fctl');
     expect(readbackHint(key)).toBeNull();
     expect(expectedReadback(key, cockpit())(cockpit())).toBe(true);
+  });
+});
+
+describe('pushback tug commands', () => {
+  const tugged = (tug: Partial<CockpitState['ground']['tug']>, pushback = true) =>
+    cockpit({
+      ground: {
+        ...cockpit().ground,
+        pushback,
+        tug: { ...cockpit().ground.tug, status: 'attached', ...tug },
+      },
+    });
+
+  it('accepts factors from -1 to 1 only', () => {
+    for (const factor of [-1, -0.37, 0, 1])
+      expect(validateCommand({ type: 'pushback.speed', factor })).toBeNull();
+    for (const factor of [1.01, -2, Number.NaN])
+      expect(validateCommand({ type: 'pushback.steer', factor })?.code).toBe(
+        'TUG_FACTOR_OUT_OF_RANGE',
+      );
+    expect(validateCommand({ type: 'pushback.tug', attached: true })).toBeNull();
+  });
+
+  it('reads back the tug call and the commanded factors', () => {
+    const call = expectedReadback({ type: 'pushback.tug', attached: true }, cockpit());
+    expect(call(cockpit())).toBe(false);
+    expect(call(tugged({ status: 'inTransit' }))).toBe(true);
+    const release = expectedReadback({ type: 'pushback.tug', attached: false }, cockpit());
+    expect(release(tugged({}, false))).toBe(true);
+    const speed = expectedReadback({ type: 'pushback.speed', factor: -0.3 }, cockpit());
+    expect(speed(tugged({ speedFactor: -0.3001 }))).toBe(true);
+    expect(speed(tugged({ speedFactor: -0.2 }))).toBe(false);
+    const steer = expectedReadback({ type: 'pushback.steer', factor: 0.5 }, cockpit());
+    expect(steer(tugged({ steerFactor: 0.5 }))).toBe(true);
+    expect(steer(tugged({ steerFactor: 0 }))).toBe(false);
+  });
+
+  it('names its targets, capability and hints', () => {
+    expect(commandTarget({ type: 'pushback.tug', attached: true })).toBe('pushback.tug');
+    expect(commandTarget({ type: 'pushback.speed', factor: 0 })).toBe('pushback.speed');
+    expect(commandTarget({ type: 'pushback.steer', factor: 0 })).toBe('pushback.steer');
+    expect(requiredCapability({ type: 'pushback.steer', factor: 0 })).toBe('pushback');
+    expect(readbackHint({ type: 'pushback.tug', attached: true })).toMatch(/stopped/);
+    expect(readbackHint({ type: 'pushback.speed', factor: 0 })).toMatch(/attached/);
   });
 });

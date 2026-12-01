@@ -1,3 +1,4 @@
+import { mergeClasses } from '@fluentui/react-components';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { DOORS, DOOR_OPTIONS } from '../models/panels';
@@ -5,12 +6,14 @@ import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { GroundServicesPanel } from './GroundServicesPanel';
 import { GuardDialog } from './GuardDialog';
+import { PushbackPanel } from './PushbackPanel';
 import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
 /**
- * Airport › SERVICES: the doors (FR-FD-08) and the ground services (jet bridge, GPU, baggage and
- * catering trucks). The brakes are on Aircraft › F/CTL.
+ * Airport › SERVICES: the doors (FR-FD-08), the ground services (jet bridge, GPU, baggage and
+ * catering trucks) and the pushback tug. The brakes are on Aircraft › F/CTL; the parking brake is
+ * repeated under PUSHBACK. DOORS, GROUND SERVICES and PUSHBACK share the first row and one height.
  */
 export function GroundPage() {
   const control = useControlStyles();
@@ -21,15 +24,16 @@ export function GroundPage() {
   const { ground } = systems;
 
   return (
-    <div className={control.panels}>
+    <div className={mergeClasses(control.panels, control.panelsEven)}>
       {can('doors') ? (
-        <ControlPanel title="DOORS" id="doors-title">
+        <ControlPanel title="DOORS" id="doors-title" top>
           <p className={control.notice}>Doors operate only when stopped on the ground.</p>
           {DOORS.map(({ door, label, name }) => {
             const position = ground.doors[door];
             return (
               <SwitchControl
                 key={door}
+                stretch
                 label={label}
                 accessibleLabel={name}
                 options={DOOR_OPTIONS}
@@ -45,6 +49,7 @@ export function GroundPage() {
         </ControlPanel>
       ) : null}
       {can('groundServices') ? <GroundServicesPanel systems={systems} commands={commands} /> : null}
+      {can('pushback') ? <PushbackPanel systems={systems} commands={commands} /> : null}
       <GuardDialog
         request={commands.guardRequest}
         onConfirm={commands.confirmGuard}

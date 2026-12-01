@@ -49,6 +49,29 @@ describe('A32NX FCU modes and pushback read-back', () => {
     expect(state?.autoflight).toMatchObject({ trkFpa: true, altitudeIncrement: 100 });
     expect(state?.ground.pushback).toBe(true);
   });
+
+  it('reads the tug driving up, attached, then driving away', () => {
+    const tug = (values: Parameters<typeof a32nxCockpitValues>[0]) =>
+      toA32nxCockpitState(a32nxCockpitValues(values), at)?.ground.tug;
+    expect(tug({})).toEqual({
+      status: 'none',
+      systemEnabled: false,
+      speedFactor: 0,
+      steerFactor: 0,
+    });
+    expect(tug({ pushback: 0, pushbackSystem: 1 })?.status).toBe('none');
+    expect(tug({ pushback: 0, pushbackAttached: 1 })?.status).toBe('inTransit');
+    expect(
+      tug({
+        pushback: 0,
+        pushbackAttached: 1,
+        nwStrgDisc: 1,
+        tugSpeedFactor: -0.4,
+        tugSteerFactor: 0.2,
+      }),
+    ).toMatchObject({ status: 'attached', speedFactor: -0.4, steerFactor: 0.2 });
+    expect(tug({ pushback: 3, nwStrgDisc: 1 })?.status).toBe('inTransit');
+  });
 });
 
 describe('A32NX cockpit read-back (ACL)', () => {
@@ -99,6 +122,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
       autobrake: 'off',
       antiskid: true,
       pushback: false,
+      tug: { status: 'none', systemEnabled: false, speedFactor: 0, steerFactor: 0 },
     });
     expect(state.overhead).toEqual({
       fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
@@ -505,6 +529,19 @@ describe('A32NX command translation', () => {
     [{ type: 'door.set', door: 'cargo', open: true }, [ev('TOGGLE_AIRCRAFT_EXIT', 6)]],
     [{ type: 'door.set', door: 'main', open: false }, []],
     [{ type: 'groundService.toggle', service: 'jetway' }, [ev('TOGGLE_JETWAY')]],
+    [
+      { type: 'pushback.tug', attached: true },
+      [
+        lv('A32NX_PUSHBACK_SYSTEM_ENABLED', 1),
+        lv('A32NX_PUSHBACK_SPD_FACTOR', 0),
+        lv('A32NX_PUSHBACK_HDG_FACTOR', 0),
+        ev('TOGGLE_PUSHBACK', 0),
+        { kind: 'setSimVar', name: 'PUSHBACK WAIT', unit: 'bool', value: 1 },
+      ],
+    ],
+    [{ type: 'pushback.tug', attached: false }, []],
+    [{ type: 'pushback.speed', factor: -0.35 }, [lv('A32NX_PUSHBACK_SPD_FACTOR', -0.35)]],
+    [{ type: 'pushback.steer', factor: 0.2 }, [lv('A32NX_PUSHBACK_HDG_FACTOR', 0.2)]],
     [{ type: 'groundService.toggle', service: 'gpu' }, [ev('REQUEST_POWER_SUPPLY', 1)]],
     [{ type: 'groundService.toggle', service: 'baggage' }, [ev('REQUEST_LUGGAGE', 1)]],
     [{ type: 'groundService.toggle', service: 'catering' }, [ev('REQUEST_CATERING', 1)]],
@@ -704,7 +741,7 @@ describe('SimConnectTransport flight deck', () => {
     session.push(A32NX_COCKPIT_FIRST_VARIABLE, a32nxCockpitValues());
     session.quit();
     expect((await transport.execute({ type: 'apu.start' })).ok).toBe(false);
-    expect(a32nxProfile.version).toBe(6);
+    expect(a32nxProfile.version).toBe(7);
   });
 
   it('sends multi-parameter events and holds momentary pushbuttons', async () => {
@@ -1028,5 +1065,26 @@ describe('A32NX cockpit change thresholds', () => {
       'L:LIGHTING_STROBE_0',
     ])
       expect(epsilonOf(name)).toBeUndefined();
+  });
+});
+
+describe('A32NX pushback tug release', () => {
+  it('holds the tug, releases it and ends its wait, only when it is there', () => {
+    const state = toA32nxCockpitState(
+      a32nxCockpitValues({ pushback: 0, pushbackAttached: 1, nwStrgDisc: 1, pushbackSystem: 1 }),
+      at,
+    );
+    if (!state) throw new Error('sample must parse');
+    expect(
+      translateA32nxCommand({ type: 'pushback.tug', attached: false }, state, a32nxCockpitValues()),
+    ).toEqual([
+      { kind: 'setLVar', name: 'A32NX_PUSHBACK_SPD_FACTOR', value: 0 },
+      { kind: 'setLVar', name: 'A32NX_PUSHBACK_HDG_FACTOR', value: 0 },
+      { kind: 'sendEvent', name: 'TOGGLE_PUSHBACK', value: 3 },
+      { kind: 'setSimVar', name: 'PUSHBACK WAIT', unit: 'bool', value: 0 },
+    ]);
+    expect(
+      translateA32nxCommand({ type: 'pushback.tug', attached: true }, state, a32nxCockpitValues()),
+    ).toEqual([]);
   });
 });

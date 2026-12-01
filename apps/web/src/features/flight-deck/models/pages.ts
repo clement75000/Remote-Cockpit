@@ -55,8 +55,8 @@ export const FLIGHT_DECK_PAGES: readonly FlightDeckPage[] = [
     section: 'airport',
     path: 'services',
     label: 'SERVICES',
-    title: 'Doors and ground services: jet bridge, GPU, baggage and catering',
-    needs: ['doors', 'groundServices'],
+    title: 'Doors, ground services (jet bridge, GPU, baggage, catering) and pushback',
+    needs: ['doors', 'groundServices', 'pushback'],
   },
 ];
 

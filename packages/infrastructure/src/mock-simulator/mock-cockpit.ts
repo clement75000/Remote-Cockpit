@@ -23,6 +23,7 @@ import {
   volts,
   ECAM_LIGHTS_OFF,
   ECAM_PAGE_KEYS,
+  NO_TUG,
 } from '@remote-cockpit/domain';
 import { assertNever } from '@remote-cockpit/shared';
 import { initialMockLoading } from './mock-load';
@@ -108,6 +109,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       autobrake: 'max',
       antiskid: true,
       pushback: false,
+      tug: NO_TUG,
     },
     overhead: {
       fuelPumps: { l1: true, l2: true, c1: true, c2: true, r1: true, r2: true },
@@ -500,6 +502,25 @@ export function applyMockCommand(
     case 'groundService.toggle':
       // The vehicle comes or goes after a while (MockSimulatorProvider).
       return state;
+    case 'pushback.tug':
+      // The tug drives up or away, then attaches or is gone (MockSimulatorProvider).
+      return state.ground.pushback === command.attached
+        ? state
+        : with_({
+            ground: {
+              ...state.ground,
+              pushback: command.attached,
+              tug: { status: 'inTransit', systemEnabled: true, speedFactor: 0, steerFactor: 0 },
+            },
+          });
+    case 'pushback.speed':
+      return with_({
+        ground: { ...state.ground, tug: { ...state.ground.tug, speedFactor: command.factor } },
+      });
+    case 'pushback.steer':
+      return with_({
+        ground: { ...state.ground, tug: { ...state.ground.tug, steerFactor: command.factor } },
+      });
     case 'brakes.autobrake':
       return with_({ ground: { ...state.ground, autobrake: command.mode } });
     case 'brakes.antiskid':
