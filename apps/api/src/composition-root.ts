@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
+import rateLimit from '@fastify/rate-limit';
 import websocket from '@fastify/websocket';
 import {
   AircraftStateService,
@@ -193,6 +194,9 @@ interface NetworkDeps extends ProviderDeps {
 
 /** Outbound requests name the software only, never the user (docs/architecture/14-security.md). */
 const USER_AGENT = `remote-cockpit/${API_VERSION}`;
+
+/** HTTP requests per minute from one LAN device; requests from this PC are not limited. */
+export const RATE_LIMIT_PER_MINUTE = 1200;
 
 /** One factory per `RC_NETWORK` value. */
 const networkFactories: Readonly<
@@ -439,6 +443,15 @@ export async function composeApp(
   });
 
   await server.register(cors, { origin: [...config.webOrigins] });
+  // Per device, over the LAN: generous enough that a few tablets polling at 1 Hz and loading the
+  // app never reach it, low enough that one client can't flood the API. This PC is exempt: what
+  // runs here already has full access (tests, Playwright, local tools).
+  await server.register(rateLimit, {
+    global: true,
+    max: RATE_LIMIT_PER_MINUTE,
+    timeWindow: 60_000,
+    allowList: ['127.0.0.1', '::1', '::ffff:127.0.0.1'],
+  });
   await server.register(websocket, { options: { maxPayload: 64 * 1024 } });
   await server.register(healthRoutes, { prefix: '/api/v1', getSystemHealth });
   await server.register(pairingRoutes, { prefix: '/api/v1', pairing });

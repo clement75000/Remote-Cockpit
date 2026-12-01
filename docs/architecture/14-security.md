@@ -21,6 +21,7 @@ The backend can **command an aircraft and the simulator PC's local services**, a
 
 - The default bind is `127.0.0.1`. LAN exposure (`RC_HOST=0.0.0.0`) is an explicit opt-in, with a startup log warning.
 - CORS: an allowlist of the configured web origins. No wildcards with credentials.
+- HTTP rate limit (`@fastify/rate-limit`): 1200 requests per minute per LAN device, answered with 429 beyond that. Requests from the PC itself (`127.0.0.1`, `::1`) and the `/ws` upgrade are exempt: local processes already have full access, and each device keeps one socket that must authenticate first.
 - Optional TLS with a self-signed certificate generated on first run, for browsers that need secure contexts (e.g. wake-lock).
 
 ### Device pairing (Phase 1)
@@ -45,6 +46,7 @@ The backend can **command an aircraft and the simulator PC's local services**, a
 - Every REST body, WS message and external API response is parsed with zod. Invalid input is rejected with Problem Details.
 - `AircraftCommand` is a closed union. Profiles alone define `SimAction`s; calculator-code strings are constants in profiles, never built from user input.
 - The taxi instruction parser is a strict tokenizer (allowlisted characters, max length 120).
+- Parsers of uploaded or downloaded text (`.pln` flight plans, METARs, tile URL templates) avoid backtracking regexes: they scan with `indexOf` or loops, so a crafted input can't hang the API (CodeQL `js/polynomial-redos`). Tests check large crafted inputs finish quickly.
 
 ### Secrets & third parties
 

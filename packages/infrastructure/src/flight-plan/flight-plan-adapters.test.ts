@@ -466,6 +466,27 @@ describe('parseMsfsPlanFile', () => {
       reason: 'waypoint "ABNUR" has no valid position',
     });
   });
+
+  it('names a waypoint from its id when it has no ICAOIdent', () => {
+    const result = parseMsfsPlanFile(PLN.replace('<ICAOIdent>ABNUR</ICAOIdent>', ''), 0);
+    if (!result.ok) throw new Error(JSON.stringify(result.error));
+    expect(result.value.route).toBe('OPAL5A OPALE UN859 ABNUR BIG1E BIG CI27R');
+  });
+
+  // CodeQL js/polynomial-redos: a crafted upload must not hang the API. With the earlier regexes
+  // each of these took seconds to minutes; scanning keeps them linear.
+  it('reads crafted, unterminated files in linear time', () => {
+    const n = 50_000;
+    const crafted = [
+      `<FlightPlan.FlightPlan>${'<ATCWaypoint '.repeat(n)}</FlightPlan.FlightPlan>`,
+      `<FlightPlan.FlightPlan><ATCWaypoint ${' '.repeat(n * 10)}</FlightPlan.FlightPlan>`,
+      `<FlightPlan.FlightPlan><ATCWaypoint>${'<ATCWaypoint>x'.repeat(n)}</FlightPlan.FlightPlan>`,
+      '<FlightPlan.FlightPlan>'.repeat(n),
+    ];
+    const started = performance.now();
+    for (const content of crafted) expect(parseMsfsPlanFile(content, 0).ok).toBe(false);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
 });
 
 describe('JsonFileFlightPlanRepository', () => {
