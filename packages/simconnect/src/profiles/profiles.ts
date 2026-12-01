@@ -13,7 +13,8 @@ export const a32nxProfile: AircraftProfile = {
   // v2 (Phase 7): flight deck read-back and commands. v3: overhead, EFIS, brakes, displays.
   // v4: NAV & LOGO system 1/2, thrust levers, speed brake, flaps, trims.
   // v5 (Phase 10): boarding and refuelling targets, what is on board, the aircraft's CG.
-  version: 6,
+  // v7: pushback tug (FBW pushback system L-vars, PUSHBACK ATTACHED).
+  version: 7,
   verifiedWith: 'FlyByWire A32NX stable 0.12 / development 2026-11',
   matches: ({ title, path }) =>
     /a32nx/i.test(title) ||
@@ -30,6 +31,7 @@ export const a32nxProfile: AircraftProfile = {
       'radios',
       'doors',
       'groundServices',
+      'pushback',
       'brakes',
       'mcdu',
       'fuelSystem',

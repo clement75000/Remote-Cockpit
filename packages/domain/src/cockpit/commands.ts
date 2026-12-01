@@ -110,6 +110,12 @@ export type AircraftCommand =
   | { readonly type: 'door.set'; readonly door: DoorId; readonly open: boolean }
   /** Calls a ground service, or sends it away when it is there (as the flyPad buttons do). */
   | { readonly type: 'groundService.toggle'; readonly service: GroundServiceId }
+  /** Calls the pushback tug (attached) or sends it away. */
+  | { readonly type: 'pushback.tug'; readonly attached: boolean }
+  /** Tug speed factor, -1 (full back) … 1 (full forward); 0 stops. */
+  | { readonly type: 'pushback.speed'; readonly factor: number }
+  /** Tug steering factor, -1 (full left) … 1 (full right). */
+  | { readonly type: 'pushback.steer'; readonly factor: number }
   | { readonly type: 'brakes.autobrake'; readonly mode: AutobrakeMode }
   | { readonly type: 'brakes.antiskid'; readonly on: boolean }
   // Overhead panel
@@ -279,6 +285,12 @@ export function commandTarget(command: AircraftCommand): string {
       return `door.${command.door}`;
     case 'groundService.toggle':
       return `groundService.${command.service}`;
+    case 'pushback.tug':
+      return 'pushback.tug';
+    case 'pushback.speed':
+      return 'pushback.speed';
+    case 'pushback.steer':
+      return 'pushback.steer';
     case 'brakes.autobrake':
       return 'brakes.autobrake';
     case 'brakes.antiskid':
@@ -425,6 +437,10 @@ export function requiredCapability(command: AircraftCommand): Capability {
       return 'doors';
     case 'groundService.toggle':
       return 'groundServices';
+    case 'pushback.tug':
+    case 'pushback.speed':
+    case 'pushback.steer':
+      return 'pushback';
     case 'fuel.pump':
     case 'fuel.crossfeed':
       return 'fuelSystem';

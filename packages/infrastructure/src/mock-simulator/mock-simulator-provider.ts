@@ -65,6 +65,8 @@ const APU_START_MS = 15_000;
 const DOOR_TRAVEL_MS = 5_000;
 /** A ground vehicle driving to the aircraft or away from it. */
 const GROUND_SERVICE_MS = 5_000;
+/** The pushback tug driving up to the nose wheel, or away from it. */
+const TUG_TRANSIT_MS = 3_000;
 /** The door a docked jet bridge or truck opens, as the simulator does. */
 const SERVICE_DOORS: Readonly<Record<Exclude<GroundServiceId, 'gpu'>, DoorId>> = {
   jetway: 'main',
@@ -99,6 +101,7 @@ const MOCK_CAPABILITIES: AircraftCapabilities = {
     'radios',
     'doors',
     'groundServices',
+    'pushback',
     'brakes',
     'mcdu',
     'fuelSystem',
@@ -293,6 +296,15 @@ export class MockSimulatorProvider implements ISimulatorProvider {
           const position = s.ground.doors[door] === 'closed' ? 'open' : 'closed';
           return { ...s, ground: { ...s.ground, doors: { ...s.ground.doors, [door]: position } } };
         });
+      });
+    } else if (command.type === 'pushback.tug') {
+      const status = command.attached ? 'attached' : 'none';
+      this.after(TUG_TRANSIT_MS, () => {
+        update((s) =>
+          s.ground.pushback === command.attached && s.ground.tug.status === 'inTransit'
+            ? { ...s, ground: { ...s.ground, tug: { ...s.ground.tug, status } } }
+            : s,
+        );
       });
     }
   }

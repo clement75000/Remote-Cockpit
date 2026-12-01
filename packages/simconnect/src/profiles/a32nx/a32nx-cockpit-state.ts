@@ -48,6 +48,7 @@ import {
   type OverheadIndicatorId,
   type OverheadLights,
   type OverheadPushbuttonId,
+  type TugStatus,
 } from '@remote-cockpit/domain';
 import type { SimVarDefinition, SimVarValue } from '../../session';
 import { A32NX_LOADING_VARIABLES, toA32nxLoadingState } from './a32nx-loading';
@@ -79,6 +80,16 @@ const VOLTS_EPSILON = 0.05;
 /** `PUSHBACK STATE`: 3 = no pushback; anything else = the tug is pushing. */
 const pushbackActive = (state: number | undefined): boolean =>
   state !== undefined && Math.round(state) !== 3;
+
+/**
+ * The tug as the FBW flyPad sees it: called (pushback state below 3), then driving up until
+ * `PUSHBACK ATTACHED` agrees with the NW STRG DISC memo, which the A32NX raises once the tug holds
+ * the nose wheel. Released, it drives away the same way.
+ */
+export function tugStatus(pushing: boolean, attached: boolean, nwStrgDisc: boolean): TugStatus {
+  if (attached !== nwStrgDisc) return 'inTransit';
+  return pushing && attached ? 'attached' : 'none';
+}
 
 /**
  * Multi-position switches: the A32NX stores the position index, top of the panel first. Shared
@@ -350,6 +361,11 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['antiskid', simvar('ANTISKID BRAKES ACTIVE', 'bool')],
   // 0 straight, 1 left, 2 right while pushing; 3 = no pushback.
   ['pushback', simvar('PUSHBACK STATE', 'enum')],
+  ['pushbackAttached', simvar('PUSHBACK ATTACHED', 'bool')],
+  ['nwStrgDisc', lvar('A32NX_HYD_NW_STRG_DISC_ECAM_MEMO')],
+  ['pushbackSystem', lvar('A32NX_PUSHBACK_SYSTEM_ENABLED')],
+  ['tugSpeedFactor', lvar('A32NX_PUSHBACK_SPD_FACTOR')],
+  ['tugSteerFactor', lvar('A32NX_PUSHBACK_HDG_FACTOR')],
   // Overhead panel
   ['fuelL1', simvar(`FUELSYSTEM PUMP SWITCH:${String(FUEL_TANK_PUMPS.l1)}`, 'number')],
   ['fuelL2', simvar(`FUELSYSTEM PUMP SWITCH:${String(FUEL_TANK_PUMPS.l2)}`, 'number')],
@@ -968,6 +984,16 @@ export function toA32nxCockpitState(
       antiskid: on('antiskid'),
       // Unread (older sim) = not pushing: 0 would mean "pushing straight".
       pushback: pushbackActive(raw.get('pushback')),
+      tug: {
+        status: tugStatus(
+          pushbackActive(raw.get('pushback')),
+          on('pushbackAttached'),
+          on('nwStrgDisc'),
+        ),
+        systemEnabled: on('pushbackSystem'),
+        speedFactor: v('tugSpeedFactor'),
+        steerFactor: v('tugSteerFactor'),
+      },
     },
     overhead: {
       fuelPumps: {

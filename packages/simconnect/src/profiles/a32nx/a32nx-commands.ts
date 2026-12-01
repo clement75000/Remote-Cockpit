@@ -76,6 +76,33 @@ const eventEx = (name: string, ...values: number[]): SimAction => ({
 const lvar = (name: string, value: number): SimAction => ({ kind: 'setLVar', name, value });
 const flag = (on: boolean) => (on ? 1 : 0);
 
+/** The FBW pushback system (flyPad PUSHBACK page): the tug follows these two factors. */
+const TUG_SPEED_FACTOR = 'A32NX_PUSHBACK_SPD_FACTOR';
+const TUG_STEER_FACTOR = 'A32NX_PUSHBACK_HDG_FACTOR';
+const holdTug: readonly SimAction[] = [lvar(TUG_SPEED_FACTOR, 0), lvar(TUG_STEER_FACTOR, 0)];
+
+/**
+ * Calls or releases the tug as the flyPad does: enable the FBW pushback system, hold the tug
+ * still, flip the simulator's pushback state (`TOGGLE_PUSHBACK`, 0 = call, 3 = release) and set
+ * `PUSHBACK WAIT` so the tug waits for the speed factor instead of pushing on its own.
+ */
+function tugActions(attached: boolean, current: CockpitState): readonly SimAction[] {
+  if (current.ground.pushback === attached) return [];
+  const wait: SimAction = {
+    kind: 'setSimVar',
+    name: 'PUSHBACK WAIT',
+    unit: 'bool',
+    value: flag(attached),
+  };
+  if (!attached) return [...holdTug, event('TOGGLE_PUSHBACK', 3), wait];
+  return [
+    ...(current.ground.tug.systemEnabled ? [] : [lvar('A32NX_PUSHBACK_SYSTEM_ENABLED', 1)]),
+    ...holdTug,
+    event('TOGGLE_PUSHBACK', 0),
+    wait,
+  ];
+}
+
 /** The events the flyPad sends for each ground service (EFB `A320Services`). */
 const GROUND_SERVICE_EVENTS: Readonly<
   Record<GroundServiceId, { readonly name: string; readonly value: number }>
@@ -486,6 +513,12 @@ export function translateA32nxCommand(
       const { name, value } = GROUND_SERVICE_EVENTS[command.service];
       return [event(name, value)];
     }
+    case 'pushback.tug':
+      return tugActions(command.attached, current);
+    case 'pushback.speed':
+      return [lvar(TUG_SPEED_FACTOR, command.factor)];
+    case 'pushback.steer':
+      return [lvar(TUG_STEER_FACTOR, command.factor)];
     case 'brakes.autobrake':
       return current.ground.autobrake === command.mode
         ? []

@@ -47,6 +47,7 @@ export const fireAgentIdSchema = z.enum([
 export const radioIdSchema = z.enum(['com1', 'com2', 'nav1', 'nav2']);
 export const doorIdSchema = z.enum(['main', 'catering', 'cargo']);
 export const groundServiceIdSchema = z.enum(['jetway', 'gpu', 'baggage', 'catering']);
+export const tugStatusSchema = z.enum(['none', 'inTransit', 'attached']);
 export const autobrakeModeSchema = z.enum(['off', 'lo', 'med', 'max']);
 export const fuelPumpIdSchema = z.enum(['l1', 'l2', 'c1', 'c2', 'r1', 'r2']);
 export const adirsIdSchema = z.enum(['ir1', 'ir2', 'ir3']);
@@ -255,6 +256,13 @@ export const systemsDtoSchema = z
       antiskid: z.boolean(),
       /** A pushback tug is attached and pushing. */
       pushback: z.boolean(),
+      /** The pushback tug; factors are -1 … 1 (speed: negative = back; steer: negative = left). */
+      tug: z.object({
+        status: tugStatusSchema,
+        systemEnabled: z.boolean(),
+        speedFactor: z.number(),
+        steerFactor: z.number(),
+      }),
     }),
     overhead: z.object({
       fuelPumps: z.record(fuelPumpIdSchema, z.boolean()),

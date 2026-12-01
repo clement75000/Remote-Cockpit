@@ -97,6 +97,9 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'ground.parkingBrake':
     case 'door.set':
     case 'groundService.toggle':
+    case 'pushback.tug':
+    case 'pushback.speed':
+    case 'pushback.steer':
     case 'brakes.autobrake':
     case 'brakes.antiskid':
     case 'fuel.pump':

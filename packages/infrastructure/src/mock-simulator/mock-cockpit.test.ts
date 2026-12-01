@@ -249,6 +249,25 @@ describe('MockSimulatorProvider commands', () => {
     expect(latest().overhead.externalPower).toEqual({ available: false, on: false });
   });
 
+  it('drives the tug up, attaches it, follows its factors and sends it away', async () => {
+    const { provider, scheduler, latest } = await connected();
+    await provider.execute({ type: 'pushback.tug', attached: true });
+    scheduler.advance(100);
+    expect(latest().ground.pushback).toBe(true);
+    expect(latest().ground.tug.status).toBe('inTransit');
+    scheduler.advance(3_000);
+    expect(latest().ground.tug).toMatchObject({ status: 'attached', systemEnabled: true });
+    await provider.execute({ type: 'pushback.speed', factor: -0.4 });
+    await provider.execute({ type: 'pushback.steer', factor: 0.3 });
+    scheduler.advance(100);
+    expect(latest().ground.tug).toMatchObject({ speedFactor: -0.4, steerFactor: 0.3 });
+    await provider.execute({ type: 'pushback.tug', attached: false });
+    scheduler.advance(100);
+    expect(latest().ground.tug).toMatchObject({ status: 'inTransit', speedFactor: 0 });
+    scheduler.advance(3_000);
+    expect(latest().ground).toMatchObject({ pushback: false, tug: { status: 'none' } });
+  });
+
   it('reacts within 30-100 ms, then finishes slow processes', async () => {
     const { provider, scheduler, latest } = await connected();
     await provider.execute({ type: 'apu.master', on: true });

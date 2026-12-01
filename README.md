@@ -37,6 +37,20 @@ Start with [docs/README.md](docs/README.md). It covers the 21 architecture deliv
 | `apps/web`   | React + Fluent UI web app, organised in six pilot sections                             |
 | `packages/*` | `domain`, `application`, the pure bounded contexts, the adapters, `ui` and `shared`    |
 
+## Contributing
+
+Issues and pull requests are welcome. Before you open a pull request:
+
+- Branch from `dev` and set the PR's base to **`dev`**, not `main` (GitHub suggests `main`). `main` only receives releases from `dev`.
+- Write commit messages as [Conventional Commits](https://www.conventionalcommits.org) with a scope, for example `fix(maps): …`.
+- Make sure `pnpm lint`, `pnpm typecheck` and `pnpm test` pass. CI runs them, plus the end-to-end tests, and a PR can't be merged until they pass.
+- Update the docs if behaviour changes.
+- Give any new dependency a GPL-3.0-compatible licence (`pnpm licenses:check`). Never add FlyByWire 3D models, liveries or logos, or Airbus proprietary data.
+
+The coding standards, the architecture rules and the definition of done are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Found a security problem?** Don't open an issue: report it privately as described in [SECURITY.md](SECURITY.md).
+
 ## Support
 
 Remote-Cockpit is free, with no paid version. If you'd like to support it, there's a Ko-fi link under **Settings › About**.
