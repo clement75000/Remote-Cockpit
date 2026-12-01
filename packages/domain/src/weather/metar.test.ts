@@ -10,6 +10,14 @@ const decode = (raw: string) => {
 };
 
 describe('parseMetar', () => {
+  it('drops the trailing = of a bulletin, in linear time on a long run of =', () => {
+    expect(decode('LFPG 211830Z 09006KT 9999 Q1016==').qnhHpa).toBe(1016);
+    const crafted = `LFPG ${'='.repeat(100_000)} Q1016`;
+    const started = Date.now();
+    expect(parseMetar(crafted, NOW)?.station).toBe('LFPG');
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
   it('decodes a European report', () => {
     const metar = decode('LFPG 211830Z 09006KT 9999 SCT036 SCT260 09/07 Q1016 NOSIG');
     expect(metar).toMatchObject({

@@ -35,7 +35,7 @@ import {
   type ServerMessage,
 } from '@remote-cockpit/shared';
 import { loadConfig, type AppConfig } from './config';
-import { composeApp, type CompositionOverrides } from './composition-root';
+import { composeApp, RATE_LIMIT_PER_MINUTE, type CompositionOverrides } from './composition-root';
 
 const CODE = '111111';
 
@@ -531,6 +531,28 @@ describe('VNAV (vertical profile)', () => {
       advice: 'none',
     });
     inbox.ws.terminate();
+  });
+});
+
+describe('rate limiting', () => {
+  const burst = async (app: FastifyInstance, remoteAddress: string, count: number) => {
+    let last = 0;
+    for (let i = 0; i < count; i += 1)
+      last = (await app.inject({ url: '/api/v1/health', remoteAddress })).statusCode;
+    return last;
+  };
+
+  it('answers 429 once a LAN device goes over its limit per minute', async () => {
+    const { app } = await start();
+    expect(await burst(app, '192.168.1.20', RATE_LIMIT_PER_MINUTE)).toBe(200);
+    expect(await burst(app, '192.168.1.20', 1)).toBe(429);
+    // Another device has its own budget.
+    expect(await burst(app, '192.168.1.21', 1)).toBe(200);
+  });
+
+  it('never limits this PC', async () => {
+    const { app } = await start();
+    expect(await burst(app, '127.0.0.1', RATE_LIMIT_PER_MINUTE + 1)).toBe(200);
   });
 });
 

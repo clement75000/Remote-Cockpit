@@ -98,6 +98,7 @@ function describePosition(state) {
 const level = (n) => (n >= 60 ? 'fatal' : n >= 50 ? 'error' : n >= 40 ? 'warn' : 'info');
 const cell = (value) =>
   String(value ?? '')
+    .replace(/\\/g, '\\\\')
     .replace(/\|/g, '\\|')
     .replace(/\r?\n/g, ' ')
     .slice(0, 200);

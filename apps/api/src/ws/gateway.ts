@@ -204,7 +204,9 @@ export const websocketGateway: FastifyPluginAsync<WebsocketGatewayOptions> = (se
     return Promise.resolve();
   });
 
-  server.get('/ws', { websocket: true }, (socket: WebSocket) => {
+  // Not rate limited: one long-lived socket per device that must authenticate in its first
+  // message, and the limiter's hooks break the upgrade handshake.
+  server.get('/ws', { websocket: true, config: { rateLimit: false } }, (socket: WebSocket) => {
     const send = (message: ServerMessage): void => {
       if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
     };
