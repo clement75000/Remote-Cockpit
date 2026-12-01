@@ -25,3 +25,8 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # @types/node follows the Node the API runs on (.nvmrc: 24, also the portable Node the
+      # installer ships). Bump its major by hand together with .nvmrc, never ahead of it.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
