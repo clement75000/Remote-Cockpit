@@ -20,7 +20,7 @@
     "@remote-cockpit/shared": "workspace:*"
   },
   "peerDependencies": {
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "peerDependenciesMeta": {
     "vitest": {
@@ -29,6 +29,6 @@
   },
   "devDependencies": {
     "@types/node": "24.19.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
