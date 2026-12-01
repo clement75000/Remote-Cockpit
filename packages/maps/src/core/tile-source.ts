@@ -15,10 +15,14 @@ export interface MapTileSource {
   readonly attribution: string;
 }
 
-const PLACEHOLDERS = /\{z\}.*\{x\}.*\{y\}|\{z\}.*\{y\}.*\{x\}/;
+/** `{z}`, then `{x}` and `{y}` in either order. indexOf: `.*` between them would backtrack. */
+const hasPlaceholders = (template: string): boolean => {
+  const z = template.indexOf('{z}');
+  return z >= 0 && template.includes('{x}', z + 3) && template.includes('{y}', z + 3);
+};
 /** http(s)://host[:port]/… with no whitespace. Pure regex: this package has no host APIs. */
 const HTTP_URL = /^https?:\/\/[a-z0-9.-]+(:\d{1,5})?(\/\S*)?$/i;
 
 /** A tile URL template must be http(s) and contain `{z}`, `{x}` and `{y}`. */
 export const isValidTileTemplate = (template: string): boolean =>
-  PLACEHOLDERS.test(template) && HTTP_URL.test(template);
+  hasPlaceholders(template) && HTTP_URL.test(template);

@@ -24,6 +24,28 @@ import { err, ok, type Result } from '@remote-cockpit/shared';
 type ParseResult<T> = Result<T, FlightPlanImportError>;
 const invalid = (reason: string): ParseResult<never> => err({ kind: 'invalidPlanFile', reason });
 
+/**
+ * Each `<name …>body</name>` element in `xml`, case-insensitive, without nesting. Found by scanning
+ * (indexOf and simple regexes) rather than one regex with backtracking, so a crafted file can't
+ * make it run in polynomial time: unterminated tags stop the scan.
+ */
+function* elements(
+  xml: string,
+  name: string,
+): Generator<{ readonly attributes: string; readonly body: string }, void, undefined> {
+  const open = new RegExp(`<${name}(?=[\\s>/])`, 'gi');
+  const close = new RegExp(`</${name}>`, 'gi');
+  for (let start = open.exec(xml); start; start = open.exec(xml)) {
+    const tagEnd = xml.indexOf('>', open.lastIndex);
+    if (tagEnd < 0) return;
+    close.lastIndex = tagEnd + 1;
+    const end = close.exec(xml);
+    if (!end) return;
+    yield { attributes: xml.slice(open.lastIndex, tagEnd), body: xml.slice(tagEnd + 1, end.index) };
+    open.lastIndex = close.lastIndex;
+  }
+}
+
 const tag = (xml: string, name: string): string | null => {
   const match = new RegExp(`<${name}>([^<]*)</${name}>`, 'i').exec(xml);
   const value = match?.[1]?.trim();
@@ -98,13 +120,10 @@ interface PlanWaypoint {
 
 function waypoints(xml: string): ParseResult<PlanWaypoint[]> {
   const result: PlanWaypoint[] = [];
-  for (const match of xml.matchAll(
-    /<ATCWaypoint\b[^>]*?(?:id="([^"]*)")?[^>]*>([\s\S]*?)<\/ATCWaypoint>/gi,
-  )) {
-    const body = match[2] ?? '';
+  for (const { attributes, body } of elements(xml, 'ATCWaypoint')) {
     const world = tag(body, 'WorldPosition');
     const where = world ? parseWorldPosition(world) : null;
-    const ident = tag(body, 'ICAOIdent') ?? match[1]?.trim() ?? '';
+    const ident = tag(body, 'ICAOIdent') ?? /\bid="([^"]*)"/i.exec(attributes)?.[1]?.trim() ?? '';
     if (!where || !ident) return invalid(`waypoint "${ident || '?'}" has no valid position`);
     result.push({
       ident: ident.toUpperCase(),
@@ -135,7 +154,8 @@ function routeString(points: readonly PlanWaypoint[]): string {
 }
 
 export const parseMsfsPlanFile: PlanFileParser = (content, now) => {
-  const plan = /<FlightPlan\.FlightPlan>([\s\S]*?)<\/FlightPlan\.FlightPlan>/i.exec(content)?.[1];
+  const [planElement] = elements(content, 'FlightPlan\\.FlightPlan');
+  const plan = planElement?.body;
   if (!plan) return invalid('not an MSFS flight plan (.pln) file');
   const parsed = waypoints(plan);
   if (!parsed.ok) return parsed;

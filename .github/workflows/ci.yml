@@ -1,36 +1,35 @@
-# Runner: the repository variable CI_RUNNER (Settings → Secrets and variables → Actions → Variables)
-#   - unset                              → GitHub-hosted ubuntu-latest
-#   - ["self-hosted","Windows","X64"]    → the self-hosted Windows runner (a JSON label list)
-#   - any single label, e.g. ubuntu-24.04
-# The same variable picks the runner of notify-installer.yml.
+# GitHub-hosted runners only. This repository is public, and a pull request runs the workflow file
+# from its own branch, so it could send its code to any runner registered here: never register a
+# self-hosted runner on it.
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
+
+# Read the code, nothing else: CI never writes to GitHub.
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# The same shell on every runner: PowerShell 7 (preinstalled on GitHub's, installed machine-wide on
-# the self-hosted Windows one).
+# PowerShell 7, preinstalled on GitHub's runners.
 defaults:
   run:
     shell: pwsh
 
 jobs:
   verify:
-    runs-on: ${{ startsWith(vars.CI_RUNNER, '[') && fromJSON(vars.CI_RUNNER) || vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Per runner and per job: runners on one host share a home folder, so the default
-          # ~/setup-pnpm is wiped by one job while another is using it (EBUSY).
-          dest: ${{ runner.temp }}/setup-pnpm
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -45,29 +44,36 @@ jobs:
       - run: pnpm audit --prod --audit-level high
 
   e2e:
-    runs-on: ${{ startsWith(vars.CI_RUNNER, '[') && fromJSON(vars.CI_RUNNER) || vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     needs: verify
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Per runner and per job: runners on one host share a home folder, so the default
-          # ~/setup-pnpm is wiped by one job while another is using it (EBUSY).
-          dest: ${{ runner.temp }}/setup-pnpm
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # System libraries are only needed (and only installable) on Linux.
-      - run: pnpm --filter @remote-cockpit/web exec playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+      # Chromium and its system libraries. Ubuntu's package servers time out now and then
+      # (security.ubuntu.com): try three times, 30 s apart, before failing the job.
+      - name: Install Chromium for Playwright
+        run: |
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            pnpm --filter @remote-cockpit/web exec playwright install --with-deps chromium
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Write-Output "::warning::Playwright install failed (attempt $attempt of 3)"
+            if ($attempt -lt 3) { Start-Sleep -Seconds 30 }
+          }
+          exit 1
       - run: pnpm e2e
         env:
-          # Isolated servers, so CI never reuses a dev server running on a self-hosted runner's host.
+          # Isolated servers: Playwright starts its own instead of reusing a running `pnpm dev`.
           E2E_WEB_PORT: 5183
           E2E_API_PORT: 4390
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
           path: apps/web/playwright-report

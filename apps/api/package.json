@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
-    "@fastify/static": "10.1.11",
+    "@fastify/rate-limit": "11.3.0",
+    "@fastify/static": "11.0.0",
     "@fastify/websocket": "11.3.7",
     "@remote-cockpit/application": "workspace:*",
     "@remote-cockpit/checklist": "workspace:*",
@@ -36,6 +37,6 @@
     "@types/ws": "8.18.2",
     "esbuild": "0.28.2",
     "tsx": "4.23.15",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
