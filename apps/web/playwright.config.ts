@@ -22,6 +22,9 @@ export default defineConfig({
   workers: 2,
   // Software-rendered maps are slow on shared runners: give each test a minute by default.
   timeout: 60_000,
+  // The same software maps keep the page's main thread busy on CI runners (no GPU): a page opened
+  // right after the map can take more than the default 5 s to render. Locally 5 s still holds.
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'list',

@@ -56,8 +56,17 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # System libraries are only needed (and only installable) on Linux.
-      - run: pnpm --filter @remote-cockpit/web exec playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+      # Chromium and its system libraries. Ubuntu's package servers time out now and then
+      # (security.ubuntu.com): try three times, 30 s apart, before failing the job.
+      - name: Install Chromium for Playwright
+        run: |
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            pnpm --filter @remote-cockpit/web exec playwright install --with-deps chromium
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Write-Output "::warning::Playwright install failed (attempt $attempt of 3)"
+            if ($attempt -lt 3) { Start-Sleep -Seconds 30 }
+          }
+          exit 1
       - run: pnpm e2e
         env:
           # Isolated servers: Playwright starts its own instead of reusing a running `pnpm dev`.
