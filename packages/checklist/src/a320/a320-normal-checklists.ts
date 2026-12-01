@@ -81,7 +81,13 @@ const COLD_AND_DARK: ChecklistDefinition = {
       response: 'AUTO',
       sensor: light('noSmoking', 'auto'),
     },
-    { id: 'nav-logo', challenge: 'NAV & LOGO LT', response: 'AS RQRD' },
+    {
+      id: 'nav-logo',
+      challenge: 'NAV & LOGO LT',
+      response: 'ON',
+      // Either system: SYS 1 or SYS 2.
+      sensor: oneOf(c('lighting.navLogo'), ['sys1', 'sys2']),
+    },
   ],
 };
 
@@ -90,7 +96,6 @@ const COCKPIT_PREPARATION: ChecklistDefinition = {
   title: 'COCKPIT PREPARATION',
   phase: 'preflight',
   items: [
-    { id: 'gear-pins', challenge: 'GEAR PINS & COVERS', response: 'REMOVED' },
     { id: 'fuel-pumps', challenge: 'FUEL PUMPS', response: 'ON', sensor: fuelPumps(true) },
     {
       id: 'parking-brake',
@@ -150,6 +155,13 @@ const BEFORE_START: ChecklistDefinition = {
       ),
     },
     { id: 'beacon', challenge: 'BEACON', response: 'ON', sensor: light('beacon', 'on') },
+    {
+      id: 'gear-pins',
+      challenge: 'GEAR PINS & COVERS',
+      response: 'REMOVED',
+      // The A32NX takes its gear pins, covers and chocks away when the beacon comes on.
+      sensor: light('beacon', 'on'),
+    },
   ],
 };
 
@@ -265,7 +277,15 @@ const TAXI: ChecklistDefinition = {
       response: 'MAX',
       sensor: equals(c('ground.autobrake'), 'max'),
     },
-    { id: 'to-config', challenge: 'T.O CONFIG', response: 'TEST' },
+    // PWS on AUTO before the test, so T.O CONFIG checks the configuration the takeoff uses.
+    { id: 'pws', challenge: 'PWS', response: 'AUTO', sensor: equals(c('radar.pws'), true) },
+    {
+      id: 'to-config',
+      challenge: 'T.O CONFIG',
+      response: 'TEST',
+      // T.O CONFIG NORMAL memo: the test passed and the configuration still holds.
+      sensor: equals(c('toConfigNormal'), true),
+    },
     { id: 'atc-clearance', challenge: 'ATC CLEARANCE', response: 'CONFIRMED' },
   ],
 };

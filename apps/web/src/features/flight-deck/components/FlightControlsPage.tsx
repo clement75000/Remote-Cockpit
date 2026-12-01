@@ -50,7 +50,7 @@ export function FlightControlsPage() {
             the main panel and pedestal integral lighting, not by OVHD INTEG LT. */}
         <PanelMaterial texture="a320" integral={systems.panelLights.integMainPanel}>
           <div className={mergeClasses(control.grid3, control.quadrantSpan3)}>
-            <ThrustPanel levers={thrustLevers} commands={commands} />
+            <ThrustPanel levers={thrustLevers} pitchTrim={pitchTrim} commands={commands} />
             {/* Everything beside the quadrant, so THRUST LEVERS gets the page's full height. */}
             <div className={control.besideTall} data-fctl="">
               {/* AUTO BRK in the room SPEED BRAKE leaves on its row. */}

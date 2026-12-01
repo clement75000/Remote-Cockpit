@@ -92,6 +92,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
     expect(state.ecamLights.eng).toBe(true);
     expect(state.ecamLights.bleed).toBe(false);
     expect(state.ecamLights.all).toBe(false);
+    expect(state.toConfigNormal).toBe(true);
     expect(state.ground).toEqual({
       parkingBrake: true,
       doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
@@ -772,8 +773,8 @@ describe('A32NX flight controls', () => {
         rudderTrim: -0.1,
         gearHandle: 0,
         gearNose: 0,
-        gearLeft: 0.4,
-        gearRight: 0.995,
+        gearLeft: 40,
+        gearRight: 99.5,
       }),
       at,
     );

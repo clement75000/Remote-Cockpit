@@ -15,18 +15,26 @@ const IDLE: ControlLifecycle = { status: 'idle', detail: null };
 /**
  * Lifecycle of the control acting on `targets` (domain `commandTarget`): `sending` lists targets
  * whose POST is still in flight (the pending overlay, docs §16.3); otherwise the latest entry of
- * the server's command log decides. The log is newest-change first.
+ * the server's command log decides. The log is newest-change first. Executions listed in `past`
+ * settled before the page opened: they are old news (the alert stack keeps them), so the control
+ * shows idle instead of replaying their failure every time the page is loaded.
  */
 export function controlLifecycle(
   log: CommandLogDto | undefined,
   targets: readonly string[],
   sending: readonly string[],
+  past: ReadonlySet<string> = new Set(),
 ): ControlLifecycle {
   if (targets.some((target) => sending.includes(target)))
     return { status: 'pending', detail: null };
   const latest = latestExecution(log, targets);
-  if (!latest) return IDLE;
+  if (!latest || past.has(latest.id)) return IDLE;
   return { status: latest.status, detail: latest.outcome?.detail ?? null };
+}
+
+/** Ids of the log's settled executions: what had already happened when a page opened. */
+export function settledIds(log: CommandLogDto): ReadonlySet<string> {
+  return new Set(log.recent.filter((e) => e.status !== 'pending').map((e) => e.id));
 }
 
 export function latestExecution(

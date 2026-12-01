@@ -50,7 +50,7 @@ const useStyles = makeStyles({
 /** Flight › MAP: the moving map, full height (what the pilot watches in flight). */
 export function MapPage() {
   const styles = useStyles();
-  return <MovingMap className={styles.fill} />;
+  return <MovingMap className={styles.fill} viewId="map" />;
 }
 
 /** Flight › F-PLN: the flight plan, like the MCDU F-PLN page. */
@@ -75,7 +75,7 @@ export function TaxiPage() {
   if (phone)
     return (
       <div className={styles.phone}>
-        <MovingMap className={styles.fill} />
+        <MovingMap className={styles.fill} viewId="taxi" />
         <BottomSheet
           title="TAXI"
           summary={
@@ -89,7 +89,7 @@ export function TaxiPage() {
     );
   return (
     <div className={styles.taxi}>
-      <MovingMap className={styles.fill} />
+      <MovingMap className={styles.fill} viewId="taxi" />
       <div className={styles.taxiSide}>
         <TaxiPanel />
         <AirportPanel />

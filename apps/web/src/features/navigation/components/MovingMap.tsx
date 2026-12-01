@@ -6,6 +6,7 @@ import { useMovingMap } from '../hooks/use-moving-map';
 import { useTaxiAlertSync } from '../hooks/use-taxi-alert-sync';
 import { taxiTooFast } from '../models/map-camera';
 import type { MapViewHandle } from '../map/MapView';
+import type { MapViewId } from '../state/map-view-store';
 import { MapControls } from './MapControls';
 import { TaxiAlerts } from './TaxiAlerts';
 import { useMovingMapStyles } from './moving-map-styles';
@@ -17,9 +18,13 @@ const MapView = lazy(() => import('../map/MapView').then((m) => ({ default: m.Ma
 
 /** Moving map (FR-NAV-01/02): own-ship, track vector, GS/TRK, north-up/track-up, auto-centre. */
 /** `className` lets a page size the map (e.g. full height); otherwise ~62 % of the viewport. */
-export function MovingMap({ className }: { readonly className?: string } = {}) {
+/** `viewId`: which page's remembered view (camera, follow) this map restores and updates. */
+export function MovingMap({
+  className,
+  viewId = 'map',
+}: { readonly className?: string; readonly viewId?: MapViewId } = {}) {
   const styles = useMovingMapStyles();
-  const map = useMovingMap();
+  const map = useMovingMap(viewId);
   useTaxiAlertSync(map.stale ? NO_ALERTS : map.alerts);
   const handle = useRef<MapViewHandle>(null);
   const [baseMapError, setBaseMapError] = useState(false);
@@ -49,6 +54,8 @@ export function MovingMap({ className }: { readonly className?: string } = {}) {
             sample={map.sample}
             orientation={map.orientation}
             follow={map.follow}
+            initialCamera={map.initialCamera}
+            onCameraChange={map.saveCamera}
             onUserMoved={map.onUserMoved}
             onBaseMapError={() => {
               setBaseMapError(true);

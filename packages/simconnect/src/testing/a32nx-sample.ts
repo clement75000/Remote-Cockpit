@@ -259,6 +259,7 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   ovhdInteg: 50,
   // ECAM control panel: the ENG page key lit (its brightness), the rest dark.
   ecpEng: 1,
+  toConfigNormal: 1,
   ecpBleed: 0,
   ecpPress: 0,
   ecpElec: 0,
@@ -280,9 +281,9 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   trimWheel: 22.857, // 0° THS
   rudderTrim: 0,
   gearHandle: 1,
-  gearNose: 1,
-  gearLeft: 1,
-  gearRight: 1,
+  gearNose: 100,
+  gearLeft: 100,
+  gearRight: 100,
   // FlyByWire's default throttle calibration, reverse and TO/GA on the axis.
   thr1RevOnAxis: 1,
   thr1TogaOnAxis: 1,

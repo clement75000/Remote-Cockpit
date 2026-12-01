@@ -240,6 +240,7 @@ export function coldAndDarkCockpit(): CockpitState {
       ovhdInteg: percent(0),
     },
     ecamLights: ECAM_LIGHTS_OFF,
+    toConfigNormal: false,
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
       speedbrake: { handle: percent(0), groundSpoilersArmed: false },

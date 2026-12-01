@@ -19,11 +19,9 @@ jobs:
       vars.INSTALLER_AUTOBUILD == 'true' &&
       contains(format(',{0},', vars.INSTALLER_AUTOBUILD_BRANCHES || 'main,dev'),
                format(',{0},', github.ref_name))
-    # Same runner switch as ci.yml (repository variable CI_RUNNER; unset = ubuntu-latest).
-    runs-on: ${{ startsWith(vars.CI_RUNNER, '[') && fromJSON(vars.CI_RUNNER) || vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     steps:
       - name: Send repository_dispatch to the installer repo
-        # PowerShell 7: on GitHub's runners, and installed machine-wide on the self-hosted one.
         shell: pwsh
         env:
           TOKEN: ${{ secrets.INSTALLER_DISPATCH_TOKEN }}

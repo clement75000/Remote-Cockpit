@@ -256,6 +256,19 @@ describe('VNAV page', () => {
     ]);
   });
 
+  it('lists the FMS T/D beside the computed T/D', () => {
+    const tod = PROFILE.tod.distanceFromOriginNm;
+    const fmsTod = tod + 20;
+    const profile = profileOf(
+      makePlan([{ kind: 'tod', position: east(fmsTod), distanceFromOriginNm: fmsTod }]),
+    );
+    renderPage(profile, statusAt(tod - 20, 0));
+    expect(tableColumn('WPT')).toEqual(['T/C', 'T/D', 'FMS T/D', 'KERAX', 'BOD']);
+    const row = tableColumn('WPT').indexOf('FMS T/D');
+    expect(tableColumn('TO GO')[row]).toBe('40 NM');
+    expect(tableColumn('PRED')[row]).toBe('FL350');
+  });
+
   it('waits for the aircraft before advising', () => {
     renderPage(PROFILE, null);
     expect(screen.getByRole('status').textContent).toContain('Waiting for the aircraft position');

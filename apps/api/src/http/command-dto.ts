@@ -201,6 +201,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     displays,
     panelLights,
     ecamLights,
+    toConfigNormal,
     flightControls,
     loading,
     simQnh,
@@ -221,6 +222,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     displays,
     panelLights,
     ecamLights,
+    toConfigNormal,
     flightControls,
     loading: loading && {
       ...loading,

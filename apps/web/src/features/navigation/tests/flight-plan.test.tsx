@@ -15,6 +15,7 @@ import { MovingMap } from '../components/MovingMap';
 import { simBriefRequest } from '../hooks/use-flight-plan';
 import { flightPlanFeatures, flightPlanLayers } from '../models/flight-plan-layers';
 import { formatAltitude, formatConstraint, formatDuration } from '../models/flight-plan-format';
+import { activeRowScrollTop, legPointDistances, markersByLeg } from '../models/flight-plan-markers';
 import { buildMapStyle } from '../models/map-style';
 
 vi.mock('../map/MapView', () => ({
@@ -231,7 +232,84 @@ describe('telemetry bridge', () => {
   });
 });
 
+/** The same plan with the FMS T/C on the first leg and T/D 10 NM after BIG. */
+const PLAN_WITH_MARKERS = buildFlightPlan({
+  ...PLAN,
+  waypoints: PLAN.legs.map((leg) => ({ ...leg.to, ...leg })),
+  markers: [
+    { kind: 'tod', position: at(WP2, 45, 10) },
+    { kind: 'toc', position: at(ORIGIN, 270, 15) },
+  ],
+});
+
+describe('flight plan profile markers', () => {
+  it('places T/C and T/D on the leg they lie on, measured from the previous waypoint', () => {
+    const byLeg = markersByLeg(PLAN_WITH_MARKERS);
+    expect([...byLeg.keys()]).toEqual([0, 2]);
+    expect(byLeg.get(0)?.[0]).toMatchObject({ ident: '(T/C)' });
+    expect(byLeg.get(0)?.[0]?.distanceFromPreviousNm).toBeCloseTo(15, 0);
+    expect(byLeg.get(2)?.[0]).toMatchObject({ ident: '(T/D)' });
+    expect(byLeg.get(2)?.[0]?.distanceFromPreviousNm).toBeCloseTo(10, 0);
+    expect(markersByLeg(PLAN).size).toBe(0);
+  });
+
+  it('measures each row of a cut leg from the row above, and from the aircraft when active', () => {
+    const tod = { kind: 'tod', ident: '(T/D)', distanceFromPreviousNm: 10 } as const;
+    const labels = (live: number | null) =>
+      legPointDistances(30, [tod], live).map((p) => [p.label, p.passed]);
+    // Planned: T/D 10 NM after the previous waypoint, the waypoint 20 NM after the T/D.
+    expect(labels(null)).toEqual([
+      ['10', false],
+      ['20', false],
+    ]);
+    // Active, T/D ahead: T/D from the aircraft, the waypoint still from the T/D.
+    expect(labels(25)).toEqual([
+      ['5.0', false],
+      ['20', false],
+    ]);
+    // Active, T/D passed: the waypoint from the aircraft.
+    expect(labels(12.3)).toEqual([
+      ['10', true],
+      ['12.3', false],
+    ]);
+  });
+
+  it('keeps the FROM row visible above the active row when scrolling to it', () => {
+    const geometry = { scrollTop: 40, boxTop: 100, headerHeight: 30, previousRowHeight: 28 };
+    expect(activeRowScrollTop({ ...geometry, rowTop: 500 })).toBe(382);
+    expect(activeRowScrollTop({ ...geometry, scrollTop: 0, rowTop: 150 })).toBe(0);
+  });
+});
+
 describe('FlightPlanPanel', () => {
+  it('shows the FMS T/D between the legs and scrolls to the active leg', () => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    try {
+      renderWith(<FlightPlanPanel fill />, { plan: PLAN_WITH_MARKERS });
+      const table = screen.getByRole('table', { name: 'Flight plan legs' });
+      const idents = within(table)
+        .getAllByRole('rowheader')
+        .map((cell) => cell.textContent);
+      expect(idents).toEqual(['(T/C)', 'OPALE', 'BIG', '(T/D)', 'EGLL']);
+      expect(within(table).getByTitle('Top of descent')).toBeDefined();
+      // MCDU distances: T/D from BIG, EGLL from the T/D.
+      const rows = within(table).getAllByRole('row');
+      const dist = (ident: string) =>
+        rows.find((r) => r.querySelector('th')?.textContent === ident)?.children[4]?.textContent;
+      expect(dist('(T/D)')).toBe('10');
+      expect(dist('EGLL')).toBe('20');
+      expect(scrolled).toHaveLength(1);
+      expect(scrolled[0]?.getAttribute('aria-current')).toBe('step');
+      expect(scrolled[0]?.textContent).toContain('BIG');
+    } finally {
+      // jsdom has no scrollIntoView of its own.
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    }
+  });
+
   it('shows the plan like an F-PLN page, with the active leg from the server', () => {
     renderWith(<FlightPlanPanel />);
     expect(screen.getByText('LFPG/27L → EGLL/27R')).toBeDefined();

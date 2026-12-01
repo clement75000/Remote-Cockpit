@@ -180,6 +180,7 @@ describe('applyMockCommand', () => {
     expect(applyAll([{ type: 'efis.baroMode', side: 'fo', mode: 'qnh' }], state).efis.fo.baro).toBe(
       1013,
     );
+    expect(applyAll([{ type: 'ecam.press', button: 'toConfig' }], state).toConfigNormal).toBe(true);
     // No ground power unit: the EXT PWR pushbutton does nothing.
     expect(applyMockCommand(start, { type: 'elec.externalPower', on: true }, flight)).toBe(start);
   });

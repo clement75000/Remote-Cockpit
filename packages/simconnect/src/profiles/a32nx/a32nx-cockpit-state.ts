@@ -565,6 +565,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['ecpFctl', lvar('A32NX_ECP_LIGHT_FLT_CTL')],
   ['ecpSts', lvar('A32NX_ECP_LIGHT_STS')],
   ['ecpClr', lvar('A32NX_ECP_LIGHT_CLR_1')],
+  // T.O CONFIG NORMAL memo: set by the FWS once a T.O CONFIG test passes (FBW SystemsHost).
+  ['toConfigNormal', lvar('A32NX_TO_CONFIG_NORMAL')],
   // Flight controls (pedestal)
   ['tla1', lvar('A32NX_AUTOTHRUST_TLA:1')],
   ['tla2', lvar('A32NX_AUTOTHRUST_TLA:2')],
@@ -574,11 +576,15 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['flapsSurface', lvar('A32NX_LEFT_FLAPS_POSITION_PERCENT')],
   ['trimWheel', lvar('A32NX_HYD_TRIM_WHEEL_PERCENT')],
   ['rudderTrim', simvar('RUDDER TRIM PCT', 'percent over 100')],
-  // Landing gear: lever, and each leg's extension (0 = up and locked, 1 = down and locked)
-  ['gearHandle', simvar('GEAR HANDLE POSITION', 'bool')],
-  ['gearNose', simvar('GEAR CENTER POSITION', 'percent over 100')],
-  ['gearLeft', simvar('GEAR LEFT POSITION', 'percent over 100')],
-  ['gearRight', simvar('GEAR RIGHT POSITION', 'percent over 100')],
+  // Landing gear: lever, and each leg's extension (0 = up and locked, 100 = down and locked).
+  // FBW's gear hydraulics drive these LVars (the 3D model animates from them); the native
+  // GEAR LEFT/RIGHT POSITION simvars don't follow the main legs, so they read UNLK when up.
+  // The lever is FBW's too (0 = up … 1 = down, animated): its systems catch GEAR_UP/DOWN and
+  // the native GEAR HANDLE POSITION lags behind, past the 1 s read-back window.
+  ['gearHandle', lvar('A32NX_GEAR_HANDLE_POSITION')],
+  ['gearNose', lvar('A32NX_GEAR_CENTER_POSITION')],
+  ['gearLeft', lvar('A32NX_GEAR_LEFT_POSITION')],
+  ['gearRight', lvar('A32NX_GEAR_RIGHT_POSITION')],
   // Throttle calibration (flyPad › Settings › Throttle), per lever: detents as axis values -1…1.
   // Not flight deck state: the command translation reads it to put the levers in a detent.
   ['thr1RevOnAxis', lvar('A32NX_THROTTLE_MAPPING_USE_REVERSE_ON_AXIS:1')],
@@ -1072,6 +1078,7 @@ export function toA32nxCockpitState(
       sts: v('ecpSts') > 0,
       rcl: false,
     },
+    toConfigNormal: v('toConfigNormal') > 0.5,
     flightControls: {
       thrustLevers: { lever1: leverAngle(v('tla1')), lever2: leverAngle(v('tla2')) },
       speedbrake: {
@@ -1086,9 +1093,9 @@ export function toA32nxCockpitState(
       ),
       rudderTrim: trimAngle(v('rudderTrim') * RUDDER_TRIM_LIMIT),
       landingGear: landingGear(on('gearHandle'), {
-        nose: v('gearNose') * 100,
-        left: v('gearLeft') * 100,
-        right: v('gearRight') * 100,
+        nose: v('gearNose'),
+        left: v('gearLeft'),
+        right: v('gearRight'),
       }),
     },
     loading: toA32nxLoadingState(v),
