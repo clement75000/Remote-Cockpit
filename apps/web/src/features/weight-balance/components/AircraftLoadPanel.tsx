@@ -19,6 +19,13 @@ const useStyles = makeStyles({
   value: { margin: 0, textAlign: 'right' },
   send: { minHeight: touchTarget.flightControl, fontWeight: tokens.fontWeightBold },
   status: { minHeight: '1.5em' },
+  /** SEND sits at the card's foot, by the hand, when the card is taller than its readouts. */
+  footer: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalS,
+    marginTop: 'auto',
+  },
 });
 
 export interface AircraftLoadPanelProps {
@@ -31,6 +38,8 @@ export interface AircraftLoadPanelProps {
   readonly sendDisabledReason: string | null;
   /** Lifecycle of the last loadsheet sent. */
   readonly commandStatus: ReactNode;
+  /** Placement in the page's grid. */
+  readonly className?: string | undefined;
 }
 
 const cgPair = (cg: AircraftLoadView['zeroFuelCg']) =>
@@ -40,7 +49,8 @@ const cgPair = (cg: AircraftLoadView['zeroFuelCg']) =>
 
 /** What the aircraft carries and the guarded SEND TO AIRCRAFT (FR-OPS-03). Presentational. */
 export function AircraftLoadPanel(props: AircraftLoadPanelProps) {
-  const { load, boarding, refuelling, onSend, sendDisabledReason, commandStatus } = props;
+  const { load, boarding, refuelling, onSend, sendDisabledReason, commandStatus, className } =
+    props;
   const styles = useStyles();
   const wb = useWeightBalanceStyles();
   const id = useId();
@@ -51,7 +61,8 @@ export function AircraftLoadPanel(props: AircraftLoadPanelProps) {
       id={`${id}-title`}
       icon="load"
       title="AIRCRAFT"
-      density="comfortable"
+      density="regular"
+      className={className}
       actions={<UnitSwitch kind="mass" />}
     >
       {load ? (
@@ -78,7 +89,7 @@ export function AircraftLoadPanel(props: AircraftLoadPanelProps) {
         {activity.length > 0 ? activity.join(' · ') : null}
       </div>
       {onSend && (
-        <>
+        <div className={styles.footer}>
           <Button
             className={styles.send}
             appearance="primary"
@@ -90,7 +101,7 @@ export function AircraftLoadPanel(props: AircraftLoadPanelProps) {
           </Button>
           {sendDisabledReason && <span className={wb.muted}>{sendDisabledReason}</span>}
           {commandStatus}
-        </>
+        </div>
       )}
     </Card>
   );
