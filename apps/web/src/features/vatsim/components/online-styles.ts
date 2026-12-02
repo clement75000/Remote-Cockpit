@@ -13,7 +13,7 @@ export const useOnlineStyles = makeStyles({
   grid: {
     display: 'grid',
     gap: tokens.spacingHorizontalM,
-    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
     alignItems: 'stretch',
   },
   /** A row of badges inside a card (ATIS letters), wrapping when narrow. */
@@ -25,6 +25,8 @@ export const useOnlineStyles = makeStyles({
   },
   mono: { fontFamily: tokens.fontFamilyMonospace, fontVariantNumeric: 'tabular-nums' },
   muted: { color: tokens.colorNeutralForeground3 },
+  /** Badges at reading size (Fluent's are 10–12 px; 13 px is the floor). */
+  readable: { fontSize: tokens.fontSizeBase300 },
   push: { marginInlineStart: 'auto' },
   sectionTitle: {
     margin: 0,

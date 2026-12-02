@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Badge, Body1, Caption1, Tooltip } from '@fluentui/react-components';
+import { Badge, Body1, Tooltip, mergeClasses } from '@fluentui/react-components';
 import type { AirportStationsDto } from '@remote-cockpit/shared';
 import { formatDistanceNm } from '../models/network-view';
 import { useOnlineStyles } from './online-styles';
@@ -34,14 +34,14 @@ export function AirportStationsCard({
       tags={
         <>
           {roles.map((role) => (
-            <Badge key={role} appearance="outline" size="small">
+            <Badge key={role} appearance="outline" size="large" className={styles.readable}>
               {role}
             </Badge>
           ))}
-          <Caption1 className={styles.muted}>{airport.name ?? 'Unknown airport'}</Caption1>
+          <Body1 className={styles.muted}>{airport.name ?? 'Unknown airport'}</Body1>
         </>
       }
-      actions={distance ? <Caption1 className={styles.muted}>{distance}</Caption1> : undefined}
+      actions={distance ? <Body1 className={styles.muted}>{distance}</Body1> : undefined}
     >
       {airport.controllers.length > 0 ? (
         <ul className={styles.list}>
@@ -65,7 +65,11 @@ export function AirportStationsCard({
               content={atis.lines.join(' ') || atis.callsign}
               relationship="description"
             >
-              <Badge appearance="tint" size="large" className={styles.mono}>
+              <Badge
+                appearance="tint"
+                size="extra-large"
+                className={mergeClasses(styles.mono, styles.readable)}
+              >
                 {atis.kind === 'departure' ? 'DEP ' : atis.kind === 'arrival' ? 'ARR ' : ''}ATIS{' '}
                 {atis.code ?? '?'} {atis.frequency}
               </Badge>
