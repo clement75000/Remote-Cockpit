@@ -4,22 +4,37 @@ import type { NetworkControllerDto } from '@remote-cockpit/shared';
 import { FACILITY_NAMES, comFrequency, tunedOn } from '../models/network-view';
 
 const useStyles = makeStyles({
+  /** Who (facility over callsign), frequency, key: fits a 300 px card without breaking a callsign. */
   row: {
     display: 'grid',
-    gridTemplateColumns: '3.5em minmax(0, 1fr) auto auto',
+    gridTemplateColumns: 'minmax(0, 1fr) auto auto',
     alignItems: 'center',
     gap: tokens.spacingHorizontalS,
     minHeight: touchTarget.standard,
   },
+  who: { display: 'flex', flexDirection: 'column', minWidth: 0 },
   facility: { fontFamily: tokens.fontFamilyMonospace, fontWeight: tokens.fontWeightBold },
-  callsign: { overflowWrap: 'anywhere', color: tokens.colorNeutralForeground2 },
+  callsign: {
+    color: tokens.colorNeutralForeground2,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
   frequency: {
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase500,
     fontWeight: tokens.fontWeightSemibold,
     fontVariantNumeric: 'tabular-nums',
   },
-  tune: { minHeight: touchTarget.standard, minWidth: '5.5em' },
+  // The page's main action: full reading size, the whole key the hit area.
+  tune: {
+    minHeight: touchTarget.standard,
+    minWidth: '6.5em',
+    fontSize: tokens.fontSizeBase300,
+    userSelect: 'none',
+  },
+  /** ACTIVE / STBY in the key's place, same width, so the row does not shift when tuned. */
+  tuned: { minWidth: '6.5em', justifyContent: 'center', fontSize: tokens.fontSizeBase300 },
 });
 
 export interface StationRowProps {
@@ -38,21 +53,27 @@ export function StationRow({ controller, com1, onTune }: StationRowProps) {
   const name = FACILITY_NAMES[controller.facility];
   return (
     <li className={styles.row}>
-      <span className={styles.facility} title={name}>
-        {controller.facility}
+      <span className={styles.who}>
+        <span className={styles.facility} title={name}>
+          {controller.facility}
+        </span>
+        <span className={styles.callsign}>{controller.callsign}</span>
       </span>
-      <span className={styles.callsign}>{controller.callsign}</span>
       <span className={styles.frequency} aria-label={`${name} frequency ${controller.frequency}`}>
         {controller.frequency}
       </span>
       {tuned ? (
-        <Badge appearance="tint" color={tuned === 'active' ? 'success' : 'informative'}>
+        <Badge
+          className={styles.tuned}
+          size="extra-large"
+          appearance="tint"
+          color={tuned === 'active' ? 'success' : 'informative'}
+        >
           {tuned === 'active' ? 'ACTIVE' : 'STBY'}
         </Badge>
       ) : (
         <Button
           className={styles.tune}
-          size="small"
           disabled={khz === null || onTune === null}
           aria-label={`Set ${controller.callsign} ${controller.frequency} in COM1 standby`}
           onClick={() => {

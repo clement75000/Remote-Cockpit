@@ -11,21 +11,90 @@ import {
 } from '../models/performance-draft';
 import { RUNWAY_CONDITION_LABELS } from '../models/performance-view';
 import { NumberEntry } from './NumberEntry';
-import { usePerformanceStyles } from './styles';
+import { ROW_LAYOUT, usePerformanceStyles } from './styles';
 import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { KG_PER_LB, M_PER_FT } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
+/** RUNWAY beside WEATHER, in rows: wide panels only. */
+const SIDE_BY_SIDE = '@container perf-fields (min-width: 740px)';
+/** Label, −, field, +, unit: one grid per group, its rows are the entries (subgrid). */
+const ROW_COLUMNS = `minmax(6.5rem, max-content) ${touchTarget.standard} minmax(4rem, 5.5rem) ${touchTarget.standard} max-content`;
+
 const useStyles = makeStyles({
-  fields: {
+  /** The entries adapt to the panel's own width (docs/architecture/17 §7). */
+  body: {
+    containerType: 'inline-size',
+    containerName: 'perf-fields',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalS,
+    minWidth: 0,
+  },
+  /** The weight and the prefill keys share a row; RESET kept apart, at the far end. */
+  top: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: touchTarget.gap },
+  /**
+   * Compact, so the prefill keys fit beside it; stacked, `minWidth: 0` stops the field's
+   * intrinsic width (Fluent's input) from stretching the group past the panel.
+   */
+  weight: {
+    flex: '0 1 15rem',
+    minWidth: 0,
+    // In rows every track is sized: the group takes that width, shrinking (the field) when alone.
+    [ROW_LAYOUT]: { flex: '0 1 auto' },
+  },
+  action: { minHeight: touchTarget.standard },
+  reset: { marginInlineStart: 'auto' },
+  groups: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalM,
+    [SIDE_BY_SIDE]: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      columnGap: tokens.spacingHorizontalL,
+    },
+  },
+  /** A group of entries: a grid of fields, or (wide) one row per entry. */
+  group: {
     display: 'grid',
     gap: tokens.spacingVerticalS,
-    gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+    // Two fields abreast from 424 px (2 × 13rem + gap): two keys and a five-digit field.
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 13rem), 1fr))',
+    alignContent: 'start',
+    [ROW_LAYOUT]: {
+      gridTemplateColumns: ROW_COLUMNS,
+      columnGap: touchTarget.gap,
+      rowGap: touchTarget.gap,
+      justifyContent: 'start',
+    },
   },
-  subtitle: { margin: 0, fontSize: tokens.fontSizeBase200, letterSpacing: '0.08em' },
-  actions: { display: 'flex', flexWrap: 'wrap', gap: touchTarget.gap },
-  sources: { margin: 0, paddingInlineStart: tokens.spacingHorizontalL },
+  subtitle: { margin: 0, gridColumn: '1 / -1' },
+  /** What FROM FLIGHT filled: one line of "a · b · c" (a list for assistive tech), not three. */
+  sources: {
+    listStyle: 'none',
+    margin: 0,
+    padding: 0,
+    display: 'flex',
+    flexWrap: 'wrap',
+    columnGap: tokens.spacingHorizontalS,
+    '& > li + li::before': { content: '"·"', marginInlineEnd: tokens.spacingHorizontalS },
+  },
+  /**
+   * RUNWAY / WEATHER: wide panels set the groups side by side, where the row labels (RWY LENGTH,
+   * WIND DIR…) already say it; the caption stays for screen readers only, and gives back a row.
+   */
+  subtitleWide: {
+    [SIDE_BY_SIDE]: {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      overflow: 'hidden',
+      clipPath: 'inset(50%)',
+      whiteSpace: 'nowrap',
+    },
+  },
 });
 
 type Draft = EnvironmentDraft & { readonly weightKg: number };
@@ -101,7 +170,7 @@ export function EntriesPanel(props: EntriesPanelProps) {
           {draft.place ? ` · ${draft.place}` : ''}
         </>
       }
-      density="comfortable"
+      density="regular"
       actions={
         <>
           <UnitSwitch kind="mass" />
@@ -109,39 +178,70 @@ export function EntriesPanel(props: EntriesPanelProps) {
         </>
       }
     >
-      <div className={styles.actions}>
-        {props.onFromFlight && (
-          <Button size="large" appearance="primary" onClick={props.onFromFlight}>
-            {props.fromFlightLabel}
+      <div className={styles.body}>
+        <div className={styles.top}>
+          <div className={mergeClasses(styles.group, styles.weight)}>{entry(props.weight)}</div>
+          {props.onFromFlight && (
+            <Button
+              className={styles.action}
+              size="large"
+              appearance="primary"
+              onClick={props.onFromFlight}
+            >
+              {props.fromFlightLabel}
+            </Button>
+          )}
+          <Button
+            className={mergeClasses(styles.action, styles.reset)}
+            size="large"
+            appearance="subtle"
+            onClick={props.onReset}
+          >
+            RESET
           </Button>
+        </div>
+        {props.sources.length > 0 && (
+          <ul className={mergeClasses(styles.sources, perf.muted)} aria-label="Prefilled from">
+            {props.sources.map((source) => (
+              <li key={source}>{source}</li>
+            ))}
+          </ul>
         )}
-        <Button size="large" appearance="subtle" onClick={props.onReset}>
-          RESET
-        </Button>
+        {/* The selectors together: the page's choices, then the runway condition. */}
+        <div className={perf.choices}>
+          {props.choices}
+          <SwitchSelector
+            label="RWY CONDITION (RWYCC)"
+            accessibleLabel="Runway condition code"
+            options={CONDITION_OPTIONS}
+            value={String(draft.condition)}
+            onSelect={(value) => {
+              const condition = conditionOf(value);
+              if (condition !== undefined) onChange({ condition });
+            }}
+          />
+        </div>
+        <div className={styles.groups}>
+          <section className={styles.group} aria-labelledby={`${id}-runway`}>
+            <h3
+              id={`${id}-runway`}
+              className={mergeClasses(styles.subtitle, perf.label, styles.subtitleWide)}
+            >
+              RUNWAY
+            </h3>
+            {RUNWAY_FIELDS.map(entry)}
+          </section>
+          <section className={styles.group} aria-labelledby={`${id}-weather`}>
+            <h3
+              id={`${id}-weather`}
+              className={mergeClasses(styles.subtitle, perf.label, styles.subtitleWide)}
+            >
+              WEATHER
+            </h3>
+            {WEATHER_FIELDS.map(entry)}
+          </section>
+        </div>
       </div>
-      {props.sources.length > 0 && (
-        <ul className={mergeClasses(styles.sources, perf.muted)} aria-label="Prefilled from">
-          {props.sources.map((source) => (
-            <li key={source}>{source}</li>
-          ))}
-        </ul>
-      )}
-      <div className={styles.fields}>{entry(props.weight)}</div>
-      <div className={perf.choices}>{props.choices}</div>
-      <h3 className={mergeClasses(styles.subtitle, perf.label)}>RUNWAY</h3>
-      <div className={styles.fields}>{RUNWAY_FIELDS.map(entry)}</div>
-      <SwitchSelector
-        label="RWY CONDITION (RWYCC)"
-        accessibleLabel="Runway condition code"
-        options={CONDITION_OPTIONS}
-        value={String(draft.condition)}
-        onSelect={(value) => {
-          const condition = conditionOf(value);
-          if (condition !== undefined) onChange({ condition });
-        }}
-      />
-      <h3 className={mergeClasses(styles.subtitle, perf.label)}>WEATHER</h3>
-      <div className={styles.fields}>{WEATHER_FIELDS.map(entry)}</div>
     </Card>
   );
 }

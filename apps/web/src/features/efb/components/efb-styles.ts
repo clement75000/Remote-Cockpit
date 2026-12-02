@@ -20,7 +20,8 @@ export const useEfbStyles = makeStyles({
   raw: {
     margin: 0,
     fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
+    // Reading size (13 px floor): raw METAR, TAF and OFP text is read in flight.
+    fontSize: tokens.fontSizeBase300,
     color: tokens.colorNeutralForeground2,
     overflowWrap: 'anywhere',
     whiteSpace: 'pre-wrap',

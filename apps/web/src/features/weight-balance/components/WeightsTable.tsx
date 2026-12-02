@@ -37,10 +37,12 @@ const useStyles = makeStyles({
 
 export interface WeightsTableProps {
   readonly view: LoadsheetView;
+  /** Placement in the page's grid. */
+  readonly className?: string | undefined;
 }
 
 /** ZFW, TOW and LW against their limits, with CGs (FR-OPS-01/02). Presentational. */
-export function WeightsTable({ view }: WeightsTableProps) {
+export function WeightsTable({ view, className }: WeightsTableProps) {
   const styles = useStyles();
   const wb = useWeightBalanceStyles();
   const id = useId();
@@ -52,7 +54,8 @@ export function WeightsTable({ view }: WeightsTableProps) {
       id={`${id}-title`}
       icon="weights"
       title="LOADSHEET"
-      density="comfortable"
+      density="regular"
+      className={className}
       actions={<UnitSwitch kind="mass" />}
     >
       <table className={mergeClasses(styles.table, wb.mono)}>

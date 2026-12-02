@@ -10,8 +10,21 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
   },
   search: { flex: '1 1 14em', maxWidth: '22em', minHeight: touchTarget.standard },
-  types: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalXS },
-  type: { minHeight: touchTarget.standard, minWidth: '5em' },
+  /**
+   * One row whatever the width: on a phone it scrolls sideways (a swipe) instead of wrapping onto
+   * three rows above the stations.
+   */
+  types: {
+    display: 'flex',
+    flex: '1 1 20em',
+    minWidth: 0,
+    gap: tokens.spacingHorizontalXS,
+    overflowX: 'auto',
+    overscrollBehaviorX: 'contain',
+    touchAction: 'pan-x',
+    scrollbarWidth: 'none',
+  },
+  type: { minHeight: touchTarget.standard, minWidth: '5em', flexShrink: 0, userSelect: 'none' },
 });
 
 export interface StationFilterBarProps {
