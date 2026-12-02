@@ -1,3 +1,4 @@
+import { mergeClasses } from '@fluentui/react-components';
 import { SwitchSelector } from '@remote-cockpit/ui';
 import type { AntiIce, TakeoffConf } from '@remote-cockpit/performance';
 import { useDeferredValue, useMemo } from 'react';
@@ -95,7 +96,7 @@ export function TakeoffPage() {
           }
         />
       </div>
-      <div className={perf.column}>
+      <div className={mergeClasses(perf.column, perf.result)}>
         <TakeoffResultPanel computation={computation} draft={settled} />
       </div>
     </div>

@@ -8,7 +8,14 @@ import { TakeoffPage } from './TakeoffPage';
 const BASE = '/ops/performance';
 
 const useStyles = makeStyles({
-  root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM },
+  // The pages lay out on this width (container `perf-page`), not the screen's.
+  root: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalM,
+    containerType: 'inline-size',
+    containerName: 'perf-page',
+  },
 });
 
 /** Operations › Performance: TAKEOFF and LANDING, one task per page (ADR-0018). */
