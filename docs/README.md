@@ -2,6 +2,7 @@
 
 ## Getting started
 
+- [User tutorial](user-tutorial.md): installing with App Installer, pairing a tablet, a first-session quick start, a full flight walkthrough, every page of the app, troubleshooting
 - [Running Remote Cockpit](running.md): prod, dev and mock modes, `start.ps1`, pnpm commands, pairing, recording
 
 ## Reading order
