@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { STALE_AFTER_MS } from '@remote-cockpit/domain';
 import {
   useAircraftState,
   useSimulatorConnection,
@@ -9,6 +8,7 @@ import { useChecklistDefinitions, useChecklistSession } from '../../checklist';
 import { useCommandLog } from '../../flight-deck';
 import {
   STALE_ALERT,
+  STALE_ALERT_AFTER_MS,
   linkAlerts,
   newCommandAlerts,
   staleAlerts,
@@ -52,7 +52,7 @@ function useLinkAndTelemetry(): void {
   const aircraftState = useAircraftState();
   const receivedAt = aircraftState.data ? aircraftState.dataUpdatedAt : null;
   const now = useNow(1_000);
-  const stale = staleAlerts(receivedAt, now, connected, STALE_AFTER_MS).length > 0;
+  const stale = staleAlerts(receivedAt, now, connected, STALE_ALERT_AFTER_MS).length > 0;
   useEffect(() => {
     sync('telemetry', stale ? [STALE_ALERT] : []);
   }, [stale, sync]);
