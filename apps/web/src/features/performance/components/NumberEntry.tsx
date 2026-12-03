@@ -1,24 +1,48 @@
-import { Button, Input, Label, makeStyles, tokens } from '@fluentui/react-components';
+import { Button, Input, Label, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { touchTarget } from '@remote-cockpit/ui';
 import { useId, useState } from 'react';
 import { parseNumber, roundTo, type NumericFieldSpec } from '../models/performance-draft';
+import { ROW_LAYOUT } from './styles';
 
 const useStyles = makeStyles({
-  root: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXXS },
+  root: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalXXS,
+    [ROW_LAYOUT]: {
+      display: 'grid',
+      gridTemplateColumns: 'subgrid',
+      gridColumn: '1 / -1',
+      alignItems: 'center',
+    },
+  },
+  /** Label and (stacked) unit on one line, above the stepper. */
+  head: {
+    display: 'flex',
+    alignItems: 'baseline',
+    gap: tokens.spacingHorizontalXS,
+    [ROW_LAYOUT]: { display: 'contents' },
+  },
   row: {
     display: 'grid',
-    gridTemplateColumns: 'auto minmax(64px, 1fr) auto auto',
+    // The field takes the width left by the keys, never narrower than five digits.
+    gridTemplateColumns: `${touchTarget.standard} minmax(5rem, 1fr) ${touchTarget.standard}`,
     alignItems: 'center',
     gap: touchTarget.gap,
+    [ROW_LAYOUT]: { display: 'contents' },
   },
   label: { fontWeight: tokens.fontWeightSemibold, letterSpacing: '0.04em' },
-  step: { minWidth: touchTarget.standard, minHeight: touchTarget.standard },
+  step: { minWidth: touchTarget.standard, minHeight: touchTarget.standard, userSelect: 'none' },
   input: {
+    minWidth: 0,
     minHeight: touchTarget.standard,
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase400,
   },
-  unit: { color: tokens.colorNeutralForeground3, minWidth: '28px' },
+  unit: { color: tokens.colorNeutralForeground3 },
+  /** The unit beside the label when stacked, after the + key in rows: one of the two shows. */
+  unitStacked: { [ROW_LAYOUT]: { display: 'none' } },
+  unitRow: { display: 'none', [ROW_LAYOUT]: { display: 'inline' } },
 });
 
 export interface NumberEntryProps {
@@ -44,6 +68,7 @@ export function NumberEntry({ spec, value: base, onChange: setBase, display }: N
     setBase(display ? Math.round(display.toBase(shown)) : shown);
   };
   const id = useId();
+  const unit = display?.unit ?? spec.unit;
   const [text, setText] = useState(String(value));
   const [shown, setShown] = useState(value);
   if (shown !== value) {
@@ -56,9 +81,12 @@ export function NumberEntry({ spec, value: base, onChange: setBase, display }: N
   };
   return (
     <div className={styles.root}>
-      <Label htmlFor={id} className={styles.label}>
-        {spec.label}
-      </Label>
+      <div className={styles.head}>
+        <Label htmlFor={id} className={styles.label}>
+          {spec.label}
+        </Label>
+        <span className={mergeClasses(styles.unit, styles.unitStacked)}>{unit}</span>
+      </div>
       <div className={styles.row}>
         <Button
           className={styles.step}
@@ -90,7 +118,7 @@ export function NumberEntry({ spec, value: base, onChange: setBase, display }: N
         >
           +
         </Button>
-        <span className={styles.unit}>{display?.unit ?? spec.unit}</span>
+        <span className={mergeClasses(styles.unit, styles.unitRow)}>{unit}</span>
       </div>
     </div>
   );

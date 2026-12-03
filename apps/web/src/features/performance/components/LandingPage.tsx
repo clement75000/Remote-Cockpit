@@ -1,3 +1,4 @@
+import { mergeClasses } from '@fluentui/react-components';
 import { SwitchSelector } from '@remote-cockpit/ui';
 import { LANDING_BRAKINGS, type LandingConf } from '@remote-cockpit/performance';
 import { useDeferredValue, useMemo } from 'react';
@@ -88,7 +89,7 @@ export function LandingPage() {
           }
         />
       </div>
-      <div className={perf.column}>
+      <div className={mergeClasses(perf.column, perf.result)}>
         <LandingResultPanel computation={computation} draft={settled} />
       </div>
     </div>

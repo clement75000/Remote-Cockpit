@@ -66,7 +66,9 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `pnpm exec vite --port ${String(WEB_PORT)} --strictPort`,
+      // Isolated servers run beside the developer's own `pnpm dev`: Vite's one-dev-server-per-project
+      // lock would refuse to start them.
+      command: `pnpm exec vite --port ${String(WEB_PORT)} --strictPort${isolated ? ' --bypass-lock' : ''}`,
       url: `http://localhost:${String(WEB_PORT)}`,
       env: { RC_API_URL: `http://127.0.0.1:${String(API_PORT)}` },
       reuseExistingServer: reuse,

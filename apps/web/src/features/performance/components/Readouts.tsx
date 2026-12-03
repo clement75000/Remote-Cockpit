@@ -3,17 +3,21 @@ import { aviationVars } from '@remote-cockpit/ui';
 import { usePerformanceStyles } from './styles';
 
 const useStyles = makeStyles({
+  /** The readouts follow the result panel's width: all in one row, else two by two. */
+  frame: { containerType: 'inline-size', minWidth: 0 },
   readouts: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(88px, 1fr))',
     gap: tokens.spacingHorizontalS,
     margin: 0,
+    // Never three and one: below four abreast, two by two.
+    '@container (max-width: 375px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
   },
   readout: {
     display: 'flex',
     flexDirection: 'column-reverse',
     alignItems: 'center',
-    padding: tokens.spacingVerticalS,
+    padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalXS}`,
     borderRadius: tokens.borderRadiusMedium,
     backgroundColor: tokens.colorNeutralBackground3,
   },
@@ -24,7 +28,7 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightBold,
     color: aviationVars.avSelected,
   },
-  term: { fontSize: tokens.fontSizeBase200, letterSpacing: '0.08em' },
+  term: { fontSize: tokens.fontSizeBase300, letterSpacing: '0.08em' },
   facts: {
     display: 'grid',
     gridTemplateColumns: 'max-content 1fr',
@@ -47,14 +51,16 @@ export function PrimaryReadouts({ items }: { readonly items: readonly ReadoutIte
   const styles = useStyles();
   const perf = usePerformanceStyles();
   return (
-    <dl className={styles.readouts}>
-      {items.map((item) => (
-        <div key={item.label} className={styles.readout}>
-          <dt className={mergeClasses(styles.term, perf.label)}>{item.label}</dt>
-          <dd className={mergeClasses(styles.value, perf.mono)}>{item.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className={styles.frame}>
+      <dl className={styles.readouts}>
+        {items.map((item) => (
+          <div key={item.label} className={styles.readout}>
+            <dt className={mergeClasses(styles.term, perf.label)}>{item.label}</dt>
+            <dd className={mergeClasses(styles.value, perf.mono)}>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

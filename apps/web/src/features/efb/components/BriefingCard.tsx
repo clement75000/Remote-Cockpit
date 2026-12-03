@@ -1,4 +1,4 @@
-import { Badge, Body1, Caption1, makeStyles, tokens } from '@fluentui/react-components';
+import { Body1, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import type { AirportBriefing } from '@remote-cockpit/domain';
 import { StatusLight } from '@remote-cockpit/ui';
 import { Card } from '../../../shared/components/Card';
@@ -13,11 +13,37 @@ import {
   formatRunwayWind,
   formatTransition,
 } from '../models/briefing-view';
-import { useEfbStyles } from './efb-styles';
 import { FigureList } from './FigureList';
+import { RawWeather } from './RawWeather';
 
 const useStyles = makeStyles({
+  /** The card's own width decides its layout (docs/architecture/17 §7). */
+  body: { containerType: 'inline-size', minWidth: 0 },
+  /** Wide cards: the briefing on the left, the raw weather beside it instead of under it. */
+  columns: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalS,
+    '@container (min-width: 720px)': {
+      display: 'grid',
+      gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+      columnGap: tokens.spacingHorizontalXL,
+      alignItems: 'start',
+    },
+  },
+  /** Groups of figures with air between them: the eye finds the group, then the line. */
+  section: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM, minWidth: 0 },
+  weather: { gap: tokens.spacingVerticalS },
   meta: { display: 'flex', gap: tokens.spacingHorizontalS, flexWrap: 'wrap', alignItems: 'center' },
+  /** Where the weather comes from: written, outlined, at reading size. */
+  source: {
+    paddingInline: tokens.spacingHorizontalS,
+    borderRadius: tokens.borderRadiusCircular,
+    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
+    color: tokens.colorNeutralForeground2,
+    fontSize: tokens.fontSizeBase300,
+  },
+  /** The threats are what the briefing is for: the largest line of the card. */
   threats: {
     listStyle: 'none',
     margin: 0,
@@ -26,13 +52,13 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     gap: tokens.spacingVerticalXS,
   },
-  note: { color: tokens.colorNeutralForeground3 },
+  threat: { fontSize: tokens.fontSizeBase400, lineHeight: tokens.lineHeightBase400 },
+  category: { fontSize: tokens.fontSizeBase300 },
 });
 
 /** One briefing: threats first, then the items in the order they are briefed. */
 export function BriefingCard({ briefing }: { readonly briefing: AirportBriefing }) {
   const styles = useStyles();
-  const efb = useEfbStyles();
   const departure = briefing.kind === 'departure';
   const title = `${departure ? 'Departure' : 'Arrival'} ${briefing.icao}`;
   const id = `briefing-${briefing.kind}`;
@@ -53,66 +79,92 @@ export function BriefingCard({ briefing }: { readonly briefing: AirportBriefing 
         </>
       }
     >
-      <div className={styles.meta}>
-        {briefing.name ? <Body1>{briefing.name}</Body1> : null}
-        <Badge appearance="outline" size="small">
-          {WEATHER_SOURCE_LABEL[briefing.weatherSource]}
-        </Badge>
-        {metar?.flightCategory ? (
-          <StatusLight
-            tone={metar.flightCategory === 'VFR' ? 'normal' : 'caution'}
-            label={metar.flightCategory}
-          />
-        ) : null}
+      <div className={styles.body}>
+        <div className={styles.columns}>
+          <div className={styles.section}>
+            <div className={styles.meta}>
+              {briefing.name ? <Body1>{briefing.name}</Body1> : null}
+              <span className={styles.source}>{WEATHER_SOURCE_LABEL[briefing.weatherSource]}</span>
+              {metar?.flightCategory ? (
+                <StatusLight
+                  tone={metar.flightCategory === 'VFR' ? 'normal' : 'caution'}
+                  label={metar.flightCategory}
+                  labelClassName={styles.category}
+                />
+              ) : null}
+            </div>
+            {briefing.threats.length > 0 ? (
+              <ul className={styles.threats} aria-label={`Threats, ${title}`}>
+                {briefing.threats.map((threat) => (
+                  <li key={threat.code}>
+                    <StatusLight
+                      tone={THREAT_TONE[threat.level]}
+                      label={threat.message}
+                      labelClassName={styles.threat}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <StatusLight
+                tone="normal"
+                label="No threat found in the weather"
+                labelClassName={styles.threat}
+              />
+            )}
+            <FigureList
+              title="Runway and procedure"
+              rows={[
+                ['Runway', briefing.runway],
+                ['Runway wind', formatRunwayWind(briefing.runwayWind)],
+                [departure ? 'SID' : 'STAR', briefing.procedure],
+                ['Approach', briefing.approach],
+              ]}
+            />
+            <FigureList
+              title="Levels"
+              rows={[
+                ['Initial cruise', formatLevel(briefing.cruiseAltitudeFt)],
+                ['Transition', formatTransition(briefing.transition)],
+              ]}
+            />
+            <FigureList
+              title="Weather"
+              rows={[
+                ['Wind', metar ? formatWind(metar.wind) : null],
+                ['Visibility', metar ? formatVisibility(metar) : null],
+                ['Temp / dew', metar ? formatTemperature(metar) : null],
+                ['QNH', metar ? formatPressure(metar) : null],
+              ]}
+            />
+            <FigureList
+              title="Airport and fuel"
+              rows={[
+                [
+                  'Elevation',
+                  briefing.elevationFt === null
+                    ? null
+                    : formatLength(ftToM(briefing.elevationFt), lengthUnit),
+                ],
+                [
+                  departure ? 'Takeoff fuel' : 'Landing fuel',
+                  briefing.fuelKg === null ? null : formatMass(briefing.fuelKg, massUnit),
+                ],
+                [
+                  'Alternate',
+                  briefing.alternate
+                    ? `${briefing.alternate.icao}${briefing.alternate.flightCategory ? ` (${briefing.alternate.flightCategory})` : ''}`
+                    : null,
+                ],
+              ]}
+            />
+          </div>
+          <div className={mergeClasses(styles.section, styles.weather)}>
+            {metar ? <RawWeather label="METAR" text={metar.raw} /> : null}
+            {briefing.taf ? <RawWeather label="TAF" text={briefing.taf} /> : null}
+          </div>
+        </div>
       </div>
-      {briefing.threats.length > 0 ? (
-        <ul className={styles.threats} aria-label={`Threats, ${title}`}>
-          {briefing.threats.map((threat) => (
-            <li key={threat.code}>
-              <StatusLight tone={THREAT_TONE[threat.level]} label={threat.message} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <StatusLight tone="normal" label="No threat found in the weather" />
-      )}
-      <FigureList
-        rows={[
-          ['Runway', briefing.runway],
-          ['Runway wind', formatRunwayWind(briefing.runwayWind)],
-          [departure ? 'SID' : 'STAR', briefing.procedure],
-          ['Approach', briefing.approach],
-          ['Initial cruise', formatLevel(briefing.cruiseAltitudeFt)],
-          ['Transition', formatTransition(briefing.transition)],
-          ['Wind', metar ? formatWind(metar.wind) : null],
-          ['Visibility', metar ? formatVisibility(metar) : null],
-          ['Temp / dew', metar ? formatTemperature(metar) : null],
-          ['QNH', metar ? formatPressure(metar) : null],
-          [
-            'Elevation',
-            briefing.elevationFt === null
-              ? null
-              : formatLength(ftToM(briefing.elevationFt), lengthUnit),
-          ],
-          [
-            departure ? 'Takeoff fuel' : 'Landing fuel',
-            briefing.fuelKg === null ? null : formatMass(briefing.fuelKg, massUnit),
-          ],
-          [
-            'Alternate',
-            briefing.alternate
-              ? `${briefing.alternate.icao}${briefing.alternate.flightCategory ? ` (${briefing.alternate.flightCategory})` : ''}`
-              : null,
-          ],
-        ]}
-      />
-      {metar ? <p className={efb.raw}>{metar.raw}</p> : null}
-      {briefing.taf ? <p className={efb.raw}>{briefing.taf}</p> : null}
-      {briefing.runwayWind ? (
-        <Caption1 className={styles.note}>
-          Runway wind uses the runway number as its heading: approximate.
-        </Caption1>
-      ) : null}
     </Card>
   );
 }

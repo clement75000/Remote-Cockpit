@@ -13,6 +13,7 @@ import {
   formatRunwayWind,
   formatTransition,
   THREAT_TONE,
+  weatherLines,
 } from '../models/briefing-view';
 import {
   formatDuration,
@@ -152,6 +153,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
   current = null;
+});
+
+describe('raw weather lines', () => {
+  it('puts each TAF change group on its own line, PROB with its TEMPO', () => {
+    expect(
+      weatherLines(
+        'EDDM 011700Z 0118/0224 12004KT 5000 BR OVC003 TEMPO 0118/0209 1000 BR OVC001 ' +
+          'PROB40 TEMPO 0118/0209 0600 FZFG\nBECMG 0209/0212 SCT003 FM021200 VRB03KT 7000 NSC',
+      ),
+    ).toEqual([
+      'EDDM 011700Z 0118/0224 12004KT 5000 BR OVC003',
+      'TEMPO 0118/0209 1000 BR OVC001',
+      'PROB40 TEMPO 0118/0209 0600 FZFG',
+      'BECMG 0209/0212 SCT003',
+      'FM021200 VRB03KT 7000 NSC',
+    ]);
+  });
+
+  it('keeps a METAR on one line', () => {
+    expect(weatherLines('  LFLL 012300Z 26008KT 9999 FEW030 Q1016 NOSIG ')).toEqual([
+      'LFLL 012300Z 26008KT 9999 FEW030 Q1016 NOSIG',
+    ]);
+    expect(weatherLines('')).toEqual([]);
+  });
 });
 
 describe('OFP display', () => {
