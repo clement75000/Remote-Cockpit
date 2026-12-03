@@ -1,0 +1,305 @@
+// Runs one sim-session step against the running app and the real simulator, then exits.
+//
+//   node run-step.mjs <step.mjs> [--record] [--pilot-ready] [--session <dir>] [--config <flight.json>]
+//
+// --record   also records the app (Playwright video, tablet viewport), the MSFS screen (ffmpeg
+//            ddagrab + NVENC) and the game sound (WASAPI loopback), and appends the start times to
+//            <session>/marks.jsonl so compose.mjs can line them up.
+// Without --record the step just drives the app (a smooth real-sim test run).
+//
+// The browser profile (pairing token) is shared by all steps: run ONE step at a time. To end a
+// running step cleanly, create <session>/STOP (never kill it: videos are then left unindexed).
+import { createRequire } from 'node:module';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { execFileSync, spawn } from 'node:child_process';
+import { addTouchOverlay } from './touch-overlay.mjs';
+import { constants as osc, setPriority } from 'node:os';
+
+// The sim comes first: this process and everything it starts (Chromium, ffmpeg, the audio
+// recorder inherit a below-normal priority class on Windows) yield the CPU to MSFS. At normal
+// priority they starved the sim's sound (audible drop-outs) and frames on a 4-core CPU.
+try {
+  setPriority(0, osc.priority.PRIORITY_BELOW_NORMAL);
+} catch {
+  /* best effort */
+}
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, '../../../..');
+const require = createRequire(join(repo, 'apps/web/package.json'));
+const { chromium } = require('@playwright/test');
+
+const argv = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = argv.indexOf(name);
+  return i >= 0 ? argv[i + 1] : fallback;
+};
+const stepFile = resolve(argv[0]);
+const name = basename(stepFile, '.mjs');
+const record = argv.includes('--record');
+const root = join(repo, '.data', 'sim-sessions');
+// Local date (toISOString is UTC: a session after midnight landed in yesterday's folder).
+const today = new Date().toLocaleDateString('sv-SE');
+const session = resolve(opt('--session', join(root, today)));
+const configFile = opt(
+  '--config',
+  existsSync(join(session, 'flight.json'))
+    ? join(session, 'flight.json')
+    : join(here, '..', 'flight.example.json'),
+);
+const config = JSON.parse(readFileSync(configFile, 'utf8'));
+const BASE = config.baseUrl ?? 'http://127.0.0.1:4380';
+mkdirSync(join(session, 'shots'), { recursive: true });
+rmSync(join(session, 'STOP'), { force: true });
+
+// Camera lock (<session>/PILOT, see lib.mjs): --pilot-ready releases it after the pilot's "ready"
+// for MCDU work. A taxi lock is never released here: only AP1 (auto() in 70-takeoff) ends it.
+const lockFile = join(session, 'PILOT');
+if (existsSync(lockFile)) {
+  const reason = readFileSync(lockFile, 'utf8').trim();
+  if (argv.includes('--pilot-ready') && !/taxi/i.test(reason)) {
+    rmSync(lockFile, { force: true });
+    console.log(`camera lock released (pilot ready after: ${reason})`);
+  } else console.log(`camera LOCKED, no cuts this step: pilot ${reason}`);
+}
+
+function findFfmpeg() {
+  if (process.env.FFMPEG) return process.env.FFMPEG;
+  try {
+    return execFileSync('where', ['ffmpeg'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
+  } catch {
+    /* best effort */
+  }
+  const pkgs = join(process.env.LOCALAPPDATA ?? '', 'Microsoft', 'WinGet', 'Packages');
+  for (const d of existsSync(pkgs) ? readdirSync(pkgs) : [])
+    if (d.startsWith('Gyan.FFmpeg'))
+      for (const b of readdirSync(join(pkgs, d))) {
+        const exe = join(pkgs, d, b, 'bin', 'ffmpeg.exe');
+        if (existsSync(exe)) return exe;
+      }
+  throw new Error('ffmpeg not found: winget install --id Gyan.FFmpeg -e');
+}
+
+const size = { width: 1180, height: 820 };
+// App video size; capture.appWidth (default 1080) trades sharpness for CPU.
+const appWidth = config.capture?.appWidth ?? 1080;
+const videoSize = {
+  width: appWidth,
+  height: Math.round((appWidth * size.height) / size.width / 2) * 2,
+};
+const videoDir = join(session, 'video', name);
+const context = await chromium.launchPersistentContext(join(root, 'browser-profile'), {
+  headless: true,
+  viewport: size,
+  colorScheme: 'dark',
+  // The browser draws with the GPU (ANGLE D3D11): SwiftShader (software WebGL) rendering the map
+  // on the CPU during camera cuts cost the sim 14 s of sound per minute. RC_BROWSER_GPU=0 falls back.
+  args:
+    process.env.RC_BROWSER_GPU === '0'
+      ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']
+      : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
+});
+const page = context.pages()[0] ?? (await context.newPage());
+// Touch indicator on the tablet video (ring + control name at each tap): on for recorded takes,
+// TOUCH=0 turns it off, TOUCH=1 turns it on without recording.
+if ((record && process.env.TOUCH !== '0') || process.env.TOUCH === '1')
+  await addTouchOverlay(context, page);
+const startMs = Date.now();
+
+// App video: DevTools screencast JPEG frames → ffmpeg on the GPU (NVENC) → video/<step>/app.mkv.
+// Playwright's recordVideo encodes VP8 in software, and on a 4-core CPU that starved the sim
+// (sound drop-outs, lost frames). Frames go out at a steady 25 fps against the wall clock (the
+// latest frame repeats while the page is still), so app.mkv stays in sync from appStartMs.
+const APP_FPS = 25;
+let appRec = null;
+let appStartMs = null;
+if (record) {
+  mkdirSync(videoDir, { recursive: true });
+  const nvenc = (config.capture?.encoder ?? 'h264_nvenc') === 'h264_nvenc';
+  const proc = spawn(
+    findFfmpeg(),
+    [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-y',
+      '-f',
+      'image2pipe',
+      '-c:v',
+      'mjpeg',
+      '-framerate',
+      String(APP_FPS),
+      '-i',
+      '-',
+      '-vf',
+      'scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p',
+      ...(nvenc
+        ? ['-c:v', 'h264_nvenc', '-preset', 'p4', '-cq', '23']
+        : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23']),
+      join(videoDir, 'app.mkv'),
+    ],
+    { stdio: ['pipe', 'inherit', 'inherit'] },
+  );
+  proc.stdin.on('error', () => undefined);
+  const cdp = await context.newCDPSession(page);
+  let latest = null;
+  cdp.on('Page.screencastFrame', ({ data, sessionId }) => {
+    latest = Buffer.from(data, 'base64');
+    cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => undefined);
+  });
+  await cdp.send('Page.startScreencast', {
+    format: 'jpeg',
+    quality: 85,
+    maxWidth: videoSize.width,
+    maxHeight: videoSize.height,
+  });
+  appStartMs = Date.now();
+  let sent = 0;
+  const timer = setInterval(() => {
+    if (!latest) return;
+    const due = Math.floor(((Date.now() - appStartMs) * APP_FPS) / 1000);
+    while (sent < due) {
+      proc.stdin.write(latest);
+      sent++;
+    }
+  }, 1000 / APP_FPS);
+  appRec = {
+    path: join(videoDir, 'app.mkv'),
+    stop: async () => {
+      clearInterval(timer);
+      await cdp.send('Page.stopScreencast').catch(() => undefined);
+      const exited = new Promise((r) => proc.once('exit', r));
+      proc.stdin.end();
+      await exited;
+    },
+  };
+}
+
+// Game picture and sound.
+let game = null;
+let gameStartMs = null;
+let audio = null;
+let audioStartMs = null;
+if (record) {
+  mkdirSync(videoDir, { recursive: true });
+  const cap = config.capture ?? {};
+  const encoder = cap.encoder ?? 'h264_nvenc';
+  const grab = `ddagrab=output_idx=${cap.outputIdx ?? 0}:framerate=30`;
+  // NVENC: the frames stay on the GPU (ddagrab crops with video_size/offset, NVENC takes the D3D11
+  // frames as they are). The old hwdownload path copied every frame to the CPU and back, and the
+  // sim dropped to ~17 fps on a 4-core CPU. Software encoders still need the CPU path.
+  const [cw, ch, cx, cy] = (cap.crop ?? '').split(':');
+  const region = cap.crop ? `:video_size=${cw}x${ch}:offset_x=${cx}:offset_y=${cy}` : '';
+  const videoArgs =
+    encoder === 'h264_nvenc'
+      ? ['-i', `${grab}${region}`, '-c:v', encoder, '-preset', 'p4', '-cq', '21']
+      : [
+          '-i',
+          `${grab},hwdownload,format=bgra${cap.crop ? `,crop=${cap.crop}` : ''}`,
+          '-c:v',
+          encoder,
+          '-pix_fmt',
+          'yuv420p',
+        ];
+  game = spawn(
+    findFfmpeg(),
+    [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      ...videoArgs,
+      join(videoDir, 'game.mkv'),
+    ],
+    { stdio: ['pipe', 'inherit', 'inherit'] },
+  );
+  gameStartMs = Date.now();
+  const python = join(root, 'audio-venv', 'Scripts', 'python.exe');
+  if (existsSync(python)) {
+    audio = spawn(
+      python,
+      ['-I', join(here, 'audio_rec.py'), join(videoDir, 'game.wav'), cap.audioDevice ?? 'Speakers'],
+      {
+        stdio: ['pipe', 'pipe', 'ignore'],
+      },
+    );
+    audio.stdout.on('data', (d) => {
+      const m = String(d).match(/audio-start (\d+)/);
+      if (m) audioStartMs = Number(m[1]);
+    });
+  } else console.log('no audio venv: recording without game sound (see SKILL.md setup)');
+}
+
+mkdirSync(join(session, 'logs'), { recursive: true });
+const logFile = join(session, 'logs', `${name}.log`);
+const log = (msg) => {
+  const line = `[${((Date.now() - startMs) / 1000).toFixed(1)}s] ${msg}`;
+  console.log(line);
+  appendFileSync(
+    logFile,
+    `${line}
+`,
+  );
+};
+const shot = async (label) => {
+  const path = join(session, 'shots', `${name}-${label}.png`);
+  await page.screenshot({ path }).catch(() => undefined);
+  log(`shot ${path}`);
+};
+const wait = (s) => page.waitForTimeout(s * 1000);
+
+let failed = false;
+try {
+  const step = await import(pathToFileURL(stepFile).href);
+  await step.default({ page, BASE, log, shot, wait, session, config, record });
+} catch (e) {
+  failed = true;
+  console.error(`STEP FAILED: ${e?.message ?? e}`);
+  await shot('error');
+  // Never leave a tug pushing on a failure.
+  await page
+    .evaluate(async () => {
+      const token = JSON.parse(localStorage.getItem('rc.pairing') ?? '{}')?.state?.token;
+      for (const command of [
+        { type: 'pushback.speed', factor: 0 },
+        { type: 'pushback.steer', factor: 0 },
+      ])
+        await fetch('/api/v1/commands', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+          body: JSON.stringify({ command }),
+        });
+    })
+    .catch(() => undefined);
+} finally {
+  const videoPath = appRec?.path ?? null;
+  const endMs = Date.now();
+  await appRec?.stop();
+  for (const p of [game, audio].filter(Boolean)) {
+    const exited = new Promise((r) => p.once('exit', r));
+    p.stdin.write('q');
+    await exited;
+  }
+  await context.close();
+  if (record)
+    appendFileSync(
+      join(session, 'marks.jsonl'),
+      JSON.stringify({
+        step: name,
+        startMs,
+        endMs,
+        gameStartMs,
+        audioStartMs,
+        appStartMs,
+        video: videoPath,
+        failed,
+      }) + '\n',
+    );
+  rmSync(join(session, 'STOP'), { force: true });
+  log(`done${videoPath ? `, video ${videoPath}` : ''}`);
+}
+process.exit(failed ? 1 : 0);
