@@ -1,7 +1,7 @@
 ---
 name: sim-session
-description: Drive the Remote Cockpit app against the REAL simulator (MSFS + FlyByWire A32NX) through a full departure — gate to climb — step by step along the app's own normal checklists, with or without recording a picture-in-picture video (game full screen with sound, app in the corner) and a titled final cut. Use when the user asks to test the app in the real sim end to end, run a flight/departure through the app, film/record/make a video or demo of the app in the game, or reuse "the sim session workflow".
-argument-hint: '[record | no-record] [step name | "compose" | "edit" | "check"]'
+description: Drive the Remote Cockpit app against the REAL simulator (MSFS + FlyByWire A32NX) through a full departure — gate to climb — step by step along the app's own normal checklists, with or without recording a picture-in-picture video (game full screen with sound, app in the corner) and a titled final cut. Also a hands-off watch mode: the user flies and uses the app themselves while it records and logs every app input. Use when the user asks to test the app in the real sim end to end, run a flight/departure through the app, film/record/make a video or demo of the app in the game, record themselves flying with the app, or reuse "the sim session workflow".
+argument-hint: '[record | no-record] [step name | "watch" | "compose" | "edit" | "check"]'
 ---
 
 # Sim session: the app flies the checklists, the pilot flies the aircraft
@@ -12,14 +12,14 @@ the app's own REST API. `run-step.mjs` runs one step and exits; with `--record` 
 
 ```sh
 cd .claude/skills/sim-session/scripts
-node run-step.mjs steps/<step>.mjs [--record] [--pilot-ready] [--session <dir>] [--config <flight.json>]
+node run-step.mjs steps/<step>.mjs [--record] [--pilot-ready] [--headed] [--name <take>] [--session <dir>] [--config <flight.json>]
 node compose.mjs <session dir> [--skip a,b]          # recorded steps → <session>/preview.mp4
 node edit.mjs <session dir> <session>/edl.json       # titled cut → <session>/final.mp4
 ```
 
 `$ARGUMENTS`: `record` → pass `--record` to every flight step; `no-record` (default) → don't.
-A step name runs only that step; `compose` assembles the preview; `edit` makes the titled cut;
-`check` runs 05 + 06 only.
+A step name runs only that step; `watch` runs a hands-off watch take (below); `compose` assembles
+the preview; `edit` makes the titled cut; `check` runs 05 + 06 only.
 
 Session folder (default `.data/sim-sessions/<local date>/`, gitignored): `flight.json`, `shots/`,
 `logs/<step>.log` (every step's log, times = seconds into its video segment),
@@ -76,16 +76,17 @@ Never delete `PILOT` by hand while the pilot is busy.
 
 ## flight.json
 
-| Key                                                                     | Meaning                                                                                                                                                                                     |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `simbriefId`                                                            | SimBrief username or pilot ID (the user's)                                                                                                                                                  |
-| `squawk`, `initialAltitudeFt`, `transitionAltitudeFt`, `clearedLevelFt` | ATC / SID values                                                                                                                                                                            |
-| `flaps`, `toTrim`                                                       | takeoff config; `toTrim` like `"0.8 UP"` (the app does not compute THS: ask the pilot for the MCDU value)                                                                                   |
-| `pushback.targetHeading`, `pushback.speed`                              | heading the nose must end on (toward the first taxiway); tug factor, **0.3** (the user wants it slow)                                                                                       |
-| `taxiClearance`                                                         | must resolve — `08-taxi-route-test` tests it (or `CLEARANCES="a\|b"` to try alternatives)                                                                                                   |
-| `runwayHeading`                                                         | magnetic, for lineup detection                                                                                                                                                              |
-| `camera`                                                                | `auto` (director) or `off` (never touch the sim camera)                                                                                                                                     |
-| `capture`                                                               | `outputIdx` (monitor), `crop` (the MSFS client area, 16:9), `encoder` (`h264_nvenc`; `libx264` without NVIDIA), `audioDevice`, `appWidth` (app video width, default 1080; lower = less CPU) |
+| Key                                                                     | Meaning                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `simbriefId`                                                            | SimBrief username or pilot ID (the user's)                                                                                                                                                                                                                                                                                                                                     |
+| `squawk`, `initialAltitudeFt`, `transitionAltitudeFt`, `clearedLevelFt` | ATC / SID values                                                                                                                                                                                                                                                                                                                                                               |
+| `flaps`, `toTrim`                                                       | takeoff config; `toTrim` like `"0.8 UP"` (the app does not compute THS: ask the pilot for the MCDU value)                                                                                                                                                                                                                                                                      |
+| `pushback.targetHeading`, `pushback.speed`                              | heading the nose must end on (toward the first taxiway); tug factor, **0.3** (the user wants it slow)                                                                                                                                                                                                                                                                          |
+| `taxiClearance`                                                         | must resolve — `08-taxi-route-test` tests it (or `CLEARANCES="a\|b"` to try alternatives)                                                                                                                                                                                                                                                                                      |
+| `runwayHeading`                                                         | magnetic, for lineup detection                                                                                                                                                                                                                                                                                                                                                 |
+| `camera`                                                                | `auto` (director) or `off` (never touch the sim camera)                                                                                                                                                                                                                                                                                                                        |
+| `capture`                                                               | `outputIdx` (monitor), `crop` (the MSFS client area, 16:9), `encoder` (`h264_nvenc`; `libx264` without NVIDIA), `audioDevice`, `appWidth` (app video width, default 1080; lower = less CPU), `appWindow` (`"x,y"`: where the headed window opens), `appViewport` (`"WxH"` browser size, default `1180x820`), `drawMouse` (default `false`: no mouse pointer in the game video) |
+| `watch`                                                                 | `90-watch` only: `startPath` (default `/flight/map`), `maxMinutes` (0 = until STOP or the window closes)                                                                                                                                                                                                                                                                       |
 
 ## Running a departure
 
@@ -110,9 +111,44 @@ Long steps (`50`, `65`, `70`): run with `run_in_background` (output redirected) 
 `STEP FAILED|WARNING|error`), so you can relay milestones and answer the user meanwhile. Keep
 foreground commands under the 10-min tool limit: a timed-out foreground step is killed.
 
+## Watch mode: the pilot flies and uses the app, the session only records
+
+`90-watch` drives nothing: no click, no command, no camera cut, no tug stop on failure. It opens the
+app in a **visible** browser window (run-step runs any step exporting `watch = true` headed) where
+the pilot uses the app with mouse or touch, and while they fly it:
+
+- with `--record`, records exactly like a flight step: game full screen + sound, that window → the
+  PiP in the corner, the touch indicator (ring + control name) on the pilot's own taps;
+- logs every app input to `logs/<take>.log` and `logs/<take>.inputs.jsonl` (`{t, kind, …}`, `t` =
+  seconds into the take): `tap` (control name), `input` (typed/selected value; passwords never),
+  `key` (Enter/Esc/Tab/arrows), `page` (route changes), `request` (every POST/PUT/DELETE the app
+  sends, with the command body), `http-error`;
+- logs each command's outcome from the server's command log (`confirmed` + round trip, or
+  `WARNING … failed|rejected` + code), from any device, so commands sent from a real tablet appear
+  too (but only the window's own screen is filmed);
+- logs milestones (parking brake, tug, engines running, airborne, AP1, stale data) as cut points for
+  `edl.json`.
+
+```sh
+node run-step.mjs steps/90-watch.mjs --record --name 91-watch-departure   # run_in_background
+```
+
+`--name` names the take (`video/<name>/`, `logs/<name>.log`, `marks.jsonl`), so one session can hold
+several watch takes; `compose`/`edit` treat them like steps (keep names sorting in flight order).
+It ends on `<session>/STOP`, when the pilot closes the window, or after `MINUTES=` /
+`watch.maxMinutes` (0 = no limit). Run it in the background with a Monitor on the log
+(`tap|command|milestone|WARNING|STEP FAILED`). Before starting: the app paired in the shared profile
+(`00-pair`), and tell the pilot where the window is — `capture.appWindow` (`"x,y"`) puts it on a
+second monitor, **outside `capture.crop`**, or it shows up in the game video. The window keeps
+drawing when MSFS covers it (no background throttling). `HEADED=0` forces a hidden browser (load tests only: the
+pilot then has no window). The pilot's camera: nothing touches it.
+After the take, report from the log: inputs that sent nothing, commands that failed or never
+settled, HTTP errors — and use `flight-debug` for root causes.
+
 ## Hard rules (each one cost a failed take)
 
-- **One step at a time.** All steps share one browser profile: a second browser hangs. To end a
+- **One step at a time.** All steps share one browser profile: a second browser hangs (also a watch
+  take: close its window or STOP it before the next step). To end a
   running step: create `<session>/STOP` — it exits cleanly and indexes its videos. **Never kill**
   it, and never `Stop-Process` by command-line match: the match also kills your own shell, and the
   captures are left unindexed (`compose.mjs` remuxes them, but the app video may be cut short).
@@ -165,6 +201,12 @@ Immersion rules, all built into `cam`/`act`/`scene`/`manual`/`auto`:
 **Preview** (`compose.mjs`): per step, game full frame (1920×1080) with its sound, the app at
 576 px bottom right with a thin border, aligned on `marks.jsonl`; written to `segments/<step>.mp4`
 and joined in name order into `preview.mp4`. Re-run it after recording more steps (b-roll).
+
+**Mouse pointer**: hidden. The game capture leaves the cursor out (`ddagrab` `draw_mouse=0`), and the
+app inset never shows it (the DevTools screencast draws no OS cursor), so a pilot working with the
+mouse leaves no pointer in the film. Taps show through the touch indicator instead. Set
+`capture.drawMouse: true` to show it. Takes recorded before this change keep their pointer: it is
+part of the picture.
 
 **Touch indicator** (`touch-overlay.mjs`, on in every `--record` take): each tap a step makes on
 the tablet shows a white ring at the touch point and, above it, a label with the control's
