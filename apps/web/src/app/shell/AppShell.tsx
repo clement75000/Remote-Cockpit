@@ -2,6 +2,7 @@ import { makeStyles, tokens } from '@fluentui/react-components';
 import { Outlet } from 'react-router';
 import { AlertStack, useAlertSources } from '../../features/alerts';
 import { useCheckNextShortcut } from '../../features/checklist';
+import { useClientCapture } from '../../features/diagnostics';
 import { useWakeLock } from '../../shared/hooks/use-wake-lock';
 import { useViewportLock } from './use-viewport-lock';
 import { useGlobalShortcuts } from './use-global-shortcuts';
@@ -50,6 +51,7 @@ export function AppShell() {
   useCheckNextShortcut();
   useWakeLock();
   useViewportLock();
+  useClientCapture();
   return (
     <div className={styles.root}>
       <StatusStrip />

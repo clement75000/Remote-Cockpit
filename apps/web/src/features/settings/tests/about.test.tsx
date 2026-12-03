@@ -1,16 +1,43 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { FluentProvider } from '@fluentui/react-components';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { getTheme } from '@remote-cockpit/ui';
+import type { HealthResponse } from '@remote-cockpit/shared';
+import { queryKeys } from '../../../shared/api/query-keys';
 import { AboutPage } from '../components/AboutPage';
 import { KOFI_URL, LICENSES_URL, PROJECT_URL } from '../models/links';
 
-const renderAbout = () =>
-  render(
-    <FluentProvider theme={getTheme('dark')}>
-      <AboutPage />
-    </FluentProvider>,
+const health: HealthResponse = {
+  status: 'ok',
+  version: '0.1.0',
+  commit: 'abc1234',
+  uptimeSeconds: 1,
+  simulator: {
+    provider: 'none',
+    connection: 'disconnected',
+    transports: {},
+    simulatorVersion: null,
+  },
+};
+
+const renderAbout = () => {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(queryKeys.health(), health);
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <FluentProvider theme={getTheme('dark')}>
+        <MemoryRouter initialEntries={['/settings/about']}>
+          <Routes>
+            <Route path="/settings/about" element={<AboutPage />} />
+            <Route path="/settings/report" element={<p>report page</p>} />
+          </Routes>
+        </MemoryRouter>
+      </FluentProvider>
+    </QueryClientProvider>,
   );
+};
 
 describe('Settings › About', () => {
   it('links to Ko-fi in a new tab, without giving the page access to this one', () => {
@@ -32,5 +59,16 @@ describe('Settings › About', () => {
     expect(screen.getByRole('link', { name: 'Source code on GitHub' }).getAttribute('href')).toBe(
       PROJECT_URL,
     );
+  });
+
+  it('shows the versions that run, for bug reports', () => {
+    renderAbout();
+    expect(screen.getByText(/0\.1\.0 \(server abc1234\) · app dev/)).toBeTruthy();
+  });
+
+  it('leads to Report a problem', () => {
+    renderAbout();
+    fireEvent.click(screen.getByRole('button', { name: 'Report a problem' }));
+    expect(screen.getByText('report page')).toBeTruthy();
   });
 });

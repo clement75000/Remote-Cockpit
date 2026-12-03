@@ -29,6 +29,8 @@ export type SimulatorConnectionDto = z.infer<typeof simulatorConnectionDtoSchema
 export const healthResponseSchema = z.object({
   status: z.enum(['ok', 'degraded']),
   version: z.string(),
+  /** The commit the API was built from (`abc1234`, `abc1234-dirty`), or `unknown`. */
+  commit: z.string(),
   uptimeSeconds: z.number().nonnegative(),
   simulator: simulatorConnectionDtoSchema,
 });

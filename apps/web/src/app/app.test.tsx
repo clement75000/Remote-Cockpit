@@ -25,7 +25,13 @@ const simulator: SimulatorConnectionDto = {
   transports: {},
   simulatorVersion: 'unknown',
 };
-const health: HealthResponse = { status: 'ok', version: '0.1.0', uptimeSeconds: 1, simulator };
+const health: HealthResponse = {
+  status: 'ok',
+  version: '0.1.0',
+  commit: 'abc1234',
+  uptimeSeconds: 1,
+  simulator,
+};
 const identity: AircraftIdentityDto = {
   typeId: 'FBW_A32NX',
   title: 'FlyByWire A320neo (LEAP) [MOCK]',

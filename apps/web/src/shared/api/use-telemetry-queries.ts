@@ -25,6 +25,16 @@ export function useSimulatorConnection() {
   });
 }
 
+/** The whole `/health` answer: versions and uptime (Settings › About). */
+export function useHealth() {
+  return useQuery({
+    queryKey: queryKeys.health(),
+    queryFn: ({ signal }) => getJson('/api/v1/health', healthResponseSchema, signal),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
 export function useAircraftIdentity() {
   const paired = usePairingStore((state) => state.token !== null);
   return useQuery({

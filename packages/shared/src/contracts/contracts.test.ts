@@ -40,6 +40,7 @@ describe('Health contract', () => {
     const health = {
       status: 'ok',
       version: '0.0.0',
+      commit: 'abc1234',
       uptimeSeconds: 1,
       simulator: {
         provider: 'none',

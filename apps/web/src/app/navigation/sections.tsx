@@ -33,6 +33,7 @@ import {
   TaxiPage,
   VnavRoutePage,
 } from '../../features/navigation';
+import { ReportPage } from '../../features/diagnostics';
 import { PerformancePage } from '../../features/performance';
 import { AboutPage, ConnectionsPage, PreferencesPage } from '../../features/settings';
 import {
@@ -239,6 +240,13 @@ export const SETTINGS: SectionDef = {
       'Aircraft status and command round trip',
       'diagnostics',
       <StatusPage />,
+    ),
+    page(
+      'report',
+      'ISSUE',
+      'Report a problem: record it, then send it in a GitHub issue',
+      'report',
+      <ReportPage />,
     ),
     page('about', 'ABOUT', 'About, credits and support', 'about', <AboutPage />),
   ],

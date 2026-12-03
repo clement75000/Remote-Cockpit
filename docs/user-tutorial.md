@@ -315,9 +315,18 @@ Open Settings from the gear key at the right of the status strip. Preferences ar
 
 ### Reporting a problem
 
-1. Note what you pressed, on which page, and what you expected.
-2. In App Installer, click **Open logs** and attach `remote-cockpit.log`.
-3. If you were given `RemoteCockpitRecorder.exe`, run it before flying (on first launch choose SmartScreen › **More info** › **Run anyway**), enter the pairing code, and type a short note and Enter whenever something looks wrong. Type `stop` at the end and attach the zip it saves next to the `.exe`.
+Report problems from the app itself. The report carries what is needed to find and fix the problem: what you tapped, what the server and the aircraft did, and any error.
+
+1. Open **Settings › ISSUE** (or **Settings › ABOUT › Report a problem**) and tap **Start recording**. A **REC** timer appears in the status strip, on every device.
+2. Fly until the problem happens. Right after it, tap a quick note such as **This button did nothing**, or type your own. Tap **REC** to get back to the page.
+3. Tap **Stop and report**, then write what went wrong and what you expected.
+4. Tap **Download the report (.zip)**, then **Open the GitHub issue**. The issue is already filled in. Drag the zip into it and press **Create**. You need a free GitHub account.
+
+If the problem has already happened, tap **Report without recording**: the report then holds the app's current state and its recent errors. If a page crashes, its error screen has a **Report this problem** button that does the same.
+
+The issue is public. The report holds the app's logs, the aircraft's state and the flight plan. It never holds device tokens, network addresses, or your SimBrief and VATSIM identities. The last 10 reports also stay on the PC, in the app's data folder under `recordings`.
+
+`RemoteCockpitRecorder.exe` is no longer needed.
 
 Report security problems privately through the repository's **Security** tab, not as a public issue.
 

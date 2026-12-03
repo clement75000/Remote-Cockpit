@@ -69,6 +69,7 @@ describe('getSystemHealth', () => {
     expect(health).toEqual({
       status: 'ok',
       version: '1.2.3',
+      commit: 'unknown',
       uptimeSeconds: 65,
       simulator: {
         provider: 'none',

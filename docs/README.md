@@ -29,29 +29,30 @@
 
 ## Architecture Decision Records
 
-| ADR                                                        | Title                                                      |
-| ---------------------------------------------------------- | ---------------------------------------------------------- |
-| [0001](adr/0001-monorepo-pnpm-turborepo.md)                | Monorepo with pnpm workspaces and Turborepo                |
-| [0002](adr/0002-clean-architecture-layering.md)            | Clean Architecture layering, enforced mechanically         |
-| [0003](adr/0003-simbridge-plus-simconnect.md)              | SimBridge + SimConnect composite simulator provider        |
-| [0004](adr/0004-manual-di-composition-root.md)             | Manual constructor DI in a single composition root         |
-| [0005](adr/0005-websocket-event-telemetry.md)              | WebSocket event channel for telemetry                      |
-| [0006](adr/0006-maplibre-provider-based-maps.md)           | MapLibre GL rendering with provider-based map data         |
-| [0007](adr/0007-intent-commands-with-readback.md)          | Intent-based aircraft commands with read-back confirmation |
-| [0008](adr/0008-react-query-zustand-split.md)              | React Query for server state, Zustand for client state     |
-| [0009](adr/0009-generated-accessible-theme-system.md)      | Generated, contrast-enforced theme system                  |
-| [0010](adr/0010-taxi-assistant.md)                         | Taxi assistant: clearance parsing, ordered routing         |
-| [0012](adr/0012-live-fms-link-and-traffic.md)              | Live FMS flight plan (A32NX) and simulator traffic         |
-| [0011](adr/0011-flight-plan-sources-and-sequencing.md)     | Flight plan: SimBrief and .pln sources, server sequencing  |
-| [0013](adr/0013-vnav-computed-advisory-profile.md)         | VNAV: computed advisory vertical profile, on the server    |
-| [0014](adr/0014-flight-deck-commands.md)                   | Flight Deck commands: read-back, guards, SimConnect        |
-| [0015](adr/0015-checklists-sensing-and-session.md)         | Checklists: due-checklist sensing, server-owned session    |
-| [0016](adr/0016-vatsim-public-data-and-cid-tracking.md)    | VATSIM: public data, demand-driven poller, CID tracking    |
-| [0017](adr/0017-weight-and-balance-loadsheet.md)           | W&B: aircraft data, pure loadsheet, loading by read-back   |
-| [0018](adr/0018-clean-room-takeoff-landing-performance.md) | Clean-room takeoff/landing model, flyPad references        |
-| [0019](adr/0019-pilot-first-navigation-and-home.md)        | Pilot-first navigation: six sections, Home, section table  |
-| [0020](adr/0020-briefings-from-ofp-and-weather.md)         | Briefings from the OFP and the METARs, on the client       |
-| [0021](adr/0021-simulator-cameras.md)                      | Simulator cameras: SimVar commands, views saved per card   |
-| [0022](adr/0022-gpl-3-licence-and-third-party-code.md)     | GPL-3.0 licence; third-party code and licences checked     |
+| ADR                                                             | Title                                                      |
+| --------------------------------------------------------------- | ---------------------------------------------------------- |
+| [0001](adr/0001-monorepo-pnpm-turborepo.md)                     | Monorepo with pnpm workspaces and Turborepo                |
+| [0002](adr/0002-clean-architecture-layering.md)                 | Clean Architecture layering, enforced mechanically         |
+| [0003](adr/0003-simbridge-plus-simconnect.md)                   | SimBridge + SimConnect composite simulator provider        |
+| [0004](adr/0004-manual-di-composition-root.md)                  | Manual constructor DI in a single composition root         |
+| [0005](adr/0005-websocket-event-telemetry.md)                   | WebSocket event channel for telemetry                      |
+| [0006](adr/0006-maplibre-provider-based-maps.md)                | MapLibre GL rendering with provider-based map data         |
+| [0007](adr/0007-intent-commands-with-readback.md)               | Intent-based aircraft commands with read-back confirmation |
+| [0008](adr/0008-react-query-zustand-split.md)                   | React Query for server state, Zustand for client state     |
+| [0009](adr/0009-generated-accessible-theme-system.md)           | Generated, contrast-enforced theme system                  |
+| [0010](adr/0010-taxi-assistant.md)                              | Taxi assistant: clearance parsing, ordered routing         |
+| [0012](adr/0012-live-fms-link-and-traffic.md)                   | Live FMS flight plan (A32NX) and simulator traffic         |
+| [0011](adr/0011-flight-plan-sources-and-sequencing.md)          | Flight plan: SimBrief and .pln sources, server sequencing  |
+| [0013](adr/0013-vnav-computed-advisory-profile.md)              | VNAV: computed advisory vertical profile, on the server    |
+| [0014](adr/0014-flight-deck-commands.md)                        | Flight Deck commands: read-back, guards, SimConnect        |
+| [0015](adr/0015-checklists-sensing-and-session.md)              | Checklists: due-checklist sensing, server-owned session    |
+| [0016](adr/0016-vatsim-public-data-and-cid-tracking.md)         | VATSIM: public data, demand-driven poller, CID tracking    |
+| [0017](adr/0017-weight-and-balance-loadsheet.md)                | W&B: aircraft data, pure loadsheet, loading by read-back   |
+| [0018](adr/0018-clean-room-takeoff-landing-performance.md)      | Clean-room takeoff/landing model, flyPad references        |
+| [0019](adr/0019-pilot-first-navigation-and-home.md)             | Pilot-first navigation: six sections, Home, section table  |
+| [0020](adr/0020-briefings-from-ofp-and-weather.md)              | Briefings from the OFP and the METARs, on the client       |
+| [0021](adr/0021-simulator-cameras.md)                           | Simulator cameras: SimVar commands, views saved per card   |
+| [0022](adr/0022-gpl-3-licence-and-third-party-code.md)          | GPL-3.0 licence; third-party code and licences checked     |
+| [0023](adr/0023-in-app-problem-recording-and-github-reports.md) | Problems recorded in the app, reported as GitHub issues    |
 
 To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.

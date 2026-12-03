@@ -34,6 +34,14 @@ const shutdown = async (signal: string): Promise<void> => {
   await server.close();
   process.exit(0);
 };
+// In the log (and so in a problem recording) rather than only on stderr.
+process.on('unhandledRejection', (reason) => {
+  server.log.error({ err: reason }, 'unhandled promise rejection');
+});
+process.on('uncaughtException', (error) => {
+  server.log.fatal({ err: error }, 'uncaught exception');
+  process.exit(1);
+});
 process.once('SIGINT', () => void shutdown('SIGINT'));
 process.once('SIGTERM', () => void shutdown('SIGTERM'));
 

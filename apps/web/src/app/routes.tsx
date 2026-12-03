@@ -1,5 +1,6 @@
 import { Navigate, useLocation, type RouteObject } from 'react-router';
 import { DashboardPage } from '../features/dashboard';
+import { RouteErrorPage } from '../features/diagnostics';
 import { legacyRedirect } from './navigation/legacy-redirects';
 import { SECTIONS, SETTINGS } from './navigation/sections';
 import { AppShell } from './shell/AppShell';
@@ -19,6 +20,8 @@ export const routes: RouteObject[] = [
   {
     path: '/',
     element: <AppShell />,
+    // A page that crashes shows the error with Reload and Report, not a blank screen.
+    errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <DashboardPage /> },
       ...SECTIONS.filter((section) => section.id !== 'home').map((section) => ({
