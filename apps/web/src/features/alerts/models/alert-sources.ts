@@ -59,6 +59,14 @@ export const STALE_ALERT: AlertInput = {
 };
 
 /**
+ * How long aircraft data must be stale before the STALE toast shows. Longer than the 2 s
+ * `STALE_AFTER_MS` that marks values stale on screen: MSFS stalls 1.5–2.5 s on a camera change
+ * (more under screen capture) and sends no sample meanwhile, so a 2 s toast fired on every view
+ * change. Values still show STALE after 2 s; the toast waits for a real outage.
+ */
+export const STALE_ALERT_AFTER_MS = 5_000;
+
+/**
  * `receivedAt` is when this client last received a sample, on the client's own clock. Never
  * compare the server's `sampledAt` with the local clock: a device whose clock is a few seconds off
  * the sim PC's would see every sample as stale.

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
+import { STALE_AFTER_MS } from '@remote-cockpit/domain';
 import { AppProviders } from '../../../app/AppProviders';
 import { execution, log } from '../../flight-deck/tests/fixtures';
 import { AlertCounter } from '../components/AlertCounter';
@@ -19,6 +20,7 @@ import {
 } from '../models/alert-log';
 import {
   STALE_ALERT,
+  STALE_ALERT_AFTER_MS,
   commandAlert,
   linkAlerts,
   newCommandAlerts,
@@ -101,6 +103,15 @@ describe('alert sources', () => {
     expect(staleAlerts(9_000, 10_000, true, 2_000)).toEqual([]);
     expect(staleAlerts(0, 10_000, false, 2_000)).toEqual([]);
     expect(staleAlerts(null, 10_000, true, 2_000)).toEqual([]);
+  });
+
+  it('does not toast a sim stall of a few seconds (a camera change), only a real outage', () => {
+    // MSFS sends nothing for 1.5–2.5 s on a view change: values show STALE, the toast waits.
+    expect(STALE_ALERT_AFTER_MS).toBeGreaterThan(STALE_AFTER_MS);
+    expect(staleAlerts(0, 3_000, true, STALE_ALERT_AFTER_MS)).toEqual([]);
+    expect(staleAlerts(0, STALE_ALERT_AFTER_MS + 1, true, STALE_ALERT_AFTER_MS)).toEqual([
+      STALE_ALERT,
+    ]);
   });
 
   it('reports a failed or refused command once, with its page', () => {
