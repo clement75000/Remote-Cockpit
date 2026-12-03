@@ -1,0 +1,121 @@
+{
+  "clips": [
+    {
+      "seg": "10-cold-dark",
+      "in": 4,
+      "out": 16,
+      "speed": 1,
+      "style": "center",
+      "title": "MUNICH – LYON",
+      "sub": "AF7755 · A320neo · the tablet flies the checklists, the pilot flies the aircraft"
+    },
+    {
+      "seg": "10-cold-dark",
+      "in": 16,
+      "out": 44,
+      "speed": 1.5,
+      "title": "COLD & DARK",
+      "sub": "Batteries, APU, ADIRS, signs and lights from the tablet"
+    },
+    {
+      "seg": "10-cold-dark",
+      "in": 44,
+      "out": 89,
+      "speed": 3,
+      "title": "GROUND SERVICES",
+      "sub": "Jet bridge, baggage, catering"
+    },
+    {
+      "seg": "20-planning",
+      "in": 0,
+      "out": 66,
+      "speed": 1.5,
+      "title": "PLANNING",
+      "sub": "SimBrief OFP · loadsheet sent to the aircraft · 171 passengers"
+    },
+    {
+      "seg": "30-cockpit-prep",
+      "in": 0,
+      "out": 50,
+      "speed": 1.25,
+      "title": "COCKPIT PREPARATION",
+      "sub": "Fuel pumps, QNH, FCU 7000 ft · FLEX 65 · V1 133 · VR 136 · V2 140"
+    },
+    {
+      "seg": "40-before-start",
+      "in": 0,
+      "out": 78,
+      "speed": 2,
+      "title": "BEFORE START",
+      "sub": "Squawk, doors closed, APU bleed, beacon"
+    },
+    {
+      "seg": "50-pushback-start",
+      "in": 0,
+      "out": 70,
+      "speed": 1.5,
+      "title": "PUSHBACK",
+      "sub": "Slow tug, steered to the taxiway · engine 2 starts during the push"
+    },
+    {
+      "seg": "50-pushback-start",
+      "in": 70,
+      "out": 179,
+      "speed": 3,
+      "title": "ENGINE START",
+      "sub": "Engine 1 · ENGINE START checklist"
+    },
+    {
+      "seg": "60-after-start",
+      "in": 0,
+      "out": 70,
+      "speed": 1.25,
+      "title": "AFTER START",
+      "sub": "Flaps 1 · trim 0.8 UP · autobrake MAX · taxi route"
+    },
+    {
+      "seg": "65-taxi",
+      "in": 62,
+      "out": 100,
+      "speed": 1.5,
+      "title": "TAXI",
+      "sub": "Runway 08L via E1 C4 W1 N2 N A1 · the pilot taxis, the app follows"
+    },
+    { "seg": "65-taxi", "in": 100, "out": 360, "speed": 6 },
+    {
+      "seg": "70-takeoff",
+      "in": 0,
+      "out": 26,
+      "speed": 1.5,
+      "title": "BEFORE TAKEOFF",
+      "sub": "TCAS, transponder, lights · BEFORE TAKEOFF checklist"
+    },
+    { "seg": "70-takeoff", "in": 26, "out": 135, "speed": 6 },
+    {
+      "seg": "70-takeoff",
+      "in": 135,
+      "out": 232,
+      "speed": 1,
+      "title": "TAKEOFF",
+      "sub": "Runway 08L · FLX · rotate at 136 kt · AP1 at 948 ft"
+    },
+    {
+      "seg": "70-takeoff",
+      "in": 232,
+      "out": 412,
+      "speed": 4,
+      "title": "AFTER TAKEOFF",
+      "sub": "Gear up, flaps 0, climb to FL240"
+    },
+    { "seg": "70-takeoff", "in": 412, "out": 448, "speed": 1.5 },
+    {
+      "seg": "80-broll",
+      "in": 2,
+      "out": 75,
+      "speed": 1,
+      "style": "center",
+      "title": "CRUISE",
+      "sub": "Remote Cockpit · MSFS · FlyByWire A32NX"
+    }
+  ]
+}
