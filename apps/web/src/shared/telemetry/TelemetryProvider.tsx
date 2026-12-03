@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, type ReactNode } from 'react';
 import { usePairingStore } from '../state/pairing-store';
+import { captureEvent, nowIso } from '../diagnostics/client-capture';
 import { ALWAYS_ON_CHANNELS, ON_DEMAND_CHANNELS, applyServerMessage } from './bridge';
 import { trackChannelDemand } from './channel-demand';
 import { TelemetryClient } from './telemetry-client';
@@ -25,6 +26,9 @@ export function TelemetryProvider({ children }: { readonly children: ReactNode }
       channels: ALWAYS_ON_CHANNELS,
       onMessage: (message) => applyServerMessage(queryClient, message),
       onUnauthorized: clearPairing,
+      onStatus: (state) => {
+        captureEvent({ t: nowIso(), type: 'ws', state });
+      },
     });
     const stopTracking = trackChannelDemand(queryClient.getQueryCache(), client, {
       channels: ON_DEMAND_CHANNELS,

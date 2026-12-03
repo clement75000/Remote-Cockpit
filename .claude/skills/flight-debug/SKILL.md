@@ -1,13 +1,19 @@
 ---
 name: flight-debug
-description: Analyse a recorded Remote Cockpit play session (made with `pnpm record`) to find what worked and what didn't in game — commands that failed or were rejected, buttons that never reached the API, HTTP errors, server errors, simulator link drops, telemetry gaps — then find the root causes in the code and fix them. Use when the user says they recorded a session or flight, asks to analyse/debug/review a recording or what went wrong in game, or asks how to record their actions in the sim.
-argument-hint: '[recording folder | "list" | "how"]'
+description: Analyse a recorded Remote Cockpit play session (made with `pnpm record`, or an in-app problem report from Settings › Report a problem, often attached to a GitHub issue labelled in-app-report) to find what worked and what didn't in game — commands that failed or were rejected, buttons that never reached the API, HTTP errors, server errors, simulator link drops, telemetry gaps — then find the root causes in the code and fix them. Use when the user says they recorded a session or flight, asks to analyse/debug/review a recording or what went wrong in game, or asks how to record their actions in the sim.
+argument-hint: '[recording folder | report zip | GitHub issue number | "list" | "how"]'
 ---
 
 # Flight debug: recorded session → root causes → fixes
 
-The recorder (`scripts/flight-recorder/record.mjs`) runs the app, pairs itself as a device called
-"Flight recorder", and writes `.data/recordings/<timestamp>/`:
+Recordings come from two places, in the same folder format (`.data/recordings/<timestamp>/`):
+
+- **In-app reports** (ADR-0023): a user taps Record in Settings › Report a problem, flies, then
+  Stop and report. The API writes the folder under `RC_DATA_DIR/recordings/` and a zip of it,
+  which the user attaches to a GitHub issue labelled `in-app-report`. These carry what the
+  devices saw (`ui.jsonl`) and the user's description (`report.json`).
+- **`pnpm record`** (`scripts/flight-recorder/record.mjs`): runs the app and pairs itself as a
+  device called "Flight recorder". For development and sim sessions.
 
 | File             | Holds                                                                                         |
 | ---------------- | --------------------------------------------------------------------------------------------- |
@@ -16,10 +22,15 @@ The recorder (`scripts/flight-recorder/record.mjs`) runs the app, pairs itself a
 | `commands.jsonl` | Each command status change: `pending → confirmed \| failed \| rejected`, with `outcome` code. |
 | `ws.jsonl`       | Every WS channel, recorded on change (position at 1 Hz); `kind: "recorder"` marks reconnects. |
 | `api.log`        | Raw server output. `<iso> [api \| ]<pino JSON>`. Requests are correlated by `reqId`.          |
-| `session.json`   | Mode (`dev`/`mock`/`prod`/`attach`), git commit and branch, health at start and end.          |
+| `session.json`   | Mode (`dev`/`mock`/`prod`/`attach`/`in-app`), git commit and branch, health at start and end. |
+| `ui.jsonl`       | In-app only. Per device: `click` (accessible name + state before, e.g. `AP1 (was off)`),      |
+|                  | `route`, `http` (every API call the app made, status `null` = no answer), `error` (with stack |
+|                  | and React component stack), `ws` (telemetry link), `context` (device, viewport, web commit).  |
+|                  | `t` is already on the server clock; `clientT` is the device's own.                            |
+| `report.json`    | In-app only. The user's description and expectation, `kind` (`recording`/`snapshot`), digest. |
 
-The pilot's notes are the most important signal: each one is something they noticed. Treat every
-note as a bug report to explain, even when the logs look clean.
+The user's report (`report.json`) and the pilot's notes are the most important signals: each one is
+something they noticed. Treat every one as a bug report to explain, even when the logs look clean.
 
 ## If the user asks how to record
 
@@ -28,6 +39,18 @@ Claude cannot fly. Give them the steps from "How to use" at the bottom and stop 
 ## 1. Load the recording
 
 - `$ARGUMENTS` empty → latest recording. `list` → run `node scripts/flight-recorder/analyze.mjs --list` and ask which one.
+- **A GitHub issue** (number or URL, label `in-app-report`): `gh issue view <n> --comments`. The
+  form holds the description, the digest, the report id and the versions. Download the attached
+  zip (a `https://github.com/user-attachments/files/…/remote-cockpit-report-<id>.zip` link in the
+  "Report zip" field) with `gh api` or `curl -L` into a new scratch folder, check it is a zip of
+  one `<id>/` folder, then extract it into `.data/recordings/` (`tar -xf <zip> -C .data/recordings`).
+  No zip attached → work from the digest and ask the reporter for it in an issue comment only if
+  the user agrees.
+- **A report zip** given directly: extract it into `.data/recordings/` the same way.
+- An in-app report is either a `recording` or a `snapshot` (`report.json` `kind`): a snapshot was
+  made without recording (often from the crash screen), so `ws.jsonl` holds only the state of every
+  channel at that moment and `ui.jsonl` the device's recent errors with their stacks. Start from
+  the errors' stacks and component stacks.
 - Regenerate the summary (it may be missing if the session crashed):
   `node scripts/flight-recorder/analyze.mjs [folder]`, then read `summary.md`.
 - A **zip from a beta tester** (made by `RemoteCockpitRecorder.exe`, `pnpm record:exe`): unzip it
@@ -36,6 +59,9 @@ Claude cannot fly. Give them the steps from "How to use" at the bottom and stop 
   see the server output): rely on command outcomes, notes and `ws.jsonl`, and ask the user for
   the tester's server-window text if a server-side cause is suspected. Check
   `simulator.connection.simulatorVersion` to tell MSFS 2020 from 2024.
+- In-app reports: `session.json` `gitCommit` is the API's build commit (`dev` when it ran from
+  source) and each `context` event in `ui.jsonl` has the web app's `webCommit`. Different commits
+  mean the browser ran an older web build than the server (a stale cache): say so.
 - Check `session.json`: if `gitCommit` differs from `git rev-parse --short HEAD`, the code changed
   since the recording; look at `git log <commit>..HEAD` before blaming current code, and say so.
   `gitDirty: true` means the session ran uncommitted code.
@@ -46,7 +72,10 @@ One entry per distinct problem, with evidence (times as `T+mm:ss`, reqIds, comma
 in priority order:
 
 1. **Each pilot note.** The summary lists what happened ±30 s around it. Classify:
-   - _No command or write request in the window_ → the click never left the UI (web bug: disabled
+   - _No command or write request in the window_ → the click never left the UI. In-app reports name
+     the control that was tapped (and whether it showed on or off), and the summary lists every
+     such tap under "Taps with no command or write request": find that control by its accessible
+     name in `apps/web/src/features/` (web bug: disabled
      control, handler not wired, guard dialog, wrong feature hook), or the action is something the
      app doesn't support yet. Look in `apps/web/src/features/<workspace>/`.
    - _Command `rejected`_ → a domain rule refused it (`packages/domain/src/cockpit/command-rules.ts`).
@@ -67,6 +96,10 @@ in priority order:
 4. **Server warnings/errors**: group by root cause, not by message; read the stack in `api.log`.
 5. **Simulator link / telemetry**: disconnects, WS reconnects, position gaps ≥ 5 s, channels that
    never carried data (e.g. `flightPlan` empty although the pilot loaded one).
+6. **App errors and failed API calls** (in-app, "What the app saw"): every app error is a bug; the
+   stack's file names point into `apps/web/src` (production builds have minified names: match the
+   message and the component stack instead). An `http` event with status `null` never reached the
+   server (network, server down); compare with `api.log`.
 
 To dig into `ws.jsonl` / `commands.jsonl`, use short `node -e` scripts that filter by `channel` and
 time window rather than reading whole files; they can be large after a long flight.
@@ -113,6 +146,17 @@ Start with a short verdict (what worked, what didn't). Then a table:
 End with what to re-test in the sim next session, for anything only the real aircraft can confirm.
 
 ## How to use (tell the user this when they ask)
+
+For anyone using the installed app (no repository needed):
+
+1. In the app, open Settings › Report a problem (or About › Report a problem) and tap
+   **Start recording**. A REC timer shows in the status strip on every device.
+2. Fly until the problem happens. Tap a quick note (e.g. "This button did nothing") right after it.
+3. Tap REC (or go back to the page), **Stop and report**, and write what went wrong.
+4. **Download the report (.zip)**, then **Open the GitHub issue**: it is filled in; drag the zip into
+   it and press Create. Then give Claude Code the issue number: `/flight-debug 123`.
+
+When developing, with the repository:
 
 1. Start the app through the recorder instead of `start.ps1` / `pnpm dev`:
    - `pnpm record` — dev mode, real simulator (web on http://localhost:5173)

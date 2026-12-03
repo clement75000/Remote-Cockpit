@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { platform, release } from 'node:os';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
@@ -86,11 +87,15 @@ import { weightBalanceRoutes } from './http/weight-balance.routes';
 import { performanceRoutes } from './http/performance.routes';
 import { postForm } from './http/outbound';
 import { healthRoutes } from './http/health.routes';
+import { diagnosticsRoutes } from './http/diagnostics.routes';
+import { DiagnosticsRecorder, type RecorderLimits } from './diagnostics/diagnostics-recorder';
+import { LogTee, type LogDestination } from './diagnostics/log-tee';
 import { mapRoutes, resolveMapSources } from './http/map.routes';
 import { pairingRoutes } from './http/pairing.routes';
 import { registerWebApp } from './http/web-app';
-import { API_VERSION } from './version';
+import { API_COMMIT, API_VERSION } from './version';
 import { websocketGateway } from './ws/gateway';
+import { TelemetryHub } from './ws/telemetry-hub';
 
 export { API_VERSION } from './version';
 
@@ -112,6 +117,11 @@ export interface CompositionOverrides {
   /** Online network sources; `null` disables the network. */
   readonly network?: NetworkSources | null;
   readonly metarSource?: MetarSource | null;
+  /** Where problem recordings and reports go; default `RC_DATA_DIR/recordings`. */
+  readonly recordingsDir?: string;
+  readonly recorderLimits?: RecorderLimits;
+  /** Where log lines go; default stdout. */
+  readonly logOutput?: LogDestination;
 }
 
 /** The sources behind the online network service (Phase 9). */
@@ -276,8 +286,11 @@ export async function composeApp(
         })
       : overrides.provider;
 
+  // Every log line goes to stdout and, while a problem recording runs, to it (ADR-0023).
+  const logTee =
+    config.logLevel === 'silent' ? null : new LogTee(overrides.logOutput ?? process.stdout);
   const server = Fastify({
-    logger: config.logLevel === 'silent' ? false : { level: config.logLevel },
+    logger: logTee ? { level: config.logLevel, stream: logTee } : false,
   });
   warn = (details, message) => {
     server.log.warn(details, message);
@@ -439,7 +452,41 @@ export async function composeApp(
     clock,
     startedAt: clock.now(),
     version: API_VERSION,
+    commit: API_COMMIT,
     provider,
+  });
+  const hub = new TelemetryHub({
+    flightPlans,
+    traffic,
+    vnav,
+    commands,
+    checklists,
+    cameraShortcuts,
+    network,
+    getSystemHealth,
+    aircraftState,
+    eventBus,
+    clock,
+    scheduler,
+  });
+  const recorder = new DiagnosticsRecorder({
+    recordingsDir: overrides.recordingsDir ?? join(config.dataDir, 'recordings'),
+    clock,
+    scheduler,
+    observe: (send, minIntervalMs) => hub.observe(send, minIntervalMs),
+    tapServerLog: (sink) => logTee?.attach(sink) ?? (() => undefined),
+    setLogLevel: (level) => {
+      const previous = server.log.level;
+      if (logTee) server.log.level = level;
+      return previous;
+    },
+    health: getSystemHealth,
+    build: { version: API_VERSION, commit: API_COMMIT },
+    os: `${platform()} ${release()}`,
+    onError: (error, what) => {
+      server.log.warn({ err: error, what }, 'problem recorder');
+    },
+    ...(overrides.recorderLimits ? { limits: overrides.recorderLimits } : {}),
   });
 
   await server.register(cors, { origin: [...config.webOrigins] });
@@ -476,24 +523,12 @@ export async function composeApp(
     resolveTaxiRoute: airports ? createResolveTaxiRoute({ airports }) : null,
     pairing,
   });
-  await server.register(websocketGateway, {
-    flightPlans,
-    traffic,
-    vnav,
-    commands,
-    checklists,
-    cameraShortcuts,
-    network,
-    getSystemHealth,
-    aircraftState,
-    pairing,
-    eventBus,
-    clock,
-    scheduler,
-  });
+  await server.register(diagnosticsRoutes, { prefix: '/api/v1', recorder, pairing });
+  await server.register(websocketGateway, { hub, pairing, clock, scheduler });
   const servesWebApp = await registerWebApp(server, config.webDist);
 
   server.addHook('onClose', async () => {
+    await recorder.dispose();
     aircraftState.dispose();
     flightPlans.dispose();
     traffic.dispose();

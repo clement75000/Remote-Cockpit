@@ -1,6 +1,7 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { AlertCounter } from '../../features/alerts';
 import { NextChecklistIndicator } from '../../features/checklist';
+import { RecordingIndicator } from '../../features/diagnostics';
 import { ComReadout } from '../../features/flight-deck';
 import { PhaseChip } from '../../features/phase';
 import { VatsimIndicator } from '../../features/vatsim';
@@ -86,6 +87,7 @@ export function StatusStrip() {
         <AircraftIndicator />
         <PhaseChip />
         <AlertCounter />
+        <RecordingIndicator />
       </div>
       <div className={styles.middle}>
         <span className={styles.push} />

@@ -92,6 +92,17 @@ Flight plan imports answer `404 SIMBRIEF_PILOT_NOT_FOUND`, `503 FLIGHT_PLAN_SOUR
 - A failed command carries `NO_READBACK` (not read back within 1 s), `PROVIDER_ERROR`, `DISCONNECTED` or `SUPERSEDED` (a newer command on the same control).
 - The `commands` channel and `GET /commands` carry `{ recent, latency }`: the last 20 executions, newest change first, with the round trip (submit → read-back) of each confirmed one, and `latency` = `{ samples, p50Ms, p95Ms, maxMs }`. The whole log is sent on every change, so a throttled or missed event never loses a lifecycle step.
 
+**Problem reports ([ADR-0023](../adr/0023-in-app-problem-recording-and-github-reports.md)).** Paired devices only. The contracts are in `packages/shared/src/contracts/diagnostics.ts`.
+
+- `GET /api/v1/diagnostics/recording` → `{ state: 'idle'|'recording'|'stopped', id, startedAt, elapsedSeconds, sizeBytes, startedBy, stoppedReason: 'duration'|'size'|null, maxSeconds }`. There is one recording for every device. `stopped` means it reached its limit (2 h, 50 MB) and waits for a report.
+- `POST /api/v1/diagnostics/recording` starts the recording, or keeps the one already running. `DELETE` stops it and deletes it (`204`).
+- `POST /api/v1/diagnostics/recording/events` takes `{ sentAt, events }`: up to 200 `click | route | http | error | ws | context` events from the client, on its own clock. The server moves them onto its clock. `POST …/recording/notes` takes `{ text }`. Both answer `204`, or `409 RECORDING_NOT_ACTIVE` when nothing is recording.
+- `POST /api/v1/diagnostics/reports` takes `{ description, expected?, context?, recentErrors? }`. It closes the recording, or takes a snapshot without one, and answers `201` with the report: `id`, `kind`, the user's words, `apiVersion`, `apiCommit`, `sizeBytes`, and the `digest`.
+- `GET /api/v1/diagnostics/reports` lists the kept reports, newest first. `GET …/reports/:id/archive` is the zip (`application/zip`), or `404 REPORT_NOT_FOUND`.
+- Files go in `RC_DATA_DIR/recordings/<id>/` (the `pnpm record` format plus `ui.jsonl` and `report.json`), and the zip in `<id>.zip` beside the folder.
+
+`GET /api/v1/health` also returns `commit`: the API's build commit, or `dev` when it runs from source.
+
 ## 15.2 WebSocket protocol (`/ws`)
 
 Every message is an **envelope**:

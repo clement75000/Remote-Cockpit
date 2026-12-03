@@ -1,6 +1,8 @@
 // @ts-check
 /**
- * Summarises a flight-recorder session into `summary.md` (see record.mjs).
+ * Summarises a flight-recorder session into `summary.md`: one made by record.mjs, or an in-app
+ * problem report (Settings › Report a problem, apps/api/src/diagnostics), which adds `ui.jsonl`
+ * (what each device saw: taps, pages, API calls, errors) and `report.json` (the pilot's words).
  *
  *   node scripts/flight-recorder/analyze.mjs            # latest recording
  *   node scripts/flight-recorder/analyze.mjs <dir>      # a given recording
@@ -21,6 +23,14 @@ const NOTE_BEFORE_S = 30;
 const NOTE_AFTER_S = 15;
 const TELEMETRY_GAP_S = 5;
 const SLOW_REQUEST_MS = 1_000;
+/** A tap not followed by a command or write request within this time may not have left the UI. */
+const TAP_FOLLOW_S = 3;
+/** Taps that only move around the app: never expected to reach the API. */
+const NAVIGATION_ROLES = new Set(['link', 'tab', 'menuitem', 'summary', 'option']);
+/** The in-app recorder's own page: its taps (note, stop, report) are not the pilot's problem. */
+const REPORT_ROUTE = '/settings/report';
+/** A tap on the app itself, not on the recorder's own controls. */
+const pilotTap = (e) => e.type === 'click' && e.route !== REPORT_ROUTE;
 
 export function describeCommand(command) {
   if (!command || typeof command !== 'object') return String(command);
@@ -103,6 +113,87 @@ const cell = (value) =>
     .replace(/\r?\n/g, ' ')
     .slice(0, 200);
 
+/** One `ui.jsonl` event in words. */
+function describeUi(e) {
+  const device = e.device ? ` [${cell(e.device)}]` : '';
+  switch (e.type) {
+    case 'click':
+      return `tap “${cell(e.label)}” (${cell(e.role)}) on ${cell(e.route)}${device}`;
+    case 'route':
+      return `page ${cell(e.route)}${device}`;
+    case 'http':
+      return `app ${cell(e.method)} ${cell(e.path)} → ${e.status ?? 'no answer'}${e.code ? ` ${cell(e.code)}` : ''} (${e.ms} ms)${device}`;
+    case 'error':
+      return `**app error** (${cell(e.source)}) ${cell(e.message)} on ${cell(e.route)}${device}`;
+    case 'ws':
+      return `app telemetry link ${cell(e.state)}${device}`;
+    default:
+      return `${cell(e.type)}${device}`;
+  }
+}
+
+/** What the devices saw: who they are, their errors, failed calls, and taps that went nowhere. */
+function uiSection(ui, commands, completed, rel) {
+  const out = ['## What the app saw (ui.jsonl)', ''];
+  // One line per device and build: a report repeats the reporter's context.
+  const devices = new Map(
+    ui
+      .filter((e) => e.type === 'context')
+      .map((c) => [`${c.device}|${c.viewport}|${c.webCommit}|${c.userAgent}`, c]),
+  );
+  for (const c of devices.values())
+    out.push(
+      `- Device ${cell(c.device)}: ${cell(c.viewport)}, web ${cell(c.webCommit)}, ${cell(c.userAgent)}, settings ${cell(JSON.stringify(c.settings))}`,
+    );
+  out.push('');
+  const errors = ui.filter((e) => e.type === 'error');
+  out.push(`### App errors (${errors.length})`, '');
+  if (errors.length === 0) out.push('_None._');
+  for (const e of errors) {
+    out.push(`- ${rel(e.t)} ${describeUi(e)}`);
+    const stack = String(e.stack ?? '')
+      .split('\n')
+      .slice(0, 6)
+      .join(' ⏎ ');
+    if (stack) out.push(`  - stack: ${cell(stack)}`);
+    if (e.componentStack)
+      out.push(
+        `  - components: ${cell(String(e.componentStack).trim().split('\n').slice(0, 6).join(' ⏎ '))}`,
+      );
+  }
+  out.push('');
+  const failed = ui.filter((e) => e.type === 'http' && (e.status === null || e.status >= 400));
+  out.push(`### API calls that failed in the app (${failed.length})`, '');
+  if (failed.length === 0) out.push('_None._');
+  for (const e of failed.slice(0, 30)) out.push(`- ${rel(e.t)} ${describeUi(e)}`);
+  out.push('');
+  const writes = [
+    ...commands.map((c) => ms(c.t)),
+    ...completed.filter((r) => r.method !== 'GET').map((r) => ms(r.t)),
+    ...ui.filter((e) => e.type === 'http' && e.method !== 'GET').map((e) => ms(e.t)),
+  ];
+  const deadTaps = ui.filter(
+    (e) =>
+      pilotTap(e) &&
+      !NAVIGATION_ROLES.has(e.role) &&
+      !writes.some((w) => w >= ms(e.t) && w - ms(e.t) <= TAP_FOLLOW_S * 1000),
+  );
+  const taps = ui.filter(pilotTap).length;
+  out.push(
+    `### Taps with no command or write request within ${TAP_FOLLOW_S} s (${deadTaps.length} of ${taps})`,
+    '',
+    '_Expected for controls that only change the view (filters, unit switches, dialogs); suspicious for cockpit controls._',
+    '',
+  );
+  for (const e of deadTaps.slice(0, 40)) out.push(`- ${rel(e.t)} ${describeUi(e)}`);
+  out.push('');
+  out.push('### Timeline (pages, taps, telemetry link)', '');
+  for (const e of ui.filter((x) => ['click', 'route', 'ws'].includes(x.type)).slice(0, 200))
+    out.push(`- ${rel(e.t)} ${describeUi(e)}`);
+  out.push('');
+  return out;
+}
+
 /** @param {string} dir */
 export function analyzeRecording(dir) {
   const sessionPath = join(dir, 'session.json');
@@ -110,6 +201,9 @@ export function analyzeRecording(dir) {
   const ws = readJsonl(join(dir, 'ws.jsonl'));
   const commands = readJsonl(join(dir, 'commands.jsonl'));
   const notes = readJsonl(join(dir, 'notes.jsonl'));
+  const ui = readJsonl(join(dir, 'ui.jsonl'));
+  const reportPath = join(dir, 'report.json');
+  const report = existsSync(reportPath) ? JSON.parse(readFileSync(reportPath, 'utf8')) : null;
   const { entries: logs, text: textLines } = readServerLog(join(dir, 'api.log'));
 
   const start = ms(session.startedAt ?? ws[0]?.t ?? logs[0]?._t ?? new Date().toISOString());
@@ -128,7 +222,9 @@ export function analyzeRecording(dir) {
     if (entry.msg === 'incoming request' && entry.req)
       requests.set(entry.reqId, { method: entry.req.method, url: entry.req.url });
     if (entry.msg === 'request completed' && entry.res) {
-      const req = requests.get(entry.reqId) ?? { method: '?', url: '?' };
+      const req = requests.get(entry.reqId);
+      // Started before the recording, or the in-app recorder's own traffic: not the pilot's.
+      if (!req || req.url.startsWith('/api/v1/diagnostics/')) continue;
       completed.push({
         t: entry._t,
         method: req.method,
@@ -238,6 +334,26 @@ export function analyzeRecording(dir) {
   );
   out.push('');
 
+  if (report) {
+    out.push(`## The pilot's report (${String(report.kind ?? '?')})`, '');
+    out.push(
+      `> ${String(report.description ?? '')
+        .split(/\r?\n/)
+        .join('\n> ')}`,
+      '',
+    );
+    if (report.expected) out.push(`Expected: ${String(report.expected)}`, '');
+    out.push(
+      `Reported from ${String(report.reportedBy ?? '?')} at ${String(report.createdAt ?? '?')}; API ${String(report.apiVersion ?? '?')} (${String(report.apiCommit ?? '?')}).`,
+      '',
+    );
+    if (report.kind === 'snapshot')
+      out.push(
+        '_A snapshot: nothing was recording. ws.jsonl holds the state of every channel at the time of the report, and ui.jsonl the device and its recent errors._',
+        '',
+      );
+  }
+
   out.push('## Pilot notes and what happened around them', '');
   if (notes.length === 0) out.push('_No notes were taken._', '');
   for (const note of notes) {
@@ -264,11 +380,16 @@ export function analyzeRecording(dir) {
       );
     for (const m of connection.filter((x) => near(x.t)))
       add(m.t, `simulator ${cell(JSON.stringify(m.payload))}`);
+    for (const e of ui.filter((x) => near(x.t) && x.type !== 'context')) add(e.t, describeUi(e));
     for (const [, line] of window.sort((a, b) => a[0] - b[0])) out.push(line);
-    if (cmds.length === 0 && !completed.some((x) => near(x.t) && x.method !== 'GET'))
+    if (cmds.length === 0 && !completed.some((x) => near(x.t) && x.method !== 'GET')) {
+      const taps = ui.filter((x) => near(x.t) && pilotTap(x));
       out.push(
-        '- No command or write request reached the API in this window: the action may never have left the UI.',
+        taps.length > 0
+          ? `- No command or write request reached the API in this window, yet the pilot tapped ${taps.map((x) => `“${cell(x.label)}”`).join(', ')}: look in the web app (the button's handler, its enabled state, the command it builds).`
+          : '- No command or write request reached the API in this window: the action may never have left the UI.',
       );
+    }
     out.push('');
   }
 
@@ -365,9 +486,14 @@ export function analyzeRecording(dir) {
   out.push(`- Channels that never carried data: ${silent.length ? silent.join(', ') : 'none'}`);
   out.push('');
 
+  if (ui.length > 0) out.push(...uiSection(ui, commands, completed, rel));
+
   out.push('## Files', '');
   out.push(
-    '`session.json`, `api.log` (pino JSON; find a request by its reqId), `ws.jsonl`, `commands.jsonl`, `notes.jsonl` in this folder.',
+    '`session.json`, `api.log` (pino JSON; find a request by its reqId), `ws.jsonl`, `commands.jsonl`, `notes.jsonl`' +
+      (ui.length > 0 ? ', `ui.jsonl` (what each device saw; `t` is on the server clock)' : '') +
+      (report ? ', `report.json`' : '') +
+      ' in this folder.',
     '',
   );
 

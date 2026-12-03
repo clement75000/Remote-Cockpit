@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { problemSchema } from '@remote-cockpit/shared';
 import { usePairingStore } from '../state/pairing-store';
+import { captureEvent, nowIso } from '../diagnostics/client-capture';
 
 export class ApiError extends Error {
   constructor(
@@ -32,11 +33,33 @@ async function request<S extends z.ZodType>(
   }
   if (options.signal) init.signal = options.signal;
 
-  const response = await fetch(path, init);
+  const startedAt = performance.now();
+  // Every call goes in a problem recording, but not the recording's own traffic.
+  const observed = !path.startsWith('/api/v1/diagnostics/');
+  const observe = (status: number | null, code: string | null): void => {
+    if (!observed) return;
+    captureEvent({
+      t: nowIso(),
+      type: 'http',
+      method,
+      path: path.slice(0, 300),
+      status,
+      ms: Math.round(performance.now() - startedAt),
+      ...(code ? { code: code.slice(0, 80) } : {}),
+    });
+  };
+  let response: Response;
+  try {
+    response = await fetch(path, init);
+  } catch (error) {
+    observe(null, error instanceof Error ? error.name : null);
+    throw error;
+  }
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const problem = problemSchema.safeParse(json);
     const code = problem.success ? problem.data.code : null;
+    observe(response.status, code);
     // The server no longer knows this device (revoked or data reset): return to pairing.
     if (code === 'UNPAIRED_DEVICE') usePairingStore.getState().clearPairing();
     const message = problem.success
@@ -45,6 +68,7 @@ async function request<S extends z.ZodType>(
     throw new ApiError(message, response.status, code);
   }
   const parsed = schema.safeParse(json);
+  observe(response.status, parsed.success ? null : 'UNEXPECTED_PAYLOAD');
   if (!parsed.success) {
     throw new ApiError(`${method} ${path} returned an unexpected payload`, response.status);
   }
