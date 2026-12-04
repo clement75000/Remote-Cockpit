@@ -51,6 +51,15 @@ export function formatBaro(baroHpa: number | null, unit: BaroUnit): string {
 }
 
 /**
+ * What the EFIS baro LCD draws: "Std" when pulled to standard, dashes while the setting is
+ * unknown, otherwise the setting as formatted for the unit shown.
+ */
+export function baroSegmentText(std: boolean, baroHpa: number | null, shown: string): string {
+  if (std) return 'Std';
+  return baroHpa === null ? '----' : shown;
+}
+
+/**
  * The simulator's sea-level pressure as a baro setting (what its "set altimeter" key, B, would
  * set), rounded to what the window can show; `null` while unknown or outside the domain range.
  */

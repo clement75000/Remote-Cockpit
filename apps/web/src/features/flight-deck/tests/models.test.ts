@@ -9,7 +9,13 @@ import {
 } from '../models/command-lifecycle';
 import { formatLandingElevation, landingElevationAfter } from '../models/atc';
 import { controlsNotice } from '../models/availability';
-import { buttonLit, fcuWindows, formatFcuVerticalSpeed, stepCommand } from '../models/fcu';
+import {
+  buttonLit,
+  fcuSegmentText,
+  fcuWindows,
+  formatFcuVerticalSpeed,
+  stepCommand,
+} from '../models/fcu';
 import { guardFor, serverGuard } from '../models/guard';
 import { visiblePages } from '../models/pages';
 import { pushbackView, speedText, steerText, tugFactor } from '../models/pushback';
@@ -18,6 +24,7 @@ import { formatFrequency, parseFrequency, parseSquawk } from '../models/radio';
 import {
   baroAfter,
   brightnessAfter,
+  baroSegmentText,
   formatBaro,
   ndFilterAfter,
   parseBaro,
@@ -143,6 +150,10 @@ describe('FCU model', () => {
     expect(selected.map((w) => w.display)).toEqual(['250', '005', '5000', '−0800']);
     expect(formatFcuVerticalSpeed(0)).toBe('00');
     expect(formatFcuVerticalSpeed(1500)).toBe('+1500');
+    // The LCD writes the V/S hundreds as small "oo", as the aircraft's FCU does.
+    expect(selected.map(fcuSegmentText)).toEqual(['250', '005', '5000', '−08oo']);
+    expect(fcuSegmentText({ knob: 'verticalSpeed', display: '00', value: 0 })).toBe('00oo');
+    expect(fcuSegmentText({ knob: 'verticalSpeed', display: '-----', value: null })).toBe('-----');
   });
 
   it('turns knobs from the read-back, the pending value, or the current flight value', () => {
@@ -320,6 +331,9 @@ describe('EFIS entries', () => {
 
   it('shows the baro window in its unit, STD when standard', () => {
     expect(formatBaro(null, 'hPa')).toBe('STD');
+    expect(baroSegmentText(true, 1013, '1013')).toBe('Std');
+    expect(baroSegmentText(false, null, 'STD')).toBe('----');
+    expect(baroSegmentText(false, 1013, '1013')).toBe('1013');
     expect(formatBaro(1013.2, 'hPa')).toBe('1013');
     expect(formatBaro(1013.21, 'inHg')).toBe('29.92');
   });

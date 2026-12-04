@@ -19,6 +19,8 @@ export const useBaroStyles = makeStyles({
     paddingBottom: tokens.spacingVerticalS,
   },
   well: { minHeight: '56px' },
+  /** Four digits across the QNH glass: sized from its width, as the FCU windows are. */
+  digits: { fontSize: `clamp(${tokens.fontSizeHero700}, 30cqi, ${tokens.fontSizeHero900})` },
   open: {
     position: 'absolute',
     inset: 0,

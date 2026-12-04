@@ -80,6 +80,15 @@ const STEPS: Readonly<Record<FcuKnob | 'mach', readonly FcuStep[]>> = {
 export const formatFcuVerticalSpeed = (fpm: number): string =>
   fpm === 0 ? '00' : `${fpm > 0 ? '+' : '−'}${String(Math.abs(fpm)).padStart(4, '0')}`;
 
+/**
+ * What a window's LCD draws for its value: the V/S window writes its hundreds as small "oo"
+ * ("+1500" → "+15oo", 0 → "00oo"), as the aircraft's FCU does. Other windows draw their display.
+ */
+export function fcuSegmentText(view: Pick<FcuWindowView, 'knob' | 'display' | 'value'>): string {
+  if (view.knob !== 'verticalSpeed' || view.value === null) return view.display;
+  return view.value === 0 ? '00oo' : `${view.display.slice(0, -2)}oo`;
+}
+
 const signed = (value: number) =>
   `${value > 0 ? '+' : value < 0 ? '−' : ''}${String(Math.abs(value))}`;
 
