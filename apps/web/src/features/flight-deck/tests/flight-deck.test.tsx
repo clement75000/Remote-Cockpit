@@ -427,6 +427,19 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     expect(screen.getByRole('button', { name: /^External power, off/ })).toBeDefined();
   });
 
+  it('draws IDG 1 and IDG 2 under their red guards, kept to the aircraft (#87)', () => {
+    renderPage('/overhead/elec-air');
+    for (const idg of ['IDG 1', 'IDG 2']) {
+      const button = screen.getByRole('button', {
+        name: new RegExp(`^${idg} disconnect \\(guarded`),
+      });
+      expect(button.hasAttribute('disabled')).toBe(true);
+      const housing = button.closest('[data-guarded]');
+      expect(housing).not.toBeNull();
+      expect(housing?.querySelector('[data-guard="closed"]') ?? null).not.toBeNull();
+    }
+  });
+
   it('calls the cabin and sets the signs from the overhead', async () => {
     renderPage('/overhead/press-lt');
     fireEvent.click(screen.getByRole('button', { name: 'Call the mechanic' }));
