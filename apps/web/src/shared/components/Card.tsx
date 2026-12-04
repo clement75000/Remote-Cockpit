@@ -22,6 +22,9 @@ import { IconHeading } from './IconHeading';
  */
 const LINE_ON_FASTENERS = `calc(${FASTENER_INSET} + ${FASTENER_SIZE} / 2 - ${tokens.strokeWidthThick} / 2 - ${tokens.spacingHorizontalM})`;
 
+/** Phone portrait: a side legend becomes the card's top line. */
+const PHONE = '@media (max-width: 599px)';
+
 const useStyles = makeStyles({
   // One surface step up, no shadow (elevation by surface, docs/architecture/17 §6).
   card: {
@@ -84,7 +87,13 @@ const useStyles = makeStyles({
    * Legend on both sides, read top to bottom, as printed on the A320 overhead's FIRE, HYD, FUEL, ELEC
    * and AIR COND panels: the card lays its body between the two.
    */
-  sideCard: { flexDirection: 'row', alignItems: 'stretch', gap: tokens.spacingHorizontalM },
+  sideCard: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: tokens.spacingHorizontalM,
+    // A phone can't spare two legend columns: the legend becomes the card's top line.
+    [PHONE]: { flexDirection: 'column', gap: tokens.spacingVerticalS },
+  },
   sideBody: {
     display: 'flex',
     flexDirection: 'column',
@@ -108,6 +117,13 @@ const useStyles = makeStyles({
     letterSpacing: '0.12em',
     color: tokens.colorNeutralForeground2,
     userSelect: 'none',
+    [PHONE]: {
+      alignSelf: 'center',
+      marginTop: 0,
+      marginBottom: 0,
+      writingMode: 'horizontal-tb',
+      letterSpacing: '0.08em',
+    },
   },
   /** The printed line runs outside the legend, on the card's edge side (as on the overhead). */
   sideLegendStart: {
@@ -115,12 +131,14 @@ const useStyles = makeStyles({
     marginRight: 0,
     paddingLeft: tokens.spacingHorizontalS,
     borderLeft: `${tokens.strokeWidthThick} solid currentColor`,
+    [PHONE]: { marginLeft: 0, paddingLeft: 0, borderLeft: 'none' },
   },
   sideLegendEnd: {
     marginLeft: 0,
     marginRight: LINE_ON_FASTENERS,
     paddingRight: tokens.spacingHorizontalS,
     borderRight: `${tokens.strokeWidthThick} solid currentColor`,
+    [PHONE]: { display: 'none' },
   },
   /** Information card: Fluent Subtitle2, sentence case. */
   sentence: { ...typographyStyles.subtitle2 },

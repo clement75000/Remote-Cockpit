@@ -51,15 +51,37 @@ const useStyles = makeStyles({
     display: 'flex',
     alignItems: 'flex-start',
     gap: tokens.spacingHorizontalS,
+    // A phone can't hold AGENT, FIRE and AGENT on one line (~19rem): the FIRE pushbutton takes the
+    // first line, its bottles and TEST centred under it.
+    '@container (max-width: 19.5rem)': {
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      columnGap: tokens.spacingHorizontalXL,
+      rowGap: tokens.spacingVerticalS,
+    },
+  },
+  handle: {
+    display: 'flex',
+    justifyContent: 'center',
+    '@container (max-width: 19.5rem)': { order: -1, flexBasis: '100%' },
   },
   side: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
-  /** The white line printed between ENG 1, APU and ENG 2; gone once the zones wrap. */
+  /** The white line printed between ENG 1, APU and ENG 2: gone once the zones wrap, across once stacked. */
   divider: {
     alignSelf: 'stretch',
     width: tokens.strokeWidthThick,
     marginBlock: tokens.spacingVerticalXS,
     backgroundColor: aviationVars.avPanelLegend,
-    '@container (max-width: 45.99rem)': { display: 'none' },
+    // Separate ranges: overlapping container queries leave the order to the style engine.
+    '@container (min-width: 19.51rem) and (max-width: 45.99rem)': { display: 'none' },
+    // Zones stacked (a phone): a rule across between them, so each zone's bottles read as its own.
+    '@container (max-width: 19.5rem)': {
+      display: 'block',
+      flexBasis: '100%',
+      width: 'auto',
+      height: tokens.strokeWidthThick,
+      marginBlock: tokens.spacingVerticalXS,
+    },
   },
 });
 
@@ -101,15 +123,17 @@ export function FirePanel({ systems, commands, can }: FirePanelProps) {
     />
   );
   const handle = (zone: FireZone, title: string, name: string) => (
-    <FireHandle
-      zone={zone}
-      title={title}
-      name={name}
-      released={fire[zone]}
-      guardOpen={firePanel.guards[zone]}
-      lit={firePanel.lights.handles[zone]}
-      commands={commands}
-    />
+    <div className={styles.handle}>
+      <FireHandle
+        zone={zone}
+        title={title}
+        name={name}
+        released={fire[zone]}
+        guardOpen={firePanel.guards[zone]}
+        lit={firePanel.lights.handles[zone]}
+        commands={commands}
+      />
+    </div>
   );
   return (
     <div className={styles.panel}>

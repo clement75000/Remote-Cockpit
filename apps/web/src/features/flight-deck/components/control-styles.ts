@@ -344,6 +344,8 @@ export const useControlStyles = makeStyles({
     alignContent: 'center',
     columnGap: tokens.spacingHorizontalXL,
     rowGap: tokens.spacingVerticalM,
+    // A phone's card holds one or two controls per row: centred, not piled on the left edge.
+    '@media (max-width: 599px)': { justifyContent: 'center' },
   },
   /** A panel whose body takes the card's height (the thrust quadrant): stretched, not centred. */
   switchesFill: { alignContent: 'stretch' },

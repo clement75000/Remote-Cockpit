@@ -22,6 +22,8 @@ const useStyles = makeStyles({
     // As on the overhead: STROBE, BEACON, WING, NAV & LOGO, then RWY TURN OFF, LAND (L under
     // BEACON, R under WING) and NOSE. Never more than four columns.
     '@container (min-width: 25rem)': { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' },
+    // Two columns (a phone): each switch centred in its column, not hugging its left edge.
+    '@container (max-width: 24.99rem)': { justifyItems: 'center' },
   },
   pair: { gridColumn: 'span 2' },
 });

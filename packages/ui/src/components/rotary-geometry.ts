@@ -10,6 +10,15 @@ export function detentAngles(count: number, sweep = 120): readonly number[] {
   return Array.from({ length: count }, (_, index) => -sweep / 2 + index * step);
 }
 
+/**
+ * Whether the dial's top band is free: no printed legend within 45° of straight up (a zone
+ * temperature knob prints only COLD and HOT, its graduations unprinted). A label can then sit in
+ * that band, close over its knob, instead of above an empty strip.
+ */
+export function topBandFree(angles: readonly number[], labels: readonly string[]): boolean {
+  return angles.every((angle, index) => Math.abs(angle) >= 45 || (labels[index] ?? '') === '');
+}
+
 /** Angle of the point (dx, dy) from the knob centre, screen y down; 0 = straight up. */
 export function pointerAngle(dx: number, dy: number): number {
   return (Math.atan2(dx, -dy) * 180) / Math.PI;

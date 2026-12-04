@@ -54,6 +54,13 @@ export const useAlertStyles = makeStyles({
     whiteSpace: 'nowrap',
   },
   detail: { color: tokens.colorNeutralForeground2, fontSize: tokens.fontSizeBase200 },
+  detailCompact: {
+    '@media (max-width: 599px)': {
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+    },
+  },
   time: {
     color: tokens.colorNeutralForeground3,
     fontFamily: tokens.fontFamilyMonospace,
