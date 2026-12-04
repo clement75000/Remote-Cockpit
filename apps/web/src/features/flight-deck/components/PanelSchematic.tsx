@@ -18,7 +18,8 @@ const DRAWING = { 'data-schematic': '' } as const;
 const compact = {
   display: 'flex',
   flexWrap: 'wrap',
-  justifyContent: 'space-between',
+  // Evenly, not between: a key or knob alone on its line (a phone) sits in the middle, not left.
+  justifyContent: 'space-evenly',
   gap: tokens.spacingHorizontalM,
   '& [data-schematic]': { display: 'none' },
 } as const;

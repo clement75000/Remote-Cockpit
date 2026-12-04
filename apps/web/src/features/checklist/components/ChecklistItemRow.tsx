@@ -5,6 +5,9 @@ import { STATUS_LABELS, isDone } from '../models/checklist-view';
 
 type Item = ChecklistDefinitionDto['items'][number];
 
+/** Phone portrait: no leader and a narrow tag column, so the challenge keeps its width. */
+const PHONE = '@media (max-width: 599px)';
+
 const useStyles = makeStyles({
   row: {
     display: 'grid',
@@ -24,6 +27,13 @@ const useStyles = makeStyles({
     cursor: 'pointer',
     ':hover': { backgroundColor: tokens.colorNeutralBackground1Hover },
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
+    [PHONE]: {
+      gridTemplateColumns: '24px minmax(0, 1fr) auto auto',
+      columnGap: tokens.spacingHorizontalS,
+      paddingInline: tokens.spacingHorizontalS,
+      paddingBlock: tokens.spacingVerticalXS,
+      fontSize: tokens.fontSizeBase300,
+    },
   },
   /** The next item to do. */
   next: { border: `${tokens.strokeWidthThick} solid ${aviationVars.avSelected}` },
@@ -37,7 +47,10 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightBold,
   },
   boxDone: { color: aviationVars.avNormal, ...shorthands.borderColor(aviationVars.avNormal) },
-  leader: { borderBottom: `${tokens.strokeWidthThin} dotted ${tokens.colorNeutralStroke1}` },
+  leader: {
+    borderBottom: `${tokens.strokeWidthThin} dotted ${tokens.colorNeutralStroke1}`,
+    [PHONE]: { display: 'none' },
+  },
   challenge: { fontWeight: tokens.fontWeightSemibold },
   /** Done lines read like an ECAM checklist: completed items in green. */
   done: { color: aviationVars.avNormal },
@@ -49,6 +62,7 @@ const useStyles = makeStyles({
     letterSpacing: '0.06em',
     textTransform: 'uppercase',
     color: tokens.colorNeutralForeground3,
+    [PHONE]: { fontSize: tokens.fontSizeBase100 },
   },
 });
 

@@ -63,7 +63,7 @@ export function ChecklistView(props: ChecklistViewProps) {
       <div className={styles.nav}>
         {previous ? (
           <Link className={styles.neighbour} to={checklistUrl(previous.id)}>
-            ‹ {previous.title}
+            ‹ <span className={styles.neighbourName}>{previous.title}</span>
           </Link>
         ) : (
           <span />
@@ -76,7 +76,7 @@ export function ChecklistView(props: ChecklistViewProps) {
             className={mergeClasses(styles.neighbour, styles.nextLink)}
             to={checklistUrl(next.id)}
           >
-            {next.title} ›
+            <span className={styles.neighbourName}>{next.title}</span> ›
           </Link>
         ) : (
           <span />
@@ -130,7 +130,12 @@ export function ChecklistView(props: ChecklistViewProps) {
                 onSetItem(pending.id, 'checked');
               }}
             >
-              CHECK {pending.challenge} … {pending.response}
+              <span className={styles.primaryLabel}>
+                CHECK{' '}
+                <span className={styles.primaryItem}>
+                  {pending.challenge} … {pending.response}
+                </span>
+              </span>
             </Button>
             <Button
               className={styles.secondary}

@@ -1,7 +1,14 @@
 import { mergeClasses } from '@fluentui/react-components';
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { SwitchOption, SwitchSelectorState } from './SwitchSelector';
-import { detentAngles, nearestDetent, pointerAngle, polar, stepDetent } from './rotary-geometry';
+import {
+  detentAngles,
+  nearestDetent,
+  pointerAngle,
+  polar,
+  stepDetent,
+  topBandFree,
+} from './rotary-geometry';
 import { KNOB_RADIUS, LEGEND_RADIUS, TICK_RADIUS, VIEW, useRotaryStyles } from './rotary-styles';
 import { useSettleFlash } from './settle-flash';
 import { SkirtBody, SkirtFin, SkirtScale } from './SkirtKnob';
@@ -106,13 +113,26 @@ export function RotarySelector<V extends string>(props: RotarySelectorProps<V>) 
 
   const pending = state === 'pending';
   const ghost = pending && target !== null && target !== current ? angles[target] : undefined;
+  // A framed label (zone temperature) over a dial with nothing printed at its top sits in that
+  // band, close to its own knob: on a phone it read as the label of the knob above.
+  const tuckLabel =
+    props.framedLabel === true &&
+    !props.mini &&
+    topBandFree(
+      angles,
+      options.map((option) => option.label),
+    );
   const knob = { left: VIEW.cx - KNOB_RADIUS, top: VIEW.cy - KNOB_RADIUS, size: KNOB_RADIUS * 2 };
 
   return (
     <div className={styles.root}>
       {hideLabel ? null : (
         <span
-          className={mergeClasses(styles.label, props.framedLabel && styles.labelFramed)}
+          className={mergeClasses(
+            styles.label,
+            props.framedLabel && styles.labelFramed,
+            tuckLabel && (props.compact ? styles.labelTuckedCompact : styles.labelTucked),
+          )}
           aria-hidden="true"
         >
           {label}

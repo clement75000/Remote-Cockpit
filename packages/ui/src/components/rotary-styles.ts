@@ -31,6 +31,12 @@ export const useRotaryStyles = makeStyles({
     borderRadius: '2px',
     color: tokens.colorNeutralForeground1,
   },
+  /**
+   * The label pulled into the dial's empty top band (no legend printed there): ~20 % of the dial's
+   * height, which is ¾ of its width (12rem, or 8.5rem compact). Above the dial, which follows it.
+   */
+  labelTucked: { position: 'relative', zIndex: 1, marginBottom: '-1.75rem' },
+  labelTuckedCompact: { position: 'relative', zIndex: 1, marginBottom: '-1.25rem' },
   dial: {
     position: 'relative',
     width: 'min(100%, 12rem)',

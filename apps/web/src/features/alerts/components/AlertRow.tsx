@@ -9,15 +9,21 @@ export interface AlertRowProps {
   /** Shown with a dismiss key (the stack); the history shows the time instead. */
   readonly onDismiss?: () => void;
   readonly onOpen?: () => void;
+  /** A toast: on a phone the detail keeps to one line (the full list shows it whole). */
+  readonly compact?: boolean;
 }
 
 /** One alert: glyph, worded title, detail, time; a link to the page that deals with it. */
-export function AlertRow({ alert, onDismiss, onOpen }: AlertRowProps) {
+export function AlertRow({ alert, onDismiss, onOpen, compact = false }: AlertRowProps) {
   const styles = useAlertStyles();
   const body = (
     <>
       <span className={styles.title}>{alert.text}</span>
-      {alert.detail ? <span className={styles.detail}>{alert.detail}</span> : null}
+      {alert.detail ? (
+        <span className={mergeClasses(styles.detail, compact && styles.detailCompact)}>
+          {alert.detail}
+        </span>
+      ) : null}
     </>
   );
   return (

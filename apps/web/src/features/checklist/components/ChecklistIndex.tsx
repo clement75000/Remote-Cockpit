@@ -14,6 +14,9 @@ const STATE_LABELS: Readonly<Record<ChecklistEntry['state'], string>> = {
 /** Shapes, not only colours: done, due, missed, partly done, not started. */
 const GLYPHS = { complete: '✓', due: '●', missed: '⚠', partial: '◐', open: '○' } as const;
 
+/** Phone portrait: the strip's chips keep to one line (title and state), the phase drops out. */
+const PHONE = '@media (max-width: 599px)';
+
 const useStyles = makeStyles({
   // A column beside the checklist on wide screens, a scrolling strip above it on narrow ones.
   list: {
@@ -44,6 +47,7 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground1,
     textDecorationLine: 'none',
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
+    [PHONE]: { minHeight: touchTarget.minimum, minWidth: 0, paddingBlock: 0 },
   },
   active: {
     backgroundColor: tokens.colorNeutralBackground3,
@@ -55,13 +59,19 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase300,
     whiteSpace: 'nowrap',
   },
-  meta: { fontSize: tokens.fontSizeBase200, color: tokens.colorNeutralForeground3 },
+  meta: {
+    fontSize: tokens.fontSizeBase200,
+    color: tokens.colorNeutralForeground3,
+    [PHONE]: { display: 'none' },
+  },
   state: {
     gridRow: 'span 2',
     fontSize: tokens.fontSizeBase200,
     fontWeight: tokens.fontWeightBold,
     textTransform: 'uppercase',
     letterSpacing: '0.06em',
+    whiteSpace: 'nowrap',
+    [PHONE]: { gridRow: 'auto' },
   },
   complete: { color: aviationVars.avNormal },
   due: { color: aviationVars.avSelected },

@@ -6,24 +6,29 @@ import { useAlertStore } from '../state/alert-store';
 import { AlertRow } from './AlertRow';
 import { IconHeading } from '../../../shared/components/IconHeading';
 
-/** Rail from landscape tablets up (as the shell): no bottom bar to clear. */
-const RAIL = '@media (min-width: 1024px) and (orientation: landscape), (min-width: 1280px)';
+/** Phone portrait: the toasts span the width, just above the instrument bar. */
+const PHONE = '@media (max-width: 599px)';
 
 const useStyles = makeStyles({
   root: { display: 'contents' },
-  // Live alerts sit in the bottom-right corner, out of the way of the instruments, above the
-  // bottom bar on phones and portrait tablets. The strip counter keeps the count in view.
+  // Live alerts sit in the bottom-right corner, out of the way of the instruments, just above the
+  // instrument bar (28 px + its safe-area padding) at every size: the section rail is on the left
+  // now, there is no bottom bar to clear. The strip counter keeps the count in view.
   toasts: {
     position: 'fixed',
     zIndex: 10,
     right: `max(${tokens.spacingHorizontalL}, env(safe-area-inset-right))`,
-    bottom: 'calc(88px + env(safe-area-inset-bottom))',
+    bottom: `calc(29px + ${tokens.spacingVerticalS} + env(safe-area-inset-bottom))`,
     width: 'min(380px, calc(100vw - 32px))',
     display: 'flex',
     flexDirection: 'column-reverse',
     gap: tokens.spacingVerticalXS,
     pointerEvents: 'none',
-    [RAIL]: { bottom: `calc(${tokens.spacingVerticalL} + env(safe-area-inset-bottom))` },
+    [PHONE]: {
+      right: `max(${tokens.spacingHorizontalS}, env(safe-area-inset-right))`,
+      width: `calc(100vw - 2 * ${tokens.spacingHorizontalS})`,
+      bottom: `calc(29px + ${tokens.spacingVerticalXS} + env(safe-area-inset-bottom))`,
+    },
   },
   // The full list drops from the strip counter, top right, below the strip.
   panel: {
@@ -92,6 +97,7 @@ function LiveAlerts({
       {alerts.map((alert) => (
         <div key={alert.id} className={styles.item}>
           <AlertRow
+            compact
             alert={alert}
             onDismiss={() => {
               dismiss(alert.id);
