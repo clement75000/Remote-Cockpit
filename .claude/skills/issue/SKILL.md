@@ -23,10 +23,31 @@ then extracted).
 
 ## 1. Select the issues
 
+An issue stays open after its fix is merged into `dev`, until the release merge into `main` closes
+it (step 7). So first `git fetch origin`, and for every candidate issue check whether **its fix is
+already on `dev`**:
+
+- a commit on `origin/dev` closes it:
+  `git log origin/dev -i -E --grep "(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#<N>([^0-9]|$)"`
+  (the `([^0-9]|$)` stops `#8` matching `#87`); or
+- a PR merged into `dev` says it fixes it:
+  `gh pr list --state merged --base dev --search "<N> in:body" --json number,body`, then check the
+  body really has `Fixes`/`Closes`/`Resolves #<N>`.
+
+If so and the issue isn't labelled `fixed-on-dev` yet: add the label (create it if missing:
+`gh label create fixed-on-dev --color 0e8a16 --description "Fix merged into dev, closes with the next release"`)
+and post one comment: "The fix is merged into `dev` (#<PR>) and will ship in the next release; this
+issue closes then." Change nothing else on it.
+
 - `$ARGUMENTS` is a number or an issue URL → that issue only (even if it is labelled `question`).
+  If its fix is already on `dev` (or it is labelled `fixed-on-dev`), say so with the PR and commit,
+  and ask the user before doing anything else: they may be reporting that the fix didn't work, in
+  which case remove `fixed-on-dev` and process it as a new bug, linking the earlier PR.
 - Empty or `all` → `gh issue list --state open --limit 100 --json number,title,labels,assignees,createdAt`,
   oldest first. Skip, and list as skipped in the report:
   - issues labelled `wontfix`, `duplicate` or `invalid`;
+  - issues whose fix is already on `dev` (labelled `fixed-on-dev` above) — "fixed on dev, waiting
+    for release";
   - issues labelled `question` whose last comment is ours (we are waiting on the reporter);
   - issues assigned to someone other than the repo owner;
   - issues that already have an open PR: `gh pr list --state open --search "<N> in:body"` and check
@@ -264,6 +285,10 @@ or closes) and never touches the code.
    - _Needs your design decision_ — `enhancement` with a design-proposal comment from the owner and
      no PR.
    - _Blocked / review not satisfied_ — a comment from the owner says so.
+   - _Fixed on dev, waiting for release_ — labelled `fixed-on-dev`, or a commit on `dev` or a PR
+     merged into `dev` says `Fixes`/`Closes`/`Resolves #N` (check with the API: commits of branch
+     `dev`, and merged PRs with base `dev`; match `#N` exactly, not `#N0`). Give the PR number. Next
+     step: "ships with the next release into `main`". The report only reads: it never adds the label.
 4. **Email** it with the Gmail connector to the address the user chose (the daily cloud scheduled
    task's prompt holds it; by hand, ask if it isn't known). Never put that address in the
    repository. Send it even when there are no open issues or PRs — then say so in one line in place
@@ -273,7 +298,7 @@ or closes) and never touches the code.
      the tool takes one, in this order:
      1. one line of totals and "since yesterday" (issues opened, issues closed, PRs merged);
      2. **Open issues** table, what needs the owner first (new, reporter answered, needs design,
-        blocked, then fix in review, waiting on reporter):
+        blocked, then fix in review, waiting on reporter, fixed on dev):
         `# (link) | Title | Kind | Age | Status | Summary | Next step`;
      3. **Open pull requests** table, all open PRs, oldest first:
         `# (link) | Title | Base | Draft | Age | Review | CI | Fixes | Next step` — next step such as
