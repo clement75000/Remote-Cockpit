@@ -2,8 +2,9 @@ import { mergeClasses } from '@fluentui/react-components';
 import { useId, type KeyboardEvent } from 'react';
 import { StepKey, useSettleFlash } from '@remote-cockpit/ui';
 import type { ControlLifecycle } from '../models/command-lifecycle';
-import { splitSteps, type FcuWindowView } from '../models/fcu';
+import { fcuSegmentText, splitSteps, type FcuWindowView } from '../models/fcu';
 import { useFcuStyles } from './fcu-styles';
+import { SegmentDisplay } from './SegmentDisplay';
 
 export interface FcuWindowProps {
   readonly view: FcuWindowView;
@@ -93,19 +94,19 @@ export function FcuWindow(props: FcuWindowProps) {
       aria-labelledby={titleId}
       className={mergeClasses(styles.window, lifecycleBorder(styles, lifecycle), flash)}
     >
-      <h2 id={titleId} className={styles.legends}>
-        {view.legends.map((legend) => (
-          <span
-            key={legend.label}
-            className={legend.active ? styles.legendActive : undefined}
-            aria-hidden={!legend.active}
-          >
-            {legend.label}
-          </span>
-        ))}
-        {view.managed ? <span className={styles.hint}>MANAGED</span> : null}
-      </h2>
       <div className={styles.well}>
+        {/* The LCD: legends printed above the digits, the mode not in use unlit. */}
+        <h2 id={titleId} className={styles.legends}>
+          {view.legends.map((legend) => (
+            <span
+              key={legend.label}
+              className={legend.active ? undefined : styles.legendUnlit}
+              aria-hidden={!legend.active}
+            >
+              {legend.label}
+            </span>
+          ))}
+        </h2>
         {/* The window is the knob for the keyboard: a spin button (↑/↓, PgUp/PgDn, Enter). */}
         <div
           role="spinbutton"
@@ -113,12 +114,12 @@ export function FcuWindow(props: FcuWindowProps) {
           aria-label={`${view.accessibleLabel}: ${view.accessibleValue}`}
           aria-valuetext={view.accessibleValue}
           {...(view.value === null ? {} : { 'aria-valuenow': view.value })}
-          className={mergeClasses(styles.readout, view.selected && styles.selected)}
+          className={mergeClasses(styles.readout, styles.readoutFluid)}
           onKeyDown={onKeyDown}
         >
-          {view.display}
+          <SegmentDisplay variant="fcu" text={fcuSegmentText(view)} />
+          {view.managed ? <span className={styles.dot} aria-hidden="true" /> : null}
         </div>
-        {view.managed ? <span className={styles.dot} aria-hidden="true" /> : null}
       </div>
       <span className={styles.actual}>{view.actual ? `actual ${view.actual}` : ' '}</span>
       {keys(coarse)}

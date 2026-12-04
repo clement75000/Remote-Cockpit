@@ -20,4 +20,17 @@ describe('SegmentDisplay', () => {
     expect(container.querySelector('circle')).toBeNull();
     expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
   });
+
+  it('draws the FCU signs and letters, and a leading Mach point on a cell of its own', () => {
+    expect(toCells('+15oo').map((cell) => cell.lit)).toEqual(['gx', 'bc', 'acdfg', 'cdeg', 'cdeg']);
+    expect(toCells('Std').map((cell) => cell.lit)).toEqual(['acdfg', 'defg', 'bcdeg']);
+    expect(toCells('.78')[0]).toEqual({ lit: '', point: true });
+  });
+
+  it('draws the FCU variant upright, with the plus stroke and no ghost of unlit segments', () => {
+    const { container } = render(<SegmentDisplay variant="fcu" text="+1" />);
+    // Seven segments per cell, plus the plus sign's vertical stroke.
+    expect(container.querySelectorAll('polygon')).toHaveLength(2 * 7 + 1);
+    expect(container.querySelector('g')?.getAttribute('transform')).toContain('skewX(0)');
+  });
 });

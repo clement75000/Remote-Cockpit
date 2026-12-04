@@ -59,7 +59,7 @@ export const AVIATION_PALETTES = {
     avNeutral: '#455A64',
     avTaxiway: '#8A6A00',
     avPanelLegend: '#8A4B2A',
-    avDisplay: '#8A6100',
+    avDisplay: '#8A4E00',
   },
   dark: {
     avWarning: '#FF4D4D',
@@ -71,7 +71,7 @@ export const AVIATION_PALETTES = {
     avNeutral: '#B0BEC5',
     avTaxiway: '#FFD54F',
     avPanelLegend: '#E0A07C',
-    avDisplay: '#FFC21A',
+    avDisplay: '#FF9A24',
   },
   /**
    * Okabe-Ito based, for red-green colour blindness: engaged is a bluish green, warning a
@@ -88,7 +88,7 @@ export const AVIATION_PALETTES = {
     avNeutral: '#B0BEC5',
     avTaxiway: '#F0E442',
     avPanelLegend: '#E0A07C',
-    avDisplay: '#FFC21A',
+    avDisplay: '#FF9A24',
   },
   /** Red-shifted for dark adaptation. */
   night: {
@@ -101,6 +101,6 @@ export const AVIATION_PALETTES = {
     avNeutral: '#8C7B70',
     avTaxiway: '#C9A227',
     avPanelLegend: '#B07A5A',
-    avDisplay: '#D99A1E',
+    avDisplay: '#D9801E',
   },
 } as const satisfies Record<string, AviationTokens>;

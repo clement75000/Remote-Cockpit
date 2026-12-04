@@ -4,10 +4,17 @@ import type { EfisSide } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import { StepKey } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
-import { BARO_UNIT_OPTIONS, baroAfter, formatBaro, parseBaro } from '../models/efis';
+import {
+  BARO_UNIT_OPTIONS,
+  baroAfter,
+  baroSegmentText,
+  formatBaro,
+  parseBaro,
+} from '../models/efis';
 import { CommandStatus } from './CommandStatus';
 import { EntryField } from './EntryField';
 import { RotaryControl } from './RotaryControl';
+import { SegmentDisplay } from './SegmentDisplay';
 import { SimQnhButton } from './SimQnhButton';
 import { lifecycleBorder } from './FcuWindow';
 import { useFcuStyles } from './fcu-styles';
@@ -74,15 +81,19 @@ export function EfisBaro({ side, owner, efis, simQnh, commands }: EfisBaroProps)
   );
   const qnhWindow = (
     <div className={mergeClasses(fcu.window, styles.window, lifecycleBorder(fcu, baroLifecycle))}>
-      <div className={mergeClasses(fcu.legends, styles.legend)} aria-hidden="true">
-        <span className={std ? undefined : fcu.legendActive}>QNH</span>
-      </div>
-      <div className={mergeClasses(fcu.well, styles.well)}>
+      {/* The LCD: QNH lit above the setting; pulled to STD it reads "Std" and QNH goes out. */}
+      <div className={mergeClasses(fcu.well, fcu.fluidWell, styles.well)}>
+        <span
+          className={mergeClasses(fcu.legends, styles.legend, std && fcu.legendUnlit)}
+          aria-hidden="true"
+        >
+          QNH
+        </span>
         <output
-          className={mergeClasses(fcu.readout, fcu.readoutCompact)}
+          className={mergeClasses(fcu.readout, styles.digits)}
           aria-label={`${owner} baro ${shown}`}
         >
-          {shown}
+          <SegmentDisplay variant="fcu" text={baroSegmentText(std, efis.baro, shown)} />
         </output>
       </div>
       <button

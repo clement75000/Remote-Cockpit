@@ -2,9 +2,10 @@ import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { StepKey } from '@remote-cockpit/ui';
 import type { FcuKnob } from '@remote-cockpit/domain';
 import type { ControlLifecycle } from '../models/command-lifecycle';
-import type { FcuWindowView } from '../models/fcu';
+import { fcuSegmentText, type FcuWindowView } from '../models/fcu';
 import { lifecycleBorder } from './FcuWindow';
 import { useFcuStyles } from './fcu-styles';
+import { SegmentDisplay } from './SegmentDisplay';
 
 const useStyles = makeStyles({
   strip: {
@@ -12,15 +13,16 @@ const useStyles = makeStyles({
     gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr)',
     gap: tokens.spacingHorizontalXS,
   },
-  label: {
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightBold,
-    color: tokens.colorNeutralForeground2,
+  /** A compact tile's LCD: just tall enough for the legend and the digits. */
+  tileWell: {
+    alignSelf: 'stretch',
+    minHeight: 0,
+    paddingInline: tokens.spacingHorizontalXS,
+    paddingBlock: tokens.spacingVerticalXS,
   },
-  value: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalXXS },
-  smallDot: { width: '10px', height: '10px' },
-  panelHead: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' },
+  label: { fontSize: tokens.fontSizeBase200, lineHeight: tokens.lineHeightBase200 },
+  panelHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+  headWell: { flexDirection: 'row', minHeight: 0, gap: tokens.spacingHorizontalM },
 });
 
 export interface FcuKnobPanelProps {
@@ -60,20 +62,12 @@ export function FcuKnobPanel(props: FcuKnobPanelProps) {
               props.onSelect(candidate.knob);
             }}
           >
-            <span className={styles.label}>{candidate.label}</span>
-            <span className={styles.value}>
-              <span
-                className={mergeClasses(
-                  fcu.readout,
-                  fcu.readoutCompact,
-                  candidate.selected && fcu.selected,
-                )}
-              >
-                {candidate.display}
+            <span className={mergeClasses(fcu.well, styles.tileWell)}>
+              <span className={mergeClasses(fcu.legends, styles.label)}>{candidate.label}</span>
+              <span className={mergeClasses(fcu.readout, fcu.readoutCompact)}>
+                <SegmentDisplay variant="fcu" text={fcuSegmentText(candidate)} />
+                {candidate.managed ? <span className={fcu.dot} aria-hidden="true" /> : null}
               </span>
-              {candidate.managed ? (
-                <span className={mergeClasses(fcu.dot, styles.smallDot)} aria-hidden="true" />
-              ) : null}
             </span>
           </button>
         ))}
@@ -86,14 +80,14 @@ export function FcuKnobPanel(props: FcuKnobPanelProps) {
         >
           <div className={styles.panelHead}>
             <output
-              className={mergeClasses(
-                fcu.readout,
-                fcu.readoutCompact,
-                view.selected && fcu.selected,
-              )}
+              className={mergeClasses(fcu.well, styles.headWell)}
               aria-label={`${view.accessibleLabel}: ${view.accessibleValue}`}
             >
-              {view.label} {view.display}
+              <span className={fcu.legends}>{view.label}</span>
+              <span className={mergeClasses(fcu.readout, fcu.readoutCompact)}>
+                <SegmentDisplay variant="fcu" text={fcuSegmentText(view)} />
+                {view.managed ? <span className={fcu.dot} aria-hidden="true" /> : null}
+              </span>
             </output>
             <span className={fcu.actual}>{view.actual ? `actual ${view.actual}` : ''}</span>
           </div>

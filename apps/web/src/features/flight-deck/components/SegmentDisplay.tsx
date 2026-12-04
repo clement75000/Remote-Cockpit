@@ -37,6 +37,8 @@ const SHAPES: Readonly<Record<Segment, string>> = {
   f: vertical(T / 2, T / 2, H / 2),
   g: horizontal(H / 2),
 };
+/** Glyph `x`: the vertical stroke of a plus sign, drawn only when lit (the FCU's V/S sign). */
+const PLUS_STROKE = vertical(W / 2, H / 2 - W / 2 + T / 2, H / 2 + W / 2 - T / 2);
 
 const GLYPHS: Readonly<Record<string, string>> = {
   '0': 'abcdef',
@@ -52,6 +54,15 @@ const GLYPHS: Readonly<Record<string, string>> = {
   '-': 'g',
   /** The BAT voltmeters' unit, as the panel's segment display draws it. */
   V: 'bcdef',
+  /** Signs and letters the FCU and EFIS windows draw: "+15oo", "−08oo", "Std", "FL". */
+  '+': 'gx',
+  '−': 'g',
+  o: 'cdeg',
+  S: 'acdfg',
+  t: 'defg',
+  d: 'bcdeg',
+  F: 'aefg',
+  L: 'def',
   ' ': '',
 };
 
@@ -66,6 +77,8 @@ export function toCells(text: string): readonly Cell[] {
   for (const char of text) {
     const last = cells.at(-1);
     if (char === '.' && last && !last.point) cells[cells.length - 1] = { ...last, point: true };
+    // A leading point (Mach ".78") sits on a blank cell of its own.
+    else if (char === '.') cells.push({ lit: '', point: true });
     else cells.push({ lit: GLYPHS[char] ?? '', point: false });
   }
   return cells;
@@ -95,26 +108,46 @@ const useStyles = makeStyles({
     filter: 'drop-shadow(0 0 0.05em currentColor)',
   },
   unlit: { opacity: 0.09 },
+  /** The FCU's LCD: no frame of its own (the window is the glass) and no ghost segments. */
+  bare: {
+    padding: 0,
+    border: 'none',
+    borderRadius: 0,
+    backgroundColor: 'transparent',
+    boxShadow: 'none',
+  },
+  ghostless: { opacity: 0 },
 });
 
 /**
- * A seven-segment display window (RMP frequencies, ATC squawk): slanted amber digits with the
- * unlit segments faintly visible. Decorative: the caller gives the value its accessible name.
+ * `rmp`: the radio and ATC panels' slanted digits in their own window. `fcu`: the FCU and EFIS
+ * LCDs' upright digits, drawn straight on the caller's glass.
+ */
+export type SegmentVariant = 'rmp' | 'fcu';
+
+/**
+ * A seven-segment display (RMP frequencies, ATC squawk, FCU and QNH windows): amber digits, on
+ * the RMP slanted with the unlit segments faintly visible. Decorative: the caller gives the value its accessible name.
  */
 export function SegmentDisplay({
   text,
   className,
+  variant = 'rmp',
 }: {
   readonly text: string;
   readonly className?: string;
+  readonly variant?: SegmentVariant;
 }) {
   const styles = useStyles();
   const cells = toCells(text);
-  const lean = H * SLANT;
+  const fcu = variant === 'fcu';
+  const slant = fcu ? 0 : SLANT;
+  const unlit = fcu ? styles.ghostless : styles.unlit;
+  const lean = H * slant;
   const width = cells.length * PITCH - (PITCH - W) + lean + 2 * PAD + 2;
   const height = H + 2 * PAD;
   return (
-    <span className={mergeClasses(styles.window, className)} aria-hidden="true">
+    <span className={mergeClasses(styles.window, fcu && styles.bare, className)} aria-hidden="true">
       <svg
         className={styles.digits}
         viewBox={`0 0 ${width} ${height}`}
@@ -124,7 +157,7 @@ export function SegmentDisplay({
         focusable="false"
       >
         <g
-          transform={`translate(${PAD + lean} ${PAD}) skewX(${-Math.atan(SLANT) * (180 / Math.PI)})`}
+          transform={`translate(${PAD + lean} ${PAD}) skewX(${-Math.atan(slant) * (180 / Math.PI)})`}
         >
           {cells.map((cell, index) => (
             <g key={index} transform={`translate(${index * PITCH} 0)`}>
@@ -132,9 +165,10 @@ export function SegmentDisplay({
                 <polygon
                   key={segment}
                   points={SHAPES[segment]}
-                  className={cell.lit.includes(segment) ? undefined : styles.unlit}
+                  className={cell.lit.includes(segment) ? undefined : unlit}
                 />
               ))}
+              {cell.lit.includes('x') ? <polygon points={PLUS_STROKE} /> : null}
               {cell.point ? <circle cx={W + 1.6} cy={H - T / 2} r={T * 0.55} /> : null}
             </g>
           ))}
