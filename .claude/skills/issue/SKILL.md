@@ -200,9 +200,12 @@ findings, for the user to decide.
 ## 7. Commit, push, pull request
 
 - Conventional Commits with a scope (`fix(navigation): …`, `feat(flight-deck): …`); the body says
-  what was wrong and why, and `Refs #<N>`. End the message with the attribution line from the
-  session's system reminder (e.g. `Co-Authored-By: Claude …`). Several logical steps → several
-  commits. Let the pre-commit hook run; never `--no-verify`. If the hook changes files, add them and
+  what was wrong and why. Closing the issue rides on the commit message: the commit that completes
+  the fix has a line `Fixes #<N>` just before the attribution line, so GitHub closes the issue when
+  that commit reaches `main` in a release (PRs merge into `dev`, where closing keywords only link).
+  Earlier, partial commits say `Refs #<N>`. An in-app report split across several issues → one
+  `Fixes #<N>` line per issue fixed. End the message with the attribution line from the session's
+  system reminder (e.g. `Co-Authored-By: Claude …`). Several logical steps → several commits. Let the pre-commit hook run; never `--no-verify`. If the hook changes files, add them and
   commit again (a new commit, not `--amend`).
 - `git push -u origin <branch>`.
 - `gh pr create --base dev --head <branch> --title "<same as the main commit subject>" --body-file <scratch file>`,
@@ -214,7 +217,8 @@ findings, for the user to decide.
   - **Checklist** ticked truthfully.
   - End with the PR attribution line from the system reminder.
 - Comment on the issue: "Fix in #<PR>. It will be in the next release; this issue closes when the fix
-  reaches `main`." Don't close the issue yourself and never merge the PR.
+  reaches `main`." Don't close the issue yourself and never merge the PR. If the PR is ever
+  squash-merged, the squash message must keep the `Fixes #<N>` line, or the issue stays open.
 - Blocked (red checks that can't be fixed in scope) → push the branch, comment on the issue what is
   blocking, no PR.
 
