@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { touchTarget } from '@remote-cockpit/ui';
 import { useHealth } from '../../../shared/api/use-telemetry-queries';
 import { WEB_COMMIT } from '../../../shared/diagnostics/build-info';
+import { AppLogo } from '../../../shared/components/AppLogo';
 import { Card } from '../../../shared/components/Card';
 import { ICONS } from '../../../shared/icons';
 import { CREDITS, KOFI_URL, LICENSES_URL, PROJECT_URL } from '../models/links';
@@ -15,6 +16,7 @@ const useStyles = makeStyles({
     maxWidth: '960px',
   },
   text: { margin: 0 },
+  intro: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalL },
   credits: { margin: 0, paddingInlineStart: tokens.spacingHorizontalXL },
   button: { minHeight: touchTarget.standard, alignSelf: 'flex-start' },
   version: { margin: 0, fontFamily: tokens.fontFamilyMonospace, overflowWrap: 'anywhere' },
@@ -39,11 +41,14 @@ export function AboutPage() {
         headingLevel="h3"
         density="comfortable"
       >
-        <Body1 as="p" className={styles.text}>
-          A pilot companion for Microsoft Flight Simulator: remote cockpit control, an EFB, airport
-          maps with a taxi assistant, VNAV monitoring and VATSIM tools, on a tablet or a second
-          screen.
-        </Body1>
+        <div className={styles.intro}>
+          <AppLogo size={72} alt="" />
+          <Body1 as="p" className={styles.text}>
+            A pilot companion for Microsoft Flight Simulator: remote cockpit control, an EFB,
+            airport maps with a taxi assistant, VNAV monitoring and VATSIM tools, on a tablet or a
+            second screen.
+          </Body1>
+        </div>
         <Body1 as="p" className={styles.text}>
           It is free software under the GNU GPL v3.0. There is no paid version and nothing to
           unlock.{' '}
