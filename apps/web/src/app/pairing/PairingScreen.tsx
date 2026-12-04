@@ -12,6 +12,7 @@ import {
 } from '@fluentui/react-components';
 import { useState } from 'react';
 import { touchTarget } from '@remote-cockpit/ui';
+import { AppLogo } from '../../shared/components/AppLogo';
 import { normalizePairingCode, suggestDeviceName } from './device-name';
 import { usePairDevice } from './use-pair-device';
 
@@ -26,6 +27,7 @@ const useStyles = makeStyles({
   },
   // Fluent Text components are inline even when rendered as h1/p; stack them.
   heading: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
+  logo: { alignSelf: 'center', marginBlockEnd: tokens.spacingVerticalM },
   card: { width: '100%', maxWidth: '420px', padding: tokens.spacingHorizontalXL },
   form: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalL },
   code: { width: '100%', minWidth: 0, minHeight: touchTarget.flightControl },
@@ -60,6 +62,7 @@ export function PairingScreen() {
       <Card className={styles.card}>
         <form className={styles.form} onSubmit={onSubmit} aria-labelledby="pairing-title">
           <div className={styles.heading}>
+            <AppLogo size={88} className={styles.logo} />
             <Title2 as="h1" id="pairing-title">
               Pair this device
             </Title2>
