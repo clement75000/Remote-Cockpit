@@ -43,7 +43,7 @@ const parked = (): CockpitState => {
 describe('A32NX FCU modes and pushback read-back', () => {
   it('reads TRK-FPA, the ALT increment and a pushing tug', () => {
     const state = toA32nxCockpitState(
-      a32nxCockpitValues({ trkFpa: 1, altIncrement: 100, pushback: 0 }),
+      a32nxCockpitValues({ trkFpa: 1, altIncrement1000: 0, pushback: 0 }),
       at,
     );
     expect(state?.autoflight).toMatchObject({ trkFpa: true, altitudeIncrement: 100 });

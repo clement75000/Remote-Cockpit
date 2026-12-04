@@ -282,7 +282,9 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['flightDirector', simvar('AUTOPILOT FLIGHT DIRECTOR ACTIVE:1', 'bool')],
   // HDG-V/S / TRK-FPA pushbutton and the ALT knob increment selector (docs/architecture/17 §8.2.4).
   ['trkFpa', lvar('A32NX_TRK_FPA_MODE_ACTIVE')],
-  ['altIncrement', lvar('XMLVAR_AUTOPILOT_ALTITUDE_INCREMENT')],
+  // The installed FBW build stores the selector as a bool (1 = 1000 ft); the old
+  // XMLVAR_AUTOPILOT_ALTITUDE_INCREMENT is no longer updated.
+  ['altIncrement1000', lvar('A32NX_FCU_ALT_INCREMENT_1000')],
   // Lighting (FR-FD-04)
   ['beacon', simvar('LIGHT BEACON', 'bool')],
   ['wing', simvar('LIGHT WING', 'bool')],
@@ -923,8 +925,8 @@ export function toA32nxCockpitState(
       exped: either('exped', 'expedLight'),
       flightDirector: on('flightDirector'),
       trkFpa: on('trkFpa'),
-      // The selector is 100 or 1000; the A32NX starts at 1000.
-      altitudeIncrement: Math.round(v('altIncrement')) === 100 ? 100 : 1000,
+      // The selector is 100 or 1000 (L:A32NX_FCU_ALT_INCREMENT_1000).
+      altitudeIncrement: on('altIncrement1000') ? 1000 : 100,
     },
     lighting: {
       beacon: onOff('beacon'),
