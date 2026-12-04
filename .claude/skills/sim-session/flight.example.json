@@ -14,7 +14,7 @@
   "camera": "auto",
   "capture": {
     "outputIdx": 0,
-    "crop": "1792:1008:64:24",
+    "crop": "auto",
     "encoder": "h264_nvenc",
     "audioDevice": "Speakers",
     "appWindow": "1920,0"

@@ -97,6 +97,60 @@ function findFfmpeg() {
   throw new Error('ffmpeg not found: winget install --id Gyan.FFmpeg -e');
 }
 
+// The MSFS client area on its monitor, as an ffmpeg crop "W:H:X:Y", or null when the sim fills the
+// monitor (full screen: nothing to crop) or is not found. A fixed crop goes stale as soon as the
+// sim switches between windowed and full screen (a full-screen take lost 64 px each side).
+function detectSimCrop() {
+  const ps = `
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type @'
+using System; using System.Runtime.InteropServices;
+public static class RcWin {
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr h, ref POINT p);
+}
+'@
+[RcWin]::SetProcessDPIAware() | Out-Null
+$p = Get-Process FlightSimulator2024, FlightSimulator -ErrorAction SilentlyContinue |
+  Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+if (-not $p) { 'none'; exit }
+$h = $p.MainWindowHandle
+$r = New-Object RcWin+RECT; [RcWin]::GetClientRect($h, [ref]$r) | Out-Null
+$o = New-Object RcWin+POINT; [RcWin]::ClientToScreen($h, [ref]$o) | Out-Null
+$m = [System.Windows.Forms.Screen]::FromHandle($h).Bounds
+"$($r.R) $($r.B) $($o.X - $m.X) $($o.Y - $m.Y) $($m.Width) $($m.Height)"`;
+  try {
+    const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      encoding: 'utf8',
+    }).trim();
+    if (out === 'none') {
+      console.warn('crop auto: MSFS window not found, recording the whole monitor');
+      return null;
+    }
+    const [w, h, x, y, mw, mh] = out.split(/\s+/).map(Number);
+    // Clip to the monitor; even sizes for the encoder.
+    const cx = Math.max(0, x);
+    const cy = Math.max(0, y);
+    const cw = Math.min(w - (cx - x), mw - cx) & ~1;
+    const ch = Math.min(h - (cy - y), mh - cy) & ~1;
+    if (!(cw > 0 && ch > 0)) return null;
+    if (cx === 0 && cy === 0 && cw >= mw - 1 && ch >= mh - 1) {
+      console.log(`crop auto: MSFS full screen (${mw}x${mh}), no crop`);
+      return null;
+    }
+    const crop = `${cw}:${ch}:${cx}:${cy}`;
+    console.log(`crop auto: MSFS windowed, client area ${crop}`);
+    return crop;
+  } catch (e) {
+    console.warn(`crop auto: detection failed (${e?.message ?? e}), recording the whole monitor`);
+    return null;
+  }
+}
+
 // Browser viewport: the tablet size by default; capture.appViewport "WxH" makes it larger (watch
 // takes on a desktop monitor). Larger = smaller text in the 576 px PiP.
 const [vw, vh] = (config.capture?.appViewport ?? '1180x820').split('x').map(Number);
@@ -217,6 +271,10 @@ if (record) {
   mkdirSync(videoDir, { recursive: true });
   const cap = config.capture ?? {};
   const encoder = cap.encoder ?? 'h264_nvenc';
+  // capture.crop: "auto" (default) finds the MSFS client area now; "none" = whole monitor;
+  // "W:H:X:Y" = a fixed area. A fixed area is only right while the window never moves or changes mode.
+  const cropSetting = cap.crop ?? 'auto';
+  cap.crop = cropSetting === 'auto' ? detectSimCrop() : cropSetting === 'none' ? null : cropSetting;
   // No mouse pointer in the game video (ddagrab draws it by default): the pilot's cursor crossing
   // the MSFS screen is noise in the film. capture.drawMouse = true puts it back.
   const grab = `ddagrab=output_idx=${cap.outputIdx ?? 0}:framerate=30:draw_mouse=${cap.drawMouse ? 1 : 0}`;
