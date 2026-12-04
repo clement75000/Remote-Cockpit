@@ -41,7 +41,7 @@ export interface OverheadIndicatorProps {
 
 /**
  * A guarded pushbutton shown but never pressed from here (IDG disconnect cannot be undone in
- * flight): its lens still follows the aircraft.
+ * flight): drawn under its closed red guard, its lens still follows the aircraft.
  */
 export function OverheadIndicator({ id, overhead, commands }: OverheadIndicatorProps) {
   const { title, name, spec } = OVERHEAD_BUTTONS[id];
@@ -54,6 +54,7 @@ export function OverheadIndicator({ id, overhead, commands }: OverheadIndicatorP
         hideLabel
         framed
         readOnly
+        guarded
         on={false}
         lights={overhead.lights.pushbuttons[id]}
         lifecycle={commands.lifecycle([])}

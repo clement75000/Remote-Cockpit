@@ -3,6 +3,7 @@ import { AnnunciatorButton, aviationVars } from '@remote-cockpit/ui';
 import { annunciator, type ControlLifecycle } from '../models/command-lifecycle';
 import { pushbuttonLights, type LensState, type PushbuttonSpec } from '../models/pushbuttons';
 import { CommandStatus } from './CommandStatus';
+import { GuardCover } from './GuardCover';
 
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', alignItems: 'center' },
@@ -20,6 +21,8 @@ const useStyles = makeStyles({
     border: `${tokens.strokeWidthThick} solid ${aviationVars.avPanelLegend}`,
     borderRadius: tokens.borderRadiusMedium,
   },
+  /** Holds the guard laid over the housing. */
+  guarded: { position: 'relative' },
   /** The command's fate floats under the button (CommandStatus), taking no layout space. */
   status: { width: '100%' },
 });
@@ -43,6 +46,8 @@ export interface PushbuttonControlProps {
   readonly framed?: boolean;
   /** Shown but not pressable from here (a guarded control kept to the aircraft). */
   readonly readOnly?: boolean;
+  /** A closed red guard is drawn over it, as over IDG 1/2 on the panel. */
+  readonly guarded?: boolean;
   /** The panel shows one status line for all its buttons instead. */
   readonly hideStatus?: boolean;
 }
@@ -59,7 +64,10 @@ export function PushbuttonControl(props: PushbuttonControlProps) {
           {props.caption}
         </span>
       ) : null}
-      <span className={mergeClasses(props.framed && styles.frame)}>
+      <span
+        className={mergeClasses(props.framed && styles.frame, props.guarded && styles.guarded)}
+        data-guarded={props.guarded ? true : undefined}
+      >
         <AnnunciatorButton
           label={props.label}
           accessibleName={props.accessibleLabel}
@@ -73,6 +81,7 @@ export function PushbuttonControl(props: PushbuttonControlProps) {
             props.onToggle(!on);
           }}
         />
+        {props.guarded ? <GuardCover /> : null}
       </span>
       {props.hideStatus ? null : (
         <div className={styles.status}>

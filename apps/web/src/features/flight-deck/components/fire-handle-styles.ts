@@ -1,8 +1,6 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
-
-/** The guard's translucent red, mixed from the theme's warning red (no colour literal). */
-const guardTint = `color-mix(in srgb, ${aviationVars.avWarning} 24%, transparent)`;
+import { guardTint } from './GuardCover';
 
 /**
  * The A320 FIRE pushbutton: a dark lens printed FIRE / PUSH, under a red translucent guard hinged
