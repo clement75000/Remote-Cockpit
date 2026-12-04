@@ -36,7 +36,7 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   expedLight: 0,
   flightDirector: 1,
   trkFpa: 0,
-  altIncrement: 1000,
+  altIncrement1000: 1,
   beacon: 1,
   wing: 0,
   nav: 1,
