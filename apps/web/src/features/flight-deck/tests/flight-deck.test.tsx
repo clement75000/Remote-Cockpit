@@ -427,6 +427,18 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     expect(screen.getByRole('button', { name: /^External power, off/ })).toBeDefined();
   });
 
+  it('draws the BUS TIE lines as on the panel: raised onto the tie line, legs below (#94)', () => {
+    renderPage('/overhead/elec-air');
+    const busTie = screen.getByRole('button', { name: /^Bus tie/ });
+    const item = busTie.closest('[data-raised]');
+    // The tie line runs into its side: it sits up on the line, not under a bracket fed from above.
+    expect(item).not.toBeNull();
+    expect(item?.querySelector('[data-schematic]') ?? null).toBeNull();
+    // APU GEN and EXT PWR turn up into its bottom edge, one leg each side of its centre.
+    const grid = item?.parentElement;
+    expect(grid?.querySelectorAll('[data-legs]')).toHaveLength(1);
+  });
+
   it('draws IDG 1 and IDG 2 under their red guards, kept to the aircraft (#87)', () => {
     renderPage('/overhead/elec-air');
     for (const idg of ['IDG 1', 'IDG 2']) {

@@ -24,8 +24,8 @@ export interface ElecPanelProps {
 
 /**
  * Overhead ELEC panel, placed as on the A320 with its printed network: each AC bus feeds its DC
- * bus, AC BUS 1 and AC ESS FEED feed the AC ESS bus, and the generators, APU GEN and EXT PWR meet
- * on the bus tie line.
+ * bus, AC BUS 1 and AC ESS FEED feed the AC ESS bus, the bus tie line runs from the GEN 1 side
+ * into BUS TIE, and APU GEN and EXT PWR join BUS TIE from below.
  */
 export function ElecPanel({ overhead, commands }: ElecPanelProps) {
   const button = (id: Parameters<typeof OverheadButton>[0]['id']) => (
@@ -93,22 +93,21 @@ export function ElecPanel({ overhead, commands }: ElecPanelProps) {
         <SchematicBox column={7} row={2}>
           AC BUS 2
         </SchematicBox>
-        {/* The bus tie line: GEN 1, BUS TIE and GEN 2 hang from it. */}
+        {/* The bus tie line, from the GEN 1 side into BUS TIE's left side near its top (BUS TIE
+            sits up on it, as on the panel); GEN 2 hangs from AC BUS 2 alone. */}
         <LineCell column={2} row={3} across="right" up="line" down="line" />
         <LineCell column={3} row={3} across="full" />
-        <LineCell column={4} row={3} across="full" down="line" />
-        <LineCell column={5} row={3} across="full" />
-        <LineCell column={6} row={3} across="full" />
-        <LineCell column={7} row={3} across="left" up="line" down="line" />
-        {/* APU GEN and EXT PWR join BUS TIE at key height. */}
+        <LineCell column={4} row={3} across="left" clear />
+        <LineCell column={7} row={3} up="line" down="line" />
+        {/* APU GEN and EXT PWR run low under BUS TIE and turn up into its bottom edge. */}
+        <LineCell column={3} row={4} across="right" clear low />
+        <LineCell column={4} row={4} legs />
+        <LineCell column={5} row={4} across="left" clear low />
         {/* Each IDG drives its generator. */}
         <LineCell column={1} row={4} across="right" clear />
         <LineCell column={2} row={4} across="left" clear />
         <LineCell column={7} row={4} across="right" clear />
         <LineCell column={8} row={4} across="left" clear />
-        <LineCell column={3} row={4} across="right" clear />
-        <LineCell column={4} row={4} across="full" clear />
-        <LineCell column={5} row={4} across="left" clear />
         <SchematicItem column={1} row={4}>
           <OverheadIndicator id="idg1" overhead={overhead} commands={commands} />
         </SchematicItem>
@@ -118,7 +117,7 @@ export function ElecPanel({ overhead, commands }: ElecPanelProps) {
         <SchematicItem column={3} row={4}>
           {button('apuGen')}
         </SchematicItem>
-        <SchematicItem column={4} row={4} bracket>
+        <SchematicItem column={4} row={3} rows={2} raised>
           {button('busTie')}
         </SchematicItem>
         <SchematicItem column={5} row={4}>
