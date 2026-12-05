@@ -9,19 +9,25 @@ export interface OverheadButtonProps {
   readonly id: OverheadPushbuttonId;
   readonly overhead: NonNullable<SystemsDto>['overhead'];
   readonly commands: FlightDeckCommands;
+  /**
+   * Under a red guard on the panel (RAM AIR): the cover is drawn and a press asks to lift it
+   * first (the command's `commandGuard` rule) before the command is sent.
+   */
+  readonly guarded?: boolean;
 }
 
 /** One framed overhead pushbutton under its printed name, lit as the aircraft lights it. */
-export function OverheadButton({ id, overhead, commands }: OverheadButtonProps) {
+export function OverheadButton({ id, overhead, commands, guarded }: OverheadButtonProps) {
   const { title, name, spec } = OVERHEAD_BUTTONS[id];
   return (
     <PushbuttonGroup title={title}>
       <PushbuttonControl
         label={title.join(' ')}
-        accessibleLabel={name}
+        accessibleLabel={guarded ? `${name} (guarded)` : name}
         spec={spec}
         hideLabel
         framed
+        guarded={guarded ?? false}
         on={overhead.pushbuttons[id]}
         lights={overhead.lights.pushbuttons[id]}
         lifecycle={commands.lifecycle([`overhead.${id}`])}

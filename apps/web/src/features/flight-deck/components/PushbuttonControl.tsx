@@ -46,7 +46,7 @@ export interface PushbuttonControlProps {
   readonly framed?: boolean;
   /** Shown but not pressable from here (a guarded control kept to the aircraft). */
   readonly readOnly?: boolean;
-  /** A closed red guard is drawn over it, as over IDG 1/2 on the panel. */
+  /** A closed red guard is drawn over it, as over IDG 1/2 and RAM AIR on the panel. */
   readonly guarded?: boolean;
   /** The panel shows one status line for all its buttons instead. */
   readonly hideStatus?: boolean;

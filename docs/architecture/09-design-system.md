@@ -84,7 +84,7 @@ All numbers use tabular figures, so digits don't jitter when values change.
 | Component           | Behaviour                                                                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AnnunciatorButton` | Square pushbutton with a light bar. States: `off`, `on` (green bar), `pending` (pulsing outline), `failed` (amber), `fault` (amber FAULT legend). |
-| `GuardedAction`     | Two-step: tap lifts the guard (red cover), then confirm within 5 s. Used for ENG MASTER, APU, doors, "send loadsheet".                            |
+| `GuardedAction`     | Two-step: tap lifts the guard (red cover), then confirm within 5 s. Used for ENG MASTER, APU, RAM AIR, doors, "send loadsheet".                   |
 | `ValueReadout`      | Label + tabular value + unit. Shows `---` amber when stale, and has a managed-dot slot.                                                           |
 | `Selector`          | Discrete rotary-style selector (`OFF`/`AUTO`/`ON`, `OFF`/`TAXI`/`T.O.`) as a segmented control.                                                   |
 | `Stepper`           | ± with acceleration on long press and selectable increment (ALT 100/1000).                                                                        |

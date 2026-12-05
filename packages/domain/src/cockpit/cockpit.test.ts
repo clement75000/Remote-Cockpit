@@ -545,6 +545,18 @@ describe('commandGuard', () => {
     ).toBeNull();
   });
 
+  it('guards RAM AIR, which sits under a guard, both ways', () => {
+    expect(
+      commandGuard({ type: 'overhead.pushbutton', button: 'ramAir', on: false }, air),
+    ).toMatchObject({ severity: 'caution', title: 'RAM AIR ON' });
+    expect(
+      commandGuard({ type: 'overhead.pushbutton', button: 'ramAir', on: true }, ground)?.title,
+    ).toBe('RAM AIR OFF');
+    expect(
+      commandGuard({ type: 'overhead.pushbutton', button: 'hotAir', on: false }, air),
+    ).toBeNull();
+  });
+
   it('does not guard routine FCU commands', () => {
     expect(commandGuard({ type: 'fcu.push', knob: 'altitude' }, air)).toBeNull();
   });

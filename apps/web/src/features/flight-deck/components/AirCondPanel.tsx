@@ -101,7 +101,7 @@ export function AirCondPanel({ overhead, commands }: AirCondPanelProps) {
           <OverheadButton id="engBleed1" overhead={overhead} commands={commands} />
         </SchematicItem>
         <SchematicItem column={3} row={5} bracket>
-          <OverheadButton id="ramAir" overhead={overhead} commands={commands} />
+          <OverheadButton id="ramAir" overhead={overhead} commands={commands} guarded />
         </SchematicItem>
         <SchematicItem column={4} row={5} bracket>
           <PushbuttonGroup title={apu.title}>

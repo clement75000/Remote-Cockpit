@@ -48,9 +48,10 @@ const useStyles = makeStyles({
 });
 
 /**
- * The closed red guard over a guarded overhead pushbutton (IDG 1/2), as on the A320 panel: a red
+ * The closed red guard over a guarded overhead pushbutton (IDG 1/2, RAM AIR), as on the A320 panel: a red
  * frame hinged at the top, split into four windows through which the lens and its lights show.
- * Decorative: the button's accessible name says it is guarded. Its parent must be positioned.
+ * Decorative and click-through (a press reaches the button, which asks to lift the guard): the
+ * button's accessible name says it is guarded. Its parent must be positioned.
  */
 export function GuardCover() {
   const styles = useStyles();
