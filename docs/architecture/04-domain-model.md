@@ -184,7 +184,7 @@ stateDiagram-v2
 
 - FCU ALT is in 100 ft steps, between 100 and 49,000 ft.
 - FCU SPD is 100–399 kt, or Mach 0.10–0.99.
-- Guarded commands require `guardConfirmed: true` (`commandGuard`): ENG MASTER, fire pushbuttons, APU MASTER OFF, RAM AIR (both ways, under its guard on the panel), doors, parking brake above 5 kt, emergency squawks. ENG MASTER OFF in flight is a warning.
+- Guarded commands require `guardConfirmed: true` (`commandGuard`): ENG MASTER, fire pushbuttons, APU MASTER OFF, RAM AIR (both ways, under its guard on the panel; the web lifts that guard with a first press before any press is sent), doors, parking brake above 5 kt, emergency squawks. ENG MASTER OFF in flight is a warning.
 - A door command is rejected unless stopped on the ground (GS < 1 kt), and while the door moves.
 - APU START is rejected with the APU MASTER off. A knots speed is rejected while the window shows Mach, and the reverse.
 - COM frequencies are 8.33 kHz channel names from 118.000 to 136.990 MHz. NAV frequencies are 108.00 to 117.95 MHz in 50 kHz steps. Squawks are four octal digits.

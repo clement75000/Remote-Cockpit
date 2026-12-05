@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { OverheadIndicatorId, OverheadPushbuttonId } from '@remote-cockpit/domain';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
@@ -11,8 +12,9 @@ export interface OverheadButtonProps {
   readonly overhead: NonNullable<SystemsDto>['overhead'];
   readonly commands: FlightDeckCommands;
   /**
-   * Under a guard on the panel (RAM AIR, black): the cover is drawn in that colour and a press
-   * asks to lift it first (the command's `commandGuard` rule) before the command is sent.
+   * Under a guard on the panel (RAM AIR, black): the first press lifts the guard and sends
+   * nothing; only then does a press send the command. The guard stays up until closed with its ×.
+   * The A32NX does not report this guard, so it is the app's own.
    */
   readonly guard?: GuardTone;
 }
@@ -20,21 +22,34 @@ export interface OverheadButtonProps {
 /** One framed overhead pushbutton under its printed name, lit as the aircraft lights it. */
 export function OverheadButton({ id, overhead, commands, guard }: OverheadButtonProps) {
   const { title, name, spec } = OVERHEAD_BUTTONS[id];
+  const [guardOpen, setGuardOpen] = useState(false);
+  const covered = guard !== undefined && !guardOpen;
+  const guardState = covered ? ' (guarded, press to lift the guard)' : guard ? ' (guard open)' : '';
   return (
     <PushbuttonGroup title={title}>
       <PushbuttonControl
         label={title.join(' ')}
-        accessibleLabel={guard ? `${name} (guarded)` : name}
+        accessibleLabel={`${name}${guardState}`}
         spec={spec}
         hideLabel
         framed
         guarded={guard !== undefined}
-        {...(guard ? { guardTone: guard } : {})}
+        statusLabel={name}
+        {...(guard
+          ? {
+              guardTone: guard,
+              guardOpen,
+              onCloseGuard: () => {
+                setGuardOpen(false);
+              },
+            }
+          : {})}
         on={overhead.pushbuttons[id]}
         lights={overhead.lights.pushbuttons[id]}
         lifecycle={commands.lifecycle([`overhead.${id}`])}
         onToggle={(on) => {
-          commands.send({ type: 'overhead.pushbutton', button: id, on });
+          if (covered) setGuardOpen(true);
+          else commands.send({ type: 'overhead.pushbutton', button: id, on });
         }}
       />
     </PushbuttonGroup>

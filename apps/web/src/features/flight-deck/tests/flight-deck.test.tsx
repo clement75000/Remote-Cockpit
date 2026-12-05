@@ -442,13 +442,17 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
 
   it('draws RAM AIR under its black guard, lifted before the command is sent (#90)', async () => {
     renderPage('/overhead/elec-air');
-    const ramAir = screen.getByRole('button', { name: /^Ram air \(guarded\)/ });
-    expect(ramAir.hasAttribute('disabled')).toBe(false);
-    const housing = ramAir.closest('[data-guarded]');
+    const covered = screen.getByRole('button', { name: /^Ram air \(guarded, press to lift/ });
+    const housing = covered.closest('[data-guarded]');
     expect(housing?.querySelector('[data-guard="closed"]')?.getAttribute('data-guard-tone')).toBe(
       'black',
     );
-    fireEvent.click(ramAir);
+    fireEvent.click(covered);
+    // The first press only lifts the guard.
+    expect(housing?.querySelector('[data-guard="open"]') ?? null).not.toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(posted()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: /^Ram air \(guard open\)/ }));
     const dialog = await screen.findByRole('alertdialog', {}, { timeout: 5000 });
     expect(within(dialog).getByText('RAM AIR ON')).toBeDefined();
     expect(posted()).toEqual([]);
@@ -464,6 +468,28 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
       ]);
     });
   }, 15_000);
+
+  it('never presses RAM AIR through its closed guard, even without confirmations', async () => {
+    usePreferencesStore.setState({ confirmDestructive: false });
+    renderPage('/overhead/elec-air');
+    fireEvent.click(screen.getByRole('button', { name: /^Ram air \(guarded/ }));
+    expect(posted()).toEqual([]);
+    // Closed again with its ×: the next press lifts it again instead of pressing.
+    fireEvent.click(screen.getByRole('button', { name: 'Close the RAM AIR guard' }));
+    const guarded = screen.getByRole('button', { name: /^Ram air \(guarded/ });
+    expect(document.activeElement).toBe(guarded);
+    fireEvent.click(guarded);
+    expect(posted()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: /^Ram air \(guard open\)/ }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        {
+          command: { type: 'overhead.pushbutton', button: 'ramAir', on: false },
+          guardConfirmed: true,
+        },
+      ]);
+    });
+  });
 
   it('calls the cabin and sets the signs from the overhead', async () => {
     renderPage('/overhead/press-lt');
