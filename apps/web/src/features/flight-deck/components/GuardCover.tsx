@@ -30,6 +30,13 @@ const useStyles = makeStyles({
     outline: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStrokeAccessible}`,
   },
   barBlack: { backgroundColor: `color-mix(in srgb, ${black} 70%, transparent)` },
+  /** Lifted: swung up on its hinge, only its edge shows along the top, clear of the lens. */
+  coverOpen: {
+    bottom: 'auto',
+    height: '8px',
+    backgroundColor: 'transparent',
+    borderBottomWidth: 0,
+  },
   /** The crossbars that split the guard into four windows. */
   vertical: {
     position: 'absolute',
@@ -60,25 +67,36 @@ const useStyles = makeStyles({
   },
 });
 
+export interface GuardCoverProps {
+  readonly tone?: GuardTone;
+  /** Lifted (RAM AIR, once the pilot swung it up): only its hinged edge shows. */
+  readonly open?: boolean;
+}
+
 /**
- * The closed guard over a guarded overhead pushbutton, as on the A320 panel (red over IDG 1/2,
- * black over RAM AIR): a frame hinged at the top, split into four windows through which the lens and its lights show.
- * Decorative and click-through (a press reaches the button, which asks to lift the guard): the
- * button's accessible name says it is guarded. Its parent must be positioned.
+ * The guard over a guarded overhead pushbutton, as on the A320 panel (red over IDG 1/2, black
+ * over RAM AIR): a frame hinged at the top, split into four windows through which the lens and
+ * its lights show. Decorative and click-through (a press reaches the button, which lifts the guard
+ * or is kept to the aircraft): the button's accessible name says whether it is guarded. Its
+ * parent must be positioned.
  */
-export function GuardCover({ tone = 'red' }: { readonly tone?: GuardTone }) {
+export function GuardCover({ tone = 'red', open = false }: GuardCoverProps) {
   const styles = useStyles();
   const isBlack = tone === 'black';
   return (
     <span
-      className={mergeClasses(styles.cover, isBlack && styles.coverBlack)}
-      data-guard="closed"
+      className={mergeClasses(styles.cover, isBlack && styles.coverBlack, open && styles.coverOpen)}
+      data-guard={open ? 'open' : 'closed'}
       data-guard-tone={tone}
       aria-hidden="true"
     >
-      <span className={mergeClasses(styles.vertical, isBlack && styles.barBlack)} />
-      <span className={mergeClasses(styles.horizontal, isBlack && styles.barBlack)} />
-      <span className={styles.hinge} />
+      {open ? null : (
+        <>
+          <span className={mergeClasses(styles.vertical, isBlack && styles.barBlack)} />
+          <span className={mergeClasses(styles.horizontal, isBlack && styles.barBlack)} />
+          <span className={styles.hinge} />
+        </>
+      )}
     </span>
   );
 }
