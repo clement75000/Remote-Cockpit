@@ -3,7 +3,7 @@ import { AnnunciatorButton, aviationVars } from '@remote-cockpit/ui';
 import { annunciator, type ControlLifecycle } from '../models/command-lifecycle';
 import { pushbuttonLights, type LensState, type PushbuttonSpec } from '../models/pushbuttons';
 import { CommandStatus } from './CommandStatus';
-import { GuardCover } from './GuardCover';
+import { GuardCover, type GuardTone } from './GuardCover';
 
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', alignItems: 'center' },
@@ -46,8 +46,10 @@ export interface PushbuttonControlProps {
   readonly framed?: boolean;
   /** Shown but not pressable from here (a guarded control kept to the aircraft). */
   readonly readOnly?: boolean;
-  /** A closed red guard is drawn over it, as over IDG 1/2 and RAM AIR on the panel. */
+  /** A closed guard is drawn over it, as over IDG 1/2 (red) and RAM AIR (black) on the panel. */
   readonly guarded?: boolean;
+  /** The guard's colour; red unless the panel's guard is black. */
+  readonly guardTone?: GuardTone;
   /** The panel shows one status line for all its buttons instead. */
   readonly hideStatus?: boolean;
 }
@@ -81,7 +83,7 @@ export function PushbuttonControl(props: PushbuttonControlProps) {
             props.onToggle(!on);
           }}
         />
-        {props.guarded ? <GuardCover /> : null}
+        {props.guarded ? <GuardCover tone={props.guardTone ?? 'red'} /> : null}
       </span>
       {props.hideStatus ? null : (
         <div className={styles.status}>

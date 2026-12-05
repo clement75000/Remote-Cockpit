@@ -440,12 +440,14 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     }
   });
 
-  it('draws RAM AIR under its red guard, lifted before the command is sent (#90)', async () => {
+  it('draws RAM AIR under its black guard, lifted before the command is sent (#90)', async () => {
     renderPage('/overhead/elec-air');
     const ramAir = screen.getByRole('button', { name: /^Ram air \(guarded\)/ });
     expect(ramAir.hasAttribute('disabled')).toBe(false);
     const housing = ramAir.closest('[data-guarded]');
-    expect(housing?.querySelector('[data-guard="closed"]') ?? null).not.toBeNull();
+    expect(housing?.querySelector('[data-guard="closed"]')?.getAttribute('data-guard-tone')).toBe(
+      'black',
+    );
     fireEvent.click(ramAir);
     const dialog = await screen.findByRole('alertdialog', {}, { timeout: 5000 });
     expect(within(dialog).getByText('RAM AIR ON')).toBeDefined();

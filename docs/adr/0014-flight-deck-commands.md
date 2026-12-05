@@ -48,6 +48,7 @@ Phase 7 implements [ADR-0007](0007-intent-commands-with-readback.md) for the Fly
 | `fire.pushButton` (ENG 1/2, APU) | releasing the pushbutton       | warning                    |
 | `apu.master`                     | switching OFF                  | caution                    |
 | `door.set`                       | always (and refused if moving) | caution                    |
+| `overhead.pushbutton` (RAM AIR)  | always (under its black guard) | caution                    |
 | `ground.parkingBrake`            | setting ON above 5 kt GS       | warning                    |
 | `transponder.setCode`            | 7500, 7600 or 7700             | warning                    |
 

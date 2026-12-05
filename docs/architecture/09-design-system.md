@@ -81,15 +81,15 @@ All numbers use tabular figures, so digits don't jitter when values change.
 
 ## 12.4 Core aviation components (`packages/ui`)
 
-| Component           | Behaviour                                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AnnunciatorButton` | Square pushbutton with a light bar. States: `off`, `on` (green bar), `pending` (pulsing outline), `failed` (amber), `fault` (amber FAULT legend). |
-| `GuardedAction`     | Two-step: tap lifts the guard (red cover), then confirm within 5 s. Used for ENG MASTER, APU, RAM AIR, doors, "send loadsheet".                   |
-| `ValueReadout`      | Label + tabular value + unit. Shows `---` amber when stale, and has a managed-dot slot.                                                           |
-| `Selector`          | Discrete rotary-style selector (`OFF`/`AUTO`/`ON`, `OFF`/`TAXI`/`T.O.`) as a segmented control.                                                   |
-| `Stepper`           | ± with acceleration on long press and selectable increment (ALT 100/1000).                                                                        |
-| `StatusLight`       | Connection/health pill: colour + icon + text.                                                                                                     |
-| `AlertBanner`       | Fixed-position warning/caution/advisory banner.                                                                                                   |
+| Component           | Behaviour                                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AnnunciatorButton` | Square pushbutton with a light bar. States: `off`, `on` (green bar), `pending` (pulsing outline), `failed` (amber), `fault` (amber FAULT legend).         |
+| `GuardedAction`     | Two-step: tap lifts the guard (red or black cover, as on the panel), then confirm within 5 s. Used for ENG MASTER, APU, RAM AIR, doors, "send loadsheet". |
+| `ValueReadout`      | Label + tabular value + unit. Shows `---` amber when stale, and has a managed-dot slot.                                                                   |
+| `Selector`          | Discrete rotary-style selector (`OFF`/`AUTO`/`ON`, `OFF`/`TAXI`/`T.O.`) as a segmented control.                                                           |
+| `Stepper`           | ± with acceleration on long press and selectable increment (ALT 100/1000).                                                                                |
+| `StatusLight`       | Connection/health pill: colour + icon + text.                                                                                                             |
+| `AlertBanner`       | Fixed-position warning/caution/advisory banner.                                                                                                           |
 
 ## 12.5 Motion
 
