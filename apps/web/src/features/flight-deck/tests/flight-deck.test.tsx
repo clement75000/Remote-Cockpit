@@ -440,6 +440,31 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     }
   });
 
+  it('draws RAM AIR under its black guard, lifted before the command is sent (#90)', async () => {
+    renderPage('/overhead/elec-air');
+    const ramAir = screen.getByRole('button', { name: /^Ram air \(guarded\)/ });
+    expect(ramAir.hasAttribute('disabled')).toBe(false);
+    const housing = ramAir.closest('[data-guarded]');
+    expect(housing?.querySelector('[data-guard="closed"]')?.getAttribute('data-guard-tone')).toBe(
+      'black',
+    );
+    fireEvent.click(ramAir);
+    const dialog = await screen.findByRole('alertdialog', {}, { timeout: 5000 });
+    expect(within(dialog).getByText('RAM AIR ON')).toBeDefined();
+    expect(posted()).toEqual([]);
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: 'Confirm' }, { timeout: 5000 }),
+    );
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        {
+          command: { type: 'overhead.pushbutton', button: 'ramAir', on: false },
+          guardConfirmed: true,
+        },
+      ]);
+    });
+  }, 15_000);
+
   it('calls the cabin and sets the signs from the overhead', async () => {
     renderPage('/overhead/press-lt');
     fireEvent.click(screen.getByRole('button', { name: 'Call the mechanic' }));

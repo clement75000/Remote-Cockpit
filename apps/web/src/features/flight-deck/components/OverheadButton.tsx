@@ -2,6 +2,7 @@ import type { OverheadIndicatorId, OverheadPushbuttonId } from '@remote-cockpit/
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { OVERHEAD_BUTTONS } from '../models/overhead-pushbuttons';
+import type { GuardTone } from './GuardCover';
 import { PushbuttonControl } from './PushbuttonControl';
 import { PushbuttonGroup } from './PushbuttonGroup';
 
@@ -9,19 +10,26 @@ export interface OverheadButtonProps {
   readonly id: OverheadPushbuttonId;
   readonly overhead: NonNullable<SystemsDto>['overhead'];
   readonly commands: FlightDeckCommands;
+  /**
+   * Under a guard on the panel (RAM AIR, black): the cover is drawn in that colour and a press
+   * asks to lift it first (the command's `commandGuard` rule) before the command is sent.
+   */
+  readonly guard?: GuardTone;
 }
 
 /** One framed overhead pushbutton under its printed name, lit as the aircraft lights it. */
-export function OverheadButton({ id, overhead, commands }: OverheadButtonProps) {
+export function OverheadButton({ id, overhead, commands, guard }: OverheadButtonProps) {
   const { title, name, spec } = OVERHEAD_BUTTONS[id];
   return (
     <PushbuttonGroup title={title}>
       <PushbuttonControl
         label={title.join(' ')}
-        accessibleLabel={name}
+        accessibleLabel={guard ? `${name} (guarded)` : name}
         spec={spec}
         hideLabel
         framed
+        guarded={guard !== undefined}
+        {...(guard ? { guardTone: guard } : {})}
         on={overhead.pushbuttons[id]}
         lights={overhead.lights.pushbuttons[id]}
         lifecycle={commands.lifecycle([`overhead.${id}`])}

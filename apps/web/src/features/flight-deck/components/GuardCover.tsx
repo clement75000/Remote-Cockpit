@@ -1,4 +1,4 @@
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
 
 /** A guard's translucent red, mixed from the theme's warning red (no colour literal). */
@@ -7,8 +7,14 @@ export const guardTint = `color-mix(in srgb, ${aviationVars.avWarning} 24%, tran
 /** The guard's crossbars: red, but thin and see-through enough to read the lens legends. */
 const barColour = `color-mix(in srgb, ${aviationVars.avWarning} 70%, transparent)`;
 
+/** A black guard (RAM AIR), from Fluent's static dark grey, the same in every theme. */
+const black = tokens.colorNeutralBackgroundStatic;
+
+/** The guard's colour on the panel: red over IDG 1/2, black over RAM AIR. */
+export type GuardTone = 'red' | 'black';
+
 const useStyles = makeStyles({
-  /** A thick red frame over a translucent red window, laid over the pushbutton's housing. */
+  /** A thick frame (red by default) over a translucent window, laid over the pushbutton's housing. */
   cover: {
     position: 'absolute',
     inset: 0,
@@ -17,6 +23,13 @@ const useStyles = makeStyles({
     backgroundColor: guardTint,
     pointerEvents: 'none',
   },
+  /** Black: a dark frame, outlined so it stays visible on the dark themes' surfaces. */
+  coverBlack: {
+    border: `4px solid ${black}`,
+    backgroundColor: `color-mix(in srgb, ${black} 30%, transparent)`,
+    outline: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStrokeAccessible}`,
+  },
+  barBlack: { backgroundColor: `color-mix(in srgb, ${black} 70%, transparent)` },
   /** The crossbars that split the guard into four windows. */
   vertical: {
     position: 'absolute',
@@ -48,16 +61,23 @@ const useStyles = makeStyles({
 });
 
 /**
- * The closed red guard over a guarded overhead pushbutton (IDG 1/2), as on the A320 panel: a red
- * frame hinged at the top, split into four windows through which the lens and its lights show.
- * Decorative: the button's accessible name says it is guarded. Its parent must be positioned.
+ * The closed guard over a guarded overhead pushbutton, as on the A320 panel (red over IDG 1/2,
+ * black over RAM AIR): a frame hinged at the top, split into four windows through which the lens and its lights show.
+ * Decorative and click-through (a press reaches the button, which asks to lift the guard): the
+ * button's accessible name says it is guarded. Its parent must be positioned.
  */
-export function GuardCover() {
+export function GuardCover({ tone = 'red' }: { readonly tone?: GuardTone }) {
   const styles = useStyles();
+  const isBlack = tone === 'black';
   return (
-    <span className={styles.cover} data-guard="closed" aria-hidden="true">
-      <span className={styles.vertical} />
-      <span className={styles.horizontal} />
+    <span
+      className={mergeClasses(styles.cover, isBlack && styles.coverBlack)}
+      data-guard="closed"
+      data-guard-tone={tone}
+      aria-hidden="true"
+    >
+      <span className={mergeClasses(styles.vertical, isBlack && styles.barBlack)} />
+      <span className={mergeClasses(styles.horizontal, isBlack && styles.barBlack)} />
       <span className={styles.hinge} />
     </span>
   );
