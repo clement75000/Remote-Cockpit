@@ -234,7 +234,7 @@ findings, for the user to decide.
   - **What and why**: the problem, the root cause (confirmed/suspected), the fix, and `Fixes #<N>`.
   - **How it was tested**: tests added, commands run with results, the review result
     ("Independent review: approved after <k> round(s)"), minor findings left open, and what must be
-    re-tested in the real simulator (and that the `sim-session` skill can do it).
+    re-tested in the real simulator (the user flies it; the `sim-session` skill can record the take).
   - **Checklist** ticked truthfully.
   - End with the PR attribution line from the system reminder.
 - Comment on the issue: "Fix in #<PR>. It will be in the next release; this issue closes when the fix

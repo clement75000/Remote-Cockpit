@@ -1,18 +1,23 @@
-// Final cut from a composed session (compose.mjs first): an edit list of clips cut from
-// <session>/segments/<step>.*.mp4, made for a viewer who wants to follow the flight.
+// Final cut from a media project: a sim-session folder after compose.mjs, or any video brought in
+// with import.mjs. An edit list of clips cut from <project>/segments/<seg>.*.mp4, made for a viewer
+// who wants to follow the flight.
 //
-//   node edit.mjs <session dir> <edl.json> [--out final.mp4] [--plan]
+//   node edit.mjs <project dir> <edl.json> [--out final.mp4] [--plan]
+//   → final.mp4 and final.chapters.txt (YouTube chapters: the intro at 0:00, then each phase)
 //
 // edl.json: { "ambient": "<step whose sound fills silent steps>",
 //             "intro": { "seg", "in", "out", "title": "MUNICH – LYON", "sub": "AF7755 · A320neo" },
-//             "outro": { "seg", "in", "out", "title": "…", "sub": "…", "recap": true },  // both required
+//             "outro": { "seg", "in", "out", "title": "…", "sub": "…", "recap": true, "titleAt": "top" },  // both required
+//               ("titleAt": top | middle | bottom — put the titles where they don't cover the aircraft)
 //               (centred titles, no inset or strip; the outro adds the phases flown: GATE › … › CLIMB)
 //             "phases": ["GATE", "PLANNING", …],          // optional: the progress strip's list
 //             "progress": true,                            // false: no progress strip
+//             "logo": true,                                // Remote Cockpit logo, small, top right (not on intro/outro)
 //             "clips": [{ "seg": "50-pushback-start", "in": 2, "out": 72,
 //                         "phase": "PUSHBACK",             // carried over to the next clips
 //                         "title": "…", "sub": "…", "style": "lower" | "center",
 //                         "pip": "auto" | "on" | "off",    // the app inset (default auto)
+//                         "pipAt": "br" | "bl" | "tr", "pipSize": 420,  // corner (default: automatic), width
 //                         "notes": [{ "at": 30, "text": "Engine 2 start", "for": 4 }],
 //                         "still": { "file": "assets/sid.png", "crop": "W:H:X:Y", "from": 1, "to": 14 },
 //                         "speed": 1 }] }                  // > 1 only in taxi (refused elsewhere)
@@ -29,45 +34,22 @@
 //     under 12 s stay visible, and windows near a cut join across it, so it never blinks.
 //     "pip": "on" keeps it (e.g. taxi with the app following on the map), "off" hides it.
 // --plan prints the cut (durations, phases, PiP windows) without encoding.
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-
-function findFfmpeg() {
-  if (process.env.FFMPEG) return process.env.FFMPEG;
-  try {
-    return execFileSync('where', ['ffmpeg'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
-  } catch {
-    /* best effort */
-  }
-  const pkgs = join(process.env.LOCALAPPDATA ?? '', 'Microsoft', 'WinGet', 'Packages');
-  for (const d of existsSync(pkgs) ? readdirSync(pkgs) : [])
-    if (d.startsWith('Gyan.FFmpeg'))
-      for (const b of readdirSync(join(pkgs, d))) {
-        const exe = join(pkgs, d, b, 'bin', 'ffmpeg.exe');
-        if (existsSync(exe)) return exe;
-      }
-  throw new Error('ffmpeg not found');
-}
-const FFMPEG = findFfmpeg();
-const run = (args) => {
-  const r = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...args], {
-    stdio: 'inherit',
-  });
-  if (r.status !== 0) throw new Error(`ffmpeg failed: ${args.join(' ').slice(0, 200)}`);
-};
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { BRAND, FFMPEG, esc, run } from './ff.mjs';
 
 const session = resolve(process.argv[2]);
 const edl = JSON.parse(readFileSync(resolve(process.argv[3]), 'utf8'));
 const outIdx = process.argv.indexOf('--out');
-const out = outIdx > 0 ? resolve(process.argv[outIdx + 1]) : join(session, 'final.mp4');
+// A bare --out name lands in the session folder, next to final.mp4 (not in the working directory).
+const out = outIdx > 0 ? resolve(session, process.argv[outIdx + 1]) : join(session, 'final.mp4');
 const planOnly = process.argv.includes('--plan');
 const work = join(session, 'edit');
 mkdirSync(work, { recursive: true });
 
 const TITLE_FONT = 'C\\:/Windows/Fonts/bahnschrift.ttf';
 const SUB_FONT = 'C\\:/Windows/Fonts/segoeui.ttf';
-const esc = (p) => p.replaceAll('\\', '/').replace(/^([A-Za-z]):/, '$1\\:');
 const f3 = (n) => n.toFixed(3);
 
 // PiP layout (same as compose.mjs) and timing, in seconds of the final cut.
@@ -168,13 +150,16 @@ const phases = edl.phases ?? [...new Set(plan.map((p) => p.phase).filter(Boolean
 
 let warnedBaked = false;
 for (const p of plan) {
-  p.layered = existsSync(segFile(p.seg, 'game')) && existsSync(segFile(p.seg, 'pip'));
+  // .game = the picture alone; .pip = the app inset layer (absent for an imported video without
+  // --app: no inset). Without .game (an old compose) only the baked preview exists, inset always on.
+  p.layered = existsSync(segFile(p.seg, 'game'));
+  p.hasPip = p.layered && existsSync(segFile(p.seg, 'pip'));
   if (!p.layered && !warnedBaked) {
-    console.log('WARNING: no .game/.pip layers (re-run compose.mjs): the PiP stays on everywhere');
+    console.log('WARNING: no .game layer (re-run compose.mjs): the PiP stays on everywhere');
     warnedBaked = true;
   }
   const mode = p.pip ?? 'auto';
-  if (!p.layered || mode === 'off') p.windows = [];
+  if (!p.hasPip || mode === 'off') p.windows = [];
   else if (mode === 'on') p.windows = [[-1, p.dur + 1]];
   else {
     const raw = appUse(p.seg)
@@ -211,6 +196,135 @@ for (const [k, p] of plan.entries()) {
   if (upAtStart && last && p.dur - last[1] < PIP.merge) last[1] = p.dur + 1;
 }
 
+// --- Where the inset goes: the corner that hides the least of the picture ----------------------
+// The aircraft (or whatever the shot is about) is where the detail is: sample frames while the
+// inset is up, measure edge density under each candidate corner, and move off bottom-right only
+// for a clear gain. Bottom-left is out when the clip shows a lower-third title, top-right when the
+// logo is on. "pipAt": "br" | "bl" | "tr" forces a corner, "pipSize" the width (default 576).
+const PIP_ASPECT = 820 / 1180;
+const GRID = { w: 192, h: 108 }; // analysis size (1920×1080 / 10)
+const PIP_BUSY = 1.5; // mean edge level above which a corner holds the subject
+const PIP_SKY = 110; // top-quarter brightness above which the shot is outside…
+const PIP_GROUND = 49; // …when the bottom quarter is not the dark cockpit panel
+const cachePath = join(work, 'placement.json');
+const cache = existsSync(cachePath) ? JSON.parse(readFileSync(cachePath, 'utf8')) : {};
+function edges(seg, t) {
+  const key = `${seg}@${t.toFixed(1)}`;
+  if (cache[key]) return Buffer.from(cache[key], 'base64');
+  const r = spawnSync(
+    FFMPEG,
+    [
+      '-v',
+      'error',
+      '-ss',
+      String(t),
+      '-i',
+      segFile(seg, 'game'),
+      '-frames:v',
+      '1',
+      '-vf',
+      `scale=${GRID.w}:${GRID.h},edgedetect=low=0.08:high=0.25,format=gray`,
+      '-f',
+      'rawvideo',
+      '-',
+    ],
+    { maxBuffer: 1 << 20 },
+  );
+  const buf = r.stdout?.length === GRID.w * GRID.h ? r.stdout : Buffer.alloc(GRID.w * GRID.h);
+  cache[key] = buf.toString('base64');
+  return buf;
+}
+/** Mean brightness (0–255) of the frame's top and bottom quarters. */
+function levels(seg, t) {
+  const key = `Q${seg}@${t.toFixed(1)}`;
+  if (cache[key] === undefined) {
+    const r = spawnSync(
+      FFMPEG,
+      [
+        '-v',
+        'error',
+        '-ss',
+        String(t),
+        '-i',
+        segFile(seg, 'game'),
+        '-frames:v',
+        '1',
+        '-vf',
+        `scale=${GRID.w}:${GRID.h},format=gray`,
+        '-f',
+        'rawvideo',
+        '-',
+      ],
+      { maxBuffer: 1 << 20 },
+    );
+    const buf = r.stdout ?? Buffer.alloc(0);
+    const q = GRID.w * Math.round(GRID.h / 4);
+    const mean = (part) => (part.length ? part.reduce((s, v) => s + v, 0) / part.length : 0);
+    cache[key] = [mean(buf.subarray(0, q)), mean(buf.subarray(buf.length - q))];
+  }
+  return cache[key];
+}
+const box = (corner, width) => {
+  const w = Math.round((width / 1920) * GRID.w);
+  const h = Math.round(w * PIP_ASPECT);
+  const m = Math.round(MARGIN / 10);
+  const x = corner === 'bl' ? m : GRID.w - w - m;
+  const y = corner === 'tr' ? m : GRID.h - h - m;
+  return { x, y, w, h };
+};
+const detail = (buf, b) => {
+  let sum = 0;
+  for (let y = b.y; y < b.y + b.h; y++)
+    for (let x = b.x; x < b.x + b.w; x++) sum += buf[y * GRID.w + x] ?? 0;
+  return sum / (b.w * b.h);
+};
+let prevCorner = 'br';
+let prevUpAtEnd = false;
+for (const p of plan) {
+  p.pipW = p.pipSize ?? 576;
+  if (!p.hasPip || !p.windows.length) {
+    p.corner = 'br';
+    prevUpAtEnd = false;
+    continue;
+  }
+  const allowed = ['br', ...(p.title && !p.center ? [] : ['bl']), ...(edl.logo ? [] : ['tr'])];
+  if (p.pipAt) p.corner = p.pipAt;
+  else {
+    const samples = [];
+    for (const [a, b] of p.windows) {
+      const lo = Math.max(0, a);
+      const hi = Math.min(p.dur, b);
+      for (const f of [0.2, 0.5, 0.8]) samples.push(p.in + (lo + (hi - lo) * f) * p.speed);
+    }
+    const picks = samples.slice(0, 6).map((t) => edges(p.seg, t));
+    const score = Object.fromEntries(
+      allowed.map((c) => [
+        c,
+        picks.reduce((s, buf) => s + detail(buf, box(c, p.pipW + 6)), 0) / picks.length,
+      ]),
+    );
+    const best = allowed.reduce((a, c) => (score[c] < score[a] ? c : a), 'br');
+    // The inset keeps its place unless that place is busy (the subject is there) and another
+    // corner is clearly emptier; across a cut where it stays up, it moves only for a bigger gain.
+    const continuing = prevUpAtEnd && p.windows[0][0] < 0 && allowed.includes(prevCorner);
+    const base = continuing ? prevCorner : 'br';
+    // Only outside views, where the aircraft is the subject: sky at the top and no dark
+    // glareshield at the bottom (a cockpit pilot view has both a bright windshield and a dark
+    // panel). Cockpit shots keep the inset where it always is.
+    const lv = samples.slice(0, 6).map((t) => levels(p.seg, t));
+    const outside =
+      lv.reduce((s, [top]) => s + top, 0) / lv.length > PIP_SKY &&
+      lv.reduce((s, [, bottom]) => s + bottom, 0) / lv.length > PIP_GROUND;
+    const move =
+      outside && score[base] > PIP_BUSY && score[best] < (continuing ? 0.3 : 0.4) * score[base];
+    p.corner = move ? best : base;
+    p.scores = score;
+  }
+  prevCorner = p.corner;
+  prevUpAtEnd = p.windows.at(-1)[1] > p.dur;
+}
+writeFileSync(cachePath, JSON.stringify(cache));
+
 const total = plan.reduce((s, p) => s + p.dur, 0);
 for (const p of plan) {
   const win = p.windows.map(
@@ -219,18 +333,33 @@ for (const p of plan) {
   console.log(
     `clip ${String(p.i).padStart(2)} ${p.seg} ${p.in}-${p.out}${p.speed !== 1 ? ` ×${p.speed}` : ''} → ` +
       `${p.dur.toFixed(1)} s  [${p.phase ?? '—'}]${p.title ? ` "${p.title}"` : ''}` +
-      `  pip ${p.layered ? win.join(',') || 'hidden' : 'baked'}${p.fadeIn ? '  fade-in' : ''}`,
+      `  pip ${!p.layered ? 'baked' : !p.hasPip ? 'none' : win.length ? `${win.join(',')} ${p.corner}${p.pipW !== 576 ? ` ${p.pipW}px` : ''}` : 'hidden'}${p.fadeIn ? '  fade-in' : ''}`,
   );
 }
 console.log(
   `total ${Math.floor(total / 60)} min ${Math.round(total % 60)} s, ${phases.length} phases`,
 );
+// YouTube chapters: the intro at 0:00, then each phase's first clip (needs ≥ 3, each ≥ 10 s).
+const chapters = [];
+let at = 0;
+for (const p of plan) {
+  if (p.i === 0 || (p.title && p.phase && !p.center) || (p.center && p.i === plan.length - 1))
+    chapters.push(
+      `${Math.floor(at / 60)}:${String(Math.floor(at % 60)).padStart(2, '0')} ${p.i === 0 || p.center ? p.title : p.phase}`,
+    );
+  at += p.dur;
+}
+const chaptersFile = join(dirname(out), `${basename(out, '.mp4')}.chapters.txt`);
+writeFileSync(chaptersFile, `${chapters.join('\n')}\n`);
+console.log(`chapters → ${chaptersFile}`);
 if (planOnly) process.exit(0);
 
 // --- Encode ----------------------------------------------------------------------------------------
 const ambient = join(work, 'ambient.wav');
 if (edl.ambient) run(['-i', segFile(edl.ambient), '-vn', '-ac', '2', '-ar', '48000', ambient]);
-const hasSound = (seg) => existsSync(join(session, 'video', seg, 'game.wav'));
+// A sim-session take without game.wav was recorded silent; an imported video keeps its own sound.
+const hasSound = (seg) =>
+  !existsSync(join(session, 'video', seg)) || existsSync(join(session, 'video', seg, 'game.wav'));
 
 const atempo = (speed) => {
   const parts = [];
@@ -309,17 +438,23 @@ for (const [k, p] of plan.entries()) {
     const sFile = textFile(`s-${k}.txt`, p.sub ?? '');
     // Centred titles (intro, outro) stay up for the whole shot; lower thirds hold ~4 s.
     const alpha = fadeAlpha(0, p.center ? p.dur - 0.2 : Math.min(4.2, p.dur - 0.4));
-    if (p.center)
+    if (p.center) {
+      // The title block (title, sub, recap) sits where the shot leaves room for it — "titleAt":
+      // "top" | "middle" (default) | "bottom" — so it never covers the aircraft.
+      const recap = recapLines(p.recap);
+      const height = 160 + recap.length * 44;
+      const y0 = { top: '90', middle: 'h*0.38', bottom: `h-${height + 90}` }[p.titleAt ?? 'middle'];
+      if (!y0) throw new Error(`titleAt "${p.titleAt}": use top, middle or bottom`);
       vf.push(
-        `drawtext=fontfile='${TITLE_FONT}':textfile='${tFile}':fontsize=96:fontcolor=white:x=(w-tw)/2:y=h*0.38:alpha='${alpha}':shadowcolor=black@0.6:shadowx=2:shadowy=2`,
-        `drawtext=fontfile='${SUB_FONT}':textfile='${sFile}':fontsize=34:fontcolor=white@0.85:x=(w-tw)/2:y=h*0.38+120:alpha='${alpha}':shadowcolor=black@0.6:shadowx=2:shadowy=2`,
+        `drawtext=fontfile='${TITLE_FONT}':textfile='${tFile}':fontsize=96:fontcolor=white:x=(w-tw)/2:y=${y0}:alpha='${alpha}':shadowcolor=black@0.6:shadowx=2:shadowy=2`,
+        `drawtext=fontfile='${SUB_FONT}':textfile='${sFile}':fontsize=34:fontcolor=white@0.85:x=(w-tw)/2:y=${y0}+120:alpha='${alpha}':shadowcolor=black@0.6:shadowx=2:shadowy=2`,
         // The recap, in lines of at most ~70 characters (each centred), so it never runs off.
-        ...recapLines(p.recap).map(
+        ...recap.map(
           (line, j) =>
-            `drawtext=fontfile='${TITLE_FONT}':textfile='${textFile(`r-${k}-${j}.txt`, line)}':fontsize=28:fontcolor=white@0.75:x=(w-tw)/2:y=h*0.38+${184 + j * 44}:alpha='${alpha}':shadowcolor=black@0.6:shadowx=2:shadowy=2`,
+            `drawtext=fontfile='${TITLE_FONT}':textfile='${textFile(`r-${k}-${j}.txt`, line)}':fontsize=28:fontcolor=white@0.75:x=(w-tw)/2:y=${y0}+${184 + j * 44}:alpha='${alpha}':shadowcolor=black@0.6:shadowx=2:shadowy=2`,
         ),
       );
-    else
+    } else
       vf.push(
         `drawtext=fontfile='${TITLE_FONT}':textfile='${tFile}':fontsize=58:fontcolor=white:x=72:y=h-250:alpha='${alpha}':box=1:boxcolor=black@0.45:boxborderw=18`,
         ...(p.sub
@@ -343,7 +478,7 @@ for (const [k, p] of plan.entries()) {
   ];
   let nextInput = 1;
   let graph;
-  if (p.layered && p.windows.length) {
+  if (p.hasPip && p.windows.length) {
     inputs.push('-ss', String(p.in), '-to', String(p.out), '-i', segFile(p.seg, 'pip'));
     nextInput++;
     // Shown fraction v(t) in [0,1], eased; the inset slides in from the right edge.
@@ -352,8 +487,12 @@ for (const [k, p] of plan.entries()) {
       .join('+');
     const shown = `st(0,clip(${v},0,1));ld(0)*ld(0)*(3-2*ld(0))`;
     graph =
-      `[0:v]${timed}[bg];[1:v]${timed}[pip];` +
-      `[bg][pip]overlay=x='W-w-${MARGIN}+(w+${MARGIN}+8)*(1-(${shown}))':y=H-h-${MARGIN}` +
+      `[0:v]${timed}[bg];[1:v]${timed}${p.pipW !== 576 ? `,scale=${p.pipW + 6}:-2` : ''}[pip];` +
+      `[bg][pip]overlay=x='${
+        p.corner === 'bl'
+          ? `${MARGIN}-(w+${MARGIN}+8)*(1-(${shown}))`
+          : `W-w-${MARGIN}+(w+${MARGIN}+8)*(1-(${shown}))`
+      }':y=${p.corner === 'tr' ? MARGIN : `H-h-${MARGIN}`}` +
       `:eval=frame:eof_action=pass:enable='gt(${v},0)'[base]`;
   } else graph = `[0:v]${timed}[base]`;
   // A still (chart, flight plan…) over the dimmed picture, the sound going on: "still": { "file"
@@ -372,7 +511,15 @@ for (const [k, p] of plan.entries()) {
       `;[base][dim]overlay=0:0[dimmed];[dimmed][img]overlay=(W-w)/2:(H-h)/2:eof_action=pass[top]`;
     nextInput++;
   } else graph += `;[base]null[top]`;
-  graph += `;[top]${vf.length ? vf.join(',') : 'null'}[v]`;
+  // Brand bug: the logo, small and slightly transparent, top right (not on the intro/outro).
+  if (edl.logo && !p.center) {
+    inputs.push('-loop', '1', '-framerate', '30', '-t', f3(p.dur), '-i', BRAND.logo);
+    graph +=
+      `;[${nextInput}:v]scale=84:84,format=rgba,colorchannelmixer=aa=0.85[bug]` +
+      `;[top][bug]overlay=W-w-${MARGIN}:${MARGIN}:eof_action=pass[topb]`;
+    graph += `;[topb]${vf.length ? vf.join(',') : 'null'}[v]`;
+    nextInput++;
+  } else graph += `;[top]${vf.length ? vf.join(',') : 'null'}[v]`;
   const useAmbient = !hasSound(p.seg) && edl.ambient;
   const ambientIdx = nextInput;
   if (useAmbient) inputs.push('-stream_loop', '-1', '-i', ambient);

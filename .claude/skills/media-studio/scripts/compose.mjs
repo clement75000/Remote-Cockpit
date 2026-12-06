@@ -1,5 +1,6 @@
-// Assembles a session's recorded steps into one MP4: game full frame with its sound, the app as a
-// picture-in-picture bottom right. Usage: node compose.mjs <sessionDir> [--skip a,b] [--out file.mp4]
+// Assembles a sim-session's recorded takes into segments for edit.mjs: per take the preview (game full
+// frame with its sound, the app as a picture-in-picture bottom right) and the .game / .pip layers.
+// Usage: node compose.mjs <sessionDir> [--skip a,b] [--out preview.mp4]
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';

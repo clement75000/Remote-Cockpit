@@ -1,20 +1,18 @@
-// Runs one sim-session step against the running app and the real simulator, then exits.
+// Records one take against the running app and the real simulator, then exits. The session only
+// records: it never sends a command or moves the sim camera; the pilot flies and uses the app.
 //
-//   node run-step.mjs <step.mjs> [--record] [--pilot-ready] [--headed] [--name <take>]
-//                     [--session <dir>] [--config <flight.json>]
+//   node run-step.mjs steps/90-watch.mjs --record [--name <take>] [--session <dir>] [--config <session.json>]
+//   PAIR_CODE=123456 node run-step.mjs steps/00-pair.mjs
 //
-// --record   also records the app (Playwright video, tablet viewport), the MSFS screen (ffmpeg
+// --record   records the app window (DevTools screencast → NVENC), the MSFS screen (ffmpeg
 //            ddagrab + NVENC) and the game sound (WASAPI loopback), and appends the start times to
-//            <session>/marks.jsonl so compose.mjs can line them up.
-// Without --record the step just drives the app (a smooth real-sim test run).
-// --headed   shows the browser window (the pilot can use the app in it). A step that exports
-//            `watch = true` (steps/90-watch.mjs) always runs headed and hands-off: the pilot flies
-//            and uses the app, the step only records and logs their inputs.
-// --name     names the take (video/<name>/, logs/<name>.log, marks) instead of the step file:
-//            several watch takes in one session (91-watch-taxi, 92-watch-climb…).
+//            <session>/marks.jsonl so the media-studio skill can line them up.
+// A step that exports `watch = true` (steps/90-watch.mjs) runs headed: the pilot uses the app in
+// that window. --name names the take (video/<name>/, logs/<name>.log, marks), so one session can
+// hold several takes (91-watch-taxi, 92-watch-climb…).
 //
-// The browser profile (pairing token) is shared by all steps: run ONE step at a time. To end a
-// running step cleanly, create <session>/STOP (never kill it: videos are then left unindexed).
+// The browser profile (pairing token) is shared: run ONE take at a time. To end a take cleanly,
+// create <session>/STOP (never kill it: videos are then left unindexed).
 import { createRequire } from 'node:module';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -58,27 +56,16 @@ const root = join(repo, '.data', 'sim-sessions');
 // Local date (toISOString is UTC: a session after midnight landed in yesterday's folder).
 const today = new Date().toLocaleDateString('sv-SE');
 const session = resolve(opt('--session', join(root, today)));
+// session.json (capture + watch settings); flight.json in sessions recorded before the split.
 const configFile = opt(
   '--config',
-  existsSync(join(session, 'flight.json'))
-    ? join(session, 'flight.json')
-    : join(here, '..', 'flight.example.json'),
+  ['session.json', 'flight.json'].map((f) => join(session, f)).find(existsSync) ??
+    join(here, '..', 'session.example.json'),
 );
 const config = JSON.parse(readFileSync(configFile, 'utf8'));
 const BASE = config.baseUrl ?? 'http://127.0.0.1:4380';
 mkdirSync(join(session, 'shots'), { recursive: true });
 rmSync(join(session, 'STOP'), { force: true });
-
-// Camera lock (<session>/PILOT, see lib.mjs): --pilot-ready releases it after the pilot's "ready"
-// for MCDU work. A taxi lock is never released here: only AP1 (auto() in 70-takeoff) ends it.
-const lockFile = join(session, 'PILOT');
-if (existsSync(lockFile)) {
-  const reason = readFileSync(lockFile, 'utf8').trim();
-  if (argv.includes('--pilot-ready') && !/taxi/i.test(reason)) {
-    rmSync(lockFile, { force: true });
-    console.log(`camera lock released (pilot ready after: ${reason})`);
-  } else console.log(`camera LOCKED, no cuts this step: pilot ${reason}`);
-}
 
 function findFfmpeg() {
   if (process.env.FFMPEG) return process.env.FFMPEG;
@@ -362,22 +349,6 @@ try {
   failed = true;
   console.error(`STEP FAILED: ${e?.message ?? e}`);
   await shot('error');
-  // Never leave a tug pushing on a failure: unless it is a watch take, where the tug is the pilot's.
-  if (!watch)
-    await page
-      .evaluate(async () => {
-        const token = JSON.parse(localStorage.getItem('rc.pairing') ?? '{}')?.state?.token;
-        for (const command of [
-          { type: 'pushback.speed', factor: 0 },
-          { type: 'pushback.steer', factor: 0 },
-        ])
-          await fetch('/api/v1/commands', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-            body: JSON.stringify({ command }),
-          });
-      })
-      .catch(() => undefined);
 } finally {
   const videoPath = appRec?.path ?? null;
   const endMs = Date.now();
