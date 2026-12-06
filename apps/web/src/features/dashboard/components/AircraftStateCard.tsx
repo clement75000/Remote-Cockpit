@@ -9,9 +9,13 @@ import { aircraftReadouts, autoflightSummary } from '../models/dashboard-view';
 import { Card, CardLink } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
+  // A column is never narrower than the widest value, an altitude with its trend arrow
+  // ("39,000 ▲", 8 monospace characters at the value size), so a narrow card moves readouts to a
+  // new row instead of letting them overlap (issue #99). `min(100%, …)` keeps one column inside
+  // the card on the narrowest phones.
   readouts: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(88px, 1fr))',
+    gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, calc(${tokens.fontSizeHero700} * 5.4)), 1fr))`,
     gap: tokens.spacingHorizontalM,
   },
   readout: { display: 'flex', flexDirection: 'column', minWidth: 0 },
