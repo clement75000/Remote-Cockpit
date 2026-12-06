@@ -108,11 +108,17 @@ for (const step of readdirSync(join(dir, 'video')).sort()) {
     ? ['-itsoffset', String(audioOffset), '-i', wav]
     : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'];
   const seg = join(segDir, `${step}.mp4`);
+  // Three outputs in one pass: the preview (PiP always on), and for edit.mjs the game alone
+  // (<step>.game.mp4, with sound) and the PiP layer alone (<step>.pip.mp4, bordered, on the game's
+  // timeline: fps start_time=0 pads or trims the app video so t=0 is the game's first frame), so the
+  // final cut can show the app only while it is used.
   const filter =
-    `[0:v]scale=${W}:${H},setsar=1,fps=30[bg];` +
-    `[1:v]scale=${PIP_W}:-2,pad=iw+${2 * BORDER}:ih+${2 * BORDER}:${BORDER}:${BORDER}:color=0x3a4250[pip];` +
+    `[0:v]scale=${W}:${H},setsar=1,fps=30,split[bg][bgc];` +
+    `[1:v]scale=${PIP_W}:-2,pad=iw+${2 * BORDER}:ih+${2 * BORDER}:${BORDER}:${BORDER}:color=0x3a4250,fps=fps=30:start_time=0,split[pip][pipc];` +
     `[bg][pip]overlay=W-w-${MARGIN}:H-h-${MARGIN}:eof_action=pass[v];` +
-    `[2:a]aresample=48000,apad[a]`;
+    `[2:a]aresample=48000,apad,asplit[a][ac]`;
+  const video = ['-c:v', 'h264_nvenc', '-preset', 'p5', '-cq', '23', '-pix_fmt', 'yuv420p'];
+  const sound = ['-c:a', 'aac', '-b:a', '160k'];
   const args = [
     '-hide_banner',
     '-loglevel',
@@ -133,19 +139,13 @@ for (const step of readdirSync(join(dir, 'video')).sort()) {
     '[a]',
     '-t',
     String(dur),
-    '-c:v',
-    'h264_nvenc',
-    '-preset',
-    'p5',
-    '-cq',
-    '23',
-    '-pix_fmt',
-    'yuv420p',
-    '-c:a',
-    'aac',
-    '-b:a',
-    '160k',
+    ...video,
+    ...sound,
     seg,
+    ...['-map', '[bgc]', '-map', '[ac]', '-t', String(dur), ...video, ...sound],
+    join(segDir, `${step}.game.mp4`),
+    ...['-map', '[pipc]', '-t', String(dur), ...video],
+    join(segDir, `${step}.pip.mp4`),
   ];
   const r = spawnSync(FFMPEG, args, { stdio: 'inherit' });
   if (r.status !== 0) {

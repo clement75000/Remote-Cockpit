@@ -187,6 +187,8 @@ export function helpers(ctx) {
         window.history.pushState({}, '', p);
         window.dispatchEvent(new PopStateEvent('popstate'));
       }, path);
+    // edit.mjs reads "page …" lines as app use: the PiP shows while the app changes screen.
+    log(`page ${path}`);
     await wait(settle);
     await dismiss();
   };

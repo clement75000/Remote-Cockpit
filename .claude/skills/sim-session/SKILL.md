@@ -200,7 +200,9 @@ Immersion rules, all built into `cam`/`act`/`scene`/`manual`/`auto`:
 
 **Preview** (`compose.mjs`): per step, game full frame (1920×1080) with its sound, the app at
 576 px bottom right with a thin border, aligned on `marks.jsonl`; written to `segments/<step>.mp4`
-and joined in name order into `preview.mp4`. Re-run it after recording more steps (b-roll).
+and joined in name order into `preview.mp4`. The same pass writes the layers the final cut needs:
+`segments/<step>.game.mp4` (game + sound) and `segments/<step>.pip.mp4` (the inset alone, on the
+game's timeline). Re-run it after recording more steps (b-roll).
 
 **Mouse pointer**: hidden. The game capture leaves the cursor out (`ddagrab` `draw_mouse=0`), and the
 app inset never shows it (the DevTools screencast draws no OS cursor), so a pilot working with the
@@ -217,20 +219,57 @@ Actions a step sends straight to the API (`fallback`, `send`) are not taps and s
 when an action matters for the video, make the step tap the control rather than call the API.
 Keep `pause` ≥ 1 s after a tap that the video should show (the default `press` pause is 1.2 s).
 
-**Final cut with titles** (`edit.mjs`): write `<session>/edl.json` — start from
-`edl.example.json` (the EDDM departure) — and run `node edit.mjs <session> <session>/edl.json`.
-Each clip: `seg` (step), `in`/`out` (seconds in the segment = the times in `logs/<step>.log`),
-`speed`, optional `title` + `sub` with `style` `lower` (lower third, default) or `center` (opening
-and closing). Titles fade in and hold ~4 s. Recipe:
+**Final cut** (`edit.mjs`): write `<session>/edl.json` — start from `edl.example.json` (the
+EDDM departure) — check it with `node edit.mjs <session> <session>/edl.json --plan` (prints each
+clip's length, phase, title, PiP windows and the total, encodes nothing), then run it without
+`--plan`. It needs `compose.mjs` run with this version (it writes `segments/<step>.game.mp4` and
+`.pip.mp4` beside the preview; without them the PiP stays on everywhere and edit warns).
 
-- Open with a `center` title (route, callsign, aircraft) on the gate drone shot; close on cruise b-roll.
-- One `lower` title per checklist phase (COLD & DARK, PLANNING, … AFTER TAKEOFF), with a subtitle
-  of what the app did and the key numbers (FLEX, V-speeds, cleared level).
-- Speed: ×1–1.5 for actions, ×3 for spool-ups and boarding, ×6 for taxi straights and the lineup
-  wait, ×1 for the takeoff roll and rotation. Aim for ~10 min.
-- Find cut points from the logs: checklist COMPLETE, `lined up`, `FLX SET`, `gear up`, `AP1`.
+Think of the viewer first: someone who has never flown an A320 must always know where the flight
+is, what the app just did, and never feel the film rushing. The script enforces the rules below.
+
+- **Intro and outro are mandatory** (`edl.intro`, `edl.outro`: `seg`, `in`, `out`, `title`,
+  `sub`; refused if missing). Intro: route, callsign, aircraft over the gate drone shot (~10 s).
+  Outro: cruise b-roll (`80-broll`) with the credits line; it adds the phases flown
+  (`COLD & DARK › … › AFTER TAKEOFF`) unless `"recap": false`. Both titles stay up for the whole
+  shot, with no inset and no progress strip.
+- **Real time, no fast-forward — except taxi.** Any `speed` > 1 outside a taxi clip (phase name
+  containing "taxi", or `"taxi": true`) is refused. To shorten, **cut** the dead time out: split
+  the clip in two around the wait (APU spool-up, boarding, the lineup wait). Taxi straights may go
+  ×4–×6; a `» ×6` badge in the strip tells the viewer. Aim for 12–15 min.
+- **The phase, always on screen.** Each clip has a `phase` (carried over to the next clips); the
+  first clip of a phase gets a lower-third title with the phase name (or its own `title`;
+  `"title": ""` for none) and a `sub` with what the app did and the key numbers (FLEX, V-speeds,
+  cleared level). A progress strip top left shows `n/N PHASE` and one bar per phase (done, current,
+  to come); `edl.phases` fixes the list, `"progress": false` hides it. Use the checklist phases
+  (Cold & dark, Planning, Cockpit preparation, Before start, Pushback, Engine start, After start,
+  Taxi, Before takeoff, Takeoff, After takeoff); a phase that looks the same on screen as the one
+  before (Before start → Pushback) still gets its own: the change of title is the cue.
+- **Explain what is happening** with `notes` (`[{ "at": <segment s>, "text", "for": 4 }]`), short
+  captions under the strip: "APU starting: about a minute to AVAIL", "Engine 2 start", "Lined up
+  on 08L", "Through FL100". One every 20–40 s where the picture alone does not say it; none while
+  a phase title is up.
+- **Cuts**: fades through black only between phases (and around intro/outro); cuts inside a phase
+  are hard cuts. Find cut points from the logs: checklist COMPLETE, `lined up`, `FLX SET`,
+  `gear up`, `AP1`.
+- **The app inset (PiP) shows while the app is used, and only then.** `pip: "auto"` (default)
+  reads the step's log (`pressed`, `checklist`, `page`, watch-mode `tap`/`input`/`key`) and slides
+  the inset in 2.5 s before each use and out 4 s after the last; gaps under 12 s keep it up, it
+  stays up at least 6 s, and it never slides out-and-in across a cut. So it is always there while
+  the app works and it does not blink. `"pip": "on"` keeps it up for a whole clip — the taxi, where
+  the app follows the aircraft on the map; `"off"` hides it — the takeoff roll, ground services
+  shot from outside, any shot where it covers the action. Never toggle it clip by clip to fill a
+  moment: leave `auto` unless the clip has a reason.
+- **Charts and documents** the pilot gives (OFP, airport chart, SID chart): a clip with
+  `"still": { "file": "assets/…png", "crop": "W:H:X:Y", "from", "to" }` shows the image centred
+  over the dimmed game picture, its sound going on. Copy the files into `<session>/assets/`; a
+  PDF must be turned into a PNG first (PyMuPDF in a throwaway venv: `page.get_pixmap(dpi=200)`).
+  Put each where the flight uses it: the OFP in Planning, the SID when the pilot loads the
+  departure (and a note naming it), the airport chart at the start of Taxi. ~15 s each,
+  `"pip": "off"` unless the app is in use.
 - `ambient`: a step whose sound fills steps recorded without sound.
-- Check one title frame (`ffmpeg -ss <t> -i final.mp4 -frames:v 1 x.png`) before handing it over.
+- Before handing it over, look at frames (`ffmpeg -ss <t> -i final.mp4 -frames:v 1 x.png`): the
+  intro, one phase title with the strip, a caption, the inset up and hidden, the outro.
 
 ## After a session
 
