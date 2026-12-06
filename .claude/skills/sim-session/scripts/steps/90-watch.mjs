@@ -7,7 +7,7 @@
 //     app sends (POST/PUT/DELETE: commands with their body);
 //   - logs every command outcome from the server's command log (confirmed + round trip, failed or
 //     rejected + code) — from ANY device, so commands sent from a real tablet show up too;
-//   - logs flight milestones (brake, tug, engines, airborne, AP1) as cut points for edit.mjs.
+//   - logs flight milestones (brake, tug, engines, airborne, AP1) as cut points for media-studio.
 // Never moves the sim camera, never sends a command, never stops the tug.
 // Ends on <session>/STOP, when the pilot closes the window, or after MINUTES (env).
 // Inputs also go to logs/<take>.inputs.jsonl ({t, kind, …}, t = seconds into the take).
