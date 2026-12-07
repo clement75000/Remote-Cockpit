@@ -38,7 +38,9 @@ const longest = Math.max(1, ...lines.map((l) => [...l].length));
 const fs = Math.round(Math.min(96 * u, (0.7 * W) / (0.68 * longest)));
 const m = Math.round(46 * u);
 let graph =
-  `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1[bg];` +
+  // setpts: a seek into a screencast (variable frame rate) can land after t=0, and overlay would
+  // then write the background alone; both inputs start at 0.
+  `[0:v]setpts=PTS-STARTPTS,scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1[bg];` +
   `gradients=s=${W}x${H}:c0=0x000000C0:c1=0x00000000:x0=0:y0=0:x1=${Math.round(W * 0.6)}:y1=0:d=1,format=rgba[grad];` +
   `[bg][grad]overlay=0:0[l0]`;
 let last = 'l0';
@@ -52,7 +54,7 @@ if (spec.inset) {
   const textBottom = 28 * u + lines.length * fs * 1.04 + (spec.sub ? 18 * u + 30 * u * 1.5 : 0);
   const ih = Math.max(40, Math.floor((H - textBottom - 36 * u - 24 * u - 2 * b) / 2) * 2);
   graph +=
-    `;[${n}:v]crop=iw*${x1 - x0}:ih*${y1 - y0}:iw*${x0}:ih*${y0},` +
+    `;[${n}:v]setpts=PTS-STARTPTS,crop=iw*${x1 - x0}:ih*${y1 - y0}:iw*${x0}:ih*${y0},` +
     `scale=${iw}:${ih}:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,` +
     `pad=iw+${2 * b}:ih+${2 * b}:${b}:${b}:color=${BRAND.frame}[inset]` +
     `;[${last}][inset]overlay=${m}:H-h-${Math.round(36 * u)}[l1]`;
