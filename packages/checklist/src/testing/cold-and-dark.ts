@@ -16,6 +16,7 @@ import {
   volts,
   celsius,
   ECAM_LIGHTS_OFF,
+  MASTER_LIGHTS_OFF,
 } from '@remote-cockpit/domain';
 import type { SensingState } from '../predicate';
 
@@ -242,6 +243,7 @@ export function coldAndDarkCockpit(): CockpitState {
     },
     ecamLights: ECAM_LIGHTS_OFF,
     toConfigNormal: false,
+    masterLights: MASTER_LIGHTS_OFF,
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
       speedbrake: { handle: percent(0), groundSpoilersArmed: false },

@@ -130,6 +130,22 @@ describe('Flight Deck › FCU', () => {
   });
 });
 
+describe('Flight Deck › MASTER WARN and MASTER CAUT', () => {
+  it('lights them from the read-back and sends a press', async () => {
+    renderPage('/flight/fcu', {
+      systems: { ...SYSTEMS, masterLights: { warning: true, caution: false } },
+    });
+    const getters = screen.getByRole('region', { name: 'Attention getters' });
+    expect(within(getters).getByRole('button', { name: 'Master caution, off' })).toBeDefined();
+    fireEvent.click(within(getters).getByRole('button', { name: 'Master warning, lit' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'master.press', light: 'warning' }, guardConfirmed: false },
+      ]);
+    });
+  });
+});
+
 describe('Flight Deck › guarded actions', () => {
   it('asks before an engine master command and sends it only when confirmed', async () => {
     renderPage('/aircraft/controls');

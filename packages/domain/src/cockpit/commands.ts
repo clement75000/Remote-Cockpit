@@ -19,6 +19,7 @@ import type {
   BatteryId,
   OverheadPushbuttonId,
   CallId,
+  MasterLight,
   EcamButton,
   DisplayId,
   DoorId,
@@ -133,6 +134,11 @@ export type AircraftCommand =
   | { readonly type: 'oxygen.crewSupply'; readonly on: boolean }
   /** A momentary CALLS pushbutton: pressed, held briefly, released. */
   | { readonly type: 'calls.press'; readonly call: CallId }
+  /**
+   * A glareshield MASTER WARN or MASTER CAUT pushbutton: pressed, held briefly, released. It puts
+   * the light out and silences the warning (FWS).
+   */
+  | { readonly type: 'master.press'; readonly light: MasterLight }
   | { readonly type: 'wiper.set'; readonly wiper: WiperId; readonly speed: WiperSpeed }
   | { readonly type: 'antiIce.set'; readonly system: AntiIceId; readonly on: boolean }
   | { readonly type: 'antiIce.probeWindowHeat'; readonly on: boolean }
@@ -376,6 +382,8 @@ export function commandTarget(command: AircraftCommand): string {
       return 'camera.reset';
     case 'ecam.press':
       return `ecam.${command.button}`;
+    case 'master.press':
+      return `master.${command.light}`;
     default:
       return assertNever(command);
   }
@@ -484,6 +492,7 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'radar.pws':
     case 'display.brightness':
     case 'ecam.press':
+    case 'master.press':
       return 'efis';
     case 'thrust.set':
     case 'speedbrake.set':

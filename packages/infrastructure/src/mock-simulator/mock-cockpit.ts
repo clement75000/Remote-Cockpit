@@ -22,6 +22,7 @@ import {
   celsius,
   volts,
   ECAM_LIGHTS_OFF,
+  MASTER_LIGHTS_OFF,
   ECAM_PAGE_KEYS,
   NO_TUG,
 } from '@remote-cockpit/domain';
@@ -235,6 +236,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
     },
     ecamLights: ECAM_LIGHTS_OFF,
     toConfigNormal: false,
+    masterLights: MASTER_LIGHTS_OFF,
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
       speedbrake: { handle: percent(0), groundSpoilersArmed: false },
@@ -654,6 +656,9 @@ export function applyMockCommand(
       return with_({
         ecamLights: { ...ECAM_LIGHTS_OFF, [command.button]: !state.ecamLights[command.button] },
       });
+    case 'master.press':
+      // The press puts the light out (the simulated FWS has no warning it keeps).
+      return with_({ masterLights: { ...state.masterLights, [command.light]: false } });
     case 'loading.loadsheet':
       // The provider then boards and refuels at the aircraft's rates.
       return with_({

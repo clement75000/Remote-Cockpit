@@ -181,6 +181,11 @@ describe('applyMockCommand', () => {
       1013,
     );
     expect(applyAll([{ type: 'ecam.press', button: 'toConfig' }], state).toConfigNormal).toBe(true);
+    const lit = { ...state, masterLights: { warning: true, caution: true } };
+    expect(applyAll([{ type: 'master.press', light: 'caution' }], lit).masterLights).toEqual({
+      warning: true,
+      caution: false,
+    });
     // No ground power unit: the EXT PWR pushbutton does nothing.
     expect(applyMockCommand(start, { type: 'elec.externalPower', on: true }, flight)).toBe(start);
   });

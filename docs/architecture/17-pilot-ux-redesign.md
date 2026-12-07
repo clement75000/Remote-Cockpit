@@ -514,6 +514,7 @@ Design goal: the pilot understands SPD, HDG/TRK, ALT, V/S-FPA, FD, A/THR, AP1/2,
   - **A/THR shows a second legend line:** `ACTIVE` with a green bar, or `ARMED` with a cyan outline bar (fixes A2).
   - EXPED is 64 px and visually lighter (secondary).
   - FD and LS sit at the top left, as on the EFIS side of the glareshield.
+- **Attention getters:** MASTER WARN and MASTER CAUT sit under the FD · LS row, 64 px lighted pushbuttons whose lens reads MASTER over WARN (red) or CAUT (amber), lit as the FWS lights them and on ANN LT TEST (`masterLights` in the systems DTO, `A32NX_MASTER_WARNING` / `A32NX_MASTER_CAUTION`). A press sends `master.press`, which the A32NX profile holds as `PUSH_AUTOPILOT_MASTERAWARN_L` / `PUSH_AUTOPILOT_MASTERCAUT_L` for 500 ms: the light goes out and the warning is silenced. It is momentary, so the read-back only waits for the simulator to take it (a warning the FWS keeps can leave the light on). One pair is shown: the captain's and the first officer's are lit together.
 - **Command status:** one fixed line at the bottom. It shows the last command's lifecycle (`⟳ ALT 23 000 sent…`, `✓ confirmed`, `✕ not confirmed: ALT still 22 000`). Per-window status is reduced to the window's border: pending is a cyan pulse, failed is amber. Nothing reflows.
 - **Keyboard:**
   - Tab moves through the windows.

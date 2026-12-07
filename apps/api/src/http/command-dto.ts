@@ -146,6 +146,7 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'camera.selectView':
     case 'camera.reset':
     case 'ecam.press':
+    case 'master.press':
       return dto; // no physical quantities
     default:
       return assertNever(dto);
@@ -205,6 +206,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     panelLights,
     ecamLights,
     toConfigNormal,
+    masterLights,
     flightControls,
     loading,
     simQnh,
@@ -226,6 +228,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     panelLights,
     ecamLights,
     toConfigNormal,
+    masterLights,
     flightControls,
     loading: loading && {
       ...loading,

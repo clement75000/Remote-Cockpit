@@ -15,6 +15,7 @@ import {
   volts,
   celsius,
   ECAM_LIGHTS_OFF,
+  MASTER_LIGHTS_OFF,
 } from '@remote-cockpit/domain';
 
 type CockpitOverrides = { readonly sampledAt?: number } & Partial<Omit<CockpitState, 'sampledAt'>>;
@@ -243,6 +244,7 @@ export function sampleCockpitState(overrides: CockpitOverrides = {}): CockpitSta
     },
     ecamLights: ECAM_LIGHTS_OFF,
     toConfigNormal: false,
+    masterLights: MASTER_LIGHTS_OFF,
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
       speedbrake: { handle: percent(0), groundSpoilersArmed: false },

@@ -10,6 +10,7 @@ import {
   batteryIdSchema,
   overheadPushbuttonIdSchema,
   callIdSchema,
+  masterLightSchema,
   ecamButtonSchema,
   displayIdSchema,
   doorIdSchema,
@@ -180,6 +181,7 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('camera.reset') }),
   z.object({ type: z.literal('ecam.press'), button: ecamButtonSchema }),
+  z.object({ type: z.literal('master.press'), light: masterLightSchema }),
   /** Masses in kg; stations in the aircraft's W&B order (Phase 10). */
   z.object({
     type: z.literal('loading.loadsheet'),

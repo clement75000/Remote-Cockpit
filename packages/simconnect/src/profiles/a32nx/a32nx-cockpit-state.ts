@@ -585,6 +585,9 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['ecpClr', lvar('A32NX_ECP_LIGHT_CLR_1')],
   // T.O CONFIG NORMAL memo: set by the FWS once a T.O CONFIG test passes (FBW SystemsHost).
   ['toConfigNormal', lvar('A32NX_TO_CONFIG_NORMAL')],
+  // Glareshield attention getters, lit by the FWS (FBW PseudoFWC) on both sides together.
+  ['masterWarning', lvar('A32NX_MASTER_WARNING')],
+  ['masterCaution', lvar('A32NX_MASTER_CAUTION')],
   // Flight controls (pedestal)
   ['tla1', lvar('A32NX_AUTOTHRUST_TLA:1')],
   ['tla2', lvar('A32NX_AUTOTHRUST_TLA:2')],
@@ -789,6 +792,15 @@ function overheadPushbuttonLights(
     idg1: { upper: lit(on('idg1Fault'), essOrInv), lower: lit(false, essOrInv) },
     idg2: { upper: lit(on('idg2Fault'), essOrInv), lower: lit(false, essOrInv) },
   };
+}
+
+/** MASTER WARN / CAUT: lit by the FWS, and by ANN LT TEST with DC 2 powered (A320_NEO_INTERIOR.xml). */
+function masterLights(
+  on: (key: VariableKey) => boolean,
+  v: (key: VariableKey) => number,
+): CockpitState['masterLights'] {
+  const annTest = Math.round(v('annLt')) === 0 && on('dc2Powered');
+  return { warning: on('masterWarning') || annTest, caution: on('masterCaution') || annTest };
 }
 
 /**
@@ -1107,6 +1119,7 @@ export function toA32nxCockpitState(
       rcl: false,
     },
     toConfigNormal: v('toConfigNormal') > 0.5,
+    masterLights: masterLights(on, v),
     flightControls: {
       thrustLevers: { lever1: leverAngle(v('tla1')), lever2: leverAngle(v('tla2')) },
       speedbrake: {
