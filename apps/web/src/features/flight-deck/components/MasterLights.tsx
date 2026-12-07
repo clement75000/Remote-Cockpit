@@ -1,12 +1,12 @@
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { makeStyles } from '@fluentui/react-components';
 import type { SystemsDto } from '@remote-cockpit/shared';
-import { AnnunciatorButton } from '@remote-cockpit/ui';
+import { AnnunciatorButton, touchTarget } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { annunciator } from '../models/command-lifecycle';
 import { MASTER_LIGHT_KEYS, masterLens, masterTarget } from '../models/master-lights';
 
 const useStyles = makeStyles({
-  root: { display: 'flex', gap: tokens.spacingHorizontalS },
+  root: { display: 'flex', gap: touchTarget.gap },
 });
 
 export interface MasterLightsProps {
@@ -33,6 +33,7 @@ export function MasterLights({ lights, commands }: MasterLightsProps) {
             lit={shown.lit}
             lights={masterLens(key, shown.lit)}
             hideLabel
+            lensKind="attention"
             litDescription="lit"
             onPress={() => {
               commands.send({ type: 'master.press', light: key.id });

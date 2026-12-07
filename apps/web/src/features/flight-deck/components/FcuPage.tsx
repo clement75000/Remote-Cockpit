@@ -156,10 +156,12 @@ export function FcuPage() {
           efis={can('efis')}
           lifecycle={commands.lifecycle}
           send={commands.send}
+          masters={
+            systems && can('efis') ? (
+              <MasterLights lights={systems.masterLights} commands={commands} />
+            ) : null
+          }
         />
-        {systems && can('efis') ? (
-          <MasterLights lights={systems.masterLights} commands={commands} />
-        ) : null}
         {fcu && phone ? (
           <FcuKnobPanel
             views={views}

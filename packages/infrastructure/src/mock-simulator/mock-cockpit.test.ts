@@ -186,6 +186,25 @@ describe('applyMockCommand', () => {
       warning: true,
       caution: false,
     });
+    // ANN LT TEST lights both and holds them through a press; leaving TEST puts them out.
+    const annTest = applyAll(
+      [
+        { type: 'lighting.set', light: 'annunciator', position: 'test' },
+        { type: 'master.press', light: 'caution' },
+      ],
+      state,
+    );
+    expect(annTest.masterLights).toEqual({ warning: true, caution: true });
+    expect(
+      applyAll([{ type: 'lighting.set', light: 'annunciator', position: 'brt' }], annTest)
+        .masterLights,
+    ).toEqual({ warning: false, caution: false });
+    // An ENG FIRE TEST raises MASTER WARN; a press puts it out.
+    const fireTest = applyAll([{ type: 'fire.test', zone: 'eng1' }], state);
+    expect(fireTest.masterLights).toEqual({ warning: true, caution: false });
+    expect(
+      applyAll([{ type: 'master.press', light: 'warning' }], fireTest).masterLights.warning,
+    ).toBe(false);
     // No ground power unit: the EXT PWR pushbutton does nothing.
     expect(applyMockCommand(start, { type: 'elec.externalPower', on: true }, flight)).toBe(start);
   });
@@ -325,6 +344,15 @@ describe('MockSimulatorProvider commands', () => {
     expect(latest().overhead.calls.mech).toBe(true);
     scheduler.advance(500);
     expect(latest().overhead.calls.mech).toBe(false);
+  });
+
+  it('puts MASTER WARN out when the FIRE TEST is released', async () => {
+    const { provider, scheduler, latest } = await connected();
+    await provider.execute({ type: 'fire.test', zone: 'apu' });
+    scheduler.advance(100);
+    expect(latest().masterLights.warning).toBe(true);
+    scheduler.advance(3_000);
+    expect(latest().masterLights.warning).toBe(false);
   });
 
   it('drops reactions still in flight on disconnect', async () => {
