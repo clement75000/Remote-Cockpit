@@ -4,6 +4,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { repairWav } from './dropouts.mjs';
 
 function findFfmpeg() {
   if (process.env.FFMPEG) return process.env.FFMPEG;
@@ -102,7 +103,12 @@ for (const step of readdirSync(join(dir, 'video')).sort()) {
   if (!(dur > 1)) continue;
   const m = marks.get(step);
   const appOffset = m?.gameStartMs ? ((m.appStartMs ?? m.startMs) - m.gameStartMs) / 1000 : 0;
-  const wav = join(sd, 'game.wav');
+  // Sound dropouts (silence runs written when the PC was overloaded) are filled first, into
+  // game.fixed.wav; the raw game.wav is kept as recorded. See dropouts.mjs.
+  const rawWav = join(sd, 'game.wav');
+  const wav = existsSync(rawWav)
+    ? repairWav(rawWav, { log: (t) => console.log(`${step} ${t}`) }).wav
+    : rawWav;
   const audioOffset =
     m?.audioStartMs && m?.gameStartMs ? (m.audioStartMs - m.gameStartMs) / 1000 : 0;
   const audioIn = existsSync(wav)
