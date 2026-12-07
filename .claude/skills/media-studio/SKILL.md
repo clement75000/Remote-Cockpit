@@ -19,6 +19,7 @@ node edit.mjs    <project dir> <edl.json> [--out final.mp4] [--plan]   # the cut
 node frames.mjs  <video> <t> [<t> …] [--out dir]           # full-size stills
 node card.mjs    <spec.json>                               # thumbnail / card with the logo
 node short.mjs   <project dir> <short.json> [--out short.mp4]   # vertical 1080×1920 short
+node cover.mjs   <spec.json>                               # 1080×1920 cover for the short
 ```
 
 A **project** is a folder: a sim-session folder (`.data/sim-sessions/<date>/`, gitignored) or a new
@@ -135,7 +136,18 @@ written literally (`%` and `\` are escaped for drawtext).
   or two white `text` lines (`"Gear up and AP1\nfrom the tablet"`), the game at 1080×640, the
   full `app.mkv` below it at 920 px, the logo under it.
 - Text stays out of the platform overlays (top 130 px, bottom ~330 px, right-hand buttons).
-- Its copy goes in `publish/shorts.md` (title ≤ 100, caption with credits, hashtags).
+- Its copy goes in `publish/shorts.md`: title ≤ 100, caption with credits, then a **Tags**
+  section: the YouTube tags field (≤ 500 characters, multi-word tags count their quotes), 5
+  TikTok hashtags plus optional ones, up to 30 for Instagram Reels.
+- **Covers** (`cover.mjs`, one spec per cover in `publish/specs/short-cover-N.json` →
+  `publish/short-cover-N.png`): make 4, one per kind of moment, so the user picks. Every cover
+  **showcases Remote Cockpit**: the logo at the top, a yellow line, **REMOTE COCKPIT** as the
+  headline, the tagline. The yellow line says what the tablet does in that shot ("ATC TAXI ROUTE
+  ON THE AIRPORT MAP", "GROUND SERVICES FROM THE TABLET"), the route for a pure exterior shot, or
+  a branding line ("FREE FOR MSFS 2020 & 2024"). Layouts: `full` (exterior shot cropped to 9:16
+  around `x`), `card` (an app crop, e.g. the taxi map, framed over the blurred cockpit), `split`
+  (cockpit at full width over the whole app page, like a frame of the short). Text stays in the
+  3:4 centre (y 240–1680) that feeds crop to; Read each PNG before handing over.
 
 ## 4. Publish kit (`<project>/publish/`)
 
@@ -149,7 +161,8 @@ Make every piece; the user picks what to post. Follow `templates/publish.md` and
 | `stills/`                                   | `frames.mjs`: 3–6 frames for the flightsim.to gallery                                          |
 | `youtube.md`                                | title, description (download link, chapters, flight, thanks, credits, disclaimer), tags        |
 | `reddit.md`, `social.md`, `flightsim-to.md` | from the templates                                                                             |
-| `shorts.md`                                 | title, caption (credits, disclaimer, full links), hashtags for `short.mp4`                     |
+| `shorts.md`                                 | title, caption (credits, disclaimer, full links), tags and hashtags for `short.mp4`            |
+| `short-cover-1…4.png` 1080×1920             | `cover.mjs`, specs in `specs/short-cover-N.json`: four covers that showcase Remote Cockpit     |
 
 Copy rules (each one came from the user):
 
