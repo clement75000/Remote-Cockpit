@@ -375,9 +375,11 @@ const atempo = (speed) => {
   parts.push(`atempo=${s.toFixed(4)}`);
   return parts.join(',');
 };
+// drawtext expands its text: "%" starts a sequence ("CG 34.7 %" fails with "Stray %") and "\"
+// escapes the next character. Escape both so titles, captions and labels print as written.
 const textFile = (name, text) => {
   const f = join(work, name);
-  writeFileSync(f, text);
+  writeFileSync(f, text.replace(/[\\%]/g, '\\$&'));
   return esc(f);
 };
 // Opacity of a text that fades in at a, holds, and fades out at b (output seconds).
