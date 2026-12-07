@@ -17,8 +17,7 @@ import { run } from './ff.mjs';
 const QUIET = 4; // |sample| ≤ 4 of 32768 (−78 dBFS) on every channel
 const MIN_S = 0.004;
 const MAX_S = 1.5;
-const XF_S = 0.003;
-const SOURCE_S = 0.15;
+const XF_S = 0.01;
 
 /** Reads a WAV as 16-bit PCM (converting through ffmpeg if it is anything else). */
 function readPcm(file) {
@@ -83,25 +82,37 @@ export function findDropouts(samples, channels, rate) {
   return runs;
 }
 
-/** Fills each dropout with the audio before it, crossfaded into the audio after it. */
+/**
+ * Fills each dropout with one unbroken piece of the audio just before it, laid over the gap and
+ * XF_S past each edge with equal-power crossfades, so neither edge clicks. (Looping a short piece
+ * and starting it hard at the gap's edge clicked at every gap: dense dropouts, 50–150 ms every
+ * ~250 ms in a heavy climb, then sounded like a stutter.)
+ */
 function fill(samples, channels, rate, runs) {
-  const xf = Math.round(XF_S * rate);
-  for (const [s, e] of runs) {
-    const len = e - s;
-    const srcLen = Math.min(len, Math.round(SOURCE_S * rate), s);
-    for (let i = 0; i < len; i++) {
-      const from = s - srcLen + (i % srcLen);
+  const frames = samples.length / channels;
+  const xf0 = Math.round(XF_S * rate);
+  runs.forEach(([s, e], k) => {
+    const prevEnd = k > 0 ? runs[k - 1][1] : 0;
+    const nextStart = k + 1 < runs.length ? runs[k + 1][0] : frames;
+    // The fades run over real audio on both sides: keep them out of the neighbouring gaps.
+    const xf = Math.max(1, Math.min(xf0, s - prevEnd, nextStart - e));
+    const n = e - s + 2 * xf; // the span written, fades included
+    const at = s - xf;
+    // Source: the n frames just before the span (already repaired if they held a gap).
+    const src = at - n;
+    if (src < 0) return;
+    for (let i = 0; i < n; i++) {
+      // Weight of the fill: rises over the first xf frames, 1 across the gap, falls over the last.
+      const r = i < xf ? (i + 0.5) / xf : i >= n - xf ? (n - i - 0.5) / xf : 1;
+      const wFill = Math.sin((Math.PI / 2) * r);
+      const wOrig = Math.cos((Math.PI / 2) * r);
       for (let c = 0; c < channels; c++) {
-        let v = samples[from * channels + c];
-        const k = len - i; // crossfade the last xf frames into the audio after the gap
-        if (len > 2 * xf && k <= xf && e + (xf - k) < samples.length / channels) {
-          const t = (xf - k + 1) / xf;
-          v = v * (1 - t) + samples[(e + (xf - k)) * channels + c] * t;
-        }
-        samples[(s + i) * channels + c] = Math.max(-32768, Math.min(32767, Math.round(v)));
+        const p = (at + i) * channels + c;
+        const v = samples[p] * wOrig + samples[(src + i) * channels + c] * wFill;
+        samples[p] = Math.max(-32768, Math.min(32767, Math.round(v)));
       }
     }
-  }
+  });
 }
 
 /** Per-30-s summary: "1110-1140 s: 33 dropouts, 6.4 s". Times are seconds into the WAV. */
@@ -118,12 +129,13 @@ function summary(runs, rate) {
 }
 
 /**
- * Writes <dir>/game.fixed.wav from <dir>/game.wav when it has dropouts (cached: kept while newer
- * than game.wav). Returns the WAV to use and what was found.
+ * Writes <dir>/game.fixed.wav from <dir>/game.wav when it has dropouts (cached). Returns the WAV to use and what was found.
  */
 export function repairWav(wav, { log = console.log } = {}) {
   const out = join(dirname(wav), 'game.fixed.wav');
-  if (existsSync(out) && statSync(out).mtimeMs >= statSync(wav).mtimeMs)
+  // Cached while newer than both the recording and this script (a better fill redoes it).
+  const script = statSync(new URL(import.meta.url)).mtimeMs;
+  if (existsSync(out) && statSync(out).mtimeMs >= Math.max(statSync(wav).mtimeMs, script))
     return { wav: out, cached: true };
   const pcm = readPcm(wav);
   const runs = findDropouts(pcm.samples, pcm.channels, pcm.rate);
