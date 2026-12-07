@@ -1,6 +1,6 @@
 ---
 name: media-studio
-description: Turn raw flight-sim footage into publishable Remote Cockpit media — a titled final cut that follows the flight phase by phase (from a sim-session recording, or any other video such as OBS or ShadowPlay), a short highlight cut, a YouTube thumbnail and link/square cards with the Remote Cockpit logo, stills, chapters, and ready-to-paste copy for YouTube, Reddit, Discord/X and the flightsim.to page. Use when the user asks to edit, cut, montage or compose a video, make a trailer, highlight or demo, a thumbnail, a social card or branded image, or to write a YouTube description, tags, title, Reddit post or any publication about a recorded flight or the app.
+description: Turn raw flight-sim footage into publishable Remote Cockpit media — a titled final cut that follows the flight phase by phase (from a sim-session recording, or any other video such as OBS or ShadowPlay), a short highlight cut, a vertical short (YouTube Shorts, TikTok, Reels), a YouTube thumbnail and link/square cards with the Remote Cockpit logo, stills, chapters, and ready-to-paste copy for YouTube, Reddit, Discord/X and the flightsim.to page. Use when the user asks to edit, cut, montage or compose a video, make a trailer, highlight, demo, Short or TikTok, a thumbnail, a social card or branded image, or to write a YouTube description, tags, title, Reddit post or any publication about a recorded flight or the app.
 argument-hint: '[project dir | video file] [cut | highlight | publish | card]'
 ---
 
@@ -18,6 +18,8 @@ node sheet.mjs   <video> [--every 30]                      # contact sheets to c
 node edit.mjs    <project dir> <edl.json> [--out final.mp4] [--plan]   # the cut + final.chapters.txt
 node frames.mjs  <video> <t> [<t> …] [--out dir]           # full-size stills
 node card.mjs    <spec.json>                               # thumbnail / card with the logo
+node short.mjs   <project dir> <short.json> [--out short.mp4]   # vertical 1080×1920 short
+node cover.mjs   <spec.json>                               # 1080×1920 cover for the short
 ```
 
 A **project** is a folder: a sim-session folder (`.data/sim-sessions/<date>/`, gitignored) or a new
@@ -48,7 +50,15 @@ Before writing an EDL, know the footage:
   pages, `WARNING` lines (cut around failures, or tell the user).
 - Facts for titles and copy: the app's OFP / briefing pages are in `app.mkv`: grab a frame
   (`frames.mjs`) to read the callsign, route, runway, SID, cruise level. Ask the user for
-  anything not on screen (callsign wording, livery, scenery).
+  anything not on screen (callsign wording, livery author and link, scenery add-ons; "no scenery"
+  means default scenery, nothing to credit).
+- Time bases: segment time ≈ log time − 1.5 s; `app.mkv` time = segment time − appOffset, where
+  appOffset = (appStartMs − gameStartMs) / 1000 from `marks.jsonl` (≈ −1.3 s, so app ≈ log time).
+- Not every step is in the log: MCDU typing in the sim leaves no taps. Find those on the sheets or
+  frames of `game.mkv`, and check that each caption appears when its page is actually on screen.
+- Drone and free-camera shots: keep only those where the camera is still or moves in a straight
+  line. Find moves per second with `ffmpeg -i game.mkv -vf "fps=1,scale=192:108,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG" -f null -`
+  (a high YAVG on an exterior shot = the camera moving), then confirm on frames.
 
 ## 3. The cut (`edit.mjs`)
 
@@ -65,7 +75,9 @@ is, what the app just did, and never feel the film rushing. The script enforces 
   and set `"titleAt": "top" | "middle" | "bottom"` to put them in the empty sky or ground.
 - **Real time, no fast-forward — except taxi.** `speed` > 1 outside a taxi clip is refused. Cut the
   dead time out instead (split the clip around the wait). Taxi straights ×4–×6, with a `» ×6`
-  badge. Full cut: aim for 12–15 min.
+  badge. Full cut: aim for 12–15 min; the cruise gets only a few minutes (a few cockpit and
+  exterior views, the app at work), but preparation steps the user cares about (the full MCDU
+  setup: INIT, fuel, departure, PERF, F-PLN review) stay complete even if the cut runs longer.
 - **The phase, always on screen.** Each clip has a `phase` (carried over); the first clip of a
   phase gets a lower-third title (the phase name, or `title`; `"title": ""` for none) and a `sub`
   with what the app did and the key numbers. The progress strip top left shows `n/N PHASE` and one
@@ -89,18 +101,53 @@ is, what the app just did, and never feel the film rushing. The script enforces 
 - **Documents** (OFP, SID, airport chart): `"still": { "file": "assets/…png", "crop", "from",
 "to" }` shows them centred over the dimmed picture, sound going on. A PDF becomes a PNG first
   (PyMuPDF in a throwaway venv in the scratchpad: `page.get_pixmap(dpi=200)`). Put each where the
-  flight uses it: OFP in Planning, SID when the departure is loaded, airport chart at Taxi.
+  flight uses it: OFP in Planning, SID when the departure is loaded, airport chart at Taxi, then
+  every arrival chart in order (STAR in Descent; initial/RNAV approach and the final ILS chart in
+  Approach), the aerodrome and parking charts at Taxi in. Don't skip one: the user names them.
+  - A still is scaled to fit 1720×1000 and centred; it can land on the progress strip (top left,
+    to y≈150 with a caption) or the logo. To move it, make a PNG with a transparent margin (ffmpeg
+    `color=c=black@0` canvas + `overlay`) so the chart sits where you want: e.g. a 3440×2000
+    canvas maps 2:1 onto the 1720×1000 box at (100, 40) in the frame.
+  - Portrait charts whose map labels run sideways (DFS/AIP Germany SIDs): rotate them to
+    landscape (`transpose=1`) so the routes read straight and the chart fills the frame.
+  - Keep a caption short enough not to run into the still; check the frame.
 - **Brand**: `"logo": true` puts the logo small, top right, on every clip but intro and outro.
 - `ambient`: a take whose sound fills takes recorded without sound.
 
 Check frames before handing over (`ffmpeg -ss <t> -i final.mp4 -frames:v 1 x.png`): the intro, a
 phase title with the strip, a caption, a still, the inset up and hidden, the outro. If
 `final.mp4` is open in a player the final join fails ("Permission denied"): write `--out
-final-v2.mp4`.
+final-v2.mp4` (if every clip already encoded, just re-run the concat of `edit/list.txt`).
+Never pipe the render through `tail`/`head`: an ffmpeg error vanishes. Log to a file and read its
+end (`… > render.log 2>&1; echo "exit $?" >> render.log`). Text in titles, captions and cards is
+written literally (`%` and `\` are escaped for drawtext).
 
 **Highlight cut** (Reddit, Discord, X, Shorts): a second EDL, `edl-highlight.json` →
 `--out highlight.mp4`, 60–120 s: intro (5 s), 4–6 moments where the app visibly does something
 (inset on), the takeoff, outro (5 s). Same rules.
+
+**Vertical short** (YouTube Shorts, TikTok, Reels): `short.json` → `short.mjs` → `short.mp4`,
+1080×1920, 45–75 s, hard cuts, game sound. One clip per step, chronological:
+
+- `"layout": "full"` for exterior shots (the hook first, ~4 s with the route as `title`; the
+  closing shot with "REMOTE COCKPIT", the tagline and "On flightsim.to"): the game is cropped to a
+  9:16 column centred on `"x"` (0–1); check a frame with a 10 % grid so the aircraft is inside.
+- `"layout": "split"` (default) where the app is used: a yellow `label` (phase · key fact) and one
+  or two white `text` lines (`"Gear up and AP1\nfrom the tablet"`), the game at 1080×640, the
+  full `app.mkv` below it at 920 px, the logo under it.
+- Text stays out of the platform overlays (top 130 px, bottom ~330 px, right-hand buttons).
+- Its copy goes in `publish/shorts.md`: title ≤ 100, caption with credits, then a **Tags**
+  section: the YouTube tags field (≤ 500 characters, multi-word tags count their quotes), 5
+  TikTok hashtags plus optional ones, up to 30 for Instagram Reels.
+- **Covers** (`cover.mjs`, one spec per cover in `publish/specs/short-cover-N.json` →
+  `publish/short-cover-N.png`): make 4, one per kind of moment, so the user picks. Every cover
+  **showcases Remote Cockpit**: the logo at the top, a yellow line, **REMOTE COCKPIT** as the
+  headline, the tagline. The yellow line says what the tablet does in that shot ("ATC TAXI ROUTE
+  ON THE AIRPORT MAP", "GROUND SERVICES FROM THE TABLET"), the route for a pure exterior shot, or
+  a branding line ("FREE FOR MSFS 2020 & 2024"). Layouts: `full` (exterior shot cropped to 9:16
+  around `x`), `card` (an app crop, e.g. the taxi map, framed over the blurred cockpit), `split`
+  (cockpit at full width over the whole app page, like a frame of the short). Text stays in the
+  3:4 centre (y 240–1680) that feeds crop to; Read each PNG before handing over.
 
 ## 4. Publish kit (`<project>/publish/`)
 
@@ -114,6 +161,8 @@ Make every piece; the user picks what to post. Follow `templates/publish.md` and
 | `stills/`                                   | `frames.mjs`: 3–6 frames for the flightsim.to gallery                                          |
 | `youtube.md`                                | title, description (download link, chapters, flight, thanks, credits, disclaimer), tags        |
 | `reddit.md`, `social.md`, `flightsim-to.md` | from the templates                                                                             |
+| `shorts.md`                                 | title, caption (credits, disclaimer, full links), tags and hashtags for `short.mp4`            |
+| `short-cover-1…4.png` 1080×1920             | `cover.mjs`, specs in `specs/short-cover-N.json`: four covers that showcase Remote Cockpit     |
 
 Copy rules (each one came from the user):
 
@@ -123,7 +172,9 @@ Copy rules (each one came from the user):
   the logo.
 - **Always include** the download link (flightsim.to page above), thanks to the FlyByWire team and
   to each livery author (with the livery's link: ask the user; never invent an author's name),
-  the credits for charts and flight planning, and the non-affiliation disclaimer.
+  the credits for charts and flight planning, and the non-affiliation disclaimer. In **every**
+  copy file, `flightsim-to.md` and `shorts.md` included (grep them for the author's name before
+  handing over); write links in full, with no trailing punctuation.
 - Facts come from the logs and the app's screens; a number you cannot check is left out.
 - Check the limits: YouTube title ≤ 100 characters, description ≤ 5000, tags ≤ 500; Reddit video
   ≤ 15 min / 1 GB; X 280 characters.

@@ -66,9 +66,11 @@ if (spec.logo !== false) {
   last = 'l2';
   n++;
 }
+// drawtext expands its text: "%" starts a sequence (a bare "%" fails with "Stray %") and "\"
+// escapes the next character. Escape both so the headline and sub line print as written.
 const text = (i, t) => {
   const f = join(work, `t${i}.txt`);
-  writeFileSync(f, t);
+  writeFileSync(f, t.replace(/[\\%]/g, '\\$&'));
   return esc(f);
 };
 const draws = lines.map(
