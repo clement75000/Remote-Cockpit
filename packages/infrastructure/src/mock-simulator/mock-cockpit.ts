@@ -384,8 +384,15 @@ export function applyMockCommand(
           return assertNever(button);
       }
     }
-    case 'lighting.set':
-      return with_({ lighting: { ...state.lighting, [command.light]: command.position } });
+    case 'lighting.set': {
+      const lighting = { ...state.lighting, [command.light]: command.position };
+      if (command.light !== 'annunciator') return with_({ lighting });
+      // ANN LT TEST lights both attention getters; leaving TEST puts them out.
+      const testing = command.position === 'test';
+      return testing === (state.lighting.annunciator === 'test')
+        ? with_({ lighting })
+        : with_({ lighting, masterLights: { warning: testing, caution: testing } });
+    }
     case 'engine.master':
       return with_({
         engines:
@@ -439,7 +446,11 @@ export function applyMockCommand(
         ),
       });
     case 'fire.test': // lit while held; the provider releases it after a moment
-      return with_({ firePanel: mockFirePanel(state.firePanel, state.fire, command.zone) });
+      // The test raises the ENG / APU FIRE warning: MASTER WARN lights until pressed or released.
+      return with_({
+        firePanel: mockFirePanel(state.firePanel, state.fire, command.zone),
+        masterLights: { ...state.masterLights, warning: true },
+      });
     case 'radio.setStandby':
       return with_({
         radios: {
@@ -657,8 +668,11 @@ export function applyMockCommand(
         ecamLights: { ...ECAM_LIGHTS_OFF, [command.button]: !state.ecamLights[command.button] },
       });
     case 'master.press':
-      // The press puts the light out (the simulated FWS has no warning it keeps).
-      return with_({ masterLights: { ...state.masterLights, [command.light]: false } });
+      // The press puts the light out (the simulated FWS has no warning it keeps), except under
+      // ANN LT TEST, which holds both lit.
+      return state.lighting.annunciator === 'test'
+        ? state
+        : with_({ masterLights: { ...state.masterLights, [command.light]: false } });
     case 'loading.loadsheet':
       // The provider then boards and refuels at the aircraft's rates.
       return with_({

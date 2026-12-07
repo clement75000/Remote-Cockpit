@@ -2,6 +2,7 @@ import { makeStyles, tokens } from '@fluentui/react-components';
 import type { AutoflightDto, SystemsDto } from '@remote-cockpit/shared';
 import { AnnunciatorButton, touchTarget } from '@remote-cockpit/ui';
 import type { AircraftCommand } from '@remote-cockpit/domain';
+import type { ReactNode } from 'react';
 import { annunciator, type ControlLifecycle } from '../models/command-lifecycle';
 
 const useStyles = makeStyles({
@@ -26,11 +27,13 @@ export interface FcuModeRowProps {
   readonly efis: boolean;
   readonly lifecycle: (targets: readonly string[]) => ControlLifecycle;
   readonly send: (command: AircraftCommand) => void;
+  /** The glareshield's MASTER WARN and MASTER CAUT, beside FD · LS on the same row. */
+  readonly masters?: ReactNode;
 }
 
 /**
  * The EFIS side of the glareshield and the FCU mode keys (docs/architecture/17 §8.2.1): FD and LS
- * on the left, then SPD/MACH, HDG-V/S / TRK-FPA and the ALT increment.
+ * on the left with MASTER WARN and MASTER CAUT beside them, then SPD/MACH, HDG-V/S / TRK-FPA and the ALT increment.
  */
 export function FcuModeRow({
   autoflight: a,
@@ -39,6 +42,7 @@ export function FcuModeRow({
   efis,
   lifecycle,
   send,
+  masters,
 }: FcuModeRowProps) {
   const styles = useStyles();
   const fd = annunciator(a.flightDirector, lifecycle(['autoflight.fd']));
@@ -69,6 +73,7 @@ export function FcuModeRow({
           }}
         />
       ) : null}
+      {masters}
       <span className={styles.spacer} />
       {fcu ? (
         <>

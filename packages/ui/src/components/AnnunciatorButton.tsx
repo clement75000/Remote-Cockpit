@@ -54,6 +54,12 @@ export interface AnnunciatorButtonProps {
   readonly lights?: PushbuttonLights;
   /** Lens buttons only: the panel prints the name above the button, so the lens shows no label. */
   readonly hideLabel?: boolean;
+  /**
+   * Lens buttons only. `overhead` (default): OFF/ON boxed in the lower row, the dead legend faintly
+   * readable. `attention`: a glareshield attention getter (MASTER WARN, MASTER CAUT): a black square
+   * lens in its bezel, two unboxed lines that glow when lit and stay dark otherwise.
+   */
+  readonly lensKind?: 'overhead' | 'attention';
   /** Spoken read-back when lit, e.g. "auto". Defaults to "engaged" (or "armed"). */
   readonly litDescription?: string;
   /**
@@ -152,6 +158,31 @@ const useStyles = makeStyles({
     border: `${tokens.strokeWidthThick} solid currentColor`,
     borderRadius: '2px',
   },
+  /** Glareshield attention getter: black lens in a raised bezel, square corners. */
+  attentionButton: {
+    backgroundColor: tokens.colorNeutralBackground1,
+    ...shorthands.borderColor(tokens.colorNeutralStroke1),
+    borderRadius: tokens.borderRadiusSmall,
+    boxShadow: `inset 0 0 0 ${tokens.strokeWidthThick} ${tokens.colorNeutralBackground3}, inset 0 2px 8px ${tokens.colorNeutralShadowKeyDarker}`,
+  },
+  attentionLens: {
+    gridTemplateRows: 'auto auto',
+    alignContent: 'center',
+    rowGap: '2px',
+    borderRadius: '2px',
+    fontFamily: tokens.fontFamilyBase,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightBold,
+    letterSpacing: '0.02em',
+    lineHeight: 1.1,
+  },
+  /** Lit: the whole lens glows in the legend's colour, as the bulbs behind it light the glass. */
+  attentionLensLit: {
+    backgroundImage:
+      'radial-gradient(closest-side, color-mix(in srgb, currentColor 22%, transparent), transparent)',
+  },
+  /** A dark attention getter shows no legend: the dead lens is black. */
+  attentionRow: { opacity: 0.08, minHeight: 0 },
   lensLit: { opacity: 1, textShadow: '0 0 6px currentColor' },
   lensBoxLit: { boxShadow: '0 0 6px currentColor, inset 0 0 4px currentColor' },
   toneWhite: { color: tokens.colorNeutralForeground1 },
@@ -232,12 +263,21 @@ const TONE_CLASS = {
   red: 'toneRed',
 } as const satisfies Record<LegendTone, string>;
 
-function Lens({ lights }: { readonly lights: PushbuttonLights }) {
+function Lens({
+  lights,
+  attention,
+}: {
+  readonly lights: PushbuttonLights;
+  readonly attention: boolean;
+}) {
   const styles = useStyles();
+  const lit = lights.upper?.lit === true || lights.lower?.lit === true;
+  const tone = lights.upper?.tone ?? lights.lower?.tone;
   const row = (light: LegendLight | undefined, boxed: boolean) => (
     <span
       className={mergeClasses(
         styles.lensRow,
+        attention && styles.attentionRow,
         light && boxed && styles.lensBox,
         light?.lit && styles[TONE_CLASS[light.tone]],
         light?.lit && styles.lensLit,
@@ -249,9 +289,18 @@ function Lens({ lights }: { readonly lights: PushbuttonLights }) {
     </span>
   );
   return (
-    <span className={styles.lens} data-testid="annunciator-lens" aria-hidden="true">
+    <span
+      className={mergeClasses(
+        styles.lens,
+        attention && styles.attentionLens,
+        attention && lit && tone && styles[TONE_CLASS[tone]],
+        attention && lit && styles.attentionLensLit,
+      )}
+      data-testid="annunciator-lens"
+      aria-hidden="true"
+    >
       {row(lights.upper, false)}
-      {row(lights.lower, true)}
+      {row(lights.lower, !attention)}
     </span>
   );
 }
@@ -289,6 +338,7 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
         props.size === 'minimum' && styles.minimum,
         props.face === 'red' && styles.redFace,
         props.lights && styles.lensButton,
+        props.lights && props.lensKind === 'attention' && styles.attentionButton,
         state === 'pending' && styles.pending,
         state === 'failed' && styles.failed,
         flash,
@@ -325,7 +375,7 @@ export function AnnunciatorButton(props: AnnunciatorButtonProps) {
         </span>
       ) : null}
       {props.lights ? (
-        <Lens lights={props.lights} />
+        <Lens lights={props.lights} attention={props.lensKind === 'attention'} />
       ) : props.indicator === 'lines' || props.indicator === 'none' ? null : (
         <span className={barClass} data-testid="annunciator-bar" aria-hidden="true" />
       )}
