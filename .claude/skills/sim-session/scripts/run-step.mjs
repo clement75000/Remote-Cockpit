@@ -19,6 +19,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync, spawn } from 'node:child_process';
 import { addTouchOverlay } from './touch-overlay.mjs';
+import { report as smoothness } from './check-take.mjs';
 import { constants as osc, setPriority } from 'node:os';
 
 // The sim comes first: this process and everything it starts (Chromium, ffmpeg, the audio
@@ -217,19 +218,31 @@ if (record) {
   proc.stdin.on('error', () => undefined);
   const cdp = await context.newCDPSession(page);
   let latest = null;
+  // Chrome encodes a JPEG (on the CPU) for every repaint and waits for the ack before the next one.
+  // Acking at once let a moving map (the takeoff roll, a camera cut) push ~60 JPEG/s for 25 used,
+  // a CPU spike exactly when MSFS needs it most: the sim and the game capture stuttered. The ack
+  // now goes out on the APP_FPS tick, so Chrome encodes at most APP_FPS frames a second.
+  let pendingAck = null;
+  const ack = () => {
+    if (pendingAck === null) return;
+    cdp.send('Page.screencastFrameAck', { sessionId: pendingAck }).catch(() => undefined);
+    pendingAck = null;
+  };
   cdp.on('Page.screencastFrame', ({ data, sessionId }) => {
     latest = Buffer.from(data, 'base64');
-    cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => undefined);
+    pendingAck = sessionId;
   });
   await cdp.send('Page.startScreencast', {
     format: 'jpeg',
-    quality: 85,
+    quality: 80,
     maxWidth: videoSize.width,
     maxHeight: videoSize.height,
+    everyNthFrame: 2,
   });
   appStartMs = Date.now();
   let sent = 0;
   const timer = setInterval(() => {
+    ack();
     if (!latest) return;
     const due = Math.floor(((Date.now() - appStartMs) * APP_FPS) / 1000);
     while (sent < due) {
@@ -272,15 +285,18 @@ if (record) {
   const region = cap.crop ? `:video_size=${cw}x${ch}:offset_x=${cx}:offset_y=${cy}` : '';
   const videoArgs =
     encoder === 'h264_nvenc'
-      ? ['-i', `${grab}${region}`, '-c:v', encoder, '-preset', 'p4', '-cq', '21']
+      ? ['-i', `${grab}${region}`, '-c:v', encoder, '-preset', 'p4', '-cq', '21', '-bf', '0']
       : [
           '-i',
           `${grab},hwdownload,format=bgra${cap.crop ? `,crop=${cap.crop}` : ''}`,
           '-c:v',
           encoder,
+          '-bf',
+          '0',
           '-pix_fmt',
           'yuv420p',
         ];
+  // -bf 0: no B-frames, so every repeated frame is a near-empty packet that check-take.mjs counts.
   game = spawn(
     findFfmpeg(),
     [
@@ -295,6 +311,14 @@ if (record) {
     ],
     { stdio: ['pipe', 'inherit', 'inherit'] },
   );
+  // The game capture alone runs above normal priority. It costs ~1-2 % CPU (frames stay on the
+  // GPU), but at below-normal its grab thread missed its 33 ms ticks whenever MSFS took every core
+  // (takeoff roll, external views, scenery loading): frozen frames then a jump in game.mkv.
+  try {
+    if (game.pid) setPriority(game.pid, osc.priority.PRIORITY_ABOVE_NORMAL);
+  } catch {
+    /* best effort */
+  }
   gameStartMs = Date.now();
   const python = join(root, 'audio-venv', 'Scripts', 'python.exe');
   if (existsSync(python)) {
@@ -358,6 +382,16 @@ try {
     p.stdin.write('q');
     await exited;
   }
+  // Where the game video froze (sim hitch or missed capture ticks), for the take report.
+  const gameFile = join(videoDir, 'game.mkv');
+  if (game && existsSync(gameFile))
+    try {
+      const ff = findFfmpeg();
+      const probe = join(dirname(ff), basename(ff).replace(/ffmpeg/i, 'ffprobe'));
+      log(smoothness(gameFile, { ffprobe: existsSync(probe) ? probe : 'ffprobe' }));
+    } catch (e) {
+      log(`smoothness: not measured (${e?.message ?? e})`);
+    }
   await context.close();
   if (record)
     appendFileSync(
