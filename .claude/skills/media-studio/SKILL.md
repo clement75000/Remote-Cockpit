@@ -20,6 +20,7 @@ node frames.mjs  <video> <t> [<t> …] [--out dir]           # full-size stills
 node card.mjs    <spec.json>                               # thumbnail / card with the logo
 node short.mjs   <project dir> <short.json> [--out short.mp4]   # vertical 1080×1920 short
 node cover.mjs   <spec.json>                               # 1080×1920 cover for the short
+node dropouts.mjs <session dir | game.wav> [--fix]        # sound dropouts per take (compose fixes them)
 ```
 
 A **project** is a folder: a sim-session folder (`.data/sim-sessions/<date>/`, gitignored) or a new
@@ -34,6 +35,13 @@ Never run `compose`/`edit` (NVENC) while sim-session is recording.
   `compose.mjs <session>` writes per take `segments/<take>.mp4` (preview: game 1920×1080 with its
   sound, the app at 576 px bottom right), and the layers the cut needs: `<take>.game.mp4` and
   `<take>.pip.mp4` (the inset alone, on the game's timeline). Re-run after recording more takes.
+  **Sound dropouts**: when the PC is overloaded while recording (drone and external views, the
+  climb, long flights), `game.wav` gets short runs of digital silence, heard in the cut as a
+  stutter ("the sound lags"). compose fills them first (`dropouts.mjs`: each run of 4 ms–1.5 s
+  gets the steady engine/wind sound just before it, crossfaded) into `game.fixed.wav`, prints how
+  many and where, and builds the segments from it; the raw `game.wav` stays as recorded. Check a
+  session with `node dropouts.mjs <session>`. If a user hears it in a cut made from older
+  segments, re-run compose, then every render (final, highlight, short).
   The take's log (`logs/<take>.log`: taps, pages, commands, milestones; times = seconds into the
   take, ~1 s after the segment's) is the map for the cut.
 - **Any other video**: `import.mjs <project> <video>` → `segments/<name>.game.mp4` (letterboxed to
@@ -97,7 +105,9 @@ is, what the app just did, and never feel the film rushing. The script enforces 
   bottom-right, and it does not jump corners across a cut without a big gain. `--plan` prints the
   corner per clip. Override with `"pipAt": "br" | "bl" | "tr"` and shrink it with `"pipSize"`
   (px, default 576). Bottom-left is never used under a lower-third title; top-right not with
-  `"logo": true`. Check the exterior shots' frames after the render.
+  `"logo": true`. Check the exterior shots' frames after the render: at the gate and in the
+  pushback the aircraft often fills the lower right and the automatic corner still lands on the
+  nose or the tug; `"pipSize": 420` in br usually clears it.
 - **Documents** (OFP, SID, airport chart): `"still": { "file": "assets/…png", "crop", "from",
 "to" }` shows them centred over the dimmed picture, sound going on. A PDF becomes a PNG first
   (PyMuPDF in a throwaway venv in the scratchpad: `page.get_pixmap(dpi=200)`). Put each where the
@@ -111,13 +121,19 @@ is, what the app just did, and never feel the film rushing. The script enforces 
   - Portrait charts whose map labels run sideways (DFS/AIP Germany SIDs): rotate them to
     landscape (`transpose=1`) so the routes read straight and the chart fills the frame.
   - Keep a caption short enough not to run into the still; check the frame.
+  - Draw the flown route on SID, STAR and approach charts so a viewer can follow it: take the
+    waypoints from the MCDU F-PLN frame, find them on the chart (crop with a 100 px grid), and
+    trace a see-through route-green line (`#3DDC84`, ~55 % opacity, light white halo, small
+    waypoint dots; Pillow in the scratchpad venv) over the chart's own lines, so its headings and
+    distances stay readable. Check the crop before placing it.
 - **Brand**: `"logo": true` puts the logo small, top right, on every clip but intro and outro.
 - `ambient`: a take whose sound fills takes recorded without sound.
 
 Check frames before handing over (`ffmpeg -ss <t> -i final.mp4 -frames:v 1 x.png`): the intro, a
 phase title with the strip, a caption, a still, the inset up and hidden, the outro. If
 `final.mp4` is open in a player the final join fails ("Permission denied"): write `--out
-final-v2.mp4` (if every clip already encoded, just re-run the concat of `edit/list.txt`).
+final-v2.mp4` (if every clip already encoded, just re-run the concat of `edit/list.txt`, but only
+if no other cut, e.g. the highlight, was rendered since: they share `edit/`).
 Never pipe the render through `tail`/`head`: an ffmpeg error vanishes. Log to a file and read its
 end (`… > render.log 2>&1; echo "exit $?" >> render.log`). Text in titles, captions and cards is
 written literally (`%` and `\` are escaped for drawtext).
