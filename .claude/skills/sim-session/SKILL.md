@@ -88,6 +88,13 @@ match kills your own shell. After STOP, wait for `done` in the log.
   run-step starts everything at below-normal priority. When the sim's sound breaks during a take,
   measure before guessing: game fps (frames ÷ duration of `game.mkv`) and exact-zero gaps in
   `game.wav`, then isolate one part at a time with the pilot listening.
+- **The game video must not freeze** when MSFS takes every core (takeoff roll, external views,
+  scenery loads): the ddagrab ffmpeg alone runs **above normal** (~1-2 % CPU, frames stay on the
+  GPU), and the app screencast is acked on its 25 fps tick (a moving map no longer makes Chrome
+  JPEG-encode ~60 frames/s on the CPU). After each take the log has a `smoothness` line (new
+  frames/s, freezes ≥ 100 ms with their time; `node check-take.mjs <game.mkv>` by hand). Report the
+  freezes with the take time; a freeze the pilot also saw in the sim is the sim's own hitch
+  (scenery, settings), not the recording.
 - **Telemetry from the API** (`tele()` in `lib.mjs`), never from the UI text (thin spaces, units).
 - The window keeps drawing when MSFS covers it (no background throttling). `HEADED=0` forces a
   hidden browser (load tests only: the pilot then has no window).
@@ -95,7 +102,7 @@ match kills your own shell. After STOP, wait for `done` in the log.
 
 ## After a take
 
-Report from the log: inputs that sent nothing, commands that failed or never settled, HTTP errors,
+Report from the log: the `smoothness` line (freezes and when), inputs that sent nothing, commands that failed or never settled, HTTP errors,
 stale data, odd milestones (AP1 on the ground…) — with the time in the take. Root causes:
 `flight-debug`. Then, if the user wants a video or a post: **media-studio** (`compose.mjs` first,
 never while a take records).
