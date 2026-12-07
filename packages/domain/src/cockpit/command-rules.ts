@@ -206,6 +206,7 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'camera.setMode':
     case 'camera.reset':
     case 'ecam.press':
+    case 'master.press':
     case 'groundService.toggle':
     case 'pushback.tug':
       return null;
@@ -401,6 +402,7 @@ export function operationalRejection(
         : reject('CAMERA_VIEW_OUT_OF_RANGE', 'This aircraft has no such camera view.');
     }
     case 'ecam.press':
+    case 'master.press':
       return null;
     case 'camera.setMode':
     case 'camera.reset':
@@ -726,6 +728,7 @@ export function commandGuard(
     case 'camera.selectView':
     case 'camera.reset':
     case 'ecam.press':
+    case 'master.press':
     case 'panelLight.brightness':
     case 'groundService.toggle':
     case 'pushback.tug':

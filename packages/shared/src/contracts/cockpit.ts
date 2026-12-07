@@ -86,6 +86,7 @@ export const xBleedSchema = z.enum(['shut', 'auto', 'open']);
 export const airCondZoneSchema = z.enum(['cockpit', 'fwdCabin', 'aftCabin']);
 export const antiIceIdSchema = z.enum(['wing', 'eng1', 'eng2']);
 export const callIdSchema = z.enum(['mech', 'all', 'fwd', 'aft']);
+export const masterLightSchema = z.enum(['warning', 'caution']);
 export const ecamButtonSchema = z.enum([
   'toConfig',
   'emerCanc',
@@ -325,6 +326,8 @@ export const systemsDtoSchema = z
     ecamLights: z.record(ecamButtonSchema, z.boolean()),
     /** T.O CONFIG NORMAL memo: the last T.O CONFIG test passed and the configuration holds. */
     toConfigNormal: z.boolean(),
+    /** Glareshield MASTER WARN and MASTER CAUT lights. */
+    masterLights: z.record(masterLightSchema, z.boolean()),
     flightControls: z.object({
       /** Thrust lever angles (TLA), degrees: -20 MAX REV … 45 TOGA. */
       thrustLevers: z.object({ lever1: z.number(), lever2: z.number() }),

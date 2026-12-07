@@ -326,6 +326,14 @@ export type AntiIceId = 'wing' | 'eng1' | 'eng2';
 /** CALLS panel momentary pushbuttons. */
 export const CALL_IDS = ['mech', 'all', 'fwd', 'aft'] as const;
 export type CallId = (typeof CALL_IDS)[number];
+/** Glareshield attention getters: MASTER WARN (red) and MASTER CAUT (amber). */
+export const MASTER_LIGHTS = ['warning', 'caution'] as const;
+export type MasterLight = (typeof MASTER_LIGHTS)[number];
+/** Both attention getters dark. */
+export const MASTER_LIGHTS_OFF: Readonly<Record<MasterLight, boolean>> = {
+  warning: false,
+  caution: false,
+};
 /** ECAM control panel (pedestal) pushbuttons: SD page keys and the ECAM function keys. */
 export const ECAM_BUTTONS = [
   'toConfig',
@@ -691,6 +699,11 @@ export interface CockpitState {
    * when the configuration stops being normal, or once airborne.
    */
   readonly toConfigNormal: boolean;
+  /**
+   * Glareshield MASTER WARN and MASTER CAUT lights. The FWS lights the captain's and the first
+   * officer's pair together; pressing either pair puts them out.
+   */
+  readonly masterLights: Readonly<Record<MasterLight, boolean>>;
   readonly flightControls: FlightControlsState;
   /** `null` when the aircraft has no boarding it can be asked for. */
   readonly loading: LoadingState | null;
