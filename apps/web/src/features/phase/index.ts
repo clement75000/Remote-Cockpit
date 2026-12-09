@@ -1,5 +1,4 @@
 /** Phase of flight awareness (docs/architecture/17-pilot-ux-redesign.md §5). */
-export { PhaseChip } from './components/PhaseChip';
 export { PhaseTimeline } from './components/PhaseTimeline';
 export { usePhaseContext, type PhaseContext } from './hooks/use-phase-context';
 export {

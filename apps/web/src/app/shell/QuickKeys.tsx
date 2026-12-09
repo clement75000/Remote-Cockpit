@@ -18,11 +18,14 @@ export const QUICK_KEYS: readonly {
 
 const useStyles = makeStyles({
   row: { display: 'flex', gap: tokens.spacingHorizontalXS },
+  // Icon over a small label, like the section keys: the label costs height, not width, so it
+  // stays when the strip runs short (the icon alone was a guess).
   key: {
     display: 'inline-flex',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: tokens.spacingHorizontalXS,
+    gap: 0,
     flexShrink: 0,
     minWidth: touchTarget.standard,
     minHeight: touchTarget.standard,
@@ -48,10 +51,11 @@ const useStyles = makeStyles({
       color: tokens.colorNeutralForeground1,
     },
   },
-  // The icon only when the status strip's middle group runs short (second stage), or on short
-  // screens; the accessible name stays.
+  // Short screens (landscape phone, 48 px strip): the icon alone; the accessible name stays.
   label: {
-    '@container (max-width: 679px)': { display: 'none' },
+    fontSize: tokens.fontSizeBase100,
+    lineHeight: tokens.lineHeightBase100,
+    letterSpacing: '0.04em',
     '@media (max-height: 499px)': { display: 'none' },
   },
 });

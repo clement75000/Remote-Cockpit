@@ -3,17 +3,22 @@ import { AlertCounter } from '../../features/alerts';
 import { NextChecklistIndicator } from '../../features/checklist';
 import { RecordingIndicator } from '../../features/diagnostics';
 import { ComReadout } from '../../features/flight-deck';
-import { PhaseChip } from '../../features/phase';
 import { VatsimIndicator } from '../../features/vatsim';
 import { AircraftIndicator } from './AircraftIndicator';
 import { NavToggle } from './NavToggle';
+import { PhaseKey } from './PhaseKey';
 import { ConnectionIndicator } from './ConnectionIndicator';
+import { FullscreenToggle } from './FullscreenToggle';
 import { NightToggle } from './NightToggle';
 import { QuickKeys } from './QuickKeys';
 import { SettingsLink } from './SettingsLink';
 import { useUtcClock } from './use-utc-clock';
 
-/** Phone portrait: the middle group takes a second row of its own. */
+/**
+ * Phone portrait: one row. The middle group (quick keys, COM, VATSIM, checklist, clock) gave the
+ * strip a second row, a tenth of the screen above every page; its matters are a key away in the
+ * bottom section row (FLT, APT, the OPS checklist diamond).
+ */
 const NARROW = '@media (max-width: 599px)';
 
 const useStyles = makeStyles({
@@ -34,7 +39,6 @@ const useStyles = makeStyles({
       paddingInline: `max(${tokens.spacingHorizontalM}, env(safe-area-inset-left))`,
     },
     '@media (max-height: 499px)': { minHeight: '48px' },
-    [NARROW]: { flexWrap: 'wrap' },
   },
   // Never shrunk: the link, the phase and the alerts are always on screen.
   fixed: { display: 'flex', alignItems: 'center', gap: 'inherit', flexShrink: 0, minWidth: 0 },
@@ -51,13 +55,7 @@ const useStyles = makeStyles({
     minWidth: 0,
     overflowX: 'auto',
     scrollbarWidth: 'none',
-    [NARROW]: {
-      order: 1,
-      flexBasis: '100%',
-      paddingBottom: tokens.spacingVerticalXS,
-      borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
-      paddingTop: tokens.spacingVerticalXS,
-    },
+    [NARROW]: { display: 'none' },
   },
   // Pushes the group to the right while it fits; collapses to 0 when it scrolls.
   push: { marginInlineStart: 'auto' },
@@ -85,7 +83,7 @@ export function StatusStrip() {
         <NavToggle />
         <ConnectionIndicator />
         <AircraftIndicator />
-        <PhaseChip />
+        <PhaseKey />
         <AlertCounter />
         <RecordingIndicator />
       </div>
@@ -101,6 +99,7 @@ export function StatusStrip() {
       </div>
       <div className={mergeClasses(styles.fixed, styles.end)}>
         <NightToggle />
+        <FullscreenToggle />
         <SettingsLink />
       </div>
     </header>
