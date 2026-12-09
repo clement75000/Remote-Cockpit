@@ -19,7 +19,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync, spawn } from 'node:child_process';
 import { addTouchOverlay } from './touch-overlay.mjs';
-import { report as smoothness } from './check-take.mjs';
+import { report as smoothness, soundReport } from './check-take.mjs';
 import { constants as osc, setPriority } from 'node:os';
 
 // The sim comes first: this process and everything it starts (Chromium, ffmpeg, the audio
@@ -267,6 +267,8 @@ let game = null;
 let gameStartMs = null;
 let audio = null;
 let audioStartMs = null;
+// The recorder's own count at the end: overflows (sound it lost) and seconds padded while silent.
+let audioStats = '';
 if (record) {
   mkdirSync(videoDir, { recursive: true });
   const cap = config.capture ?? {};
@@ -332,6 +334,8 @@ if (record) {
     audio.stdout.on('data', (d) => {
       const m = String(d).match(/audio-start (\d+)/);
       if (m) audioStartMs = Number(m[1]);
+      const s = String(d).match(/audio-stats (.+)/);
+      if (s) audioStats = s[1].trim();
     });
   } else console.log('no audio venv: recording without game sound (see SKILL.md setup)');
 }
@@ -391,6 +395,15 @@ try {
       log(smoothness(gameFile, { ffprobe: existsSync(probe) ? probe : 'ffprobe' }));
     } catch (e) {
       log(`smoothness: not measured (${e?.message ?? e})`);
+    }
+  // Sound gaps in game.wav (what media-studio's compose would have to patch), and the recorder's
+  // own count: overflows > 0 means the recorder lost sound, gaps without overflows the sim's own.
+  const wavFile = join(videoDir, 'game.wav');
+  if (audio && existsSync(wavFile))
+    try {
+      log(soundReport(wavFile, audioStats));
+    } catch (e) {
+      log(`sound: not measured (${e?.message ?? e})`);
     }
   await context.close();
   if (record)

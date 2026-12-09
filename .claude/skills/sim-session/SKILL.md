@@ -95,6 +95,14 @@ match kills your own shell. After STOP, wait for `done` in the log.
   frames/s, freezes ≥ 100 ms with their time; `node check-take.mjs <game.mkv>` by hand). Report the
   freezes with the take time; a freeze the pilot also saw in the sim is the sim's own hitch
   (scenery, settings), not the recording.
+- **The game sound must not drop out** when MSFS takes every core: `audio_rec.py` records in
+  callback mode (PortAudio's audio thread queues each block, a writer thread saves it) and raises
+  itself **above normal** (~1 % CPU). The old blocking read at below normal lost 50-150 ms of sound
+  at a time in the climb and external views (~2.5 % of a 90 min flight, padded with silence for
+  media-studio to patch). Silence is padded only when the device plays nothing for 200 ms. After
+  each take the log has a `sound` line: gaps in `game.wav` (count, seconds, worst 30 s windows;
+  `node check-take.mjs <game.wav>` by hand) and the recorder's count (`overflows` = sound the
+  recorder lost; gaps with `overflows=0` are the sim's own sound breaking, i.e. CPU or settings).
 - **Telemetry from the API** (`tele()` in `lib.mjs`), never from the UI text (thin spaces, units).
 - The window keeps drawing when MSFS covers it (no background throttling). `HEADED=0` forces a
   hidden browser (load tests only: the pilot then has no window).
@@ -102,7 +110,7 @@ match kills your own shell. After STOP, wait for `done` in the log.
 
 ## After a take
 
-Report from the log: the `smoothness` line (freezes and when), inputs that sent nothing, commands that failed or never settled, HTTP errors,
+Report from the log: the `smoothness` line (freezes and when), the `sound` line (gaps, overflows), inputs that sent nothing, commands that failed or never settled, HTTP errors,
 stale data, odd milestones (AP1 on the ground…) — with the time in the take. Root causes:
 `flight-debug`. Then, if the user wants a video or a post: **media-studio** (`compose.mjs` first,
 never while a take records).
