@@ -1,5 +1,4 @@
-import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
-import type { PairingService } from '@remote-cockpit/application';
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import {
   clientEventsRequestSchema,
   createReportRequestSchema,
@@ -13,16 +12,26 @@ import {
   ReportNotFoundError,
   type DiagnosticsRecorder,
 } from '../diagnostics/diagnostics-recorder';
-import { requireDevice } from './auth';
-import { sendProblem } from './problem';
+import { parseOr400, sendProblem } from './problem';
 
 export interface DiagnosticsRoutesOptions {
   readonly recorder: DiagnosticsRecorder;
-  readonly pairing: PairingService;
 }
 
 function deviceName(request: FastifyRequest): string {
   return request.device?.name ?? 'unknown device';
+}
+
+/** Runs what needs the recording: `204`, or `409` when none is running. */
+function whileRecording(reply: FastifyReply, action: () => void): FastifyReply {
+  try {
+    action();
+  } catch (error) {
+    if (error instanceof RecordingNotActiveError)
+      return sendProblem(reply, 409, 'RECORDING_NOT_ACTIVE', 'No recording is running');
+    throw error;
+  }
+  return reply.code(204).send();
 }
 
 /**
@@ -33,7 +42,6 @@ export const diagnosticsRoutes: FastifyPluginAsync<DiagnosticsRoutesOptions> = (
   server,
   options,
 ) => {
-  server.addHook('onRequest', requireDevice(options.pairing));
   const { recorder } = options;
 
   server.get('/diagnostics/recording', (): RecordingStatusDto => recorder.status());
@@ -48,43 +56,23 @@ export const diagnosticsRoutes: FastifyPluginAsync<DiagnosticsRoutesOptions> = (
   });
 
   server.post('/diagnostics/recording/events', (request, reply) => {
-    const body = clientEventsRequestSchema.safeParse(request.body);
-    if (!body.success)
-      return sendProblem(
-        reply,
-        400,
-        'INVALID_REQUEST',
-        'Invalid events',
-        body.error.issues[0]?.message,
-      );
-    try {
-      recorder.appendClientEvents(deviceName(request), body.data.sentAt, body.data.events);
-    } catch (error) {
-      if (error instanceof RecordingNotActiveError)
-        return sendProblem(reply, 409, 'RECORDING_NOT_ACTIVE', 'No recording is running');
-      throw error;
-    }
-    return reply.code(204).send();
+    const body = parseOr400(reply, clientEventsRequestSchema, request.body, {
+      title: 'Invalid events',
+    });
+    if (!body) return reply;
+    return whileRecording(reply, () => {
+      recorder.appendClientEvents(deviceName(request), body.sentAt, body.events);
+    });
   });
 
   server.post('/diagnostics/recording/notes', (request, reply) => {
-    const body = recordingNoteRequestSchema.safeParse(request.body);
-    if (!body.success)
-      return sendProblem(
-        reply,
-        400,
-        'INVALID_REQUEST',
-        'Invalid note',
-        body.error.issues[0]?.message,
-      );
-    try {
-      recorder.addNote(deviceName(request), body.data.text);
-    } catch (error) {
-      if (error instanceof RecordingNotActiveError)
-        return sendProblem(reply, 409, 'RECORDING_NOT_ACTIVE', 'No recording is running');
-      throw error;
-    }
-    return reply.code(204).send();
+    const body = parseOr400(reply, recordingNoteRequestSchema, request.body, {
+      title: 'Invalid note',
+    });
+    if (!body) return reply;
+    return whileRecording(reply, () => {
+      recorder.addNote(deviceName(request), body.text);
+    });
   });
 
   server.get('/diagnostics/reports', async (): Promise<ReportListDto> => ({
@@ -92,16 +80,11 @@ export const diagnosticsRoutes: FastifyPluginAsync<DiagnosticsRoutesOptions> = (
   }));
 
   server.post('/diagnostics/reports', async (request, reply) => {
-    const body = createReportRequestSchema.safeParse(request.body);
-    if (!body.success)
-      return sendProblem(
-        reply,
-        400,
-        'INVALID_REQUEST',
-        'Invalid report',
-        body.error.issues[0]?.message,
-      );
-    const report: ReportDto = await recorder.createReport(deviceName(request), body.data);
+    const body = parseOr400(reply, createReportRequestSchema, request.body, {
+      title: 'Invalid report',
+    });
+    if (!body) return reply;
+    const report: ReportDto = await recorder.createReport(deviceName(request), body);
     return reply.code(201).send(report);
   });
 

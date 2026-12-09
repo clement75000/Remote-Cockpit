@@ -1,15 +1,13 @@
 import type { FastifyPluginAsync } from 'fastify';
-import type { CommandService, PairingService } from '@remote-cockpit/application';
+import type { CommandService } from '@remote-cockpit/application';
 import type { RejectionCode } from '@remote-cockpit/domain';
 import { submitCommandRequestSchema } from '@remote-cockpit/shared';
-import { requireDevice } from './auth';
 import { toAircraftCommand, toCommandExecutionDto, toCommandLogDto } from './command-dto';
-import { sendProblem } from './problem';
+import { parseOr400, sendProblem } from './problem';
 
 export interface CommandRoutesOptions {
   /** `null` when no simulator provider is configured (`RC_SIM_PROVIDER=none`). */
   readonly commands: CommandService | null;
-  readonly pairing: PairingService;
 }
 
 /** Refusals caused by the simulator's state rather than by the command itself. */
@@ -26,19 +24,14 @@ const CONFLICTS: ReadonlySet<string> = new Set<RejectionCode>([
  * the rule's code, e.g. `FCU_ALT_OUT_OF_RANGE` or `GUARD_CONFIRMATION_REQUIRED`.
  */
 export const commandRoutes: FastifyPluginAsync<CommandRoutesOptions> = (server, options) => {
-  server.addHook('onRequest', requireDevice(options.pairing));
   const { commands } = options;
 
   server.post('/commands', (request, reply) => {
-    const body = submitCommandRequestSchema.safeParse(request.body);
-    if (!body.success)
-      return sendProblem(
-        reply,
-        400,
-        'INVALID_COMMAND',
-        'Invalid command',
-        body.error.issues[0]?.message,
-      );
+    const body = parseOr400(reply, submitCommandRequestSchema, request.body, {
+      title: 'Invalid command',
+      code: 'INVALID_COMMAND',
+    });
+    if (!body) return reply;
     if (!commands)
       return sendProblem(
         reply,
@@ -47,8 +40,8 @@ export const commandRoutes: FastifyPluginAsync<CommandRoutesOptions> = (server, 
         'No simulator',
         'No simulator provider is configured on the server.',
       );
-    const execution = commands.submit(toAircraftCommand(body.data.command), {
-      guardConfirmed: body.data.guardConfirmed ?? false,
+    const execution = commands.submit(toAircraftCommand(body.command), {
+      guardConfirmed: body.guardConfirmed ?? false,
     });
     if (execution.status === 'rejected') {
       const code = execution.outcome?.code ?? 'COMMAND_REJECTED';
@@ -63,11 +56,7 @@ export const commandRoutes: FastifyPluginAsync<CommandRoutesOptions> = (server, 
     return reply.code(202).send({ commandId: execution.id, status: 'pending' });
   });
 
-  server.get('/commands', () =>
-    commands
-      ? toCommandLogDto(commands.recent(), commands.latency())
-      : toCommandLogDto([], { samples: 0, p50: null, p95: null, max: null }),
-  );
+  server.get('/commands', () => toCommandLogDto(commands));
 
   server.get<{ Params: { id: string } }>('/commands/:id', (request, reply) => {
     const execution = commands?.get(request.params.id) ?? null;

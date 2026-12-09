@@ -1,14 +1,12 @@
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
-import type { IAircraftStateService, PairingService } from '@remote-cockpit/application';
+import type { IAircraftStateService } from '@remote-cockpit/application';
 import type { AircraftTypeId } from '@remote-cockpit/domain';
 import { computeLandingDto, computeTakeoffDto } from '@remote-cockpit/performance';
 import { landingRequestSchema, takeoffRequestSchema } from '@remote-cockpit/shared';
-import { requireDevice } from './auth';
-import { sendProblem } from './problem';
+import { computeForAircraft, parseOr400 } from './problem';
 
 export interface PerformanceRoutesOptions {
   readonly aircraftState: IAircraftStateService;
-  readonly pairing: PairingService;
 }
 
 const INPUTS_HELP =
@@ -23,52 +21,35 @@ export const performanceRoutes: FastifyPluginAsync<PerformanceRoutesOptions> = (
   server,
   options,
 ) => {
-  server.addHook('onRequest', requireDevice(options.pairing));
-
-  const resolve = <T>(
+  const compute = <T>(
     reply: FastifyReply,
     requested: AircraftTypeId | undefined,
-    compute: (aircraftType: AircraftTypeId) => T | null,
-  ) => {
-    const aircraftType = requested ?? options.aircraftState.detectedAircraft()?.identity.typeId;
-    if (aircraftType === undefined)
-      return sendProblem(
-        reply,
-        409,
-        'NO_AIRCRAFT',
-        'No aircraft',
-        'No aircraft is detected: name the aircraft type of the calculation.',
-      );
-    return (
-      compute(aircraftType) ??
-      sendProblem(
-        reply,
-        404,
-        'NO_PERFORMANCE_DATA',
-        'No performance data',
-        `There is no takeoff and landing performance data for ${aircraftType}.`,
-      )
-    );
-  };
+    run: (aircraftType: AircraftTypeId) => T | null,
+  ) =>
+    computeForAircraft(reply, options.aircraftState, requested, run, 'calculation', {
+      code: 'NO_PERFORMANCE_DATA',
+      title: 'No performance data',
+      detail: (type) => `There is no takeoff and landing performance data for ${type}.`,
+    });
 
   server.post('/performance/takeoff', (request, reply) => {
-    const body = takeoffRequestSchema.safeParse(request.body);
-    if (!body.success)
-      return sendProblem(reply, 400, 'INVALID_REQUEST', 'Invalid takeoff inputs', INPUTS_HELP);
-    return resolve(reply, body.data.aircraftType, (type) => computeTakeoffDto(body.data, type));
+    const body = parseOr400(reply, takeoffRequestSchema, request.body, {
+      title: 'Invalid takeoff inputs',
+      detail: INPUTS_HELP,
+    });
+    return body
+      ? compute(reply, body.aircraftType, (type) => computeTakeoffDto(body, type))
+      : reply;
   });
 
   server.post('/performance/landing', (request, reply) => {
-    const body = landingRequestSchema.safeParse(request.body);
-    if (!body.success)
-      return sendProblem(
-        reply,
-        400,
-        'INVALID_REQUEST',
-        'Invalid landing inputs',
-        `${INPUTS_HELP} Add the braking (LO, MED, MAX).`,
-      );
-    return resolve(reply, body.data.aircraftType, (type) => computeLandingDto(body.data, type));
+    const body = parseOr400(reply, landingRequestSchema, request.body, {
+      title: 'Invalid landing inputs',
+      detail: `${INPUTS_HELP} Add the braking (LO, MED, MAX).`,
+    });
+    return body
+      ? compute(reply, body.aircraftType, (type) => computeLandingDto(body, type))
+      : reply;
   });
   return Promise.resolve();
 };
