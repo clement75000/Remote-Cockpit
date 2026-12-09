@@ -10,7 +10,7 @@ import {
 } from '@remote-cockpit/shared';
 import { getJson } from './http-client';
 import { queryKeys } from './query-keys';
-import { usePairingStore } from '../state/pairing-store';
+import { useLiveQuery, usePaired } from './use-server-query';
 import { usePreferencesStore } from '../state/preferences-store';
 import { cellCentre, positionCell } from './position-cell';
 
@@ -21,15 +21,8 @@ import { cellCentre, positionCell } from './position-cell';
  */
 const NETWORK_QUERY = { staleTime: Infinity, retry: false } as const;
 
-export function useNetworkStatus() {
-  const paired = usePairingStore((state) => state.token !== null);
-  return useQuery({
-    queryKey: queryKeys.networkStatus(),
-    queryFn: ({ signal }) => getJson('/api/v1/network', networkStatusDtoSchema, signal),
-    enabled: paired,
-    ...NETWORK_QUERY,
-  });
-}
+export const useNetworkStatus = () =>
+  useLiveQuery(queryKeys.networkStatus(), '/api/v1/network', networkStatusDtoSchema);
 
 const near = (position: GeoPoint) => `${position.lat.toFixed(4)},${position.lon.toFixed(4)}`;
 
@@ -85,7 +78,7 @@ export function useVatsimCid(): number | null {
 /** What the network shows of the pilot's own CID. */
 export function useOwnNetworkSession() {
   const cid = useVatsimCid();
-  const paired = usePairingStore((state) => state.token !== null);
+  const paired = usePaired();
   return useQuery({
     queryKey: queryKeys.networkMember(cid),
     queryFn: ({ signal }) =>

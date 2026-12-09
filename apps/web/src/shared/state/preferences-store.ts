@@ -94,149 +94,117 @@ function parseMapLayers(value: unknown): MapLayerVisibility {
   return visibility;
 }
 
+/** The stored preferences: the state without its setters. */
+type Preferences = Omit<PreferencesState, Extract<keyof PreferencesState, `set${string}`>>;
+
+const DEFAULTS: Preferences = {
+  theme: DEFAULT_THEME,
+  mapOrientation: 'northUp',
+  simBriefPilot: '',
+  mapLayers: ALL_LAYERS_VISIBLE,
+  thrustLeverSync: true,
+  vatsimCid: '',
+  weatherStations: [],
+  density: 'comfortable',
+  largeText: false,
+  wakeLock: true,
+  haptics: false,
+  confirmDestructive: false,
+  massUnit: 'kg',
+  lengthUnit: 'm',
+};
+
+const oneOf =
+  <T extends string>(...values: readonly T[]) =>
+  (value: unknown): T | undefined =>
+    values.find((candidate) => candidate === value);
+const aString = (value: unknown) => (typeof value === 'string' ? value : undefined);
+const aBoolean = (value: unknown) => (typeof value === 'boolean' ? value : undefined);
+
+/** Reads each stored value; `undefined` (missing or invalid) keeps the current one. */
+const PARSERS: {
+  readonly [K in keyof Preferences]: (value: unknown) => Preferences[K] | undefined;
+} = {
+  theme: (value) => parseThemeSelection(value) ?? undefined,
+  mapOrientation: oneOf('northUp', 'trackUp'),
+  simBriefPilot: aString,
+  mapLayers: parseMapLayers,
+  thrustLeverSync: aBoolean,
+  vatsimCid: (value) => (typeof value === 'string' && /^\d{0,8}$/.test(value) ? value : undefined),
+  weatherStations: (value) =>
+    Array.isArray(value)
+      ? value.filter((s): s is string => typeof s === 'string').slice(0, 8)
+      : undefined,
+  density: (value) => (isDensity(value) ? value : undefined),
+  largeText: aBoolean,
+  wakeLock: aBoolean,
+  haptics: aBoolean,
+  confirmDestructive: aBoolean,
+  massUnit: oneOf('kg', 'lb'),
+  lengthUnit: oneOf('m', 'ft'),
+};
+
+/** The stored preferences, each one validated, over the current ones. */
+function readPreferences(persisted: unknown, current: Preferences): Preferences {
+  const stored = new Map<string, unknown>(
+    typeof persisted === 'object' && persisted !== null ? Object.entries(persisted) : [],
+  );
+  const read = <K extends keyof Preferences>(key: K): Preferences[K] =>
+    PARSERS[key](stored.get(key)) ?? current[key];
+  return {
+    theme: read('theme'),
+    mapOrientation: read('mapOrientation'),
+    simBriefPilot: read('simBriefPilot'),
+    mapLayers: read('mapLayers'),
+    thrustLeverSync: read('thrustLeverSync'),
+    vatsimCid: read('vatsimCid'),
+    weatherStations: read('weatherStations'),
+    density: read('density'),
+    largeText: read('largeText'),
+    wakeLock: read('wakeLock'),
+    haptics: read('haptics'),
+    confirmDestructive: read('confirmDestructive'),
+    massUnit: read('massUnit'),
+    lengthUnit: read('lengthUnit'),
+  };
+}
+
 export const usePreferencesStore = create<PreferencesState>()(
   persist(
-    (set) => ({
-      theme: DEFAULT_THEME,
-      mapOrientation: 'northUp',
-      simBriefPilot: '',
-      mapLayers: ALL_LAYERS_VISIBLE,
-      thrustLeverSync: true,
-      vatsimCid: '',
-      weatherStations: [],
-      density: 'comfortable',
-      largeText: false,
-      wakeLock: true,
-      haptics: false,
-      confirmDestructive: false,
-      massUnit: 'kg',
-      lengthUnit: 'm',
-      setTheme: (theme) => {
-        set({ theme });
-      },
-      setMapOrientation: (mapOrientation) => {
-        set({ mapOrientation });
-      },
-      setSimBriefPilot: (simBriefPilot) => {
-        set({ simBriefPilot });
-      },
-      setMapLayerVisible: (group, visible) => {
-        set((state) => ({ mapLayers: { ...state.mapLayers, [group]: visible } }));
-      },
-      setThrustLeverSync: (thrustLeverSync) => {
-        set({ thrustLeverSync });
-      },
-      setVatsimCid: (vatsimCid) => {
-        set({ vatsimCid });
-      },
-      setWeatherStations: (weatherStations) => {
-        set({ weatherStations });
-      },
-      setDensity: (density) => {
-        set({ density });
-      },
-      setLargeText: (largeText) => {
-        set({ largeText });
-      },
-      setWakeLock: (wakeLock) => {
-        set({ wakeLock });
-      },
-      setHaptics: (haptics) => {
-        set({ haptics });
-      },
-      setConfirmDestructive: (confirmDestructive) => {
-        set({ confirmDestructive });
-      },
-      setMassUnit: (massUnit) => {
-        set({ massUnit });
-      },
-      setLengthUnit: (lengthUnit) => {
-        set({ lengthUnit });
-      },
-    }),
+    (set) => {
+      const setter =
+        <K extends keyof Preferences>(key: K) =>
+        (value: Preferences[K]) => {
+          set((state) => ({ ...state, [key]: value }));
+        };
+      return {
+        ...DEFAULTS,
+        setTheme: setter('theme'),
+        setMapOrientation: setter('mapOrientation'),
+        setSimBriefPilot: setter('simBriefPilot'),
+        setMapLayerVisible: (group, visible) => {
+          set((state) => ({ mapLayers: { ...state.mapLayers, [group]: visible } }));
+        },
+        setThrustLeverSync: setter('thrustLeverSync'),
+        setVatsimCid: setter('vatsimCid'),
+        setWeatherStations: setter('weatherStations'),
+        setDensity: setter('density'),
+        setLargeText: setter('largeText'),
+        setWakeLock: setter('wakeLock'),
+        setHaptics: setter('haptics'),
+        setConfirmDestructive: setter('confirmDestructive'),
+        setMassUnit: setter('massUnit'),
+        setLengthUnit: setter('lengthUnit'),
+      };
+    },
     {
       name: 'rc.preferences',
       version: 2,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        theme: state.theme,
-        mapOrientation: state.mapOrientation,
-        simBriefPilot: state.simBriefPilot,
-        mapLayers: state.mapLayers,
-        thrustLeverSync: state.thrustLeverSync,
-        vatsimCid: state.vatsimCid,
-        weatherStations: state.weatherStations,
-        density: state.density,
-        largeText: state.largeText,
-        wakeLock: state.wakeLock,
-        haptics: state.haptics,
-        confirmDestructive: state.confirmDestructive,
-        massUnit: state.massUnit,
-        lengthUnit: state.lengthUnit,
-      }),
+      partialize: (state): Preferences => readPreferences(state, state),
       // v1 stored `theme: 'day' | 'dark' | 'night'`; parseThemeSelection reads both shapes.
       migrate: (persisted) => persisted,
-      merge: (persisted, current) => {
-        const stored = persisted as
-          | {
-              theme?: unknown;
-              mapOrientation?: unknown;
-              simBriefPilot?: unknown;
-              mapLayers?: unknown;
-              thrustLeverSync?: unknown;
-              vatsimCid?: unknown;
-              weatherStations?: unknown;
-              density?: unknown;
-              largeText?: unknown;
-              wakeLock?: unknown;
-              haptics?: unknown;
-              confirmDestructive?: unknown;
-              massUnit?: unknown;
-              lengthUnit?: unknown;
-            }
-          | undefined;
-        const theme = parseThemeSelection(stored?.theme) ?? current.theme;
-        const mapOrientation =
-          stored?.mapOrientation === 'trackUp' || stored?.mapOrientation === 'northUp'
-            ? stored.mapOrientation
-            : current.mapOrientation;
-        const simBriefPilot =
-          typeof stored?.simBriefPilot === 'string' ? stored.simBriefPilot : current.simBriefPilot;
-        return {
-          ...current,
-          theme,
-          mapOrientation,
-          simBriefPilot,
-          mapLayers: parseMapLayers(stored?.mapLayers),
-          thrustLeverSync:
-            typeof stored?.thrustLeverSync === 'boolean'
-              ? stored.thrustLeverSync
-              : current.thrustLeverSync,
-          vatsimCid:
-            typeof stored?.vatsimCid === 'string' && /^\d{0,8}$/.test(stored.vatsimCid)
-              ? stored.vatsimCid
-              : current.vatsimCid,
-          weatherStations: Array.isArray(stored?.weatherStations)
-            ? stored.weatherStations.filter((s): s is string => typeof s === 'string').slice(0, 8)
-            : current.weatherStations,
-          density: isDensity(stored?.density) ? stored.density : current.density,
-          largeText: typeof stored?.largeText === 'boolean' ? stored.largeText : current.largeText,
-          wakeLock: typeof stored?.wakeLock === 'boolean' ? stored.wakeLock : current.wakeLock,
-          haptics: typeof stored?.haptics === 'boolean' ? stored.haptics : current.haptics,
-          confirmDestructive:
-            typeof stored?.confirmDestructive === 'boolean'
-              ? stored.confirmDestructive
-              : current.confirmDestructive,
-          massUnit:
-            stored?.massUnit === 'kg' || stored?.massUnit === 'lb'
-              ? stored.massUnit
-              : current.massUnit,
-          lengthUnit:
-            stored?.lengthUnit === 'm' || stored?.lengthUnit === 'ft'
-              ? stored.lengthUnit
-              : current.lengthUnit,
-        };
-      },
+      merge: (persisted, current) => ({ ...current, ...readPreferences(persisted, current) }),
     },
   ),
 );

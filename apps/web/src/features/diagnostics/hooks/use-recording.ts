@@ -9,7 +9,7 @@ import {
 } from '@remote-cockpit/shared';
 import { deleteResource, getJson, postJson } from '../../../shared/api/http-client';
 import { queryKeys } from '../../../shared/api/query-keys';
-import { usePairingStore } from '../../../shared/state/pairing-store';
+import { usePaired } from '../../../shared/api/use-server-query';
 import { flushCapturedEvents } from './capture-sender';
 
 const BASE = '/api/v1/diagnostics';
@@ -19,7 +19,7 @@ const BASE = '/api/v1/diagnostics';
  * so the timer and size stay current, else every 15 s so other devices notice a start.
  */
 export function useRecordingStatus() {
-  const paired = usePairingStore((state) => state.token !== null);
+  const paired = usePaired();
   return useQuery({
     queryKey: queryKeys.recording(),
     queryFn: ({ signal }) => getJson(`${BASE}/recording`, recordingStatusSchema, signal),
@@ -30,7 +30,7 @@ export function useRecordingStatus() {
 }
 
 export function useReports() {
-  const paired = usePairingStore((state) => state.token !== null);
+  const paired = usePaired();
   return useQuery({
     queryKey: queryKeys.reports(),
     queryFn: async ({ signal }) =>
