@@ -1,8 +1,7 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
 import { z } from 'zod';
 import type { DeviceRepository, PairedDevice } from '@remote-cockpit/application';
 import { timestamp } from '@remote-cockpit/domain';
+import { readTextIfExists, writeJsonAtomic } from './json-file';
 
 const fileSchema = z.object({
   version: z.literal(1),
@@ -61,12 +60,7 @@ export class JsonFileDeviceRepository implements DeviceRepository {
 
   private async load(): Promise<Map<string, PairedDevice>> {
     if (this.cache) return this.cache;
-    let raw: string | null = null;
-    try {
-      raw = await readFile(this.filePath, 'utf8');
-    } catch (error) {
-      if (!isNotFound(error)) throw error;
-    }
+    const raw = await readTextIfExists(this.filePath);
     const parsed =
       raw === null ? { version: 1 as const, devices: [] } : fileSchema.parse(JSON.parse(raw));
     this.cache = new Map(
@@ -76,13 +70,6 @@ export class JsonFileDeviceRepository implements DeviceRepository {
   }
 
   private async persist(devices: ReadonlyMap<string, PairedDevice>): Promise<void> {
-    await mkdir(dirname(this.filePath), { recursive: true });
-    const temporary = `${this.filePath}.tmp`;
-    const body = { version: 1, devices: [...devices.values()] };
-    await writeFile(temporary, JSON.stringify(body, null, 2), 'utf8');
-    await rename(temporary, this.filePath);
+    await writeJsonAtomic(this.filePath, { version: 1, devices: [...devices.values()] }, 2);
   }
 }
-
-const isNotFound = (error: unknown): boolean =>
-  error instanceof Error && 'code' in error && error.code === 'ENOENT';

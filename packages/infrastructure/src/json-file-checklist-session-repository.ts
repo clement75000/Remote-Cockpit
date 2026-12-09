@@ -1,9 +1,8 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
 import type { ChecklistSessionRepository } from '@remote-cockpit/application';
 import type { ChecklistSession } from '@remote-cockpit/checklist';
 import { timestamp } from '@remote-cockpit/domain';
 import { checklistSessionStateSchema } from '@remote-cockpit/shared';
+import { readJsonFile, writeJsonAtomic } from './json-file';
 
 /**
  * Checklist progress of the current flight in one JSON file (FR-OPS-09), validated on read. An
@@ -14,27 +13,11 @@ export class JsonFileChecklistSessionRepository implements ChecklistSessionRepos
   constructor(private readonly filePath: string) {}
 
   async load(): Promise<ChecklistSession | null> {
-    let raw: string;
-    try {
-      raw = await readFile(this.filePath, 'utf8');
-    } catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null;
-      throw error;
-    }
-    try {
-      const parsed = checklistSessionStateSchema.safeParse(JSON.parse(raw));
-      return parsed.success
-        ? { ...parsed.data, startedAt: timestamp(parsed.data.startedAt) }
-        : null;
-    } catch {
-      return null;
-    }
+    const stored = await readJsonFile(this.filePath, checklistSessionStateSchema);
+    return stored && { ...stored, startedAt: timestamp(stored.startedAt) };
   }
 
   async save(session: ChecklistSession): Promise<void> {
-    await mkdir(dirname(this.filePath), { recursive: true });
-    const temporary = `${this.filePath}.tmp`;
-    await writeFile(temporary, JSON.stringify(session), 'utf8');
-    await rename(temporary, this.filePath);
+    await writeJsonAtomic(this.filePath, session);
   }
 }

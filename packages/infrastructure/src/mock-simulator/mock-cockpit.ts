@@ -301,6 +301,19 @@ export function applyMockCommand(
   };
   const efis = (side: EfisSide, patch: Partial<EfisState>) =>
     with_({ efis: { ...state.efis, [side]: { ...state.efis[side], ...patch } } });
+  const r = state.radios;
+  const atc = (patch: Partial<CockpitState['radios']['atc']>) =>
+    with_({ radios: { ...r, atc: { ...r.atc, ...patch } } });
+  const tcas = (patch: Partial<CockpitState['radios']['tcas']>) =>
+    with_({ radios: { ...r, tcas: { ...r.tcas, ...patch } } });
+  const ground = (patch: Partial<CockpitState['ground']>) =>
+    with_({ ground: { ...state.ground, ...patch } });
+  const tug = (patch: Partial<CockpitState['ground']['tug']>) =>
+    ground({ tug: { ...state.ground.tug, ...patch } });
+  const cabin = (patch: Partial<CockpitState['overhead']['cabinPressure']>) =>
+    ovhd({ cabinPressure: { ...o.cabinPressure, ...patch } });
+  const radar = (patch: Partial<CockpitState['radar']>) =>
+    with_({ radar: { ...state.radar, ...patch } });
   switch (command.type) {
     case 'fcu.setSpeed':
       return fcu({ selectedSpeed: command.speed });
@@ -468,50 +481,35 @@ export function applyMockCommand(
       });
     }
     case 'transponder.setCode':
-      return with_({ radios: { ...state.radios, transponderCode: command.code } });
+      return with_({ radios: { ...r, transponderCode: command.code } });
     case 'transponder.mode':
-      return with_({
-        radios: { ...state.radios, atc: { ...state.radios.atc, mode: command.mode } },
-      });
+      return atc({ mode: command.mode });
     case 'transponder.system':
-      return with_({
-        radios: { ...state.radios, atc: { ...state.radios.atc, system: command.system } },
-      });
+      return atc({ system: command.system });
     case 'transponder.altReporting':
-      return with_({
-        radios: { ...state.radios, atc: { ...state.radios.atc, altReporting: command.on } },
-      });
+      return atc({ altReporting: command.on });
     case 'transponder.ident': // reset by the provider after a moment
-      return with_({ radios: { ...state.radios, atc: { ...state.radios.atc, ident: true } } });
+      return atc({ ident: true });
     case 'tcas.mode':
-      return with_({
-        radios: { ...state.radios, tcas: { ...state.radios.tcas, mode: command.mode } },
-      });
+      return tcas({ mode: command.mode });
     case 'tcas.traffic':
-      return with_({
-        radios: { ...state.radios, tcas: { ...state.radios.tcas, traffic: command.traffic } },
-      });
+      return tcas({ traffic: command.traffic });
     case 'press.modeSel':
-      return ovhd({ cabinPressure: { ...o.cabinPressure, modeSelAuto: command.auto } });
+      return cabin({ modeSelAuto: command.auto });
     case 'press.landingElevation':
-      return ovhd({ cabinPressure: { ...o.cabinPressure, landingElevation: command.elevation } });
+      return cabin({ landingElevation: command.elevation });
     case 'press.manVs': // released by the provider after a moment
-      return ovhd({ cabinPressure: { ...o.cabinPressure, manVs: command.direction } });
+      return cabin({ manVs: command.direction });
     case 'press.ditching':
-      return ovhd({ cabinPressure: { ...o.cabinPressure, ditching: command.on } });
+      return cabin({ ditching: command.on });
     case 'panelLight.brightness':
       return with_({
         panelLights: { ...state.panelLights, [command.light]: percent(command.brightness) },
       });
     case 'ground.parkingBrake':
-      return with_({ ground: { ...state.ground, parkingBrake: command.on } });
+      return ground({ parkingBrake: command.on });
     case 'door.set':
-      return with_({
-        ground: {
-          ...state.ground,
-          doors: { ...state.ground.doors, [command.door]: 'moving' },
-        },
-      });
+      return ground({ doors: { ...state.ground.doors, [command.door]: 'moving' } });
     case 'groundService.toggle':
       // The vehicle comes or goes after a while (MockSimulatorProvider).
       return state;
@@ -519,25 +517,18 @@ export function applyMockCommand(
       // The tug drives up or away, then attaches or is gone (MockSimulatorProvider).
       return state.ground.pushback === command.attached
         ? state
-        : with_({
-            ground: {
-              ...state.ground,
-              pushback: command.attached,
-              tug: { status: 'inTransit', systemEnabled: true, speedFactor: 0, steerFactor: 0 },
-            },
+        : ground({
+            pushback: command.attached,
+            tug: { status: 'inTransit', systemEnabled: true, speedFactor: 0, steerFactor: 0 },
           });
     case 'pushback.speed':
-      return with_({
-        ground: { ...state.ground, tug: { ...state.ground.tug, speedFactor: command.factor } },
-      });
+      return tug({ speedFactor: command.factor });
     case 'pushback.steer':
-      return with_({
-        ground: { ...state.ground, tug: { ...state.ground.tug, steerFactor: command.factor } },
-      });
+      return tug({ steerFactor: command.factor });
     case 'brakes.autobrake':
-      return with_({ ground: { ...state.ground, autobrake: command.mode } });
+      return ground({ autobrake: command.mode });
     case 'brakes.antiskid':
-      return with_({ ground: { ...state.ground, antiskid: command.on } });
+      return ground({ antiskid: command.on });
     case 'fuel.pump':
       return ovhd({ fuelPumps: { ...o.fuelPumps, [command.pump]: command.on } });
     case 'fuel.crossfeed':
@@ -687,15 +678,15 @@ export function applyMockCommand(
         },
       });
     case 'radar.sys':
-      return with_({ radar: { ...state.radar, sys: command.sys } });
+      return radar({ sys: command.sys });
     case 'radar.mode':
-      return with_({ radar: { ...state.radar, mode: command.mode } });
+      return radar({ mode: command.mode });
     case 'radar.gcs':
-      return with_({ radar: { ...state.radar, gcs: command.auto } });
+      return radar({ gcs: command.auto });
     case 'radar.multiscan':
-      return with_({ radar: { ...state.radar, multiscan: command.auto } });
+      return radar({ multiscan: command.auto });
     case 'radar.pws':
-      return with_({ radar: { ...state.radar, pws: command.auto } });
+      return radar({ pws: command.auto });
     case 'display.brightness':
       return with_({
         displays: { ...state.displays, [command.display]: percent(command.brightness) },

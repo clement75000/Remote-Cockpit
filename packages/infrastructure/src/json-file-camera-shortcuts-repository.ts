@@ -1,7 +1,6 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
 import type { CameraShortcutSets, CameraShortcutsRepository } from '@remote-cockpit/application';
 import { cameraShortcutsFileSchema, type CameraShortcutsFile } from '@remote-cockpit/shared';
+import { readJsonFile, writeJsonAtomic } from './json-file';
 
 /**
  * Card camera views of every aircraft in one JSON file (ADR-0021), validated on read. An
@@ -12,23 +11,10 @@ export class JsonFileCameraShortcutsRepository implements CameraShortcutsReposit
   constructor(private readonly filePath: string) {}
 
   async load(): Promise<CameraShortcutSets> {
-    let raw: string;
-    try {
-      raw = await readFile(this.filePath, 'utf8');
-    } catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return {};
-      throw error;
-    }
-    try {
-      const parsed = cameraShortcutsFileSchema.safeParse(JSON.parse(raw));
-      return parsed.success ? parsed.data.sets : {};
-    } catch {
-      return {};
-    }
+    return (await readJsonFile(this.filePath, cameraShortcutsFileSchema))?.sets ?? {};
   }
 
   async save(sets: CameraShortcutSets): Promise<void> {
-    await mkdir(dirname(this.filePath), { recursive: true });
     const file: CameraShortcutsFile = {
       version: 1,
       sets: Object.fromEntries(
@@ -38,8 +24,6 @@ export class JsonFileCameraShortcutsRepository implements CameraShortcutsReposit
         ]),
       ),
     };
-    const temporary = `${this.filePath}.tmp`;
-    await writeFile(temporary, JSON.stringify(file, null, 2), 'utf8');
-    await rename(temporary, this.filePath);
+    await writeJsonAtomic(this.filePath, file, 2);
   }
 }
