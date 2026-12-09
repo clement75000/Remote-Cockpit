@@ -1,4 +1,11 @@
-import { distanceBetween, initialBearing, type GeoPoint } from '@remote-cockpit/domain';
+import {
+  distanceBetween,
+  initialBearing,
+  type GeoPoint,
+  METERS_PER_NAUTICAL_MILE,
+  toRadians,
+  wrapDegrees,
+} from '@remote-cockpit/domain';
 import {
   MOCK_FIELD_ELEVATION_FT,
   MOCK_SCENARIO,
@@ -40,7 +47,6 @@ const ACCELERATION_KT_PER_S = 4;
 /** Taxi turns are rate-limited so the symbol turns smoothly at path corners. */
 const MAX_GROUND_TURN_DEG_PER_S = 20;
 const DEG_PER_NM_LAT = 1 / 60;
-const METERS_PER_NM = 1852;
 
 const lengths = new WeakMap<readonly GeoPoint[], number>();
 const cachedLength = (path: readonly GeoPoint[]): number => {
@@ -80,7 +86,7 @@ function alongPath(
 function turnToward(current: number, target: number, maxDeg: number): number {
   const delta = ((target - current + 540) % 360) - 180;
   const turned = current + Math.max(-maxDeg, Math.min(maxDeg, delta));
-  return ((turned % 360) + 360) % 360;
+  return wrapDegrees(turned);
 }
 
 /** Advances the state by `dtS` seconds towards the segment targets. */
@@ -93,7 +99,7 @@ export function step(state: KinematicState, segment: ScenarioSegment, dtS: numbe
   if (segment.path && segment.path.length >= 2) {
     // Ground: ride the path exactly, so the aircraft stays on the real taxiway centrelines.
     const length = cachedLength(segment.path);
-    let pathM = state.pathM + distanceNm * METERS_PER_NM;
+    let pathM = state.pathM + distanceNm * METERS_PER_NAUTICAL_MILE;
     if (pathM >= length) {
       pathM = length;
       groundSpeedKt = 0; // arrived: hold position until the next segment
@@ -111,12 +117,12 @@ export function step(state: KinematicState, segment: ScenarioSegment, dtS: numbe
     };
   }
 
-  const headingDeg = (((state.headingDeg + segment.turnRateDegPerS * dtS) % 360) + 360) % 360;
-  const headingRad = (headingDeg * Math.PI) / 180;
+  const headingDeg = wrapDegrees(state.headingDeg + segment.turnRateDegPerS * dtS);
+  const headingRad = toRadians(headingDeg);
   const lat = state.lat + distanceNm * Math.cos(headingRad) * DEG_PER_NM_LAT;
   const lon =
     state.lon +
-    (distanceNm * Math.sin(headingRad) * DEG_PER_NM_LAT) / Math.cos((state.lat * Math.PI) / 180);
+    (distanceNm * Math.sin(headingRad) * DEG_PER_NM_LAT) / Math.cos(toRadians(state.lat));
 
   const verticalSpeedFpm = segment.onGround ? 0 : segment.verticalSpeedFpm;
   const altitudeFt = Math.max(

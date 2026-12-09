@@ -1,4 +1,4 @@
-import type { FlightRegime } from '@remote-cockpit/domain';
+import { type FlightRegime, wrapDegrees } from '@remote-cockpit/domain';
 
 /**
  * Pure display formatters, aviation conventions: thin-space digit grouping, three-digit headings,
@@ -20,7 +20,7 @@ export const formatSpeed = (knots: number): string => String(Math.max(0, Math.ro
 
 /** Three digits, 360 instead of 000 as on a compass card: `005`, `270`, `360`. */
 export const formatHeading = (degrees: number): string => {
-  const rounded = Math.round(((degrees % 360) + 360) % 360);
+  const rounded = Math.round(wrapDegrees(degrees));
   return String(rounded === 0 ? 360 : rounded).padStart(3, '0');
 };
 

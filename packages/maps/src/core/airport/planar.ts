@@ -1,4 +1,4 @@
-import type { GeoPoint } from '@remote-cockpit/domain';
+import { type GeoPoint, EARTH_RADIUS_METERS } from '@remote-cockpit/domain';
 
 /**
  * Local planar geometry for airport-scale work. Points are projected onto the tangent plane at an
@@ -13,7 +13,6 @@ export interface PlanarPoint {
   readonly y: number; // metres north of the origin
 }
 
-const EARTH_RADIUS_M = 6_371_008.8;
 const RAD = Math.PI / 180;
 
 export interface Projection {
@@ -30,7 +29,7 @@ export function projectionAt(origin: GeoPoint): Projection {
       const dLon = (point.lon - origin.lon) * RAD;
       const cosC = sinLat0 * sinLat + cosLat0 * cosLat * Math.cos(dLon);
       // Airport features are kilometres from the origin, far from the projection's horizon.
-      const k = EARTH_RADIUS_M / Math.max(cosC, 1e-6);
+      const k = EARTH_RADIUS_METERS / Math.max(cosC, 1e-6);
       return {
         x: k * cosLat * Math.sin(dLon),
         y: k * (cosLat0 * sinLat - sinLat0 * cosLat * Math.cos(dLon)),

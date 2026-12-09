@@ -1,10 +1,9 @@
-import { feet, knots } from '@remote-cockpit/domain';
+import { feet, knots, METERS_PER_FOOT } from '@remote-cockpit/domain';
 import { A320NEO_WEIGHT_BALANCE } from '../weight-balance/a320neo';
 import { NEWTONS_PER_POUND_FORCE } from './atmosphere';
 import type { PerformanceDefinition } from './definition';
 
 const SQUARE_METERS_PER_SQUARE_FOOT = 0.09290304;
-const METERS_PER_FOOT = 0.3048;
 /** `flight_model.cfg` [AIRPLANE_GEOMETRY]. */
 const WING_AREA_FT2 = 1317.47;
 const WING_SPAN_FT = 117.454;

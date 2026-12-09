@@ -1,8 +1,7 @@
-import { initialBearing, type GeoPoint } from '@remote-cockpit/domain';
+import { initialBearing, type GeoPoint, headingDifference } from '@remote-cockpit/domain';
 import type { Airport } from '../airport/airport';
 import { locateOnAirport } from '../airport/locate';
 import { projectOnPolyline, projectionAt } from '../airport/planar';
-import { headingDifference } from '../airport/runway';
 import { normalizeTaxiwayName } from './taxi-instruction';
 import { runwayCleared, type TaxiRoute } from './taxi-route';
 

@@ -23,8 +23,10 @@ export type Timestamp = Brand<number, 'Timestamp'>;
  */
 export type PercentMac = Brand<number, 'PercentMac'>;
 
-const METERS_PER_FOOT = 0.3048;
-const METERS_PER_NAUTICAL_MILE = 1852;
+export const METERS_PER_FOOT = 0.3048;
+export const METERS_PER_NAUTICAL_MILE = 1852;
+/** One knot in metres per second. */
+export const METERS_PER_SECOND_PER_KNOT = METERS_PER_NAUTICAL_MILE / 3600;
 
 function finite(value: number, unit: string): number {
   if (!Number.isFinite(value)) {

@@ -1,4 +1,4 @@
-import { initialBearing, type GeoPoint } from '@remote-cockpit/domain';
+import { initialBearing, type GeoPoint, headingDifference } from '@remote-cockpit/domain';
 import type { RunwayEnd } from './airport';
 
 /** `08L`, `26R`, `9`, `36C`: number 1-36 plus an optional L/C/R suffix. */
@@ -24,12 +24,6 @@ export const formatDesignator = (d: ParsedDesignator): string =>
 export function reciprocal(d: ParsedDesignator): ParsedDesignator {
   const number = ((d.number + 17) % 36) + 1;
   return { number, suffix: (OPPOSITE_SUFFIX[d.suffix] ?? '') as ParsedDesignator['suffix'] };
-}
-
-/** Smallest absolute difference between two headings, 0..180. */
-export function headingDifference(a: number, b: number): number {
-  const d = Math.abs((((a - b) % 360) + 360) % 360);
-  return d > 180 ? 360 - d : d;
 }
 
 /**

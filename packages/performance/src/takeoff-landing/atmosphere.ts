@@ -1,3 +1,4 @@
+import { METERS_PER_SECOND_PER_KNOT, toRadians } from '@remote-cockpit/domain';
 /**
  * International Standard Atmosphere (troposphere) and the conversions the takeoff and landing
  * model needs. Plain SI numbers inside the module; the public API takes and returns branded units.
@@ -12,7 +13,7 @@ const KELVIN = 273.15;
 /** Near the ground one hectopascal is about 27 ft (ICAO rule used by pilots for QNH). */
 const FEET_PER_HPA = 27;
 
-export const MS_PER_KNOT = 1852 / 3600;
+export const MS_PER_KNOT = METERS_PER_SECOND_PER_KNOT;
 export const NEWTONS_PER_POUND_FORCE = 4.4482216;
 const SPEED_OF_SOUND_SEA_LEVEL = 340.294;
 
@@ -56,7 +57,7 @@ export function windComponents(
   windDirectionDeg: number,
   windSpeedKt: number,
 ): WindComponents {
-  const angle = ((windDirectionDeg - runwayHeadingDeg) * Math.PI) / 180;
+  const angle = toRadians(windDirectionDeg - runwayHeadingDeg);
   return {
     headwind: windSpeedKt * Math.cos(angle),
     crosswind: windSpeedKt * Math.sin(angle),

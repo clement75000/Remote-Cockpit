@@ -1,3 +1,4 @@
+import { METERS_PER_FOOT } from '@remote-cockpit/domain';
 import type { LengthUnit, MassUnit } from '../state/preferences-store';
 
 /**
@@ -5,7 +6,7 @@ import type { LengthUnit, MassUnit } from '../state/preferences-store';
  * what is shown and typed is converted, at the edge.
  */
 export const KG_PER_LB = 0.45359237;
-export const M_PER_FT = 0.3048;
+export const M_PER_FT = METERS_PER_FOOT;
 
 const THIN_SPACE = ' ';
 const group = (value: number): string =>

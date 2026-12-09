@@ -12,8 +12,16 @@ export interface GeoPointError {
   readonly value: number;
 }
 
-const EARTH_RADIUS_METERS = 6_371_008.8;
-const toRadians = (deg: number): number => (deg * Math.PI) / 180;
+export const EARTH_RADIUS_METERS = 6_371_008.8;
+export const toRadians = (deg: number): number => (deg * Math.PI) / 180;
+/** Any angle into [0, 360), without the finiteness check of the unit factories. */
+export const wrapDegrees = (deg: number): number => ((deg % 360) + 360) % 360;
+
+/** Smallest absolute difference between two headings, 0..180. */
+export function headingDifference(a: number, b: number): number {
+  const d = Math.abs(wrapDegrees(a - b));
+  return d > 180 ? 360 - d : d;
+}
 const toDegrees = (rad: number): number => (rad * 180) / Math.PI;
 
 export function geoPoint(lat: number, lon: number): Result<GeoPoint, GeoPointError> {

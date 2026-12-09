@@ -186,7 +186,6 @@ export function fcuWindows(a: Autoflight, position: Position | undefined): FcuWi
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const wrapHeading = (value: number) => ((Math.round(value) % 360) + 360) % 360;
 
 /** The value a still-pending set command is heading for, so quick taps add up. */
 function pendingTarget(log: CommandLogDto | undefined, target: string): number | null {
@@ -231,7 +230,7 @@ export function stepCommand(
     case 'heading': {
       const base =
         pending('fcu.heading') ?? a.selectedHeading ?? Math.round(position?.heading ?? 0);
-      return { type: 'fcu.setHeading', heading: degreesMagnetic(wrapHeading(base + delta)) };
+      return { type: 'fcu.setHeading', heading: degreesMagnetic(Math.round(base + delta)) };
     }
     case 'altitude': {
       const base = pending('fcu.altitude') ?? a.selectedAltitude;

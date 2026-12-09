@@ -1,12 +1,16 @@
 import { z } from 'zod';
 
-/** Wire vocabulary of the flight deck (mirrors `@remote-cockpit/domain` cockpit types). */
+/**
+ * Wire vocabulary of the flight deck (mirrors `@remote-cockpit/domain` cockpit types). The longer
+ * lists are defined here once and re-exported by the domain.
+ */
 /** Pushbutton lens halves as lit in the aircraft. */
 const lensLightsSchema = z.object({ upper: z.boolean(), lower: z.boolean() });
 
 export const speedUnitSchema = z.enum(['kt', 'mach']);
 export const altitudeIncrementSchema = z.union([z.literal(100), z.literal(1000)]);
-export const lightIdSchema = z.enum([
+/** Overhead and INT LT panel lights. */
+export const LIGHT_IDS = [
   'beacon',
   'wing',
   'navLogo',
@@ -17,11 +21,14 @@ export const lightIdSchema = z.enum([
   'seatBelts',
   'noSmoking',
   'emerExit',
+  // INT LT panel
   'iceIndStbyCompass',
   'dome',
   'annunciator',
-]);
-export const lightPositionSchema = z.enum([
+] as const;
+export const lightIdSchema = z.enum(LIGHT_IDS);
+/** Every light switch position. */
+export const LIGHT_POSITION_VALUES = [
   'off',
   'on',
   'auto',
@@ -29,21 +36,26 @@ export const lightPositionSchema = z.enum([
   'taxi',
   'takeoff',
   'arm',
+  // NAV & LOGO: lights of system 1 or system 2.
   'sys1',
   'sys2',
+  // DOME and ANN LT dimming, ANN LT test.
   'dim',
   'brt',
   'test',
-]);
+] as const;
+export const lightPositionSchema = z.enum(LIGHT_POSITION_VALUES);
 export const engineModeSchema = z.enum(['crank', 'norm', 'ignStart']);
 export const fireZoneSchema = z.enum(['eng1', 'eng2', 'apu']);
-export const fireAgentIdSchema = z.enum([
+/** Fire extinguisher bottles: two per engine, one for the APU. */
+export const FIRE_AGENT_IDS = [
   'eng1Agent1',
   'eng1Agent2',
   'apuAgent',
   'eng2Agent1',
   'eng2Agent2',
-]);
+] as const;
+export const fireAgentIdSchema = z.enum(FIRE_AGENT_IDS);
 export const radioIdSchema = z.enum(['com1', 'com2', 'nav1', 'nav2']);
 export const doorIdSchema = z.enum(['main', 'catering', 'cargo']);
 export const groundServiceIdSchema = z.enum(['jetway', 'gpu', 'baggage', 'catering']);
@@ -53,8 +65,12 @@ export const fuelPumpIdSchema = z.enum(['l1', 'l2', 'c1', 'c2', 'r1', 'r2']);
 export const adirsIdSchema = z.enum(['ir1', 'ir2', 'ir3']);
 export const adirsModeSchema = z.enum(['off', 'nav', 'att']);
 export const batteryIdSchema = z.enum(['bat1', 'bat2']);
-/** Same list as the domain's OVERHEAD_PUSHBUTTON_IDS. */
-export const overheadPushbuttonIdSchema = z.enum([
+/**
+ * Two-position overhead pushbuttons worked through `overhead.pushbutton`. `true` is the normal
+ * position (GEN on, BUS TIE AUTO, RAM AIR off, AC ESS FEED NORM, HYD pumps AUTO, fuel MODE SEL AUTO…); the
+ * lower legend (OFF, ALTN, MAN) lights when it is out of it.
+ */
+export const OVERHEAD_PUSHBUTTON_IDS = [
   'gen1',
   'gen2',
   'apuGen',
@@ -78,7 +94,8 @@ export const overheadPushbuttonIdSchema = z.enum([
   'engBleed2',
   'hotAir',
   'ramAir',
-]);
+] as const;
+export const overheadPushbuttonIdSchema = z.enum(OVERHEAD_PUSHBUTTON_IDS);
 const overheadIndicatorIdSchema = z.enum(['idg1', 'idg2', 'adirsOnBat', 'apuBleed']);
 export const packIdSchema = z.enum(['pack1', 'pack2']);
 export const packFlowSchema = z.enum(['lo', 'norm', 'hi']);
@@ -87,7 +104,8 @@ export const airCondZoneSchema = z.enum(['cockpit', 'fwdCabin', 'aftCabin']);
 export const antiIceIdSchema = z.enum(['wing', 'eng1', 'eng2']);
 export const callIdSchema = z.enum(['mech', 'all', 'fwd', 'aft']);
 export const masterLightSchema = z.enum(['warning', 'caution']);
-export const ecamButtonSchema = z.enum([
+/** ECAM control panel (pedestal) pushbuttons: SD page keys and the ECAM function keys. */
+export const ECAM_BUTTONS = [
   'toConfig',
   'emerCanc',
   'eng',
@@ -105,7 +123,8 @@ export const ecamButtonSchema = z.enum([
   'clr',
   'sts',
   'rcl',
-]);
+] as const;
+export const ecamButtonSchema = z.enum(ECAM_BUTTONS);
 export const wiperIdSchema = z.enum(['left', 'right']);
 export const wiperSpeedSchema = z.enum(['off', 'slow', 'fast']);
 export const efisSideSchema = z.enum(['capt', 'fo']);
@@ -123,36 +142,41 @@ export const navaidModeSchema = z.enum(['adf', 'off', 'vor']);
 export const ndFilterSchema = z.enum(['none', 'cstr', 'wpt', 'vord', 'ndb']);
 export const radarSysSchema = z.enum(['sys1', 'off', 'sys2']);
 export const radarModeSchema = z.enum(['wx', 'wxT', 'turb', 'map']);
-export const cameraModeSchema = z.enum([
+/** The camera modes a pilot can pick. */
+export const CAMERA_MODES = [
   'cockpit',
   'external',
   'drone',
   'fixed',
   'environment',
   'showcase',
-]);
-export const cameraViewTypeSchema = z.enum([
-  'pilot',
-  'instrument',
-  'quickview',
-  'externalQuickview',
-]);
+] as const;
+export const cameraModeSchema = z.enum(CAMERA_MODES);
+/**
+ * The view families inside a mode: `pilot` (seats), `instrument` (panel close-ups) and
+ * `quickview` (front/side/rear) in the cockpit; `externalQuickview` around the aircraft.
+ */
+export const CAMERA_VIEW_TYPES = ['pilot', 'instrument', 'quickview', 'externalQuickview'] as const;
+export const cameraViewTypeSchema = z.enum(CAMERA_VIEW_TYPES);
 export const flapsPositionSchema = z.enum(['0', '1', '2', '3', 'full']);
 export const gearLegPositionSchema = z.enum(['up', 'transit', 'down']);
-export const displayIdSchema = z.enum([
+export const DISPLAY_IDS = [
   'captPfd',
   'captNd',
   'foPfd',
   'foNd',
   'ecamUpper',
   'ecamLower',
-]);
-export const panelLightIdSchema = z.enum([
+] as const;
+export const displayIdSchema = z.enum(DISPLAY_IDS);
+/** Panel lighting knobs: FLOOD LT MAIN PNL, INTEG LT MAIN PNL & PED, FLOOD LT PED, OVHD INTEG LT. */
+export const PANEL_LIGHT_IDS = [
   'floodMainPanel',
   'integMainPanel',
   'floodPedestal',
   'ovhdInteg',
-]);
+] as const;
+export const panelLightIdSchema = z.enum(PANEL_LIGHT_IDS);
 export const transponderModeSchema = z.enum(['stby', 'auto', 'on']);
 export const transponderSystemSchema = z.union([z.literal(1), z.literal(2)]);
 export const tcasModeSchema = z.enum(['stby', 'ta', 'taRa']);

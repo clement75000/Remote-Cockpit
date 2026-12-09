@@ -1,7 +1,6 @@
-import type { GeoPoint } from '@remote-cockpit/domain';
+import { type GeoPoint, headingDifference } from '@remote-cockpit/domain';
 import type { Airport } from './airport';
 import { pointInPolygon, projectOnPolyline, projectionAt } from './planar';
-import { headingDifference } from './runway';
 
 /**
  * Where the aircraft is on the airport (FR-NAV-03/04). The centreline offset doubles as the
