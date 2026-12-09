@@ -98,11 +98,7 @@ export function OverheadPage({ group }: OverheadPageProps) {
                 {...(inAdirs ? { camera } : {})}
               />
             </CardCameraContext.Provider>
-            <GuardDialog
-              request={commands.guardRequest}
-              onConfirm={commands.confirmGuard}
-              onCancel={commands.cancelGuard}
-            />
+            <GuardDialog commands={commands} />
           </div>
         </PanelMaterial>
       </CardDensityContext.Provider>

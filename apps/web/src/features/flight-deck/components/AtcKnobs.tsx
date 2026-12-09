@@ -1,6 +1,5 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import type { SystemsDto } from '@remote-cockpit/shared';
-import { aviationVars } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import {
   TCAS_MODE_OPTIONS,
@@ -10,6 +9,7 @@ import {
 } from '../models/atc';
 import { ON_OFF_OPTIONS, onOff } from '../models/panels';
 import { RotaryControl } from './RotaryControl';
+import { panelLegend } from './control-styles';
 
 type Radios = NonNullable<SystemsDto>['radios'];
 
@@ -19,21 +19,13 @@ export const useAtcLegendStyles = makeStyles({
     writingMode: 'vertical-rl',
     textOrientation: 'upright',
     alignSelf: 'center',
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase300,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.1em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(tokens.fontSizeBase300, '0.1em'),
   },
   /** A legend printed under a knob (ALT RPTG). */
   under: {
     display: 'block',
     textAlign: 'center',
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.08em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(),
   },
 });
 

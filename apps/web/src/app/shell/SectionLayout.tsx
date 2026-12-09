@@ -1,4 +1,5 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
+import { visuallyHidden } from '@remote-cockpit/ui';
 import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { useCapability } from '../../features/flight-deck';
@@ -37,14 +38,7 @@ const useStyles = makeStyles({
   },
   // The page keys end on the cards' right edge, whatever the device's scrollbar width.
   keys: { flexShrink: 0, paddingRight: `calc(${GUTTER} + ${SCROLLBAR_GAP})` },
-  srOnly: {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    overflow: 'hidden',
-    clipPath: 'inset(50%)',
-    whiteSpace: 'nowrap',
-  },
+  srOnly: visuallyHidden,
 });
 
 /** Remembers the page the pilot is on, so the section key reopens it (docs §4.2). */

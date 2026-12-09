@@ -4,6 +4,7 @@ import { selectorState, type ControlLifecycle } from '../models/command-lifecycl
 import { CommandStatus } from './CommandStatus';
 import { HandleSwitch } from './HandleSwitch';
 import { SwitchHalves, leverWay, useToggleSwitchStyles } from './ToggleSwitch';
+import { panelLegend } from './control-styles';
 
 /** The switch bezel's width (ToggleSwitch): its centre is where the bracket's ends come down. */
 const BEZEL_HALF = '22px';
@@ -29,11 +30,7 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalXS,
     marginLeft: `calc(${BEZEL_HALF} - ${LINE} / 2)`,
     marginRight: `calc(50% - ${GAP} / 2 - ${BEZEL_HALF} - ${LINE} / 2)`,
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.06em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(tokens.fontSizeBase200, '0.06em'),
     '::before': {
       content: '""',
       flexGrow: 1,

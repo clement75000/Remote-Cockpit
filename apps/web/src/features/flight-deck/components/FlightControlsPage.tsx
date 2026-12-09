@@ -151,11 +151,7 @@ export function FlightControlsPage() {
                 </div>
               </div>
             </div>
-            <GuardDialog
-              request={commands.guardRequest}
-              onConfirm={commands.confirmGuard}
-              onCancel={commands.cancelGuard}
-            />
+            <GuardDialog commands={commands} />
           </div>
         </PanelMaterial>
       </CardDensityContext.Provider>

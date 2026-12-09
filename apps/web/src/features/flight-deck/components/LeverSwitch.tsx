@@ -3,15 +3,12 @@ import { aviationVars, touchTarget, type SwitchOption } from '@remote-cockpit/ui
 import { selectorState, type ControlLifecycle } from '../models/command-lifecycle';
 import { CommandStatus } from './CommandStatus';
 import { useLeverStyles } from './lever-styles';
+import { panelLegend } from './control-styles';
 
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
   title: {
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase300,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.06em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(tokens.fontSizeBase300, '0.06em'),
   },
   /** Left position · lever · right position on one line; a middle position above or below it. */
   body: {

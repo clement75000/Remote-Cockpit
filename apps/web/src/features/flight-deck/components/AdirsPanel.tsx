@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { ControlPanel } from './ControlPanel';
 import { OverheadButton } from './OverheadButton';
+import { panelLegend } from './control-styles';
 
 const useStyles = makeStyles({
   layout: {
@@ -29,11 +30,7 @@ const useStyles = makeStyles({
   /** ADIRS printed over its ON BAT light, as on the panel. */
   onBat: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
   printed: {
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase300,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.08em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(tokens.fontSizeBase300),
   },
   /** The ON BAT light: a flat lens, wider than a key, lit amber from within. */
   lens: {

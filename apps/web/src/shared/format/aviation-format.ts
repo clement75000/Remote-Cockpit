@@ -12,6 +12,10 @@ const group = (value: number): string =>
     .replace(/\B(?=(\d{3})+(?!\d))/g, THIN_SPACE);
 
 /** Altitude rounded to 10 ft: `23 450`. Negative (below sea level) keeps its sign. */
+/** A flight level from feet: `FL350`, `FL050`. */
+export const formatFlightLevel = (feet: number): string =>
+  `FL${String(Math.round(feet / 100)).padStart(3, '0')}`;
+
 export const formatAltitude = (feet: number): string =>
   `${feet < -5 ? '-' : ''}${group(Math.round(feet / 10) * 10)}`;
 

@@ -225,11 +225,7 @@ export function FcuPage() {
             <CommandStatus lifecycle={commands.lifecycle(latest.targets)} control={latest.label} />
           ) : null}
         </div>
-        <GuardDialog
-          request={commands.guardRequest}
-          onConfirm={commands.confirmGuard}
-          onCancel={commands.cancelGuard}
-        />
+        <GuardDialog commands={commands} />
       </PanelSurface>
     </PanelMaterial>
   );

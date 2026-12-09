@@ -28,10 +28,6 @@ export const EFIS_SIDES: readonly Labelled<EfisSide>[] = [
   { id: 'fo', label: 'EFIS F/O', name: 'First officer' },
 ];
 
-export const BARO_MODE_OPTIONS: readonly SwitchOption<'std' | 'qnh'>[] = [
-  { value: 'std', label: 'STD' },
-  { value: 'qnh', label: 'QNH' },
-];
 export const BARO_UNIT_OPTIONS: readonly SwitchOption<BaroUnit>[] = [
   { value: 'inHg', label: 'inHg' },
   { value: 'hPa', label: 'hPa' },

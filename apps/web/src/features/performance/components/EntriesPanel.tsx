@@ -1,6 +1,6 @@
 import { Button, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { RUNWAY_CONDITION_CODES } from '@remote-cockpit/performance';
-import { SwitchSelector, touchTarget } from '@remote-cockpit/ui';
+import { SwitchSelector, touchTarget, visuallyHidden } from '@remote-cockpit/ui';
 import { useId, type ReactNode } from 'react';
 import {
   RUNWAY_FIELDS,
@@ -86,14 +86,7 @@ const useStyles = makeStyles({
    * WIND DIR…) already say it; the caption stays for screen readers only, and gives back a row.
    */
   subtitleWide: {
-    [SIDE_BY_SIDE]: {
-      position: 'absolute',
-      width: '1px',
-      height: '1px',
-      overflow: 'hidden',
-      clipPath: 'inset(50%)',
-      whiteSpace: 'nowrap',
-    },
+    [SIDE_BY_SIDE]: visuallyHidden,
   },
 });
 

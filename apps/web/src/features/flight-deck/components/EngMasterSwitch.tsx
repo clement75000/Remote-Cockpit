@@ -2,15 +2,12 @@ import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { selectorState, type ControlLifecycle } from '../models/command-lifecycle';
 import { CommandStatus } from './CommandStatus';
+import { panelLegend } from './control-styles';
 
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
   name: {
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.06em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(tokens.fontSizeBase200, '0.06em'),
   },
   /** Bezel and the printed ON / OFF on the panel's outer side. */
   body: {

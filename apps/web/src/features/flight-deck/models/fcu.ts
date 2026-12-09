@@ -7,7 +7,12 @@ import {
   type AircraftCommand,
   type FcuKnob,
 } from '@remote-cockpit/domain';
-import type { AircraftStateDto, AutoflightDto, CommandLogDto } from '@remote-cockpit/shared';
+import type {
+  AircraftCommandDto,
+  AircraftStateDto,
+  AutoflightDto,
+  CommandLogDto,
+} from '@remote-cockpit/shared';
 import { latestExecution } from './command-lifecycle';
 
 type Autoflight = NonNullable<AutoflightDto>;
@@ -191,13 +196,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 function pendingTarget(log: CommandLogDto | undefined, target: string): number | null {
   const latest = latestExecution(log, [target]);
   if (latest?.status !== 'pending') return null;
-  const c = latest.command;
-  if (c.type === 'fcu.setSpeed') return c.speed;
-  if (c.type === 'fcu.setMach') return c.mach;
-  if (c.type === 'fcu.setHeading') return c.heading;
-  if (c.type === 'fcu.setAltitude') return c.altitude;
-  if (c.type === 'fcu.setVerticalSpeed') return c.verticalSpeed;
-  return null;
+  return commandValue(latest.command);
 }
 
 /**
@@ -319,7 +318,7 @@ export function buttonLegend(a: Autoflight, button: AutoflightButtonId): string 
 }
 
 /** The value a set command carries, to chain auto-repeat steps before the log catches up. */
-export function commandValue(command: AircraftCommand): number | null {
+export function commandValue(command: AircraftCommandDto): number | null {
   if (command.type === 'fcu.setSpeed') return command.speed;
   if (command.type === 'fcu.setMach') return command.mach;
   if (command.type === 'fcu.setHeading') return command.heading;

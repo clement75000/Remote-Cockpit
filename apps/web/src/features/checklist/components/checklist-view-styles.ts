@@ -1,5 +1,5 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
-import { aviationVars, touchTarget } from '@remote-cockpit/ui';
+import { aviationVars, touchTarget, visuallyHidden } from '@remote-cockpit/ui';
 
 /** Phone portrait: a smaller title, and side keys at the touch floor so CHECK keeps its width. */
 const PHONE = '@media (max-width: 599px)';
@@ -34,14 +34,7 @@ export const useChecklistViewStyles = makeStyles({
   // On a phone the neighbours are bare ‹ › keys: the name stays for screen readers only, so the
   // title has the row to itself.
   neighbourName: {
-    [PHONE]: {
-      position: 'absolute',
-      width: '1px',
-      height: '1px',
-      overflow: 'hidden',
-      clipPath: 'inset(50%)',
-      whiteSpace: 'nowrap',
-    },
+    [PHONE]: visuallyHidden,
   },
   title: {
     justifyContent: 'center',

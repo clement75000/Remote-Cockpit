@@ -4,6 +4,7 @@ import { selectorState, type ControlLifecycle } from '../models/command-lifecycl
 import type { LeverHandle } from '../models/panels';
 import { CommandStatus } from './CommandStatus';
 import { HandleSwitch } from './HandleSwitch';
+import { panelLegend } from './control-styles';
 
 /** Height of one printed position; the lever spans them all. */
 /** Height of one printed position: the whole switch is the touch target, split in halves. */
@@ -14,11 +15,7 @@ export const useToggleSwitchStyles = makeStyles({
   name: {
     // Long titles on two lines, as printed (ICE IND & / STBY COMPASS), not over the next switch.
     maxWidth: '9em',
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.06em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(tokens.fontSizeBase200, '0.06em'),
   },
   /** Two printed lines' room, text at the bottom, as a pushbutton title beside it. */
   twoLineName: {
