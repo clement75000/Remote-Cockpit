@@ -163,7 +163,7 @@ written literally (`%` and `\` are escaped for drawtext).
   a branding line ("FREE FOR MSFS 2020 & 2024"). Layouts: `full` (exterior shot cropped to 9:16
   around `x`), `card` (an app crop, e.g. the taxi map, framed over the blurred cockpit), `split`
   (cockpit at full width over the whole app page, like a frame of the short). Text stays in the
-  3:4 centre (y 240–1680) that feeds crop to; Read each PNG before handing over.
+  centre band that YouTube's Shorts grid (~2:3, y 150–1770) and feeds (3:4, y 240–1680) crop to, logo included (at the top of the frame it is cut in half on YouTube); Read each PNG before handing over.
 
 ## 4. Publish kit (`<project>/publish/`)
 
@@ -179,6 +179,14 @@ Make every piece; the user picks what to post. Follow `templates/publish.md` and
 | `reddit.md`, `social.md`, `flightsim-to.md` | from the templates                                                                             |
 | `shorts.md`                                 | title, caption (credits, disclaimer, full links), tags and hashtags for `short.mp4`            |
 | `short-cover-1…4.png` 1080×1920             | `cover.mjs`, specs in `specs/short-cover-N.json`: four covers that showcase Remote Cockpit     |
+
+**Card layout** (`card.mjs` lays it out; don't fight it in the spec): one margin on all four
+sides (48 px at 1280); the headline, sub line and inset frame share the left edge; the logo's top
+is level with the headline's cap top, its right edge on the margin; the headline is sized to the
+room left of the logo (≤ 84 px: bigger runs into the aircraft); the inset sits bottom-left on the
+margin, ≤ 34 % of the width, under the text. What the spec controls is the picture: choose a
+background where the aircraft is centre-right, clear of the text and the inset, and crop the inset
+to what matters (`"crop"`). Several thumbnails make a set: `thumbnail-2…N.json`, one per phase.
 
 Copy rules (each one came from the user):
 

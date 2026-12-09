@@ -33,10 +33,24 @@ const source = (s) =>
 
 const inputs = [...source(spec.background)];
 const lines = (spec.headline ?? []).slice(0, 2);
-// Shrink the headline until the longer line fits ~70 % of the width (Segoe UI Black ≈ 0.68 em).
+// One grid: the same margin on all four sides; every element's visible edge sits on it. Metrics
+// measured on renders (upper-case text): Segoe UI Black cap height 0.71 em, left side bearing
+// 0.075 em, ≈ 0.62 em per character; Segoe UI Bold 30 px: cap 21 px, bearing 3 px. drawtext's y
+// is the cap top for upper-case text.
+const m = Math.round(48 * u);
+const logoSize = spec.logo === false ? 0 : Math.round(150 * u);
+const gutter = Math.round(32 * u); // between the headline and the logo
+// The headline fills the width left beside the logo, up to 84 px at 1280 (bigger crowds the subject).
 const longest = Math.max(1, ...lines.map((l) => [...l].length));
-const fs = Math.round(Math.min(96 * u, (0.7 * W) / (0.68 * longest)));
-const m = Math.round(46 * u);
+const room = W - 2 * m - logoSize - gutter;
+const fs = Math.round(Math.min(84 * u, room / (0.66 * longest)));
+const cap = Math.round(0.71 * fs);
+const gap = Math.round(0.34 * fs); // between headline lines, and before the sub line
+const subFs = Math.round(30 * u);
+const subCap = Math.round(0.71 * subFs);
+const lineY = (i) => m + i * (cap + gap);
+const subY = lineY(lines.length - 1) + cap + gap;
+const textBottom = spec.sub ? subY + subCap : lineY(lines.length - 1) + cap;
 let graph =
   // setpts: a seek into a screencast (variable frame rate) can land after t=0, and overlay would
   // then write the background alone; both inputs start at 0.
@@ -48,23 +62,25 @@ let n = 1;
 if (spec.inset) {
   inputs.push(...source(spec.inset));
   const [x0, y0, x1, y1] = spec.inset.crop ?? [0, 0, 1, 1];
-  const iw = Math.round(470 * u);
   const b = Math.max(4, Math.round(6 * u));
-  // Below the text block, never over it: the inset's height is capped to the space left.
-  const textBottom = 28 * u + lines.length * fs * 1.04 + (spec.sub ? 18 * u + 30 * u * 1.5 : 0);
-  const ih = Math.max(40, Math.floor((H - textBottom - 36 * u - 24 * u - 2 * b) / 2) * 2);
+  // Framed, its outer edge on the margin (left, bottom), below the text block with a clear gap,
+  // never wider than 34 % of the card (the subject is usually centre-right).
+  const iw = Math.floor((0.34 * W - 2 * b) / 2) * 2;
+  const ih = Math.max(40, Math.floor((H - m - (textBottom + 2 * gap) - 2 * b) / 2) * 2);
   graph +=
     `;[${n}:v]setpts=PTS-STARTPTS,crop=iw*${x1 - x0}:ih*${y1 - y0}:iw*${x0}:ih*${y0},` +
     `scale=${iw}:${ih}:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,` +
     `pad=iw+${2 * b}:ih+${2 * b}:${b}:${b}:color=${BRAND.frame}[inset]` +
-    `;[${last}][inset]overlay=${m}:H-h-${Math.round(36 * u)}[l1]`;
+    `;[${last}][inset]overlay=${m}:H-h-${m}[l1]`;
   last = 'l1';
   n++;
 }
 if (spec.logo !== false) {
   inputs.push('-i', BRAND.logo);
-  const s = Math.round(150 * u);
-  graph += `;[${n}:v]scale=${s}:${s}[logo];[${last}][logo]overlay=W-w-${Math.round(36 * u)}:${Math.round(32 * u)}[l2]`;
+  // The logo's rounded square is drawn ~3 % inside its image: shift it so the visible edges sit on
+  // the margin, its top level with the headline's cap top.
+  const inset = Math.round(0.03 * logoSize);
+  graph += `;[${n}:v]scale=${logoSize}:${logoSize}[logo];[${last}][logo]overlay=W-w-${m - inset}:${m}[l2]`;
   last = 'l2';
   n++;
 }
@@ -77,11 +93,11 @@ const text = (i, t) => {
 };
 const draws = lines.map(
   (l, i) =>
-    `drawtext=fontfile='${FONTS.black}':textfile='${text(i, l)}':fontsize=${fs}:fontcolor=${i === 0 ? 'white' : BRAND.yellow}:x=${m}:y=${Math.round(28 * u + i * fs * 1.04)}:shadowcolor=black@0.7:shadowx=${Math.round(4 * u)}:shadowy=${Math.round(4 * u)}`,
+    `drawtext=fontfile='${FONTS.black}':textfile='${text(i, l)}':fontsize=${fs}:fontcolor=${i === 0 ? 'white' : BRAND.yellow}:x=${m - Math.round(0.075 * fs)}:y=${lineY(i)}:shadowcolor=black@0.7:shadowx=${Math.round(4 * u)}:shadowy=${Math.round(4 * u)}`,
 );
 if (spec.sub)
   draws.push(
-    `drawtext=fontfile='${FONTS.bold}':textfile='${text(9, spec.sub)}':fontsize=${Math.round(30 * u)}:fontcolor=white:x=${m + Math.round(4 * u)}:y=${Math.round(28 * u + lines.length * fs * 1.04 + 18 * u)}:shadowcolor=black@0.8:shadowx=2:shadowy=2`,
+    `drawtext=fontfile='${FONTS.bold}':textfile='${text(9, spec.sub)}':fontsize=${subFs}:fontcolor=white:x=${m - Math.round(0.1 * subFs)}:y=${subY}:shadowcolor=black@0.8:shadowx=2:shadowy=2`,
   );
 graph += `;[${last}]${draws.length ? draws.join(',') : 'null'}[v]`;
 run([...inputs, '-filter_complex', graph, '-map', '[v]', '-frames:v', '1', out]);
