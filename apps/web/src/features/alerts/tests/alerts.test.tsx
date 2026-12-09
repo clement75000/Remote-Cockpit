@@ -18,6 +18,7 @@ import {
   syncAlerts,
   type AlertEntry,
 } from '../models/alert-log';
+import { quietHere, samePage } from '../models/alert-placement';
 import {
   STALE_ALERT,
   STALE_ALERT_AFTER_MS,
@@ -86,6 +87,24 @@ describe('alert log', () => {
   });
 });
 
+describe('alert placement', () => {
+  it('quiets cautions on the panels, on Home and on the page the alert opens', () => {
+    const due = { route: '/ops/checklists/taxi' };
+    expect(quietHere(due, '/ops/checklists', false)).toBe(true);
+    expect(quietHere(due, '/ops/checklists/cruise', false)).toBe(true);
+    expect(quietHere(due, '/', false)).toBe(true);
+    expect(quietHere(due, '/ops/performance', false)).toBe(false);
+    expect(quietHere({ route: null }, '/flight/plan', false)).toBe(false);
+    expect(quietHere({ route: null }, '/flight/fcu', true)).toBe(true);
+  });
+
+  it('compares section and page, not what follows', () => {
+    expect(samePage('/ops/checklists/taxi', '/ops/checklists')).toBe(true);
+    expect(samePage('/airport/taxi', '/airport/info')).toBe(false);
+    expect(samePage('/', '/')).toBe(false);
+  });
+});
+
 describe('alert sources', () => {
   it('turns the link state into a condition', () => {
     expect(linkAlerts({ kind: 'loading' })).toEqual([]);
@@ -150,7 +169,7 @@ describe('alert stack and counter', () => {
     vi.unstubAllGlobals();
   });
 
-  const renderStack = (path = '/') =>
+  const renderStack = (path = '/flight/plan') =>
     render(
       <AppProviders queryClient={new QueryClient()}>
         <MemoryRouter initialEntries={[path]}>
@@ -187,6 +206,23 @@ describe('alert stack and counter', () => {
     expect(screen.getByText('SIM LINK LOST')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('heading', { name: 'ALL ALERTS' })).toBeNull();
+  });
+
+  it('keeps cautions in the counter on Home and on their own page, never warnings', () => {
+    act(() => {
+      useAlertStore
+        .getState()
+        .sync('link', [{ key: 'sim', severity: 'warning', text: 'SIM LINK LOST' }]);
+      useAlertStore.getState().notify('checklist', {
+        key: 'due',
+        severity: 'advisory',
+        text: 'CHECKLIST DUE: TAXI',
+        route: '/ops/checklists/taxi',
+      });
+    });
+    renderStack('/ops/checklists/before-start');
+    expect(screen.queryByText('CHECKLIST DUE: TAXI')).toBeNull();
+    expect(screen.getByText('SIM LINK LOST')).toBeDefined();
   });
 
   it('leaves the taxi alerts to the map on the map pages', () => {

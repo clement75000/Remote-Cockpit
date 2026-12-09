@@ -28,13 +28,13 @@ Each section answers one pilot question:
 
 ### Global elements
 
-| Element      | Content                                                                                         |
-| ------------ | ----------------------------------------------------------------------------------------------- |
-| Status strip | `● Sim connected` · `A32NX` · `CLIMB` · `⚠ 2` · `COM1 121.800` · `AFTER T/O` · `14:32Z` · ☾ · ⚙ |
-| Section bar  | 6 keys: bottom bar on phones and portrait tablets, left rail from landscape tablets up          |
-| Page keys    | One row, MCDU-style, under the strip                                                            |
-| Alert stack  | Global overlay: link lost, stale data, commands not confirmed, taxi alerts, checklist due       |
-| Keyboard     | Alt+0…5 sections, Alt+←/→ pages, Alt+C checks the next checklist line                           |
+| Element      | Content                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------ |
+| Status strip | `● Sim connected` · `A32NX` · `CLIMB` · `⚠ 2` · `COM1 121.800` · `📋 AFTER T/O` · `14:32Z` · ☾ · ⛶ · ⚙ |
+| Section bar  | Left rail; a bottom row in phone portrait                                                              |
+| Page keys    | One row, MCDU-style, under the strip                                                                   |
+| Alert stack  | Global overlay: link lost, stale data, commands not confirmed, taxi alerts, checklist due              |
+| Keyboard     | Alt+0…7 sections, Alt+←/→ pages, Alt+F full screen, Alt+C checks the next checklist line               |
 
 ## 9. Application Sitemap
 

@@ -2,32 +2,35 @@ import { Button, makeStyles, mergeClasses, tokens } from '@fluentui/react-compon
 import { useLocation } from 'react-router';
 import { useNow } from '../../../shared/hooks/use-now';
 import { recentAlerts, shownAlerts, type AlertEntry } from '../models/alert-log';
+import { quietHere } from '../models/alert-placement';
 import { useAlertStore } from '../state/alert-store';
 import { AlertRow } from './AlertRow';
 import { IconHeading } from '../../../shared/components/IconHeading';
 
-/** Phone portrait: the toasts span the width, just above the instrument bar. */
+/** Phone portrait: the toasts span the width. */
 const PHONE = '@media (max-width: 599px)';
+/** Below the status strip and the page-key row. */
+const TOASTS_TOP_PX = 136;
 
 const useStyles = makeStyles({
   root: { display: 'contents' },
-  // Live alerts sit in the bottom-right corner, out of the way of the instruments, just above the
-  // instrument bar (28 px + its safe-area padding) at every size: the section rail is on the left
-  // now, there is no bottom bar to clear. The strip counter keeps the count in view.
+  // Live alerts sit top right, just below the page keys (strip + page-key row, 136 px), at every
+  // size: the bottom of a page is where its main keys are (CHECK, the Home shortcuts, the map
+  // controls in the thumb zone), and a toast there covered them. The top right holds readouts at
+  // most, never a key a pilot is about to press.
   toasts: {
     position: 'fixed',
     zIndex: 10,
     right: `max(${tokens.spacingHorizontalL}, env(safe-area-inset-right))`,
-    bottom: `calc(29px + ${tokens.spacingVerticalS} + env(safe-area-inset-bottom))`,
+    top: `calc(${String(TOASTS_TOP_PX)}px + env(safe-area-inset-top))`,
     width: 'min(380px, calc(100vw - 32px))',
     display: 'flex',
-    flexDirection: 'column-reverse',
+    flexDirection: 'column',
     gap: tokens.spacingVerticalXS,
     pointerEvents: 'none',
     [PHONE]: {
       right: `max(${tokens.spacingHorizontalS}, env(safe-area-inset-right))`,
       width: `calc(100vw - 2 * ${tokens.spacingHorizontalS})`,
-      bottom: `calc(29px + ${tokens.spacingVerticalXS} + env(safe-area-inset-bottom))`,
     },
   },
   // The full list drops from the strip counter, top right, below the strip.
@@ -38,7 +41,7 @@ const useStyles = makeStyles({
     right: `max(${tokens.spacingHorizontalL}, env(safe-area-inset-right))`,
     width: 'min(480px, calc(100vw - 32px))',
   },
-  live: { display: 'flex', flexDirection: 'column-reverse', gap: tokens.spacingVerticalXS },
+  live: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
   item: {
     pointerEvents: 'auto',
     boxShadow: tokens.shadow8,
@@ -110,9 +113,9 @@ function LiveAlerts({
 }
 
 /**
- * Global alert overlay (docs/architecture/17 §10.4), in one fixed place on every page — the
- * bottom-right corner, compact, so it never covers the instruments: active conditions and recent
- * events, most severe first (nearest the corner), at most three. Warnings use an assertive live
+ * Global alert overlay (docs/architecture/17 §10.4), in one fixed place on every page — top
+ * right, below the page keys, compact, so it never covers a key: active conditions and recent
+ * events (an event fades after `EVENT_SHOWN_MS`), most severe first (on top), at most three. Warnings use an assertive live
  * region, cautions and advisories a polite one. The strip counter opens the full list.
  */
 export function AlertStack() {
@@ -127,7 +130,7 @@ export function AlertStack() {
   const onPanels = PANEL_PAGE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const shown = shownAlerts(entries, now)
     .filter((alert) => !(onMap && alert.source === 'taxi'))
-    .filter((alert) => !(onPanels && alert.severity !== 'warning'))
+    .filter((alert) => alert.severity === 'warning' || !quietHere(alert, pathname, onPanels))
     .slice(0, MAX_SHOWN);
   const close = () => {
     setListOpen(false);

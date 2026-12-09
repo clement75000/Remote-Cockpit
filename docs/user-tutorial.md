@@ -105,7 +105,7 @@ Once paired, do these once and the rest of the app fills itself in:
 
 ## 5. Finding your way around
 
-Every screen has the same frame: a **status strip** at the top, the **section keys**, a row of **page keys** for the current section, the page itself, and an **instrument bar** at the bottom. Only the page scrolls.
+Every screen has the same frame: a **status strip** at the top, the **section keys** (on the left; along the bottom on a phone held upright), a row of **page keys** for the current section, the page itself, and an **instrument bar** at the bottom. Only the page scrolls.
 
 ### The status strip (top)
 
@@ -116,14 +116,15 @@ Everything in the strip is a button that opens the related page.
 | Menu key                               | —                                                        | Shows or hides the section keys |
 | Connection light                       | Simulator link state (connected, degraded, disconnected) | Settings › DIAG                 |
 | Aircraft                               | The aircraft detected                                    | —                               |
-| Phase chip                             | Current flight phase (preflight → parked)                | Home                            |
-| Alert counter                          | Active alerts                                            | The alert list                  |
+| Phase key                              | Current flight phase (preflight → parked)                | The phase timeline and NEXT     |
+| Alert counter                          | Active alerts (a bell when none)                         | The alert list                  |
 | Quick keys **FCU · MAP · EFIS · TAXI** | —                                                        | Those pages, from anywhere      |
 | COM1                                   | Active and standby COM1 frequencies                      | Flight › RADIO                  |
 | VATSIM                                 | Your callsign when your CID is online                    | Online › PILOT                  |
-| Next checklist                         | The checklist that is due                                | That checklist                  |
+| Next checklist (clipboard)             | The checklist that is due                                | That checklist                  |
 | UTC clock                              | Zulu time                                                | —                               |
 | Moon key                               | Night theme on/off                                       | —                               |
+| Full-screen key (Alt+F)                | Full screen on/off, where the browser allows it          | —                               |
 | Gear key                               | —                                                        | Settings                        |
 
 ### The sections

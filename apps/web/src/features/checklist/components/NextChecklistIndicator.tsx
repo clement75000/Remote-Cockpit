@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { useChecklistDefinitions, useChecklistSession } from '../hooks/use-checklists';
 import { checklistUrl } from '../models/checklist-view';
+import { ICONS } from '../../../shared/icons';
 
 const useStyles = makeStyles({
   link: {
@@ -26,6 +27,9 @@ const useStyles = makeStyles({
     '@media (max-width: 767px)': { display: 'none' },
   },
   title: { color: aviationVars.avSelected },
+  // The clipboard says "checklist" even when the label has given way: the cyan title alone
+  // ("TAXI") read as a second flight phase next to the phase key.
+  icon: { flexShrink: 0, color: tokens.colorNeutralForeground3 },
 });
 
 /** Status strip: the next checklist due, one touch from anywhere (docs §8). */
@@ -35,12 +39,14 @@ export function NextChecklistIndicator() {
   const due = useChecklistSession().data?.due ?? null;
   const definition = set?.checklists.find((checklist) => checklist.id === due);
   if (!definition) return null;
+  const Icon = ICONS.checklist;
   return (
     <Link
       className={styles.link}
       to={checklistUrl(definition.id)}
       aria-label={`Next checklist due: ${definition.title}`}
     >
+      <Icon className={styles.icon} aria-hidden="true" />
       <span className={styles.label}>CHECKLIST</span>
       <span className={styles.title}>{definition.title}</span>
     </Link>

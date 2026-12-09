@@ -14,7 +14,7 @@ const useStyles = makeStyles({
 const TYPE_LABELS: Readonly<Record<string, string>> = { FBW_A32NX: 'A32NX', GENERIC: 'AIRCRAFT' };
 
 /**
- * Status-strip aircraft type. The phase is the `PhaseChip`: one phase on screen, the server's
+ * Status-strip aircraft type. The phase is the `PhaseKey`: one phase on screen, the server's
  * procedural phase, never a one-sample regime that could disagree with it (docs/architecture/17 A4).
  */
 export function AircraftIndicator() {
