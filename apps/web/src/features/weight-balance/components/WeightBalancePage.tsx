@@ -176,11 +176,7 @@ export function WeightBalancePage() {
           sendDisabledReason={reason}
           commandStatus={<CommandStatus lifecycle={lifecycle} control="Loadsheet" />}
         />
-        <GuardDialog
-          request={commands.guardRequest}
-          onConfirm={commands.confirmGuard}
-          onCancel={commands.cancelGuard}
-        />
+        <GuardDialog commands={commands} />
       </div>
     </div>
   );

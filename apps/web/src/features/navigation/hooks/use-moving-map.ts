@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { usePushedQuery } from '../../../shared/api/use-server-query';
 import { useCallback, useMemo, useState } from 'react';
 import type { TrafficTarget } from '@remote-cockpit/domain';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
@@ -112,11 +112,7 @@ export function useMovingMap(viewId: MapViewId) {
     plan && activeLegIndex !== null ? (plan.legs[activeLegIndex]?.to.ident ?? null) : null;
 
   // Traffic is pushed over the WebSocket only (no REST bootstrap).
-  const targets = useQuery({
-    queryKey: queryKeys.traffic(),
-    queryFn: (): readonly TrafficTarget[] => [],
-    staleTime: Infinity,
-  }).data;
+  const targets = usePushedQuery<readonly TrafficTarget[]>(queryKeys.traffic(), []).data;
   // VATSIM traffic (Phase 9) beside the simulator's, without the aircraft the simulator already
   // shows (pilot clients inject network traffic as multiplayer aircraft) or the pilot's own.
   const network = useNetworkTraffic(fix, 80, layers.networkTraffic).data?.targets;

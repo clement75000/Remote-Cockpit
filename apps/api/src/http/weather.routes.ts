@@ -1,18 +1,12 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import {
-  MAX_METAR_STATIONS,
-  type PairingService,
-  type WeatherService,
-} from '@remote-cockpit/application';
+import { MAX_METAR_STATIONS, type WeatherService } from '@remote-cockpit/application';
 import { STATION_PATTERN, type MetarResponse } from '@remote-cockpit/shared';
-import { requireDevice } from './auth';
 import { sendProblem } from './problem';
 
 export interface WeatherRoutesOptions {
   /** `null` with `RC_WEATHER=none`. */
   readonly weather: WeatherService | null;
-  readonly pairing: PairingService;
 }
 
 const metarQuery = z.object({
@@ -29,8 +23,6 @@ const metarQuery = z.object({
 
 /** Live METARs (FR-OPS-10, METAR part). Requires pairing. */
 export const weatherRoutes: FastifyPluginAsync<WeatherRoutesOptions> = (server, options) => {
-  server.addHook('onRequest', requireDevice(options.pairing));
-
   server.get('/weather/metar', async (request, reply) => {
     const query = metarQuery.safeParse(request.query);
     if (!query.success)

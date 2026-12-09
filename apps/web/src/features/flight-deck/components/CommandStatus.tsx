@@ -1,5 +1,5 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { aviationVars, useSettleFlash } from '@remote-cockpit/ui';
+import { aviationVars, useSettleFlash, visuallyHidden } from '@remote-cockpit/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { lifecycleText, type ControlLifecycle } from '../models/command-lifecycle';
 
@@ -33,14 +33,7 @@ function useProblemVisible(failed: boolean, key: string): boolean {
 
 const useStyles = makeStyles({
   // Screen readers hear every step (SENDING…, CONFIRMED); the eye gets the control's own glow.
-  spoken: {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    overflow: 'hidden',
-    clipPath: 'inset(50%)',
-    whiteSpace: 'nowrap',
-  },
+  spoken: visuallyHidden,
   /** Zero-height anchor under the control: the bubble below never takes layout space. */
   anchor: { position: 'relative', display: 'block', height: 0, width: '100%' },
   /**

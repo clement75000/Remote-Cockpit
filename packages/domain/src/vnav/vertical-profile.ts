@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@remote-cockpit/shared';
-import { destinationPoint, initialBearing, type GeoPoint } from '../geo';
+import { destinationPoint, initialBearing, toRadians, type GeoPoint } from '../geo';
 import {
   legStart,
   type Constraint,
@@ -277,7 +277,7 @@ function descentPath(
   }
 
   // Backward from the threshold: final approach, level intermediate approach, idle descent.
-  const glide = Math.tan((perf.finalApproachAngleDeg * Math.PI) / 180) * FEET_PER_NM;
+  const glide = Math.tan(toRadians(perf.finalApproachAngleDeg)) * FEET_PER_NM;
   const path = new Array<number>(n + 1).fill(cruiseFt);
   let stage: 'final' | 'level' | 'idle' = 'final';
   let alt = thresholdFt;

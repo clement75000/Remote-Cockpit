@@ -1,16 +1,10 @@
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
-import type {
-  FlightPlanImportError,
-  FlightPlanService,
-  PairingService,
-} from '@remote-cockpit/application';
+import type { FlightPlanImportError, FlightPlanService } from '@remote-cockpit/application';
 import { planFileImportRequestSchema, simBriefImportRequestSchema } from '@remote-cockpit/shared';
-import { requireDevice } from './auth';
-import { sendProblem } from './problem';
+import { parseOr400, sendProblem } from './problem';
 
 export interface FlightPlanRoutesOptions {
   readonly flightPlans: FlightPlanService;
-  readonly pairing: PairingService;
 }
 
 function sendImportError(reply: FastifyReply, error: FlightPlanImportError): FastifyReply {
@@ -55,7 +49,6 @@ export const flightPlanRoutes: FastifyPluginAsync<FlightPlanRoutesOptions> = asy
   server,
   options,
 ) => {
-  server.addHook('onRequest', requireDevice(options.pairing));
   await options.flightPlans.ready();
 
   // The domain plan is the wire format (contract-tested against flightPlanResponseSchema).
@@ -65,30 +58,21 @@ export const flightPlanRoutes: FastifyPluginAsync<FlightPlanRoutesOptions> = asy
   }));
 
   server.post('/flight-plan/simbrief', async (request, reply) => {
-    const body = simBriefImportRequestSchema.safeParse(request.body);
-    if (!body.success)
-      return sendProblem(
-        reply,
-        400,
-        'INVALID_REQUEST',
-        'Invalid SimBrief request',
-        'Give a SimBrief username or numeric pilot ID.',
-      );
-    const result = await options.flightPlans.importSimBrief(body.data);
+    const body = parseOr400(reply, simBriefImportRequestSchema, request.body, {
+      title: 'Invalid SimBrief request',
+      detail: 'Give a SimBrief username or numeric pilot ID.',
+    });
+    if (!body) return reply;
+    const result = await options.flightPlans.importSimBrief(body);
     return result.ok ? { plan: result.value } : sendImportError(reply, result.error);
   });
 
   server.post('/flight-plan/plan-file', async (request, reply) => {
-    const body = planFileImportRequestSchema.safeParse(request.body);
-    if (!body.success)
-      return sendProblem(
-        reply,
-        400,
-        'INVALID_REQUEST',
-        'Invalid flight plan file request',
-        body.error.issues[0]?.message,
-      );
-    const result = await options.flightPlans.importPlanFile(body.data.content);
+    const body = parseOr400(reply, planFileImportRequestSchema, request.body, {
+      title: 'Invalid flight plan file request',
+    });
+    if (!body) return reply;
+    const result = await options.flightPlans.importPlanFile(body.content);
     return result.ok ? { plan: result.value } : sendImportError(reply, result.error);
   });
 

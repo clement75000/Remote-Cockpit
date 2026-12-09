@@ -4,6 +4,8 @@ import {
   nauticalMilesToMeters,
   type GeoPoint,
   type NauticalMiles,
+  METERS_PER_NAUTICAL_MILE,
+  wrapDegrees,
 } from '@remote-cockpit/domain';
 
 /**
@@ -20,7 +22,6 @@ export const RANGE_RING_COUNT = 4;
 const SEGMENTS = 96;
 const EARTH_CIRCUMFERENCE_M = 40_075_016.686;
 const TILE_SIZE_PX = 512;
-const METERS_PER_NM = 1852;
 /** The labels move to the right of the screen when the track points within this of the left. */
 const LABEL_TRACK_CLEARANCE_DEG = 45;
 
@@ -59,7 +60,7 @@ export function metersPerPixel(zoom: number, latitude: number): number {
  * fit within half the shorter side of the map.
  */
 export function rangeRingStepNm(zoom: number, latitude: number, viewportPx: number): NauticalMiles {
-  const visibleNm = (metersPerPixel(zoom, latitude) * viewportPx) / 2 / METERS_PER_NM;
+  const visibleNm = (metersPerPixel(zoom, latitude) * viewportPx) / 2 / METERS_PER_NAUTICAL_MILE;
   const target = visibleNm / RANGE_RING_COUNT;
   let step: number = RANGE_RING_STEPS_NM[0];
   for (const candidate of RANGE_RING_STEPS_NM) if (candidate <= target) step = candidate;
@@ -67,22 +68,20 @@ export function rangeRingStepNm(zoom: number, latitude: number, viewportPx: numb
 }
 
 /**
- * `lon` moved by whole turns to lie within 180° of `reference`: a ring crossing the antimeridian
- * then stays one continuous line instead of jumping from +180 to -180 across the whole map.
- */
-const normalize = (deg: number): number => ((deg % 360) + 360) % 360;
-
-/**
  * True bearing of the ring labels for a map rotated by `mapBearing`: screen left, so they stay put
  * while the aircraft turns, or screen right while the `track` vector points within 45° of the
  * left, so they never sit under it. Whole degrees.
  */
 export function rangeRingLabelBearing(mapBearing: number, track: number): number {
-  const left = normalize(Math.round(mapBearing) - 90);
-  const offTrack = Math.abs(((normalize(track - left) + 180) % 360) - 180);
-  return offTrack < LABEL_TRACK_CLEARANCE_DEG ? normalize(left + 180) : left;
+  const left = wrapDegrees(Math.round(mapBearing) - 90);
+  const offTrack = Math.abs(((wrapDegrees(track - left) + 180) % 360) - 180);
+  return offTrack < LABEL_TRACK_CLEARANCE_DEG ? wrapDegrees(left + 180) : left;
 }
 
+/**
+ * `lon` moved by whole turns to lie within 180° of `reference`: a ring crossing the antimeridian
+ * then stays one continuous line instead of jumping from +180 to -180 across the whole map.
+ */
 const unwrapLon = (lon: number, reference: number): number =>
   lon + 360 * Math.round((reference - lon) / 360);
 

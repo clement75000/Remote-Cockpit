@@ -3,7 +3,6 @@ import type {
   ChecklistService,
   ChecklistSnapshot,
   ChecklistUpdateError,
-  PairingService,
 } from '@remote-cockpit/application';
 import type { ChecklistSet } from '@remote-cockpit/checklist';
 import {
@@ -11,12 +10,10 @@ import {
   type ChecklistSessionDto,
   type ChecklistSetDto,
 } from '@remote-cockpit/shared';
-import { requireDevice } from './auth';
-import { sendProblem } from './problem';
+import { parseOr400, sendProblem } from './problem';
 
 export interface ChecklistRoutesOptions {
   readonly checklists: ChecklistService;
-  readonly pairing: PairingService;
 }
 
 /** Definitions on the wire: sensors stay on the server, the client only learns which items sense. */
@@ -83,9 +80,8 @@ interface ItemParams extends ChecklistParams {
  */
 export const checklistRoutes: FastifyPluginAsync<ChecklistRoutesOptions> = async (
   server,
-  { checklists, pairing },
+  { checklists },
 ) => {
-  server.addHook('onRequest', requireDevice(pairing));
   await checklists.ready();
 
   server.get('/checklists', () => toChecklistSetDto(checklists.definitions()));
@@ -95,18 +91,13 @@ export const checklistRoutes: FastifyPluginAsync<ChecklistRoutesOptions> = async
   server.put<{ Params: ItemParams }>(
     '/checklists/session/:checklistId/items/:itemId',
     (request, reply) => {
-      const body = setChecklistItemRequestSchema.safeParse(request.body);
-      if (!body.success) {
-        return sendProblem(
-          reply,
-          400,
-          'INVALID_REQUEST',
-          'Invalid checklist item update',
-          'Give a status: pending, checked or skipped.',
-        );
-      }
+      const body = parseOr400(reply, setChecklistItemRequestSchema, request.body, {
+        title: 'Invalid checklist item update',
+        detail: 'Give a status: pending, checked or skipped.',
+      });
+      if (!body) return reply;
       const { checklistId, itemId } = request.params;
-      const result = checklists.setItem(checklistId, itemId, body.data.status);
+      const result = checklists.setItem(checklistId, itemId, body.status);
       return result.ok ? toChecklistSessionDto(result.value) : sendUpdateError(reply, result.error);
     },
   );

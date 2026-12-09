@@ -6,7 +6,6 @@ export type TakeoffConf = '1+F' | '2' | '3';
 export type LandingConf = '3' | 'FULL';
 export type FlapConf = TakeoffConf | LandingConf;
 
-export const TAKEOFF_CONFS: readonly TakeoffConf[] = ['1+F', '2', '3'];
 export const LANDING_CONFS: readonly LandingConf[] = ['3', 'FULL'];
 
 /**

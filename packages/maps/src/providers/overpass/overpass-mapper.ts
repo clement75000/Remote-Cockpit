@@ -1,4 +1,4 @@
-import type { GeoPoint } from '@remote-cockpit/domain';
+import { type GeoPoint, METERS_PER_FOOT, toRadians } from '@remote-cockpit/domain';
 import type {
   AirportSourceData,
   AirportSummary,
@@ -72,7 +72,7 @@ export function aerodromeBoundingBox(aerodrome: Aerodrome): BoundingBox | null {
   }
   const reference = aerodromeReference(aerodrome);
   if (!reference) return null;
-  const lonHalf = POINT_AERODROME_HALF_SIZE_DEG / Math.cos((reference.lat * Math.PI) / 180);
+  const lonHalf = POINT_AERODROME_HALF_SIZE_DEG / Math.cos(toRadians(reference.lat));
   return {
     south: reference.lat - POINT_AERODROME_HALF_SIZE_DEG,
     west: reference.lon - lonHalf,
@@ -88,7 +88,7 @@ export function parseWidth(value: string | undefined): number | null {
   if (!match?.[1]) return null;
   const amount = Number(match[1]);
   const unit = match[2]?.toLowerCase();
-  const metres = unit === 'ft' || unit === "'" ? amount * 0.3048 : amount;
+  const metres = unit === 'ft' || unit === "'" ? amount * METERS_PER_FOOT : amount;
   return metres > 0 && metres < 200 ? metres : null;
 }
 

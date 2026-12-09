@@ -1,6 +1,6 @@
 import { Tooltip, makeStyles, tokens } from '@fluentui/react-components';
 import { Link } from 'react-router';
-import { StatusLight, aviationVars, touchTarget } from '@remote-cockpit/ui';
+import { StatusLight, aviationVars, touchTarget, visuallyHidden } from '@remote-cockpit/ui';
 import { useSimulatorConnection } from '../../shared/api/use-telemetry-queries';
 import { toConnectionViewModel, type ConnectionQueryState } from './connection-view-model';
 
@@ -21,14 +21,7 @@ const useStyles = makeStyles({
   },
   // Below desktop width (phones, tablets) shows the light only; the label stays in the accessibility tree and the tooltip.
   label: {
-    '@media (max-width: 1023px), (max-height: 499px)': {
-      position: 'absolute',
-      width: '1px',
-      height: '1px',
-      overflow: 'hidden',
-      clipPath: 'inset(50%)',
-      whiteSpace: 'nowrap',
-    },
+    '@media (max-width: 1023px), (max-height: 499px)': visuallyHidden,
   },
 });
 

@@ -1,5 +1,6 @@
 import { distanceBetween, initialBearing, trackPosition, type GeoPoint } from '../geo';
 import type { Ofp } from './ofp';
+import { METERS_PER_NAUTICAL_MILE } from '../units';
 
 /**
  * Flight plan (docs/architecture/04-domain-model.md §6.6, FR-NAV-09). Part of the shared kernel:
@@ -160,7 +161,6 @@ export interface FlightPlanInput {
   readonly ofp?: Ofp | null;
 }
 
-const METERS_PER_NM = 1852;
 const round1 = (value: number): number => Math.round(value * 10) / 10;
 
 /** The procedure name of the first leg in `segment`, e.g. the SID `LGL5A`. */
@@ -187,7 +187,7 @@ export function buildFlightPlan(input: FlightPlanInput): FlightPlan {
   const legs: FlightPlanLeg[] = [];
   let from = routeStart(origin);
   for (const waypoint of input.waypoints) {
-    const distanceNm = distanceBetween(from, waypoint.position) / METERS_PER_NM;
+    const distanceNm = distanceBetween(from, waypoint.position) / METERS_PER_NAUTICAL_MILE;
     legs.push({
       to: {
         ident: waypoint.ident,
@@ -251,9 +251,9 @@ function distanceAlongPlan(
   let from = origin;
   for (const leg of legs) {
     const { crossTrack, alongTrack } = trackPosition(from, leg.to.position, point);
-    const alongNm = Math.max(0, Math.min(leg.distanceNm, alongTrack / METERS_PER_NM));
-    const offTrack = Math.abs(crossTrack) / METERS_PER_NM;
-    const outside = alongTrack < 0 || alongTrack / METERS_PER_NM > leg.distanceNm;
+    const alongNm = Math.max(0, Math.min(leg.distanceNm, alongTrack / METERS_PER_NAUTICAL_MILE));
+    const offTrack = Math.abs(crossTrack) / METERS_PER_NAUTICAL_MILE;
+    const outside = alongTrack < 0 || alongTrack / METERS_PER_NAUTICAL_MILE > leg.distanceNm;
     const score = offTrack + (outside ? 1_000 : 0);
     if (score < best.offTrack) best = { offTrack: score, along: before + alongNm };
     before += leg.distanceNm;

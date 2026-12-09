@@ -97,6 +97,7 @@ Layering is enforced by `eslint.config.js` (see [ADR-0002](docs/adr/0002-clean-a
 - Domain/application coverage ≥ 80% (enforced by Vitest thresholds).
 - Tests live next to the code (`*.test.ts`) or in the feature's `tests/` folder.
 - Every simulator provider must pass the provider contract suite (`@remote-cockpit/application/testing`).
+- Shared fixtures live in `testing/` entry points: `@remote-cockpit/domain/testing` (a cold & dark A320 cockpit) and `@remote-cockpit/application/testing` (fakes, the sample cockpit, the contract suite). Production code never imports them.
 
 ## Definition of Done
 

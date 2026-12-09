@@ -50,11 +50,7 @@ export function GroundPage() {
       ) : null}
       {can('groundServices') ? <GroundServicesPanel systems={systems} commands={commands} /> : null}
       {can('pushback') ? <PushbackPanel systems={systems} commands={commands} /> : null}
-      <GuardDialog
-        request={commands.guardRequest}
-        onConfirm={commands.confirmGuard}
-        onCancel={commands.cancelGuard}
-      />
+      <GuardDialog commands={commands} />
     </div>
   );
 }

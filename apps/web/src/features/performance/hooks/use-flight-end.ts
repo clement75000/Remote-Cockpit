@@ -1,9 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-import { airportResponseSchema } from '@remote-cockpit/shared';
-import { getJson } from '../../../shared/api/http-client';
-import { queryKeys } from '../../../shared/api/query-keys';
-import { usePairingStore } from '../../../shared/state/pairing-store';
-import { useFlightPlan } from '../../navigation';
+import { useAirportLayout, useFlightPlan } from '../../navigation';
 import { useMetars } from '../../weather';
 import { useAircraftLoad, usePlannedWeights } from '../../weight-balance';
 import type { FlightEnd } from '../models/prefill';
@@ -14,18 +9,10 @@ import type { FlightEnd } from '../models/prefill';
  * weight. `null` without an active flight plan.
  */
 export function useFlightEnd(end: 'departure' | 'arrival'): FlightEnd | null {
-  const paired = usePairingStore((state) => state.token !== null);
   const plan = useFlightPlan().data ?? null;
   const airport = plan ? (end === 'departure' ? plan.origin : plan.destination) : null;
   const icao = airport?.icao ?? null;
-  const layout = useQuery({
-    queryKey: queryKeys.airport(icao),
-    queryFn: ({ signal }) =>
-      getJson(`/api/v1/airports/${encodeURIComponent(icao ?? '')}`, airportResponseSchema, signal),
-    enabled: paired && icao !== null,
-    staleTime: 60 * 60 * 1000,
-    retry: false,
-  });
+  const layout = useAirportLayout(icao, false);
   const metars = useMetars(icao ? [icao] : []);
   const planned = usePlannedWeights();
   const load = useAircraftLoad().data ?? null;

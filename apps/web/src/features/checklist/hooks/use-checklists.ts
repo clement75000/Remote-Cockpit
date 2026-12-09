@@ -1,4 +1,3 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import {
   checklistSessionDtoSchema,
@@ -6,38 +5,25 @@ import {
   type ChecklistSessionDto,
   type SetChecklistItemRequest,
 } from '@remote-cockpit/shared';
-import { deleteJson, getJson, putJson } from '../../../shared/api/http-client';
+import { deleteJson, putJson } from '../../../shared/api/http-client';
 import { queryKeys } from '../../../shared/api/query-keys';
-import { usePairingStore } from '../../../shared/state/pairing-store';
+import { useLiveQuery, useOptimisticMutation } from '../../../shared/api/use-server-query';
 import { withChecklistReset, withItemStatus } from '../models/checklist-view';
 
 /** The aircraft's normal checklists. Static data: fetched once. */
-export function useChecklistDefinitions() {
-  const paired = usePairingStore((state) => state.token !== null);
-  return useQuery({
-    queryKey: queryKeys.checklists(),
-    queryFn: ({ signal }) => getJson('/api/v1/checklists', checklistSetDtoSchema, signal),
-    enabled: paired,
-    staleTime: Infinity,
-    retry: false,
-  });
-}
+export const useChecklistDefinitions = () =>
+  useLiveQuery(queryKeys.checklists(), '/api/v1/checklists', checklistSetDtoSchema);
 
 /**
  * Progress of the current flight: bootstrapped over REST, then pushed by the server on the
  * `checklist` channel (sensed items, other devices, the due checklist).
  */
-export function useChecklistSession() {
-  const paired = usePairingStore((state) => state.token !== null);
-  return useQuery({
-    queryKey: queryKeys.checklistSession(),
-    queryFn: ({ signal }) =>
-      getJson('/api/v1/checklists/session', checklistSessionDtoSchema, signal),
-    enabled: paired,
-    staleTime: Infinity,
-    retry: false,
-  });
-}
+export const useChecklistSession = () =>
+  useLiveQuery(
+    queryKeys.checklistSession(),
+    '/api/v1/checklists/session',
+    checklistSessionDtoSchema,
+  );
 
 type ChecklistUpdate =
   | {
@@ -84,26 +70,11 @@ function optimistic(session: ChecklistSessionDto, update: ChecklistUpdate): Chec
  * tap shows at once; the server's answer (or its push) then replaces it, and a failure rolls back.
  */
 export function useChecklistActions() {
-  const queryClient = useQueryClient();
-  const key = queryKeys.checklistSession();
-  const mutation = useMutation({
+  const mutation = useOptimisticMutation({
+    queryKey: queryKeys.checklistSession(),
     mutationKey: queryKeys.updateChecklist(),
     mutationFn: send,
-    onMutate: async (update) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<ChecklistSessionDto>(key);
-      if (previous) queryClient.setQueryData(key, optimistic(previous, update));
-      return { previous };
-    },
-    onError: (_error, _update, context) => {
-      if (context?.previous) queryClient.setQueryData(key, context.previous);
-    },
-    onSuccess: (session) => {
-      // A later tap still in flight keeps its optimistic value; its own answer follows.
-      if (queryClient.isMutating({ mutationKey: queryKeys.updateChecklist() }) <= 1) {
-        queryClient.setQueryData(key, session);
-      }
-    },
+    apply: optimistic,
   });
   const { mutate } = mutation;
   return {

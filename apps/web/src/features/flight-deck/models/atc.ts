@@ -2,7 +2,6 @@ import {
   LANDING_ELEVATION_RANGE,
   feet,
   type Feet,
-  type ManVsDirection,
   type TcasMode,
   type TcasTraffic,
   type TransponderMode,
@@ -46,14 +45,6 @@ export function landingElevationAfter(current: number | null, direction: 1 | -1)
 
 export const formatLandingElevation = (elevation: number | null): string =>
   elevation === null ? 'AUTO' : `${String(Math.round(elevation))} ft`;
-
-export const MAN_VS_KEYS: readonly {
-  readonly direction: ManVsDirection;
-  readonly label: string;
-}[] = [
-  { direction: 'up', label: 'UP' },
-  { direction: 'dn', label: 'DN' },
-];
 
 /** LDG ELEV knob: AUTO at the left stop, then -2 000 to 14 000 ft in 500 ft detents. */
 export const LDG_ELEV_DETENT = 500;

@@ -1,6 +1,7 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import type { ReactNode } from 'react';
+import { panelLegend } from './control-styles';
 
 const useStyles = makeStyles({
   root: { display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch' },
@@ -15,11 +16,7 @@ const useStyles = makeStyles({
     lineHeight: tokens.lineHeightBase200,
     minHeight: `calc(${tokens.lineHeightBase200} * 2 - ${tokens.spacingVerticalXS})`,
     marginBottom: tokens.spacingVerticalXXS,
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.08em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(),
   },
   /** The frame printed around the buttons only. */
   buttons: {

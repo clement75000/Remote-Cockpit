@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { PairingService } from '@remote-cockpit/application';
 import { assertNever, pairingRequestSchema, type PairingResponse } from '@remote-cockpit/shared';
-import { sendProblem } from './problem';
+import { parseOr400, sendProblem } from './problem';
 
 export interface PairingRoutesOptions {
   readonly pairing: PairingService;
@@ -10,17 +10,11 @@ export interface PairingRoutesOptions {
 /** `POST /api/v1/pairing`: exchange the code shown on the sim PC for a device token. */
 export const pairingRoutes: FastifyPluginAsync<PairingRoutesOptions> = (server, { pairing }) => {
   server.post('/pairing', async (request, reply) => {
-    const body = pairingRequestSchema.safeParse(request.body);
-    if (!body.success) {
-      return sendProblem(
-        reply,
-        400,
-        'INVALID_REQUEST',
-        'Invalid pairing request',
-        body.error.issues[0]?.message,
-      );
-    }
-    const result = await pairing.pair(body.data.code, body.data.deviceName);
+    const body = parseOr400(reply, pairingRequestSchema, request.body, {
+      title: 'Invalid pairing request',
+    });
+    if (!body) return reply;
+    const result = await pairing.pair(body.code, body.deviceName);
     if (result.ok) {
       request.log.info(
         { deviceId: result.value.device.id, name: result.value.device.name },

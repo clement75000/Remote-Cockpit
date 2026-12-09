@@ -1,4 +1,9 @@
-import { distanceBetween, type GeoPoint, type TrafficTarget } from '@remote-cockpit/domain';
+import {
+  distanceBetween,
+  type GeoPoint,
+  type TrafficTarget,
+  wrapDegrees,
+} from '@remote-cockpit/domain';
 import type { NearbyObject, SimVarDefinition } from './session';
 
 /** Anti-corruption layer: SimConnect variables of other aircraft → traffic targets. */
@@ -46,7 +51,7 @@ export function toTrafficTarget(object: NearbyObject): TrafficTarget | null {
     aircraftType: aircraftType(text(model)),
     position: { lat: latitude, lon: longitude },
     altitudeFt: Math.round(num(altitude) ?? 0),
-    headingTrue: (((num(heading) ?? 0) % 360) + 360) % 360,
+    headingTrue: wrapDegrees(num(heading) ?? 0),
     groundSpeedKt: Math.round(num(speed) ?? 0),
     verticalSpeedFpm: Math.round(num(vs) ?? 0),
     onGround: num(onGround) === 1,

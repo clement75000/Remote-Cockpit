@@ -9,7 +9,8 @@ import { aircraftTypeIdSchema } from './aircraft';
 
 export const SIMULATION_ONLY_LABEL = 'SIMULATION USE ONLY - NOT FOR REAL-WORLD OPERATIONS';
 
-const runwayConditionSchema = z.union([
+/** ICAO runway condition code (RWYCC): 6 dry … 1 poor. */
+export const runwayConditionSchema = z.union([
   z.literal(6),
   z.literal(5),
   z.literal(4),

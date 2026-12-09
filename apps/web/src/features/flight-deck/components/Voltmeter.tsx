@@ -1,6 +1,7 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
 import { SegmentDisplay } from './SegmentDisplay';
+import { panelLegend } from './control-styles';
 
 const useStyles = makeStyles({
   root: {
@@ -10,11 +11,7 @@ const useStyles = makeStyles({
     gap: tokens.spacingVerticalXXS,
   },
   label: {
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.08em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(),
   },
   /** The frame printed round the bezel on the panel: a light outline, panel paint inside it. */
   frame: {

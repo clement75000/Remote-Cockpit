@@ -14,48 +14,45 @@ const useStyles = makeStyles({
   action: { minHeight: touchTarget.flightControl, minWidth: '140px' },
 });
 
-export interface ConfirmRequest {
-  readonly title: string;
-  readonly detail: string;
-  readonly confirmLabel: string;
+export interface ConfirmDialogProps {
+  readonly open: boolean;
+  readonly title: string | undefined;
+  readonly detail: string | undefined;
+  readonly confirmLabel: string | undefined;
+  readonly titleClassName?: string;
   readonly onConfirm: () => void;
+  readonly onCancel: () => void;
 }
 
-/** Confirmation before wiping progress (UF-5 "reset (confirm)"). Cancel takes the focus. */
-export function ConfirmDialog({
-  request,
-  onClose,
-}: {
-  readonly request: ConfirmRequest | null;
-  readonly onClose: () => void;
-}) {
+/**
+ * An explicit second action before something hard to undo (a guarded command, a reset). Cancel
+ * comes first, so it takes the initial focus.
+ */
+export function ConfirmDialog(props: ConfirmDialogProps) {
   const styles = useStyles();
   return (
     <Dialog
-      open={request !== null}
+      open={props.open}
       modalType="alert"
       onOpenChange={(_event, data) => {
-        if (!data.open) onClose();
+        if (!data.open) props.onCancel();
       }}
     >
       <DialogSurface>
         <DialogBody>
-          <DialogTitle>{request?.title}</DialogTitle>
-          <DialogContent>{request?.detail}</DialogContent>
+          <DialogTitle className={props.titleClassName}>{props.title}</DialogTitle>
+          <DialogContent>{props.detail}</DialogContent>
           <DialogActions>
-            <Button className={styles.action} size="large" onClick={onClose}>
+            <Button className={styles.action} size="large" onClick={props.onCancel}>
               Cancel
             </Button>
             <Button
               className={styles.action}
               size="large"
               appearance="primary"
-              onClick={() => {
-                request?.onConfirm();
-                onClose();
-              }}
+              onClick={props.onConfirm}
             >
-              {request?.confirmLabel}
+              {props.confirmLabel}
             </Button>
           </DialogActions>
         </DialogBody>

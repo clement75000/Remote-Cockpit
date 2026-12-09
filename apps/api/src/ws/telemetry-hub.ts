@@ -124,9 +124,7 @@ export class TelemetryHub {
       case 'aircraft.load':
         return toAircraftLoadDto(options.aircraftState.load());
       case 'commands':
-        return options.commands
-          ? toCommandLogDto(options.commands.recent(), options.commands.latency())
-          : toCommandLogDto([], { samples: 0, p50: null, p95: null, max: null });
+        return toCommandLogDto(options.commands);
       case 'checklist':
         return toChecklistSessionDto(options.checklists.snapshot());
       case 'network':

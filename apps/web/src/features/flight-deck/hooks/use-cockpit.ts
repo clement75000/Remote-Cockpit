@@ -1,47 +1,21 @@
-import { useQuery } from '@tanstack/react-query';
 import { autoflightDtoSchema, commandLogDtoSchema, systemsDtoSchema } from '@remote-cockpit/shared';
 import type { Capability } from '@remote-cockpit/domain';
-import { getJson } from '../../../shared/api/http-client';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { useAircraftIdentity } from '../../../shared/api/use-telemetry-queries';
-import { usePairingStore } from '../../../shared/state/pairing-store';
+import { useLiveQuery } from '../../../shared/api/use-server-query';
 
 /**
  * Flight deck read-back and the command log: bootstrapped over REST, then kept current by the
  * WebSocket (`aircraft.autoflight`, `aircraft.systems`, `commands`) through the telemetry bridge.
  */
-export function useAutoflight() {
-  const paired = usePairingStore((state) => state.token !== null);
-  return useQuery({
-    queryKey: queryKeys.autoflight(),
-    queryFn: ({ signal }) => getJson('/api/v1/aircraft/autoflight', autoflightDtoSchema, signal),
-    enabled: paired,
-    staleTime: Infinity,
-    retry: false,
-  });
-}
+export const useAutoflight = () =>
+  useLiveQuery(queryKeys.autoflight(), '/api/v1/aircraft/autoflight', autoflightDtoSchema);
 
-export function useSystems() {
-  const paired = usePairingStore((state) => state.token !== null);
-  return useQuery({
-    queryKey: queryKeys.systems(),
-    queryFn: ({ signal }) => getJson('/api/v1/aircraft/systems', systemsDtoSchema, signal),
-    enabled: paired,
-    staleTime: Infinity,
-    retry: false,
-  });
-}
+export const useSystems = () =>
+  useLiveQuery(queryKeys.systems(), '/api/v1/aircraft/systems', systemsDtoSchema);
 
-export function useCommandLog() {
-  const paired = usePairingStore((state) => state.token !== null);
-  return useQuery({
-    queryKey: queryKeys.commandLog(),
-    queryFn: ({ signal }) => getJson('/api/v1/commands', commandLogDtoSchema, signal),
-    enabled: paired,
-    staleTime: Infinity,
-    retry: false,
-  });
-}
+export const useCommandLog = () =>
+  useLiveQuery(queryKeys.commandLog(), '/api/v1/commands', commandLogDtoSchema);
 
 /**
  * Capability gating (FR-PLT-03): modules the aircraft cannot do are hidden. Until the aircraft

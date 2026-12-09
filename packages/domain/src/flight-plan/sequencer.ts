@@ -1,4 +1,11 @@
-import { distanceBetween, trackPosition, type GeoPoint } from '../geo';
+import {
+  distanceBetween,
+  headingDifference,
+  toRadians,
+  trackPosition,
+  type GeoPoint,
+} from '../geo';
+import { METERS_PER_NAUTICAL_MILE, METERS_PER_SECOND_PER_KNOT } from '../units';
 import { legStart, type FlightPlan, type FlightPlanLeg } from './flight-plan';
 
 /**
@@ -29,8 +36,6 @@ export interface FlightPlanProgress {
   readonly complete: boolean;
 }
 
-const METERS_PER_NM = 1852;
-const KT_TO_MPS = METERS_PER_NM / 3600;
 const G = 9.80665;
 /** Standard bank angle used by FMS turn prediction. */
 const BANK_DEG = 25;
@@ -46,11 +51,6 @@ const AT_ORIGIN_NM = 5;
 const AT_DESTINATION_NM = 2;
 const MIN_GROUND_SPEED_FOR_ETE_KT = 30;
 
-const courseChange = (a: number, b: number): number => {
-  const d = Math.abs((((b - a) % 360) + 360) % 360);
-  return d > 180 ? 360 - d : d;
-};
-
 /** Distance before the waypoint at which a fly-by turn onto the next leg starts. */
 export function turnAnticipationNm(
   inbound: FlightPlanLeg,
@@ -58,11 +58,11 @@ export function turnAnticipationNm(
   groundSpeedKt: number,
 ): number {
   if (!outbound) return 0;
-  const change = courseChange(inbound.courseTrue, outbound.courseTrue);
+  const change = headingDifference(inbound.courseTrue, outbound.courseTrue);
   if (change > MAX_FLY_BY_TURN_DEG || groundSpeedKt <= 0) return 0;
-  const speed = groundSpeedKt * KT_TO_MPS;
-  const radius = (speed * speed) / (G * Math.tan((BANK_DEG * Math.PI) / 180));
-  const anticipation = (radius * Math.tan(((change / 2) * Math.PI) / 180)) / METERS_PER_NM;
+  const speed = groundSpeedKt * METERS_PER_SECOND_PER_KNOT;
+  const radius = (speed * speed) / (G * Math.tan(toRadians(BANK_DEG)));
+  const anticipation = (radius * Math.tan(toRadians(change / 2))) / METERS_PER_NAUTICAL_MILE;
   return Math.min(MAX_ANTICIPATION_NM, anticipation);
 }
 
@@ -78,9 +78,9 @@ function legFix(plan: FlightPlan, index: number, position: GeoPoint): LegFix | n
   const from = legStart(plan, index);
   const { crossTrack, alongTrack } = trackPosition(from, leg.to.position, position);
   return {
-    crossTrackNm: crossTrack / METERS_PER_NM,
-    alongNm: alongTrack / METERS_PER_NM,
-    lengthNm: distanceBetween(from, leg.to.position) / METERS_PER_NM,
+    crossTrackNm: crossTrack / METERS_PER_NAUTICAL_MILE,
+    alongNm: alongTrack / METERS_PER_NAUTICAL_MILE,
+    lengthNm: distanceBetween(from, leg.to.position) / METERS_PER_NAUTICAL_MILE,
   };
 }
 
@@ -103,7 +103,8 @@ function bestLegFrom(
 }
 
 function initialLeg(plan: FlightPlan, sample: PlanSample): number {
-  const fromOrigin = distanceBetween(sample.position, plan.origin.position) / METERS_PER_NM;
+  const fromOrigin =
+    distanceBetween(sample.position, plan.origin.position) / METERS_PER_NAUTICAL_MILE;
   if (sample.onGround && fromOrigin < AT_ORIGIN_NM) return 0;
   const best = bestLegFrom(plan, 0, sample.position, RESYNC_CROSS_TRACK_NM);
   if (best !== null) return best;
@@ -142,12 +143,13 @@ export function progressAtLeg(
   const leg = plan.legs[index];
   const fix = legFix(plan, index, sample.position);
   const distanceToNextNm = leg
-    ? distanceBetween(sample.position, leg.to.position) / METERS_PER_NM
+    ? distanceBetween(sample.position, leg.to.position) / METERS_PER_NAUTICAL_MILE
     : 0;
   const remainingAfter = plan.legs
     .slice(index + 1, last + 1)
     .reduce((total, l) => total + l.distanceNm, 0);
-  const toDestination = distanceBetween(sample.position, plan.destination.position) / METERS_PER_NM;
+  const toDestination =
+    distanceBetween(sample.position, plan.destination.position) / METERS_PER_NAUTICAL_MILE;
   const complete = index >= last && sample.onGround && toDestination <= AT_DESTINATION_NM;
   return {
     activeLegIndex: index,

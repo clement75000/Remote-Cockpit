@@ -1,4 +1,4 @@
-import { distanceBetween, type GeoPoint } from '@remote-cockpit/domain';
+import { distanceBetween, type GeoPoint, toRadians } from '@remote-cockpit/domain';
 import {
   buildAirport,
   parseIcao,
@@ -73,7 +73,7 @@ function footprintOf(data: AirportSourceData): Footprint {
       east = Math.max(east, lon);
     }
   const dLat = FOOTPRINT_MARGIN_M / METRES_PER_DEG_LAT;
-  const dLon = dLat / Math.max(Math.cos((data.reference.lat * Math.PI) / 180), 0.01);
+  const dLon = dLat / Math.max(Math.cos(toRadians(data.reference.lat)), 0.01);
   return {
     summary: { icao: data.icao, name: data.name, reference: data.reference },
     provider: data.source.provider,

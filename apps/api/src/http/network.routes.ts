@@ -6,7 +6,6 @@ import type {
   MemberView,
   NetworkStatus,
   OnlineNetworkService,
-  PairingService,
   StationsView,
 } from '@remote-cockpit/application';
 import {
@@ -27,13 +26,11 @@ import {
   type NetworkStationsDto,
   type NetworkStatusDto,
 } from '@remote-cockpit/shared';
-import { requireDevice } from './auth';
 import { sendProblem } from './problem';
 
 export interface NetworkRoutesOptions {
   /** `null` with `RC_NETWORK=none`. */
   readonly network: OnlineNetworkService | null;
-  readonly pairing: PairingService;
 }
 
 /** Largest traffic radius a client may ask for (the map shows up to ~160 NM across). */
@@ -192,8 +189,6 @@ const unavailable = (reply: FastifyReply, status: NetworkStatus) =>
 
 /** Online network (FR-NET-02..05, docs/architecture/11-api-design.md). Requires pairing. */
 export const networkRoutes: FastifyPluginAsync<NetworkRoutesOptions> = (server, options) => {
-  server.addHook('onRequest', requireDevice(options.pairing));
-
   server.get('/network', () => toNetworkStatusDto(options.network?.status() ?? null));
 
   const service = options.network;

@@ -162,11 +162,7 @@ export function RadiosPage() {
           <CardCameraContext.Provider value={false}>
             <AtcPanel radios={radios} commands={commands} />
           </CardCameraContext.Provider>
-          <GuardDialog
-            request={commands.guardRequest}
-            onConfirm={commands.confirmGuard}
-            onCancel={commands.cancelGuard}
-          />
+          <GuardDialog commands={commands} />
         </div>
       </div>
     </PanelMaterial>

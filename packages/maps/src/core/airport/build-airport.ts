@@ -1,4 +1,10 @@
-import { distanceBetween, initialBearing, type GeoPoint } from '@remote-cockpit/domain';
+import {
+  distanceBetween,
+  initialBearing,
+  type GeoPoint,
+  METERS_PER_FOOT,
+  headingDifference,
+} from '@remote-cockpit/domain';
 import type {
   Airport,
   AirportArea,
@@ -10,7 +16,7 @@ import type {
   Taxiway,
 } from './airport';
 import { projectOnPolyline, projectionAt } from './planar';
-import { formatDesignator, headingDifference, parseDesignator, runwayEnds } from './runway';
+import { formatDesignator, parseDesignator, runwayEnds } from './runway';
 import { buildTaxiGraph, connectedComponentSizes } from './taxi-graph';
 
 /** Widths used when the source omits them: ICAO code C/D values, typical for an A320. */
@@ -22,7 +28,6 @@ export const DEFAULT_WIDTH_M = { runway: 45, taxiway: 23, taxilane: 15 } as cons
  */
 export const HOLDING_POINT_RUNWAY_RADIUS_M = 200;
 
-const METERS_TO_FEET = 1 / 0.3048;
 /** 1e-7° is about 1 cm: below any source's accuracy, and keeps payloads compact. */
 const round7 = (value: number): number => Math.round(value * 1e7) / 1e7;
 const roundPoint = (p: GeoPoint): GeoPoint => ({ lat: round7(p.lat), lon: round7(p.lon) });
@@ -191,7 +196,7 @@ export function buildAirport(data: AirportSourceData): Airport {
     iata: data.iata,
     name: data.name,
     reference: roundPoint(data.reference),
-    elevationFt: data.elevationM === null ? null : Math.round(data.elevationM * METERS_TO_FEET),
+    elevationFt: data.elevationM === null ? null : Math.round(data.elevationM / METERS_PER_FOOT),
     runways,
     taxiways,
     areas,

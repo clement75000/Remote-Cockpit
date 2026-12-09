@@ -1,5 +1,5 @@
 import { Body1, Caption1, Spinner, makeStyles, tokens } from '@fluentui/react-components';
-import { distanceBetween } from '@remote-cockpit/domain';
+import { METERS_PER_NAUTICAL_MILE, distanceBetween } from '@remote-cockpit/domain';
 import { formatAltitude, formatSpeed } from '../../../shared/format/aviation-format';
 import { useOwnPosition } from '../hooks/use-flight-airports';
 import { useNetworkTraffic, useOwnNetworkSession } from '../../../shared/api/use-network-queries';
@@ -35,7 +35,10 @@ export function NetworkTrafficPage() {
   if (traffic.isPending) return <Spinner label="Loading network traffic…" />;
   const targets = (traffic.data?.targets ?? [])
     .filter((target) => target.callsign !== own)
-    .map((target) => ({ target, nm: distanceBetween(position, target.position) / 1852 }))
+    .map((target) => ({
+      target,
+      nm: distanceBetween(position, target.position) / METERS_PER_NAUTICAL_MILE,
+    }))
     .sort((a, b) => a.nm - b.nm);
 
   return (

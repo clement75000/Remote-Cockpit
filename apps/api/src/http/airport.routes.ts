@@ -1,15 +1,13 @@
 import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { AirportMapService, PairingService } from '@remote-cockpit/application';
+import type { AirportMapService } from '@remote-cockpit/application';
 import { geoPoint } from '@remote-cockpit/domain';
 import { parseIcao, type AirportDataError } from '@remote-cockpit/maps';
 import type { AirportResponse, NearestAirportResponse } from '@remote-cockpit/shared';
-import { requireDevice } from './auth';
-import { sendProblem } from './problem';
+import { sendInvalidIcao, sendProblem } from './problem';
 
 export interface AirportRoutesOptions {
   readonly airports: AirportMapService | null;
-  readonly pairing: PairingService;
 }
 
 const nearestQuery = z.object({ lat: z.coerce.number(), lon: z.coerce.number() });
@@ -45,8 +43,6 @@ export function sendDataError(reply: FastifyReply, error: AirportDataError): Fas
 
 /** Airport layouts (FR-NAV-03, docs/architecture/11-api-design.md). Requires pairing. */
 export const airportRoutes: FastifyPluginAsync<AirportRoutesOptions> = (server, options) => {
-  server.addHook('onRequest', requireDevice(options.pairing));
-
   server.get('/airports/nearest', async (request, reply) => {
     const query = nearestQuery.safeParse(request.query);
     const point = query.success ? geoPoint(query.data.lat, query.data.lon) : null;
@@ -74,14 +70,7 @@ export const airportRoutes: FastifyPluginAsync<AirportRoutesOptions> = (server, 
 
   server.get<{ Params: { icao: string } }>('/airports/:icao', async (request, reply) => {
     const icao = parseIcao(request.params.icao);
-    if (!icao.ok)
-      return sendProblem(
-        reply,
-        400,
-        'INVALID_ICAO',
-        'Invalid ICAO code',
-        'Use a four-character ICAO code, e.g. LFPG.',
-      );
+    if (!icao.ok) return sendInvalidIcao(reply);
     if (!options.airports) return sendDataError(reply, { kind: 'notFound', icao: icao.value });
     const result = await options.airports.getAirport(icao.value);
     if (!result.ok) return sendDataError(reply, result.error);
