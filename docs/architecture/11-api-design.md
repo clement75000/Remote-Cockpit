@@ -180,7 +180,7 @@ type Channel =
 ## 15.3 Authentication on the API
 
 - `GET /api/v1/health` and `POST /api/v1/pairing` are public.
-- Every other `/api/v1` route requires `Authorization: Bearer <deviceToken>`. Without it the API answers `401` with Problem code `UNPAIRED_DEVICE`, and the web app returns to the pairing screen.
+- Every other `/api/v1` route requires `Authorization: Bearer <deviceToken>`. Without it the API answers `401` with Problem code `UNPAIRED_DEVICE`, and the web app returns to the pairing screen. The composition root registers these route plugins in one Fastify scope that carries the `requireDevice` hook, so a new paired route needs no hook of its own.
 - The WS authenticates with its first message (see §15.2).
 - Details in [14-security](14-security.md).
 
