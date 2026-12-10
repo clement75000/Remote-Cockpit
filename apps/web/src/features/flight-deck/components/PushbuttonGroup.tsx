@@ -40,11 +40,7 @@ export function PushbuttonGroup({ title, children, oneLine = false }: Pushbutton
   const styles = useStyles();
   return (
     <div className={styles.root}>
-      <div
-        className={mergeClasses(styles.legend, oneLine && styles.oneLine)}
-        aria-hidden="true"
-        data-legend=""
-      >
+      <div className={mergeClasses(styles.legend, oneLine && styles.oneLine)} aria-hidden="true">
         {title.map((line) => (
           <span key={line}>{line}</span>
         ))}

@@ -24,10 +24,6 @@ const compact = {
   '& [data-schematic]': { display: 'none' },
   // A key raised onto a line (BUS TIE) sits back in the row with the others.
   '& [data-raised]': { marginTop: 0, alignSelf: 'auto' },
-  // A key named by the box over it (PTU) sits in the row, its own title back on.
-  '& [data-boxed]': { alignSelf: 'auto' },
-  '& [data-top]': { alignSelf: 'auto' },
-  '& [data-boxed] [data-legend]': { display: 'flex' },
 } as const;
 
 const W = tokens.strokeWidthThicker;
@@ -46,8 +42,6 @@ const ARROW_GAP = '4px';
 const HOP = '6px';
 /** A framed key's height: its lens inside the frame's padding and border (PushbuttonControl). */
 const KEY_HEIGHT = `calc(${touchTarget.flightControl} + 2 * (${tokens.spacingHorizontalXXS} + ${tokens.strokeWidthThick}))`;
-/** A ] bracket's height. */
-const STUB = '14px';
 /** A row of lines only: a line cell's height, which such a row keeps. */
 const LINE_ROW = '22px';
 /** A line at key height, low (APU GEN, EXT PWR to BUS TIE): a third of a key up from its bottom. */
@@ -64,8 +58,6 @@ const useStyles = makeStyles({
     display: 'grid',
     alignItems: 'end',
     justifyItems: 'center',
-    // The box over the key is its name: the key's own title shows only without the drawing.
-    '& [data-boxed] [data-legend]': { display: 'none' },
     [COMPACT]: compact,
   },
   gridWide: { [COMPACT_WIDE]: compact },
@@ -143,17 +135,6 @@ const useStyles = makeStyles({
     borderLeftStyle: 'none',
     borderRadius: `0 ${HOP} ${HOP} 0`,
   },
-  /** A ] printed after lettering (RAT MAN ON), a line leaving its middle to the right. */
-  stub: {
-    position: 'absolute',
-    top: `calc(50% - ${STUB} / 2)`,
-    width: `calc(${STUB} / 2)`,
-    height: STUB,
-    boxSizing: 'border-box',
-    border: `${W} solid currentColor`,
-    borderLeftStyle: 'none',
-  },
-  stubLine: { right: 0 },
   head: { position: 'absolute', width: 0, height: 0 },
   headUp: {
     top: ARROW_GAP,
@@ -260,7 +241,6 @@ const useStyles = makeStyles({
     alignSelf: 'start',
     marginTop: `calc(-1 * ${TITLE})`,
   },
-  top: { alignSelf: 'start' },
   content: { display: 'flex', justifyContent: 'center' },
 });
 
@@ -331,11 +311,6 @@ export interface LineCellProps {
    * one leg either side of its centre. Replaces `across`.
    */
   readonly legs?: boolean;
-  /**
-   * A ] at `left` from the cell's left edge, the line running from it to the cell's right edge
-   * (RAT MAN ON to the blue line). Replaces `across`.
-   */
-  readonly stub?: string;
 }
 
 /** One cell of printed lines. */
@@ -354,7 +329,6 @@ export function LineCell(props: LineCellProps) {
     clear = false,
     low = false,
     legs = false,
-    stub,
   } = props;
   const styles = useStyles();
   return (
@@ -390,15 +364,6 @@ export function LineCell(props: LineCellProps) {
           <span className={mergeClasses(styles.vLeg, styles.vLegRight)} />
         </>
       ) : null}
-      {stub === undefined ? null : (
-        <>
-          <span className={styles.stub} style={{ left: stub }} />
-          <span
-            className={mergeClasses(styles.h, styles.stubLine)}
-            style={{ left: `calc(${stub} + ${STUB} / 2 - ${W})` }}
-          />
-        </>
-      )}
       {up ? (
         <span
           className={mergeClasses(
@@ -514,8 +479,6 @@ export function SchematicItem({
   bracketLabel,
   onLine = false,
   raised = false,
-  boxed = false,
-  top = false,
   children,
 }: {
   readonly column: number;
@@ -535,28 +498,14 @@ export function SchematicItem({
    * rows; the line runs into the key's side near its top.
    */
   readonly raised?: boolean;
-  /**
-   * Named by the box over it (PTU): its own title is left out while the drawing shows, and it
-   * sits at the top of its rows, under the box.
-   */
-  readonly boxed?: boolean;
-  /** At the top of its rows (RAT MAN ON, its title on the line row above the other keys). */
-  readonly top?: boolean;
   readonly children: ReactNode;
 }) {
   const styles = useStyles();
   return (
     <div
-      className={mergeClasses(
-        styles.group,
-        onLine && styles.onLine,
-        raised && styles.raised,
-        (boxed || top) && styles.top,
-      )}
+      className={mergeClasses(styles.group, onLine && styles.onLine, raised && styles.raised)}
       style={at(column, row, span, rows)}
       {...(raised ? { 'data-raised': '' } : {})}
-      {...(boxed ? { 'data-boxed': '' } : {})}
-      {...(top ? { 'data-top': '' } : {})}
     >
       {bracket ? (
         <span aria-hidden="true" className={styles.bracket} {...DRAWING}>
