@@ -2,6 +2,7 @@ import { mergeClasses } from '@fluentui/react-components';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { DOORS, DOOR_OPTIONS } from '../models/panels';
+import { AircraftGroundView } from './AircraftGroundView';
 import { ControlPanel } from './ControlPanel';
 import { ControlsUnavailable } from './ControlsUnavailable';
 import { GroundServicesPanel } from './GroundServicesPanel';
@@ -11,7 +12,8 @@ import { SwitchControl } from './SwitchControl';
 import { useControlStyles } from './control-styles';
 
 /**
- * Airport › SERVICES: the doors (FR-FD-08), the ground services (jet bridge, GPU, baggage and
+ * Airport › SERVICES: the aircraft seen from above with its doors, vehicles, fuel and boarding
+ * (#117), the doors (FR-FD-08), the ground services (jet bridge, GPU, baggage and
  * catering trucks) and the pushback tug. The brakes are on Aircraft › F/CTL; the parking brake is
  * repeated under PUSHBACK. DOORS, GROUND SERVICES and PUSHBACK share the first row and one height.
  */
@@ -25,6 +27,12 @@ export function GroundPage() {
 
   return (
     <div className={mergeClasses(control.panels, control.panelsEven)}>
+      <AircraftGroundView
+        systems={systems}
+        commands={commands}
+        doorsControllable={can('doors')}
+        servicesControllable={can('groundServices')}
+      />
       {can('doors') ? (
         <ControlPanel title="DOORS" id="doors-title" top>
           <p className={control.notice}>Doors operate only when stopped on the ground.</p>
