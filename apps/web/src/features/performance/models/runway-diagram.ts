@@ -62,8 +62,11 @@ function limitingOf(bars: readonly DiagramBar[]): number | null {
   let best: number | null = null;
   let least = Number.POSITIVE_INFINITY;
   bars.forEach((candidate, index) => {
-    if (candidate.required === null) return;
-    const left = candidate.available - candidate.required;
+    // Not reachable: it sets the margin, and no bracket can show it.
+    const left =
+      candidate.required === null
+        ? Number.NEGATIVE_INFINITY
+        : candidate.available - candidate.required;
     if (left < least) {
       least = left;
       best = index;

@@ -2,7 +2,7 @@ import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
 import { formatSigned } from '../models/performance-view';
 import type { RunwayDiagram } from '../models/runway-diagram';
-import { RunwayArea, RunwayMarker, GEOMETRY as G } from './RunwayDrawingShapes';
+import { designatorY, RunwayArea, RunwayMarker, GEOMETRY as G } from './RunwayDrawingShapes';
 import { lengthFromM } from '../../../shared/format/units';
 import type { LengthUnit } from '../../../shared/state/preferences-store';
 
@@ -58,7 +58,10 @@ export function RunwayDrawing({ diagram, unit }: RunwayDrawingProps) {
         <text
           className={styles.text}
           x={G.runwayX + G.runwayWidth / 2}
-          y={y(diagram.areas.find((a) => a.kind === 'runway')?.from ?? 0) - 6}
+          y={designatorY(
+            diagram.mode,
+            y(diagram.areas.find((a) => a.kind === 'runway')?.from ?? 0),
+          )}
           textAnchor="middle"
         >
           {diagram.designator}

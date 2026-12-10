@@ -16,6 +16,20 @@ export const GEOMETRY = {
   barWidth: 12,
 } as const;
 const G = GEOMETRY;
+/** Height of the aircraft symbol. */
+const AIRCRAFT_HEIGHT = 14;
+
+/** Top of the aircraft symbol: on the runway at brake release, or below it on the approach. */
+export const aircraftTipY = (marker: DiagramMarker, y: (metres: number) => number): number =>
+  marker.at < 0 ? G.start + 14 : y(marker.at) - 18;
+
+/**
+ * Baseline of the designator painted at the runway start: above the aircraft when it stands
+ * there (takeoff), just above the start otherwise (landing, the aircraft is below the runway).
+ */
+export const designatorY = (mode: 'takeoff' | 'landing', startY: number): number =>
+  mode === 'takeoff' ? startY - 18 - 4 : startY - 6;
+
 const MID = G.runwayX + G.runwayWidth / 2;
 
 const useStyles = makeStyles({
@@ -131,11 +145,11 @@ export function RunwayMarker({ marker, y }: { readonly marker: DiagramMarker; re
   switch (marker.kind) {
     case 'aircraft': {
       // Nose up the runway: at brake release, or below the runway on the approach.
-      const tip = marker.at < 0 ? G.start + 14 : y(marker.at) - 18;
+      const tip = aircraftTipY(marker, y);
       return (
         <path
           className={styles.mark}
-          d={`M ${String(MID)} ${String(tip)} L ${String(MID + 6)} ${String(tip + 14)} L ${String(MID - 6)} ${String(tip + 14)} Z`}
+          d={`M ${String(MID)} ${String(tip)} L ${String(MID + 6)} ${String(tip + AIRCRAFT_HEIGHT)} L ${String(MID - 6)} ${String(tip + AIRCRAFT_HEIGHT)} Z`}
         />
       );
     }

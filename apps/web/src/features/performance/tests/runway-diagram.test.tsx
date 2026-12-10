@@ -4,6 +4,7 @@ import { AppProviders } from '../../../app/AppProviders';
 import { QueryClient } from '@tanstack/react-query';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { RunwayMarginDiagram } from '../components/RunwayMarginDiagram';
+import { aircraftTipY, designatorY, GEOMETRY } from '../components/RunwayDrawingShapes';
 import { DEFAULT_LANDING_DRAFT, DEFAULT_TAKEOFF_DRAFT } from '../models/performance-draft';
 import { inputsLine, landingComputation, takeoffComputation } from '../models/performance-view';
 import { prefillFromFlight, type FlightEnd } from '../models/prefill';
@@ -73,6 +74,27 @@ describe('takeoffDiagram', () => {
     expect(runwayDesignator('KJFK RW4R')).toBe('04R');
     expect(runwayDesignator('EGLL')).toBeNull();
     expect(runwayDesignator(null)).toBeNull();
+  });
+
+  it('makes an unreachable distance the limit, so no bracket goes on another column', () => {
+    const result = takeoffOf({ weightKg: 79_000, lengthM: 1_200 });
+    const diagram = takeoffDiagram({ ...result, todrM: 99_999 }, null);
+    expect(diagram.bars[0]?.required).toBeNull();
+    expect(diagram.limiting).toBe(0);
+  });
+});
+
+describe('runway drawing geometry', () => {
+  it('keeps the designator clear of the aircraft at brake release', () => {
+    const y = (metres: number) => GEOMETRY.start - metres / 10;
+    const tip = aircraftTipY({ kind: 'aircraft', at: 0 }, y);
+    const baseline = designatorY('takeoff', y(0));
+    // Text sits above its baseline: the baseline must be above the aircraft's tip.
+    expect(baseline).toBeLessThanOrEqual(tip - 2);
+    // Landing: the aircraft is below the runway, the designator just above its start.
+    const approachTip = aircraftTipY({ kind: 'aircraft', at: -1 }, y);
+    expect(approachTip).toBeGreaterThan(GEOMETRY.start);
+    expect(designatorY('landing', y(0))).toBeLessThan(GEOMETRY.start);
   });
 });
 
