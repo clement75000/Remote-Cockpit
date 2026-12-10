@@ -4,7 +4,15 @@ import { buildTheme } from './build-theme';
 import { contrastRatio } from './color';
 import { NON_TEXT_CONTRAST, TEXT_CONTRAST } from './contrast-requirements';
 import { PRESET_IDS, PRESETS, customDefinition } from './definitions';
-import { CARD_TEXTURES, cardTextures, panelMaterialVars, panelPalette } from './textures';
+import {
+  CARD_TEXTURES,
+  cardTextures,
+  panelFlood,
+  panelMaterialVars,
+  panelPalette,
+  underFlood,
+  type DomeLight,
+} from './textures';
 
 const themes = [
   ...PRESET_IDS.map((id) => buildTheme(PRESETS[id])),
@@ -71,5 +79,73 @@ describe('night integral lighting', () => {
       'left 5px bottom 5px',
       'right 5px bottom 5px',
     ]);
+  });
+});
+
+const DOME: readonly (DomeLight | null)[] = [null, 'off', 'dim', 'brt'];
+const ENDS = ['light', 'shade'] as const;
+
+const floodCases = themes.flatMap((built) =>
+  DOME.flatMap((dome) => ENDS.map((end) => [built.definition.id, dome, end, built] as const)),
+);
+
+describe.each(CARD_TEXTURES)('%s paint under the overhead flood', (texture) => {
+  // The flood lights the paint only: what is printed on it must stay readable at both ends.
+  it.each(floodCases)(
+    'stays readable under %s, DOME %s, where the flood is at its %s',
+    (_id, dome, end, built) => {
+      const lighting = { integral: 50, dome };
+      const palette = panelPalette(built, texture, lighting);
+      const vars = panelMaterialVars(built, texture, lighting);
+      const panel = underFlood(palette.panel, panelFlood(built, lighting), end);
+      expect(contrastRatio(palette.legend, panel)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+      expect(contrastRatio(palette.legendDim, panel)).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+      expect(contrastRatio(palette.line, panel)).toBeGreaterThanOrEqual(NON_TEXT_CONTRAST);
+      for (const key of AVIATION_TOKEN_KEYS) {
+        const colour = vars[`--${key}`];
+        if (colour === undefined) continue;
+        expect(contrastRatio(colour, panel), key).toBeGreaterThanOrEqual(NON_TEXT_CONTRAST);
+      }
+    },
+  );
+});
+
+describe('overhead flood', () => {
+  const night = buildTheme(PRESETS.night);
+  const day = buildTheme(PRESETS.day);
+
+  it('is daylight in every theme but Night, whatever the DOME switch', () => {
+    expect(panelFlood(day, { integral: null, dome: 'off' })).toEqual(panelFlood(day));
+  });
+
+  it('follows the DOME switch at night: brighter pool and less shade as it turns up', () => {
+    const off = panelFlood(night, { integral: null, dome: 'off' });
+    const dim = panelFlood(night, { integral: null, dome: 'dim' });
+    const brt = panelFlood(night, { integral: null, dome: 'brt' });
+    expect(off.light).toBe(0);
+    expect(dim.light).toBeGreaterThan(off.light);
+    expect(brt.light).toBeGreaterThan(dim.light);
+    expect(brt.shade).toBeLessThan(dim.shade);
+    expect(dim.shade).toBeLessThan(off.shade);
+  });
+
+  it('assumes DIM when the aircraft does not say', () => {
+    expect(panelFlood(night)).toEqual(panelFlood(night, { integral: null, dome: 'dim' }));
+  });
+
+  it('leaves black and white as they are', () => {
+    const flood = panelFlood(day);
+    for (const end of ENDS) {
+      expect(underFlood('#000000', flood, end)).toBe('#000000');
+      expect(underFlood('#FFFFFF', flood, end)).toBe('#FFFFFF');
+    }
+    expect(underFlood('#4E5D68', flood, 'light')).not.toBe('#4E5D68');
+  });
+
+  it('is drawn as CSS on the material', () => {
+    const vars = panelMaterialVars(night, 'a320', { integral: 0, dome: 'brt' });
+    expect(vars['--rc-flood-pool']).toContain('radial-gradient');
+    expect(vars['--rc-flood-shade']).toContain('radial-gradient');
+    expect(vars['--rc-panel-frame']).toMatch(/^#/);
   });
 });

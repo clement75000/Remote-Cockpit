@@ -5,7 +5,7 @@ import {
   type LightId,
   type LightPosition,
 } from '@remote-cockpit/domain';
-import type { SwitchOption } from '@remote-cockpit/ui';
+import type { DomeLight, SwitchOption } from '@remote-cockpit/ui';
 import type { IconName } from '../../../shared/icons';
 
 export interface LightSwitch {
@@ -135,3 +135,7 @@ export const ENGINE_STATE_LABELS: Readonly<Record<EngineRunState, string>> = {
 };
 
 export const onOff = (on: boolean): 'on' | 'off' => (on ? 'on' : 'off');
+
+/** The DOME switch as the overhead's flood takes it; `null` for a position it does not have. */
+export const domeLight = (position: LightPosition): DomeLight | null =>
+  position === 'off' || position === 'dim' || position === 'brt' ? position : null;

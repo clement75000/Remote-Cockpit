@@ -6,13 +6,16 @@ import {
   cardTextures,
   FASTENER_INSET,
   FASTENER_SIZE,
+  panelFrame,
   panelMaterialVars,
   touchTarget,
   type CardTexture,
+  type DomeLight,
   type PanelLighting,
   type PanelVars,
 } from '@remote-cockpit/ui';
 import { useResolvedTheme } from '../theme/use-theme';
+import { usePanelFlood } from '../hooks/use-panel-flood';
 import type { IconName } from '../icons';
 import { IconHeading } from './IconHeading';
 
@@ -48,8 +51,20 @@ const useStyles = makeStyles({
   /** A cockpit panel's material under its controls (decoration; off when the OS forces colours). */
   a320: {
     ...cardTextures.a320,
+    // Panels are near-square sheet metal, not rounded web cards.
+    borderRadius: tokens.borderRadiusSmall,
     // Faces carry their own lettering and lit glow; the engraving is for the paint only.
     '& button': { textShadow: 'none' },
+    '@media (forced-colors: active)': { backgroundImage: 'none', boxShadow: 'none' },
+  },
+  /**
+   * The overhead's frame: the dark seams the panels sit in, and the one light over all of them
+   * (decoration; plain when the OS forces colours). Positioned: the panels' offset parent.
+   */
+  frame: {
+    ...panelFrame,
+    position: 'relative',
+    borderRadius: tokens.borderRadiusSmall,
     '@media (forced-colors: active)': { backgroundImage: 'none', boxShadow: 'none' },
   },
   /** Panels of cockpit controls: more air between the legend and the switches. */
@@ -193,30 +208,33 @@ export function usePanelMaterial(texture: CardTexture | null): PanelVars | undef
   const built = useResolvedTheme();
   const lighting = useContext(PanelLightingContext);
   const integral = lighting?.integral ?? null;
+  const dome = lighting?.dome ?? null;
   return useMemo(
-    () => (texture === null ? undefined : panelMaterialVars(built, texture, { integral })),
-    [built, texture, integral],
+    () => (texture === null ? undefined : panelMaterialVars(built, texture, { integral, dome })),
+    [built, texture, integral, dome],
   );
 }
 
 /**
  * Puts every card under it in a cockpit panel's material, its lettering lit by the aircraft's
- * integral lighting knob for those panels (0–100 %, `null` when unknown).
+ * integral lighting knob for those panels (0–100 %, `null` when unknown) and, in a `PanelFrame`,
+ * its paint by the DOME light.
  */
 export function PanelMaterial({
   texture,
   integral,
+  dome = null,
   children,
 }: {
   readonly texture: CardTexture;
   readonly integral: number | null | undefined;
+  readonly dome?: DomeLight | null;
   readonly children: ReactNode;
 }) {
+  const lighting = useMemo(() => ({ integral: integral ?? null, dome }), [integral, dome]);
   return (
     <CardTextureContext.Provider value={texture}>
-      <PanelLightingContext.Provider value={{ integral: integral ?? null }}>
-        {children}
-      </PanelLightingContext.Provider>
+      <PanelLightingContext.Provider value={lighting}>{children}</PanelLightingContext.Provider>
     </CardTextureContext.Provider>
   );
 }
@@ -232,6 +250,34 @@ export function InPanelMaterial({
   const material = usePanelMaterial(useContext(CardTextureContext));
   return (
     <div className={className} style={material}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The frame a page's panels sit in, as the overhead's modules sit in its structure: dark seams
+ * between them and one light across all of them, by day or by the DOME light at night.
+ */
+export function PanelFrame({
+  className,
+  children,
+  onClickCapture,
+}: {
+  readonly className?: string;
+  readonly children: ReactNode;
+  readonly onClickCapture?: MouseEventHandler<HTMLElement> | undefined;
+}) {
+  const styles = useStyles();
+  const ref = usePanelFlood<HTMLDivElement>();
+  const material = usePanelMaterial(useContext(CardTextureContext));
+  return (
+    <div
+      ref={ref}
+      className={mergeClasses(material !== undefined && styles.frame, className)}
+      style={material}
+      onClickCapture={onClickCapture}
+    >
       {children}
     </div>
   );
@@ -257,6 +303,7 @@ export function PanelSurface({
     <div
       className={mergeClasses(styles.card, texture !== null && styles[texture], className)}
       style={material}
+      data-rc-panel={texture === null ? undefined : ''}
       onClickCapture={onClickCapture}
     >
       {children}
@@ -351,6 +398,7 @@ export function Card({
       )}
       {...(label === undefined ? { 'aria-labelledby': id } : { 'aria-label': label })}
       style={material}
+      data-rc-panel={texture === null ? undefined : ''}
       onClickCapture={onClickCapture}
     >
       {side ? (
