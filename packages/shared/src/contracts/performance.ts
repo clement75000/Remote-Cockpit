@@ -20,8 +20,14 @@ export const runwayConditionSchema = z.union([
 ]);
 
 export const performanceRunwaySchema = z.object({
-  /** TORA (takeoff) or LDA (landing). */
+  /** TORA (takeoff); landing: the runway from its start, the LDA plus any displaced threshold. */
   lengthM: z.number().min(300).max(7_000),
+  /** Takeoff: TODA = TORA + clearway (credited up to half the TORA). ADR-0018 amendment 1. */
+  clearwayM: z.number().min(0).max(3_000).default(0),
+  /** Takeoff: ASDA = TORA + stopway. */
+  stopwayM: z.number().min(0).max(1_000).default(0),
+  /** Landing: LDA = length − displaced threshold. */
+  displacedThresholdM: z.number().min(0).max(3_000).default(0),
   headingTrue: z.number().min(0).max(360),
   elevationFt: z.number().min(-1_500).max(15_000),
   slopePercent: z.number().min(-3).max(3).default(0),
@@ -85,6 +91,14 @@ export const takeoffResultDtoSchema = z.object({
   v2Kt: z.number().int(),
   todrM: z.number(),
   asdrM: z.number(),
+  /** Takeoff run required (CS-25.113(c)). */
+  torrM: z.number(),
+  /** All engines, unfactored: brake release to liftoff. */
+  liftoffM: z.number(),
+  /** Declared distances the result was checked against. */
+  todaM: z.number(),
+  asdaM: z.number(),
+  /** The smallest of TODA − TODR, ASDA − ASDR and TORA − TORR (negative: too short). */
   marginM: z.number(),
   thrustReduction: z.number(),
   secondSegmentGradient: z.number(),
@@ -100,8 +114,10 @@ const landingDistanceSchema = z.object({
   braking: z.enum(['LO', 'MED', 'MAX']),
   vlsKt: z.number().int(),
   vappKt: z.number().int(),
-  /** Actual, unfactored. */
+  /** Actual, unfactored, from 50 ft over the threshold to a stop. */
   distanceM: z.number(),
+  /** From 50 ft over the threshold to touchdown. */
+  airDistanceM: z.number(),
   /** 115 % of the actual distance. */
   requiredM: z.number(),
   fits: z.boolean(),
@@ -114,6 +130,9 @@ export const landingResultDtoSchema = z.object({
   inputs: landingRequestSchema.required({ aircraftType: true }),
   selected: landingDistanceSchema,
   table: z.array(landingDistanceSchema),
+  /** Landing distance available: the length less any displaced threshold. */
+  ldaM: z.number(),
+  /** LDA − LDR of the selected row (negative: too short). */
   marginM: z.number(),
   possible: z.boolean(),
   ...conditionsSchema,

@@ -12,6 +12,12 @@ export interface EnvironmentDraft {
   /** What the entries describe, e.g. "LFPG 27L"; `null` when typed by hand. */
   readonly place: string | null;
   readonly lengthM: number;
+  /** Takeoff only: TODA = TORA + clearway (ADR-0018 amendment 1). */
+  readonly clearwayM: number;
+  /** Takeoff only: ASDA = TORA + stopway. */
+  readonly stopwayM: number;
+  /** Landing only: LDA = length − displaced threshold. */
+  readonly displacedThresholdM: number;
   readonly headingTrue: number;
   readonly elevationFt: number;
   readonly slopePercent: number;
@@ -55,13 +61,34 @@ const field = (
   decimals = 0,
 ): NumericFieldSpec => ({ field: name, label, unit, step, decimals });
 
-/** The runway entries, in the order a pilot reads them off the chart. */
-export const RUNWAY_FIELDS: readonly NumericFieldSpec[] = [
-  field('lengthM', 'RWY LENGTH', 'm', 50),
+/** The entries that are lengths, kept in m and shown in the pilot's length unit. */
+export const LENGTH_FIELDS: ReadonlySet<NumericField> = new Set<NumericField>([
+  'lengthM',
+  'clearwayM',
+  'stopwayM',
+  'displacedThresholdM',
+]);
+
+const RUNWAY_COMMON: readonly NumericFieldSpec[] = [
   field('headingTrue', 'RWY HDG', '°T', 1),
   field('elevationFt', 'ELEVATION', 'ft', 10),
   field('slopePercent', 'SLOPE', '%', 0.1, 1),
 ];
+
+/** The runway entries of each page, in the order a pilot reads them off the chart. */
+export const RUNWAY_FIELDS: Readonly<Record<'takeoff' | 'landing', readonly NumericFieldSpec[]>> = {
+  takeoff: [
+    field('lengthM', 'RWY LENGTH', 'm', 50),
+    field('clearwayM', 'CLEARWAY', 'm', 10),
+    field('stopwayM', 'STOPWAY', 'm', 10),
+    ...RUNWAY_COMMON,
+  ],
+  landing: [
+    field('lengthM', 'RWY LENGTH', 'm', 50),
+    field('displacedThresholdM', 'DISPL THR', 'm', 10),
+    ...RUNWAY_COMMON,
+  ],
+};
 
 /** The weather entries, in METAR order. */
 export const WEATHER_FIELDS: readonly NumericFieldSpec[] = [
@@ -91,6 +118,9 @@ export const roundTo = (value: number, decimals: number): number => Number(value
 const ENVIRONMENT: EnvironmentDraft = {
   place: null,
   lengthM: 3_000,
+  clearwayM: 0,
+  stopwayM: 0,
+  displacedThresholdM: 0,
   headingTrue: 90,
   elevationFt: 0,
   slopePercent: 0,
@@ -119,6 +149,9 @@ export const DEFAULT_LANDING_DRAFT: LandingDraft = {
 
 const runwayOf = (draft: EnvironmentDraft) => ({
   lengthM: draft.lengthM,
+  clearwayM: draft.clearwayM,
+  stopwayM: draft.stopwayM,
+  displacedThresholdM: draft.displacedThresholdM,
   headingTrue: draft.headingTrue,
   elevationFt: draft.elevationFt,
   slopePercent: draft.slopePercent,

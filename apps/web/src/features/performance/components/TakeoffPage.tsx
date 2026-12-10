@@ -4,12 +4,14 @@ import type { AntiIce, TakeoffConf } from '@remote-cockpit/performance';
 import { useDeferredValue, useMemo } from 'react';
 import { useAircraftIdentity } from '../../../shared/api/use-telemetry-queries';
 import { useFlightEnd } from '../hooks/use-flight-end';
-import { WEIGHT_FIELD } from '../models/performance-draft';
+import { RUNWAY_FIELDS, WEIGHT_FIELD } from '../models/performance-draft';
 import { ON_OFF_OPTIONS, takeoffComputation } from '../models/performance-view';
 import { prefillFromFlight } from '../models/prefill';
 import { usePerformanceStore } from '../state/performance-store';
 import { EntriesPanel } from './EntriesPanel';
 import { TakeoffResultPanel } from './TakeoffResultPanel';
+import { RunwayMarginDiagram } from './RunwayMarginDiagram';
+import { takeoffDiagram } from '../models/runway-diagram';
 import { usePerformanceStyles } from './styles';
 
 const CONFS: readonly { value: TakeoffConf; label: string }[] = [
@@ -48,6 +50,7 @@ export function TakeoffPage() {
         <EntriesPanel
           title="TAKEOFF ENTRIES"
           weight={WEIGHT_FIELD.takeoff}
+          runwayFields={RUNWAY_FIELDS.takeoff}
           draft={draft}
           onChange={(patch) => {
             setTakeoff({ ...draft, ...patch });
@@ -98,6 +101,9 @@ export function TakeoffPage() {
       </div>
       <div className={mergeClasses(perf.column, perf.result)}>
         <TakeoffResultPanel computation={computation} draft={settled} />
+        {computation.kind === 'result' && (
+          <RunwayMarginDiagram diagram={takeoffDiagram(computation.result)} place={settled.place} />
+        )}
       </div>
     </div>
   );

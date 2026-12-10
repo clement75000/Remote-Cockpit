@@ -1,0 +1,169 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { AppProviders } from '../../../app/AppProviders';
+import { QueryClient } from '@tanstack/react-query';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
+import { RunwayMarginDiagram } from '../components/RunwayMarginDiagram';
+import { DEFAULT_LANDING_DRAFT, DEFAULT_TAKEOFF_DRAFT } from '../models/performance-draft';
+import { inputsLine, landingComputation, takeoffComputation } from '../models/performance-view';
+import { prefillFromFlight, type FlightEnd } from '../models/prefill';
+import { landingDiagram, takeoffDiagram } from '../models/runway-diagram';
+import { parseStored } from '../state/performance-store';
+
+/** Issue #115: the runway margin diagram and the declared distances (ADR-0018 amendment 1). */
+
+const takeoffOf = (patch: Partial<typeof DEFAULT_TAKEOFF_DRAFT>) => {
+  const computation = takeoffComputation({ ...DEFAULT_TAKEOFF_DRAFT, ...patch }, 'FBW_A32NX');
+  if (computation.kind !== 'result') throw new Error(computation.kind);
+  return computation.result;
+};
+const landingOf = (patch: Partial<typeof DEFAULT_LANDING_DRAFT>) => {
+  const computation = landingComputation({ ...DEFAULT_LANDING_DRAFT, ...patch }, 'FBW_A32NX');
+  if (computation.kind !== 'result') throw new Error(computation.kind);
+  return computation.result;
+};
+
+afterEach(() => {
+  usePreferencesStore.setState({ lengthUnit: 'm' });
+});
+
+describe('takeoffDiagram', () => {
+  it('draws the runway, stopway and clearway, with TODR and ASDR against TODA and ASDA', () => {
+    const result = takeoffOf({ lengthM: 2_500, clearwayM: 300, stopwayM: 100 });
+    expect(result.todaM).toBe(2_800);
+    expect(result.asdaM).toBe(2_600);
+    const diagram = takeoffDiagram(result);
+    expect(diagram.extent).toBe(2_800);
+    expect(diagram.areas).toEqual([
+      { kind: 'runway', from: 0, to: 2_500 },
+      { kind: 'stopway', from: 2_500, to: 2_600 },
+      { kind: 'clearway', from: 2_500, to: 2_800 },
+    ]);
+    expect(diagram.bars.map((bar) => [bar.label, bar.availableLabel, bar.available])).toEqual([
+      ['TODR', 'TODA', 2_800],
+      ['ASDR', 'ASDA', 2_600],
+    ]);
+    expect(diagram.bars.every((bar) => bar.within)).toBe(true);
+    expect(diagram.markers.map((marker) => marker.kind)).toEqual(['aircraft', 'liftoff']);
+    expect(diagram.margin).toBe(result.marginM);
+  });
+
+  it('keeps a distance beyond the runway inside the drawing, marked exceeded', () => {
+    const diagram = takeoffDiagram(takeoffOf({ weightKg: 79_000, lengthM: 1_200 }));
+    const todr = diagram.bars[0];
+    expect(todr?.within).toBe(false);
+    expect(todr?.to).toBeLessThanOrEqual(diagram.extent);
+    expect(diagram.extent).toBeLessThanOrEqual(1_200 * 1.5);
+    expect(diagram.margin).toBeLessThan(0);
+  });
+});
+
+describe('landingDiagram', () => {
+  it('measures from the displaced threshold, with the touchdown point', () => {
+    const result = landingOf({ lengthM: 3_000, displacedThresholdM: 400 });
+    expect(result.ldaM).toBe(2_600);
+    const diagram = landingDiagram(result);
+    expect(diagram.areas).toEqual([
+      { kind: 'displaced', from: 0, to: 400 },
+      { kind: 'runway', from: 400, to: 3_000 },
+    ]);
+    const [ldr, actual] = diagram.bars;
+    expect(ldr).toMatchObject({ label: 'LDR', from: 400, available: 2_600, within: true });
+    expect(ldr?.required).toBe(result.selected.requiredM);
+    expect(actual?.required).toBe(result.selected.distanceM);
+    const touchdown = diagram.markers.find((marker) => marker.kind === 'touchdown');
+    expect(touchdown?.at).toBe(400 + result.selected.airDistanceM);
+    expect(diagram.markers.find((marker) => marker.kind === 'threshold')?.at).toBe(400);
+  });
+});
+
+describe('declared distances in the entries', () => {
+  it('reads drafts stored before them, with none', () => {
+    const stored = parseStored({
+      takeoff: Object.fromEntries(
+        Object.entries(DEFAULT_TAKEOFF_DRAFT).filter(([key]) => key !== 'clearwayM'),
+      ),
+    });
+    expect(stored.takeoff).toEqual(DEFAULT_TAKEOFF_DRAFT);
+  });
+
+  it('lists them in the computed-for line when set', () => {
+    expect(inputsLine({ ...DEFAULT_TAKEOFF_DRAFT, clearwayM: 200 })).toContain(' · CWY 200 m · ');
+    expect(inputsLine({ ...DEFAULT_TAKEOFF_DRAFT, displacedThresholdM: 200 })).not.toContain(
+      'DTHR',
+    );
+    expect(inputsLine({ ...DEFAULT_LANDING_DRAFT, displacedThresholdM: 300 }, 'ft')).toContain(
+      'DTHR 984 ft',
+    );
+  });
+
+  it('clears those typed for another runway when the flight fills a new one', () => {
+    const flight: FlightEnd = {
+      icao: 'LFPG',
+      runway: '27L',
+      elevationFt: null,
+      airport: {
+        icao: 'LFPG',
+        iata: null,
+        name: 'LFPG',
+        reference: { lat: 49, lon: 2.5 },
+        elevationFt: null,
+        runways: [
+          {
+            id: 'r',
+            name: '09R/27L',
+            ends: [
+              { designator: '09R', threshold: { lat: 49, lon: 2.5 }, headingTrue: 88 },
+              { designator: '27L', threshold: { lat: 49, lon: 2.6 }, headingTrue: 268 },
+            ],
+            centerline: [],
+            widthM: 45,
+            lengthM: 4_200,
+            surface: null,
+          },
+        ],
+        taxiways: [],
+        areas: [],
+        stands: [],
+        holdingPoints: [],
+        hotspots: [],
+        source: { provider: 'test', attribution: 'test', fetchedAt: 1 },
+        quality: {
+          unnamedTaxiways: 0,
+          taxiGraphComponents: 1,
+          largestComponentShare: 1,
+          warnings: [],
+        },
+      },
+      metar: null,
+      weightKg: null,
+      weightSource: null,
+    };
+    const typed = { ...DEFAULT_TAKEOFF_DRAFT, place: 'EGLL 27R', clearwayM: 300, stopwayM: 60 };
+    const moved = prefillFromFlight(typed, flight);
+    expect(moved.draft).toMatchObject({ lengthM: 4_200, clearwayM: 0, stopwayM: 0 });
+    expect(moved.sources.at(-1)).toMatch(/^Clearway, stopway, displaced threshold: cleared/);
+    const same = prefillFromFlight({ ...typed, place: 'LFPG 27L' }, flight);
+    expect(same.draft).toMatchObject({ clearwayM: 300, stopwayM: 60 });
+  });
+});
+
+describe('RunwayMarginDiagram', () => {
+  it('writes every distance, its limit and the margin, in the pilot unit', () => {
+    usePreferencesStore.setState({ lengthUnit: 'ft' });
+    const result = landingOf({ lengthM: 1_700, braking: 'LO' });
+    render(
+      <AppProviders queryClient={new QueryClient()}>
+        <RunwayMarginDiagram diagram={landingDiagram(result)} place="EGLL 27L" />
+      </AppProviders>,
+    );
+    expect(screen.getByRole('heading', { name: 'LANDING RUNWAY · EGLL 27L' })).toBeDefined();
+    const items = within(screen.getByRole('list', { name: 'LANDING RUNWAY distances' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+    expect(items[0]).toMatch(/^LDR \d+ ft \/ LDA 5577 ft EXCEEDS$/);
+    expect(items[1]).toMatch(/^ACTUAL \d+ ft \/ LDA 5577 ft (WITHIN|EXCEEDS)$/);
+    expect(items[2]).toMatch(/^MARGIN −\d+ ft$/);
+    expect(screen.getByText(/^Aircraft on approach/)).toBeDefined();
+  });
+});

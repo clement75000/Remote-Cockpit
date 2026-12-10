@@ -21,6 +21,10 @@ export const usePerformanceStyles = makeStyles({
     '@container perf-page (min-width: 660px)': {
       gridTemplateColumns: 'minmax(0, 3fr) minmax(280px, 2fr)',
     },
+    // Wide: the runway diagram takes a third column beside the result (see `result`).
+    '@container perf-page (min-width: 1180px)': {
+      gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 4fr)',
+    },
   },
   column: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM, minWidth: 0 },
   /**
@@ -29,6 +33,12 @@ export const usePerformanceStyles = makeStyles({
    */
   result: {
     '@container perf-page (min-width: 660px)': { position: 'sticky', top: 0 },
+    // The result and the runway diagram side by side; below this, the diagram under the result.
+    '@container perf-page (min-width: 1180px)': {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      alignItems: 'start',
+    },
   },
   choices: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalL },
   mono: { fontFamily: tokens.fontFamilyMonospace, fontVariantNumeric: 'tabular-nums' },

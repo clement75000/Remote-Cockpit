@@ -1,6 +1,6 @@
 # ADR-0018: Takeoff and landing performance: a clean-room point-mass model, aircraft facts as data, flyPad outputs as references
 
-- **Status:** Accepted
+- **Status:** Accepted, amended 2026-12-10 (declared distances, see Amendment 1)
 - **Date:** 2026-11-22
 
 ## Context
@@ -48,9 +48,32 @@ Phase 11 delivers takeoff performance (FR-OPS-04: FLEX, V1, VR, V2, TODR), landi
 - ✅ A new aircraft is a data module; the physics is shared.
 - ✅ The exit criterion becomes checkable against what the simmer actually compares with.
 - ⚠️ **Phase 11 is not closed until the flyPad references are recorded** and the model is tuned within tolerance. Until then the A32NX constants are physically plausible, not validated.
-- ⚠️ OSM runway lengths are the whole runway, not the declared TORA/LDA, and no clearway or stopway is credited. The page asks the pilot to check the chart.
+- ⚠️ OSM runway lengths are the whole runway, not the declared TORA/LDA. The page asks the pilot to check the chart. Clearway, stopway and displaced threshold are pilot entries (Amendment 1); the airport data does not carry them yet.
 - ⚠️ Simplifications: no V2/VS optimisation (Airbus raises V2 when climb-limited), no obstacle, tyre-speed or brake-energy limits, no improved climb, no contaminant drag beyond rolling friction, no CG effect.
 - ⚠️ The FlyByWire flyPad can change between releases; each reference records the A32NX version it was read on.
+
+## Amendment 1 (2026-12-10): declared distances and the runway margin diagram
+
+Issue #115 asked for a runway view of the margins. Drawing it honestly needs the declared distances, which the first version did not have: it took TORA as TODA and ASDA, and the entered length as the LDA.
+
+### Decision
+
+- The runway entry gains three optional lengths, each 0 when absent, so existing requests and stored drafts keep their results:
+  - **clearway** (takeoff): TODA = TORA + clearway. The clearway credited is capped at half the TORA, the usual operating rule for clearway credit.
+  - **stopway** (takeoff): ASDA = TORA + stopway.
+  - **displaced threshold** (landing): the entered length is the runway from its start, and LDA = length − displaced threshold.
+    The pilot enters the lengths of the clearway and stopway, as charts print them, rather than TODA and ASDA, so a declared distance can never be shorter than the TORA.
+- Takeoff is possible when TODR ≤ TODA, ASDR ≤ ASDA and the **takeoff run required** TORR ≤ TORA (CS-25.113(c)), besides the second segment. TORR is the larger of: one engine out, to the midpoint between liftoff and 35 ft (dry) or to 15 ft (wet); and 115 % of the all-engines distance to the midpoint between liftoff and 35 ft. Without a clearway, TORR ≤ TODR, so the results are unchanged.
+- The margin is the smallest of TODA − TODR, ASDA − ASDR and TORA − TORR (takeoff), and LDA − LDR (landing). FLEX and the limit weight use the same test.
+- V1 stays balanced. With a stopway or a clearway the real optimum is an unbalanced V1, which this model does not search for. It is conservative.
+- The results also give what the diagram draws: TODA, ASDA, TORR and the all-engines liftoff distance (takeoff), and the LDA and the air distance from 50 ft to touchdown (landing). Contract fields are added, none removed.
+- The web page draws these on a runway diagram beside the result (a third column when the page is wide enough), with a text summary for screen readers. Aviation status colours mean only within (green) or exceeded (red), and every bar is also written out.
+
+### Consequences
+
+- ✅ Runways with a stopway, a clearway or a displaced threshold get their real limits.
+- ⚠️ The values are typed from the chart: the OSM airport data does not carry declared distances, and FROM FLIGHT sets them to 0 when it fills another runway.
+- ⚠️ The reference cases have no clearway, stopway or displaced threshold. Behaviour tests cover the new limits until flyPad references with them are recorded.
 
 ## Rationale
 

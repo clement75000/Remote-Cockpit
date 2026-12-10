@@ -365,6 +365,7 @@ describe('describeWarning and the registry', () => {
       { kind: 'overweight', weight: kilograms(80_000), limit: kilograms(79_000) },
       {
         kind: 'runwayTooShort',
+        distance: 'TODR',
         required: meters(2_100),
         available: meters(1_800),
         limitWeight: kilograms(72_300),
@@ -385,7 +386,7 @@ describe('describeWarning and the registry', () => {
     ];
     const sentences = warnings.map(describeWarning);
     expect(sentences[1]).toBe(
-      'Runway too short: 2100 m needed, 1800 m available. Heaviest takeoff weight at TOGA: 72.3 t.',
+      'Runway too short: TODR 2100 m needed, TODA 1800 m available. Heaviest takeoff weight at TOGA: 72.3 t.',
     );
     expect(sentences[2]).toContain('1.9 %');
     expect(sentences[5]).toContain('TOGA');
