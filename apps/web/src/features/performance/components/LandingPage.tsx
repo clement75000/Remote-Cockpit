@@ -4,12 +4,14 @@ import { LANDING_BRAKINGS, type LandingConf } from '@remote-cockpit/performance'
 import { useDeferredValue, useMemo } from 'react';
 import { useAircraftIdentity } from '../../../shared/api/use-telemetry-queries';
 import { useFlightEnd } from '../hooks/use-flight-end';
-import { WEIGHT_FIELD } from '../models/performance-draft';
+import { RUNWAY_FIELDS, WEIGHT_FIELD } from '../models/performance-draft';
 import { BRAKING_LABELS, ON_OFF_OPTIONS, landingComputation } from '../models/performance-view';
 import { prefillFromFlight } from '../models/prefill';
 import { usePerformanceStore } from '../state/performance-store';
 import { EntriesPanel } from './EntriesPanel';
 import { LandingResultPanel } from './LandingResultPanel';
+import { RunwayMarginDiagram } from './RunwayMarginDiagram';
+import { landingDiagram } from '../models/runway-diagram';
 import { usePerformanceStyles } from './styles';
 
 const CONFS: readonly { value: LandingConf; label: string }[] = [
@@ -41,6 +43,7 @@ export function LandingPage() {
         <EntriesPanel
           title="LANDING ENTRIES"
           weight={WEIGHT_FIELD.landing}
+          runwayFields={RUNWAY_FIELDS.landing}
           draft={draft}
           onChange={(patch) => {
             setLanding({ ...draft, ...patch });
@@ -91,6 +94,12 @@ export function LandingPage() {
       </div>
       <div className={mergeClasses(perf.column, perf.result)}>
         <LandingResultPanel computation={computation} draft={settled} />
+        {computation.kind === 'result' && (
+          <RunwayMarginDiagram
+            diagram={landingDiagram(computation.result, settled.place)}
+            place={settled.place}
+          />
+        )}
       </div>
     </div>
   );

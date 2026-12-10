@@ -72,7 +72,7 @@ function LandingResult({ result }: { readonly result: LandingResultDto }) {
   const perf = usePerformanceStyles();
   const unit = usePreferencesStore((state) => state.lengthUnit);
   const { selected } = result;
-  const lda = result.inputs.runway.lengthM;
+  const lda = result.ldaM;
   return (
     <>
       <p

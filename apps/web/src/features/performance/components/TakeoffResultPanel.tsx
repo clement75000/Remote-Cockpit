@@ -73,9 +73,16 @@ function TakeoffResult({ result }: { readonly result: TakeoffResultDto }) {
         items={[
           {
             label: 'TODR',
-            value: `${formatMeters(result.todrM, unit)} / TORA ${formatMeters(result.inputs.runway.lengthM, unit)}`,
+            value: `${formatMeters(result.todrM, unit)} / TODA ${formatMeters(result.todaM, unit)}`,
           },
-          { label: 'ASDR', value: formatMeters(result.asdrM, unit) },
+          {
+            label: 'ASDR',
+            value: `${formatMeters(result.asdrM, unit)} / ASDA ${formatMeters(result.asdaM, unit)}`,
+          },
+          {
+            label: 'TORR',
+            value: `${formatMeters(result.torrM, unit)} / TORA ${formatMeters(result.inputs.runway.lengthM, unit)}`,
+          },
           { label: 'MARGIN', value: formatSigned(lengthFromM(result.marginM, unit), unit) },
           {
             label: 'THRUST',

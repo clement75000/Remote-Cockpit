@@ -3,7 +3,7 @@ import { RUNWAY_CONDITION_CODES } from '@remote-cockpit/performance';
 import { SwitchSelector, touchTarget, visuallyHidden } from '@remote-cockpit/ui';
 import { useId, type ReactNode } from 'react';
 import {
-  RUNWAY_FIELDS,
+  LENGTH_FIELDS,
   WEATHER_FIELDS,
   type EnvironmentDraft,
   type NumericField,
@@ -114,6 +114,8 @@ const conditionOf = (value: string) =>
 export interface EntriesPanelProps {
   readonly title: string;
   readonly weight: NumericFieldSpec;
+  /** The page's runway entries (`RUNWAY_FIELDS.takeoff` or `.landing`). */
+  readonly runwayFields: readonly NumericFieldSpec[];
   readonly draft: Draft;
   readonly onChange: (
     patch: Partial<Record<NumericField, number>> & Partial<Pick<Draft, 'condition'>>,
@@ -139,9 +141,9 @@ export function EntriesPanel(props: EntriesPanelProps) {
   // Stored in kg, m and ft (elevation); shown in the pilot's units.
   const displays: Partial<Record<NumericField, UnitDisplay>> = {
     ...(massUnit === 'lb' ? { weightKg: scale('lb', KG_PER_LB) } : {}),
-    ...(lengthUnit === 'ft' ? { lengthM: scale('ft', M_PER_FT) } : {}),
     ...(lengthUnit === 'm' ? { elevationFt: scale('m', 1 / M_PER_FT) } : {}),
   };
+  if (lengthUnit === 'ft') for (const name of LENGTH_FIELDS) displays[name] = scale('ft', M_PER_FT);
   const entry = (spec: NumericFieldSpec) => (
     <NumberEntry
       key={spec.field}
@@ -222,7 +224,7 @@ export function EntriesPanel(props: EntriesPanelProps) {
             >
               RUNWAY
             </h3>
-            {RUNWAY_FIELDS.map(entry)}
+            {props.runwayFields.map(entry)}
           </section>
           <section className={styles.group} aria-labelledby={`${id}-weather`}>
             <h3

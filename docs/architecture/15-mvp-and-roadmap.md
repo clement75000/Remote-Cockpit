@@ -42,7 +42,7 @@ The **MVP is Phases 0–4**: a tablet companion that connects to the A32NX, show
 
 Pushback v1 (FR-FD-08, partly): a PUSHBACK card on Airport › SERVICES calls and releases the tug and drives it with speed and steering sliders and STOP, each confirmed by read-back. There is no pushback map yet; the factor signs and the tug call through `PUSHBACK WAIT` still need checking against a live A32NX.
 
-Phase 11 status: the licensing ADR ([ADR-0018](../adr/0018-clean-room-takeoff-landing-performance.md)), the model, the warnings, the label and the Operations › PERF pages are delivered. The exit criterion is open until the flyPad reference cases in `packages/performance/src/takeoff-landing/reference-cases.ts` are recorded and met.
+Phase 11 status: the licensing ADR ([ADR-0018](../adr/0018-clean-room-takeoff-landing-performance.md)), the model, the warnings, the label and the Operations › PERF pages are delivered. The exit criterion is open until the flyPad reference cases in `packages/performance/src/takeoff-landing/reference-cases.ts` are recorded and met. Follow-up (issue #115, ADR-0018 amendment 1): clearway, stopway and displaced threshold entries, the takeoff run required, and a runway margin diagram beside the result. The airport data does not provide the declared distances yet, so the pilot types them from the chart.
 
 Phase 12 status: Operations › OFP (fuel, weights, times, planned METAR/TAF) and Operations › BRIEF (departure and arrival briefings with threats) are delivered. The briefings are generated from the SimBrief OFP and the live METARs, falling back to the OFP's ([ADR-0020](../adr/0020-briefings-from-ofp-and-weather.md)). TAF decoding and winds aloft (the rest of FR-OPS-10) are future work.
 

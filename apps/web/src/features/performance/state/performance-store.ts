@@ -31,6 +31,10 @@ interface PerformanceState {
 const environment = {
   place: z.string().nullable(),
   lengthM: z.number(),
+  // Added by ADR-0018 amendment 1: drafts stored before it have none.
+  clearwayM: z.number().default(0),
+  stopwayM: z.number().default(0),
+  displacedThresholdM: z.number().default(0),
   headingTrue: z.number(),
   elevationFt: z.number(),
   slopePercent: z.number(),

@@ -23,7 +23,9 @@ test('computes takeoff and landing performance with warnings', async ({ page }) 
   await page.getByRole('link', { name: 'LANDING' }).click();
   await page.getByRole('button', { name: 'RESET' }).click();
   await expect(page.getByRole('status', { name: 'Landing within the runway' })).toBeVisible();
-  await expect(page.getByRole('table').getByRole('row')).toHaveCount(3);
+  await expect(
+    page.getByRole('table', { name: /^LANDING DISTANCE REQUIRED/ }).getByRole('row'),
+  ).toHaveCount(3);
   await page.getByRole('textbox', { name: 'RWY LENGTH', exact: true }).fill('900');
   await expect(page.getByRole('status', { name: 'Landing beyond the runway' })).toBeVisible();
 });

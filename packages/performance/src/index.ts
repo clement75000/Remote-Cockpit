@@ -12,8 +12,11 @@ export * from './weight-balance/registry';
 export * from './takeoff-landing/definition';
 export {
   conditionsOf,
+  declaredDistances,
   describeWarning,
+  MAX_CLEARWAY_RATIO,
   type Conditions,
+  type DeclaredDistances,
   type PerformanceWarning,
   type RunwayEntry,
   type SurfaceWeather,
