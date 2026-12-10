@@ -16,7 +16,7 @@ export interface DiagramArea {
 }
 
 export interface DiagramBar {
-  /** TODR, ASDR (takeoff); LDR, ACTUAL (landing). */
+  /** TODR, ASDR, TORR (takeoff); LDR, ACTUAL (landing). */
   readonly label: string;
   readonly from: number;
   /** Clamped to the drawing: a distance beyond it ends at its edge. */
@@ -37,13 +37,39 @@ export interface DiagramMarker {
 
 export interface RunwayDiagram {
   readonly mode: 'takeoff' | 'landing';
-  /** Metres drawn from the runway start to the right edge. */
+  /** Metres drawn from the runway start to the far end of the drawing. */
   readonly extent: number;
+  /** Painted at the runway start, e.g. "27L"; `null` when the entries name no runway. */
+  readonly designator: string | null;
   readonly areas: readonly DiagramArea[];
   readonly bars: readonly DiagramBar[];
   readonly markers: readonly DiagramMarker[];
   /** Smallest margin of the result (negative: too short). */
   readonly margin: number;
+  /** The bar that sets the margin, drawn with its bracket; `null` when none is reachable. */
+  readonly limiting: number | null;
+}
+
+/** The runway of "LFPG 27L", "27L" or "RW09"; `null` for an airport alone or hand-typed entries. */
+export function runwayDesignator(place: string | null): string | null {
+  const last = place?.trim().split(/\s+/).at(-1)?.toUpperCase().replace(/^RW/, '') ?? '';
+  const match = /^(\d{1,2})([LCR]?)$/.exec(last);
+  return match ? `${(match[1] ?? '').padStart(2, '0')}${match[2] ?? ''}` : null;
+}
+
+/** The bar with the least distance left: the one the margin comes from. */
+function limitingOf(bars: readonly DiagramBar[]): number | null {
+  let best: number | null = null;
+  let least = Number.POSITIVE_INFINITY;
+  bars.forEach((candidate, index) => {
+    if (candidate.required === null) return;
+    const left = candidate.available - candidate.required;
+    if (left < least) {
+      least = left;
+      best = index;
+    }
+  });
+  return best;
 }
 
 const reachable = (value: number): number | null => (value >= UNREACHABLE_M ? null : value);
@@ -75,12 +101,12 @@ function extentOf(declaredEnds: readonly number[], requiredEnds: readonly number
   return Math.max(declared, required);
 }
 
-export function takeoffDiagram(result: TakeoffResultDto): RunwayDiagram {
+export function takeoffDiagram(result: TakeoffResultDto, place: string | null): RunwayDiagram {
   const tora = result.inputs.runway.lengthM;
   const { todaM: toda, asdaM: asda } = result;
   const extent = extentOf(
     [tora, toda, asda],
-    [reachable(result.todrM) ?? 0, reachable(result.asdrM) ?? 0],
+    [reachable(result.todrM) ?? 0, reachable(result.asdrM) ?? 0, reachable(result.torrM) ?? 0],
   );
   const areas: DiagramArea[] = [{ kind: 'runway', from: 0, to: tora }];
   if (asda > tora) areas.push({ kind: 'stopway', from: tora, to: asda });
@@ -88,20 +114,24 @@ export function takeoffDiagram(result: TakeoffResultDto): RunwayDiagram {
   const markers: DiagramMarker[] = [{ kind: 'aircraft', at: 0 }];
   const liftoff = reachable(result.liftoffM);
   if (liftoff !== null) markers.push({ kind: 'liftoff', at: Math.min(liftoff, extent) });
+  const bars = [
+    bar('TODR', 0, result.todrM, 'TODA', toda, extent),
+    bar('ASDR', 0, result.asdrM, 'ASDA', asda, extent),
+    bar('TORR', 0, result.torrM, 'TORA', tora, extent),
+  ];
   return {
     mode: 'takeoff',
     extent,
+    designator: runwayDesignator(place),
     areas,
-    bars: [
-      bar('TODR', 0, result.todrM, 'TODA', toda, extent),
-      bar('ASDR', 0, result.asdrM, 'ASDA', asda, extent),
-    ],
+    bars,
     markers,
     margin: result.marginM,
+    limiting: limitingOf(bars),
   };
 }
 
-export function landingDiagram(result: LandingResultDto): RunwayDiagram {
+export function landingDiagram(result: LandingResultDto, place: string | null): RunwayDiagram {
   const length = result.inputs.runway.lengthM;
   const threshold = Math.max(0, length - result.ldaM);
   const { selected } = result;
@@ -111,14 +141,17 @@ export function landingDiagram(result: LandingResultDto): RunwayDiagram {
   );
   const areas: DiagramArea[] = [{ kind: 'runway', from: threshold, to: length }];
   if (threshold > 0) areas.unshift({ kind: 'displaced', from: 0, to: threshold });
+  const bars = [
+    bar('LDR', threshold, selected.requiredM, 'LDA', length, extent),
+    bar('ACTUAL', threshold, selected.distanceM, 'LDA', length, extent),
+  ];
   return {
     mode: 'landing',
     extent,
+    designator: runwayDesignator(place),
     areas,
-    bars: [
-      bar('LDR', threshold, selected.requiredM, 'LDA', length, extent),
-      bar('ACTUAL', threshold, selected.distanceM, 'LDA', length, extent),
-    ],
+    bars,
+    limiting: limitingOf(bars),
     markers: [
       // Negative: on the approach, before the runway.
       { kind: 'aircraft', at: -1 },

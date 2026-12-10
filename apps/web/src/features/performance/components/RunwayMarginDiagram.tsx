@@ -46,7 +46,7 @@ export function RunwayMarginDiagram({ diagram, place }: RunwayMarginDiagramProps
       density="comfortable"
       actions={<UnitSwitch kind="length" />}
     >
-      <RunwayDrawing diagram={diagram} />
+      <RunwayDrawing diagram={diagram} unit={unit} />
       <ul className={mergeClasses(styles.list, perf.mono)} aria-label={`${title} distances`}>
         {diagram.bars.map((bar) => (
           <li key={bar.label}>
@@ -70,15 +70,9 @@ export function RunwayMarginDiagram({ diagram, place }: RunwayMarginDiagramProps
 }
 
 function legendOf(diagram: RunwayDiagram): string {
-  const kinds = new Set(diagram.areas.map((area) => area.kind));
-  const parts = [
+  const lead =
     diagram.mode === 'takeoff'
-      ? 'Aircraft at brake release, triangle at liftoff (all engines)'
-      : 'Aircraft on approach, bar at the threshold, triangle at touchdown',
-    'tick: distance available',
-    ...(kinds.has('stopway') ? ['dashed beside: stopway'] : []),
-    ...(kinds.has('clearway') ? ['dashed around: clearway'] : []),
-    ...(kinds.has('displaced') ? ['light: displaced threshold'] : []),
-  ];
-  return `${parts.join(' · ')}.`;
+      ? 'Runway start at the bottom, aircraft at brake release; liftoff with all engines'
+      : 'Aircraft on the approach below the runway; touchdown from 50 ft over the threshold';
+  return `${lead}. Columns: distance required; tick: distance available; bracket: margin.`;
 }

@@ -102,7 +102,10 @@ export function TakeoffPage() {
       <div className={mergeClasses(perf.column, perf.result)}>
         <TakeoffResultPanel computation={computation} draft={settled} />
         {computation.kind === 'result' && (
-          <RunwayMarginDiagram diagram={takeoffDiagram(computation.result)} place={settled.place} />
+          <RunwayMarginDiagram
+            diagram={takeoffDiagram(computation.result, settled.place)}
+            place={settled.place}
+          />
         )}
       </div>
     </div>

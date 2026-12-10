@@ -7,7 +7,7 @@ import { RunwayMarginDiagram } from '../components/RunwayMarginDiagram';
 import { DEFAULT_LANDING_DRAFT, DEFAULT_TAKEOFF_DRAFT } from '../models/performance-draft';
 import { inputsLine, landingComputation, takeoffComputation } from '../models/performance-view';
 import { prefillFromFlight, type FlightEnd } from '../models/prefill';
-import { landingDiagram, takeoffDiagram } from '../models/runway-diagram';
+import { landingDiagram, runwayDesignator, takeoffDiagram } from '../models/runway-diagram';
 import { parseStored } from '../state/performance-store';
 
 /** Issue #115: the runway margin diagram and the declared distances (ADR-0018 amendment 1). */
@@ -32,7 +32,7 @@ describe('takeoffDiagram', () => {
     const result = takeoffOf({ lengthM: 2_500, clearwayM: 300, stopwayM: 100 });
     expect(result.todaM).toBe(2_800);
     expect(result.asdaM).toBe(2_600);
-    const diagram = takeoffDiagram(result);
+    const diagram = takeoffDiagram(result, 'LFPG 27L');
     expect(diagram.extent).toBe(2_800);
     expect(diagram.areas).toEqual([
       { kind: 'runway', from: 0, to: 2_500 },
@@ -42,19 +42,37 @@ describe('takeoffDiagram', () => {
     expect(diagram.bars.map((bar) => [bar.label, bar.availableLabel, bar.available])).toEqual([
       ['TODR', 'TODA', 2_800],
       ['ASDR', 'ASDA', 2_600],
+      ['TORR', 'TORA', 2_500],
     ]);
+    expect(diagram.designator).toBe('27L');
     expect(diagram.bars.every((bar) => bar.within)).toBe(true);
     expect(diagram.markers.map((marker) => marker.kind)).toEqual(['aircraft', 'liftoff']);
     expect(diagram.margin).toBe(result.marginM);
   });
 
   it('keeps a distance beyond the runway inside the drawing, marked exceeded', () => {
-    const diagram = takeoffDiagram(takeoffOf({ weightKg: 79_000, lengthM: 1_200 }));
+    const diagram = takeoffDiagram(takeoffOf({ weightKg: 79_000, lengthM: 1_200 }), null);
     const todr = diagram.bars[0];
     expect(todr?.within).toBe(false);
     expect(todr?.to).toBeLessThanOrEqual(diagram.extent);
     expect(diagram.extent).toBeLessThanOrEqual(1_200 * 1.5);
     expect(diagram.margin).toBeLessThan(0);
+  });
+
+  it('draws the takeoff run when a clearway makes it the limit', () => {
+    const result = takeoffOf({ weightKg: 79_000, lengthM: 1_400, clearwayM: 700, stopwayM: 1_000 });
+    const diagram = takeoffDiagram(result, null);
+    const torr = diagram.bars[2];
+    expect(torr).toMatchObject({ label: 'TORR', within: false, available: 1_400 });
+    expect(diagram.limiting).toBe(2);
+    expect(diagram.margin).toBe(1_400 - result.torrM);
+  });
+
+  it('reads the runway designator from the entries place', () => {
+    expect(runwayDesignator('LFPG 27L')).toBe('27L');
+    expect(runwayDesignator('KJFK RW4R')).toBe('04R');
+    expect(runwayDesignator('EGLL')).toBeNull();
+    expect(runwayDesignator(null)).toBeNull();
   });
 });
 
@@ -62,7 +80,7 @@ describe('landingDiagram', () => {
   it('measures from the displaced threshold, with the touchdown point', () => {
     const result = landingOf({ lengthM: 3_000, displacedThresholdM: 400 });
     expect(result.ldaM).toBe(2_600);
-    const diagram = landingDiagram(result);
+    const diagram = landingDiagram(result, 'EGLL 9L');
     expect(diagram.areas).toEqual([
       { kind: 'displaced', from: 0, to: 400 },
       { kind: 'runway', from: 400, to: 3_000 },
@@ -154,7 +172,7 @@ describe('RunwayMarginDiagram', () => {
     const result = landingOf({ lengthM: 1_700, braking: 'LO' });
     render(
       <AppProviders queryClient={new QueryClient()}>
-        <RunwayMarginDiagram diagram={landingDiagram(result)} place="EGLL 27L" />
+        <RunwayMarginDiagram diagram={landingDiagram(result, 'EGLL 27L')} place="EGLL 27L" />
       </AppProviders>,
     );
     expect(screen.getByRole('heading', { name: 'LANDING RUNWAY · EGLL 27L' })).toBeDefined();
@@ -164,6 +182,6 @@ describe('RunwayMarginDiagram', () => {
     expect(items[0]).toMatch(/^LDR \d+ ft \/ LDA 5577 ft EXCEEDS$/);
     expect(items[1]).toMatch(/^ACTUAL \d+ ft \/ LDA 5577 ft (WITHIN|EXCEEDS)$/);
     expect(items[2]).toMatch(/^MARGIN −\d+ ft$/);
-    expect(screen.getByText(/^Aircraft on approach/)).toBeDefined();
+    expect(screen.getByText(/^Aircraft on the approach/)).toBeDefined();
   });
 });

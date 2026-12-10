@@ -123,7 +123,7 @@ describe('takeoff with declared distances', () => {
     const plain = takeoff(runway(2_000), 70_000);
     const longer = takeoff(runway(2_000, { clearway: meters(400), stopway: meters(400) }), 70_000);
     const flex = (value: typeof plain.flex): number => (value === 'TOGA' ? -1 : value);
-    expect(flex(longer.flex)).toBeGreaterThanOrEqual(flex(plain.flex));
+    expect(flex(longer.flex)).toBeGreaterThan(flex(plain.flex));
   });
 });
 

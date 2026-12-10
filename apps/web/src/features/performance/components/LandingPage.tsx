@@ -95,7 +95,10 @@ export function LandingPage() {
       <div className={mergeClasses(perf.column, perf.result)}>
         <LandingResultPanel computation={computation} draft={settled} />
         {computation.kind === 'result' && (
-          <RunwayMarginDiagram diagram={landingDiagram(computation.result)} place={settled.place} />
+          <RunwayMarginDiagram
+            diagram={landingDiagram(computation.result, settled.place)}
+            place={settled.place}
+          />
         )}
       </div>
     </div>
