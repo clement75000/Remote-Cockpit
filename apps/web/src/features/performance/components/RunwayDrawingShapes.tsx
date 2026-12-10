@@ -86,7 +86,7 @@ export function RunwayArea({ area, y }: { readonly area: DiagramArea; readonly y
             x1={MID}
             x2={MID}
             y1={top + 6}
-            y2={top + height - 20}
+            y2={top + height - 34}
           />
         </g>
       );
