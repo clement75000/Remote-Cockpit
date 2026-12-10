@@ -12,6 +12,10 @@ describe('FLAPS/THS (MCDU PERF TAKE OFF)', () => {
     expect(flapsThs('1+F', { cg: 25, source: 'aircraft CG' }, 'FBW_A32NX')).toEqual({
       value: '1/UP1.6',
       note: 'THS for CG 25.0 % MAC (aircraft CG)',
+      commands: [
+        { type: 'flaps.set', position: '1' },
+        { type: 'trim.pitch', angle: 1.6 },
+      ],
     });
     expect(flapsThs('3', { cg: 32, source: 'W&B loadsheet TOCG' }, 'FBW_A32NX').value).toBe(
       '3/DN0.3',
@@ -22,10 +26,12 @@ describe('FLAPS/THS (MCDU PERF TAKE OFF)', () => {
     expect(flapsThs('2', null, 'FBW_A32NX')).toEqual({
       value: '2/---',
       note: 'THS needs the takeoff CG: prepare a loadsheet in W&B, or load the aircraft.',
+      commands: [],
     });
     expect(flapsThs('2', { cg: 25, source: 'aircraft CG' }, 'PMDG_737')).toEqual({
       value: '2/---',
       note: 'No takeoff trim data for this aircraft.',
+      commands: [],
     });
   });
 });
