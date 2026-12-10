@@ -1,0 +1,39 @@
+# Closes issues labelled `fixed-on-dev` once their fix reaches `main`.
+# Fix PRs target `dev`, where GitHub ignores `Fixes #N`; this does the closing at release time.
+# The logic is in .github/scripts/close-released-issues.ps1.
+name: Close released issues
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list the issues it would close
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: close-released-issues
+  cancel-in-progress: false
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Close issues whose fix is on main
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: ./.github/scripts/close-released-issues.ps1

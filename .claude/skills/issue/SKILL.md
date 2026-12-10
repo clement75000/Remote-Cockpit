@@ -37,7 +37,9 @@ already on `dev`**:
 If so and the issue isn't labelled `fixed-on-dev` yet: add the label (create it if missing:
 `gh label create fixed-on-dev --color 0e8a16 --description "Fix merged into dev, closes with the next release"`)
 and post one comment: "The fix is merged into `dev` (#<PR>) and will ship in the next release; this
-issue closes then." Change nothing else on it.
+issue closes then." Change nothing else on it. The `Close released issues` workflow
+(`.github/workflows/close-released-issues.yml`) closes it after the push to `main` that brings the
+fix, and removes the label; never close a `fixed-on-dev` issue by hand while its fix is only on `dev`.
 
 - `$ARGUMENTS` is a number or an issue URL → that issue only (even if it is labelled `question`).
   If its fix is already on `dev` (or it is labelled `fixed-on-dev`), say so with the PR and commit,
