@@ -8,10 +8,10 @@ import type { LengthUnit } from '../../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
   /** Tall and narrow: centred, never wider than it reads well. */
-  svg: { display: 'block', width: '100%', maxWidth: '300px', height: 'auto', marginInline: 'auto' },
+  svg: { display: 'block', width: '100%', maxWidth: '340px', height: 'auto', marginInline: 'auto' },
   text: {
     fontFamily: tokens.fontFamilyMonospace,
-    fontSize: '8px',
+    fontSize: '9.5px',
     fontWeight: tokens.fontWeightSemibold,
     fill: tokens.colorNeutralForeground1,
   },

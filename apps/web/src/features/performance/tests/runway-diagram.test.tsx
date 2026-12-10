@@ -198,12 +198,15 @@ describe('RunwayMarginDiagram', () => {
       </AppProviders>,
     );
     expect(screen.getByRole('heading', { name: 'LANDING RUNWAY · EGLL 27L' })).toBeDefined();
-    const items = within(screen.getByRole('list', { name: 'LANDING RUNWAY distances' }))
-      .getAllByRole('listitem')
-      .map((item) => item.textContent);
-    expect(items[0]).toMatch(/^LDR \d+ ft \/ LDA 5577 ft EXCEEDS$/);
-    expect(items[1]).toMatch(/^ACTUAL \d+ ft \/ LDA 5577 ft (WITHIN|EXCEEDS)$/);
-    expect(items[2]).toMatch(/^MARGIN −\d+ ft$/);
-    expect(screen.getByText(/^Aircraft on the approach/)).toBeDefined();
+    const rows = within(screen.getByRole('table', { name: 'LANDING RUNWAY distances' }))
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.textContent);
+    expect(rows[0]).toMatch(/^LDR\d+ ftLDA 5577 ftLONG$/);
+    expect(rows[1]).toMatch(/^ACTUAL\d+ ftLDA 5577 ft(OK|LONG)$/);
+    // In the headline and beside the bracket on the drawing.
+    expect(screen.getAllByText(/^−\d+ ft$/).length).toBeGreaterThan(0);
+    expect(screen.getByText('short on LDR / LDA')).toBeDefined();
+    expect(screen.getByText(/^Approach from the bottom/)).toBeDefined();
   });
 });

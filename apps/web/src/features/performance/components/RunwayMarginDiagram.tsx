@@ -1,4 +1,5 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { visuallyHidden } from '@remote-cockpit/ui';
 import { formatMeters, formatSigned } from '../models/performance-view';
 import type { RunwayDiagram } from '../models/runway-diagram';
 import { RunwayDrawing } from './RunwayDrawing';
@@ -9,13 +10,26 @@ import { lengthFromM } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
-  list: {
-    listStyle: 'none',
-    margin: 0,
-    padding: 0,
-    display: 'grid',
-    rowGap: tokens.spacingVerticalXXS,
+  /** The answer first: how much runway is left, and what limits it. */
+  headline: {
+    display: 'flex',
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    columnGap: tokens.spacingHorizontalM,
   },
+  margin: {
+    fontSize: tokens.fontSizeHero700,
+    lineHeight: tokens.lineHeightHero700,
+    fontWeight: tokens.fontWeightBold,
+  },
+  table: { borderCollapse: 'collapse', width: '100%' },
+  cell: {
+    padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalXS}`,
+    textAlign: 'right',
+    borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+  },
+  head: { textAlign: 'left', paddingInlineStart: 0 },
+  hidden: visuallyHidden,
 });
 
 export interface RunwayMarginDiagramProps {
@@ -33,6 +47,8 @@ export function RunwayMarginDiagram({ diagram, place }: RunwayMarginDiagramProps
   const perf = usePerformanceStyles();
   const unit = usePreferencesStore((state) => state.lengthUnit);
   const title = diagram.mode === 'takeoff' ? 'TAKEOFF RUNWAY' : 'LANDING RUNWAY';
+  const limiting = diagram.limiting === null ? undefined : diagram.bars[diagram.limiting];
+  const marginOk = diagram.margin >= 0;
   return (
     <Card
       id={`runway-diagram-${diagram.mode}-title`}
@@ -46,33 +62,63 @@ export function RunwayMarginDiagram({ diagram, place }: RunwayMarginDiagramProps
       density="comfortable"
       actions={<UnitSwitch kind="length" />}
     >
-      <RunwayDrawing diagram={diagram} unit={unit} />
-      <ul className={mergeClasses(styles.list, perf.mono)} aria-label={`${title} distances`}>
-        {diagram.bars.map((bar) => (
-          <li key={bar.label}>
-            {bar.label} {bar.required === null ? '—' : formatMeters(bar.required, unit)} /{' '}
-            {bar.availableLabel} {formatMeters(bar.available, unit)}{' '}
-            <span className={bar.within ? perf.ok : perf.exceeded}>
-              {bar.within ? 'WITHIN' : 'EXCEEDS'}
-            </span>
-          </li>
-        ))}
-        <li>
-          MARGIN{' '}
-          <span className={diagram.margin >= 0 ? perf.ok : perf.exceeded}>
-            {formatSigned(lengthFromM(diagram.margin, unit), unit)}
+      <div className={styles.headline}>
+        <span className={perf.label}>MARGIN</span>
+        <span
+          className={mergeClasses(styles.margin, perf.mono, marginOk ? perf.ok : perf.exceeded)}
+        >
+          {formatSigned(lengthFromM(diagram.margin, unit), unit)}
+        </span>
+        {limiting && (
+          <span className={perf.muted}>
+            {marginOk ? 'least left' : 'short'} on {limiting.label} / {limiting.availableLabel}
           </span>
-        </li>
-      </ul>
+        )}
+      </div>
+      <RunwayDrawing diagram={diagram} unit={unit} />
+      <table className={mergeClasses(styles.table, perf.mono)} aria-label={`${title} distances`}>
+        <thead>
+          <tr>
+            <th scope="col" className={mergeClasses(styles.cell, styles.head, perf.label)}>
+              <span className={styles.hidden}>DISTANCE</span>
+            </th>
+            <th scope="col" className={mergeClasses(styles.cell, perf.label)}>
+              REQUIRED
+            </th>
+            <th scope="col" className={mergeClasses(styles.cell, perf.label)}>
+              AVAILABLE
+            </th>
+            <th scope="col" className={mergeClasses(styles.cell, perf.label)}>
+              <span className={styles.hidden}>STATUS</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {diagram.bars.map((bar) => (
+            <tr key={bar.label}>
+              <th scope="row" className={mergeClasses(styles.cell, styles.head, perf.label)}>
+                {bar.label}
+              </th>
+              <td className={styles.cell}>
+                {bar.required === null ? '—' : formatMeters(bar.required, unit)}
+              </td>
+              <td className={styles.cell}>
+                {bar.availableLabel} {formatMeters(bar.available, unit)}
+              </td>
+              <td className={mergeClasses(styles.cell, bar.within ? perf.ok : perf.exceeded)}>
+                {bar.within ? 'OK' : 'LONG'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <p className={perf.muted}>{legendOf(diagram)}</p>
     </Card>
   );
 }
 
 function legendOf(diagram: RunwayDiagram): string {
-  const lead =
-    diagram.mode === 'takeoff'
-      ? 'Runway start at the bottom, aircraft at brake release; liftoff with all engines'
-      : 'Aircraft on the approach below the runway; touchdown from 50 ft over the threshold';
-  return `${lead}. Columns: distance required; tick: distance available; bracket: margin.`;
+  const start =
+    diagram.mode === 'takeoff' ? 'Brake release at the bottom' : 'Approach from the bottom';
+  return `${start} · column: required · tick: available · bracket: margin.`;
 }

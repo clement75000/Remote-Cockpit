@@ -321,7 +321,7 @@ describe('Operations › Performance', () => {
   it('shows the landing distances for every flap and braking', () => {
     renderAt('/ops/performance/landing', { plan: true });
     expect(screen.getByRole('status', { name: 'Landing within the runway' })).toBeDefined();
-    const table = screen.getByRole('table');
+    const table = screen.getByRole('table', { name: /^LANDING DISTANCE REQUIRED/ });
     expect(within(table).getAllByRole('row')).toHaveLength(3);
     expect(within(table).getByRole('cell', { current: true }).textContent).toMatch(/m OK$/);
     expect(screen.getByRole('button', { name: 'FROM FLIGHT EGLL' })).toBeDefined();

@@ -3,16 +3,16 @@ import type { DiagramArea, DiagramMarker } from '../models/runway-diagram';
 
 /** Drawing units: the runway runs up from `start` (its beginning) to `end`. */
 export const GEOMETRY = {
-  width: 224,
+  width: 236,
   height: 300,
   start: 262,
   end: 14,
-  runwayX: 54,
+  runwayX: 64,
   runwayWidth: 28,
   /** Labels to the left of the runway end here. */
-  labelX: 47,
-  barX: 104,
-  barPitch: 28,
+  labelX: 57,
+  barX: 114,
+  barPitch: 30,
   barWidth: 12,
 } as const;
 const G = GEOMETRY;
@@ -47,7 +47,7 @@ const useStyles = makeStyles({
   mark: { fill: tokens.colorNeutralForeground1 },
   label: {
     fontFamily: tokens.fontFamilyMonospace,
-    fontSize: '8px',
+    fontSize: '9.5px',
     fontWeight: tokens.fontWeightSemibold,
     fill: tokens.colorNeutralForeground2,
   },
