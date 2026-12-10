@@ -1,5 +1,5 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
-import { aviationVars, touchTarget } from '@remote-cockpit/ui';
+import { aviationVars, touchTarget, visuallyHidden } from '@remote-cockpit/ui';
 import type { SystemsDto } from '@remote-cockpit/shared';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import {
@@ -59,6 +59,7 @@ const useStyles = makeStyles({
   closed: { borderLeftColor: aviationVars.avNormal },
   open: { borderLeftColor: aviationVars.avCaution },
   off: { borderLeftColor: tokens.colorNeutralStroke1 },
+  spoken: visuallyHidden,
   state: { fontWeight: tokens.fontWeightSemibold, color: tokens.colorNeutralForeground2 },
 });
 
@@ -84,7 +85,8 @@ function GroundChip({ marker, commands }: ChipProps) {
   if (command === null && marker.target === null) {
     return (
       <div className={mergeClasses(styles.display, className)} style={top}>
-        {body}
+        <span aria-hidden="true">{body}</span>
+        <span className={styles.spoken}>{marker.name}</span>
       </div>
     );
   }

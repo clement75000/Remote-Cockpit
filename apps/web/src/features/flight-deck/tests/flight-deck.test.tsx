@@ -320,7 +320,9 @@ describe('Flight Deck › systems pages', () => {
     // Fixture: catering door moving, cargo door open, no external power.
     expect(screen.getByText('MAIN DOOR CLOSED')).toBeDefined();
     expect(screen.getByText('CARGO DOOR OPEN')).toBeDefined();
-    expect(screen.getByText('NOT CONNECTED')).toBeDefined();
+    expect(
+      within(screen.getByRole('region', { name: 'GROUND SERVICES' })).getByText('NOT CONNECTED'),
+    ).toBeDefined();
     fireEvent.click(
       screen.getByRole('button', { name: 'Jet bridge: call or send away. MAIN DOOR CLOSED' }),
     );
@@ -342,6 +344,7 @@ describe('Flight Deck › systems pages', () => {
     // No boarding and no refuelling: two displays, not keys.
     expect(view.getAllByText('IDLE')).toHaveLength(2);
     expect(view.getByText('FUEL').closest('button')).toBeNull();
+    expect(view.getByText('Refuelling: IDLE. Set the fuel on Weight & Balance.')).toBeDefined();
     const moving = view.getByRole('button', {
       name: 'Catering door, aft right on the aircraft view: MOVING.',
     });

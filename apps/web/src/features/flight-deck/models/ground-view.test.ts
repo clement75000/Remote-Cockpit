@@ -59,10 +59,10 @@ describe('aircraft ground view', () => {
 
   it('calls vehicles, showing only what the simulator reports', () => {
     const gpu = byId(INPUTS, 'groundService.gpu');
-    expect(gpu).toMatchObject({ state: 'NO POWER', tone: 'off' });
+    expect(gpu).toMatchObject({ state: 'NOT CONNECTED', tone: 'off' });
     expect(gpu.command).toEqual({ type: 'groundService.toggle', service: 'gpu' });
     expect(byId({ ...INPUTS, externalPowerAvailable: true }, 'groundService.gpu')).toMatchObject({
-      state: 'POWER ON',
+      state: 'CONNECTED',
       tone: 'closed',
     });
     const bridge = byId(INPUTS, 'groundService.jetway');

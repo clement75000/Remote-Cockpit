@@ -172,7 +172,11 @@ const SERVICES: readonly ServicePlace[] = [
 function serviceMarker(place: ServicePlace, inputs: GroundViewInputs): GroundMarker {
   // The simulator reports the GPU (EXT PWR AVAIL), not the jet bridge or the trucks.
   const gpu = place.service === 'gpu';
-  const state = gpu ? (inputs.externalPowerAvailable ? 'POWER ON' : 'NO POWER') : 'CALL / AWAY';
+  const state = gpu
+    ? inputs.externalPowerAvailable
+      ? 'CONNECTED'
+      : 'NOT CONNECTED'
+    : 'CALL / AWAY';
   const controllable = inputs.servicesControllable;
   const hint = controllable ? ' Press to call it or send it away.' : '';
   const said = gpu ? state : 'not reported by the simulator';

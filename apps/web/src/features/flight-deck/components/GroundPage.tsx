@@ -15,7 +15,7 @@ import { useControlStyles } from './control-styles';
  * Airport › SERVICES: the aircraft seen from above with its doors, vehicles, fuel and boarding
  * (#117), the doors (FR-FD-08), the ground services (jet bridge, GPU, baggage and
  * catering trucks) and the pushback tug. The brakes are on Aircraft › F/CTL; the parking brake is
- * repeated under PUSHBACK. DOORS, GROUND SERVICES and PUSHBACK share the first row and one height.
+ * repeated under PUSHBACK. AIRCRAFT leads, two rows tall; the cards beside it share one row height.
  */
 export function GroundPage() {
   const control = useControlStyles();
