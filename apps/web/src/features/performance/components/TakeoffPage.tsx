@@ -16,6 +16,7 @@ import { RunwayMarginDiagram } from './RunwayMarginDiagram';
 import { takeoffDiagram } from '../models/runway-diagram';
 import { usePerformanceStyles } from './styles';
 import { SpeedStrip } from './SpeedStrip';
+import { SetFlapsThsButton } from './SetFlapsThsButton';
 import { takeoffSummary } from '../models/result-summary';
 
 const CONFS: readonly { value: TakeoffConf; label: string }[] = [
@@ -113,7 +114,12 @@ export function TakeoffPage() {
           />
         </div>
         <div className={mergeClasses(perf.column, perf.result)}>
-          <TakeoffResultPanel computation={computation} draft={settled} flapsThs={flapsThs} />
+          <TakeoffResultPanel
+            computation={computation}
+            draft={settled}
+            flapsThs={flapsThs}
+            flapsThsAction={<SetFlapsThsButton flapsThs={flapsThs} />}
+          />
           {computation.kind === 'result' && (
             <RunwayMarginDiagram
               diagram={takeoffDiagram(computation.result, settled.place)}
