@@ -34,7 +34,9 @@ const useStyles = makeStyles({
   },
   link: {
     display: 'grid',
-    gridTemplateColumns: '1fr auto',
+    // minmax(0, …): a long title wraps (or, in the phone strip, ends in …) instead of pushing the
+    // state out of its column, so every state sits on one right edge.
+    gridTemplateColumns: 'minmax(0, 1fr) auto',
     alignItems: 'center',
     columnGap: tokens.spacingHorizontalS,
     minHeight: touchTarget.standard,
@@ -57,7 +59,14 @@ const useStyles = makeStyles({
     fontFamily: tokens.fontFamilyMonospace,
     fontWeight: tokens.fontWeightBold,
     fontSize: tokens.fontSizeBase300,
-    whiteSpace: 'nowrap',
+    minWidth: 0,
+    overflowWrap: 'anywhere',
+    // The scrolling strip of narrow screens keeps one line per chip.
+    '@media (max-width: 899px)': {
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    },
   },
   meta: {
     fontSize: tokens.fontSizeBase200,
@@ -71,6 +80,8 @@ const useStyles = makeStyles({
     textTransform: 'uppercase',
     letterSpacing: '0.06em',
     whiteSpace: 'nowrap',
+    justifySelf: 'end',
+    textAlign: 'end',
     [PHONE]: { gridRow: 'auto' },
   },
   complete: { color: aviationVars.avNormal },

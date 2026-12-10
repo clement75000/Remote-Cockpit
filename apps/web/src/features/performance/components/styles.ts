@@ -18,7 +18,9 @@ export const usePerformanceStyles = makeStyles({
     gap: tokens.spacingHorizontalM,
     gridTemplateColumns: 'minmax(0, 1fr)',
     alignItems: 'start',
-    '@container perf-page (min-width: 660px)': {
+    // Bounded above: an open-ended rule here won over the wide one below and left the result
+    // and the runway a quarter of the width each, wrapping every value.
+    '@container perf-page (660px <= width < 1180px)': {
       gridTemplateColumns: 'minmax(0, 3fr) minmax(280px, 2fr)',
     },
     // Wide: the runway diagram takes a third column beside the result (see `result`).

@@ -31,6 +31,8 @@ export interface GroundMarker {
   readonly state: string;
   /** Accessible name: what it is, its state and what pressing does. */
   readonly name: string;
+  /** What the chip's command status is announced as, e.g. "Forward cargo door: REFUSED: …". */
+  readonly control: string;
   readonly tone: GroundTone;
   /** The side of the aircraft the chip sits on. */
   readonly side: 'left' | 'right';
@@ -115,6 +117,7 @@ function doorMarker(door: DoorId, position: DoorPosition, controllable: boolean)
     label: place.label,
     state,
     name: `${place.name} on the aircraft view: ${state}.${hint}`,
+    control: place.name,
     tone: position === 'closed' ? 'closed' : 'open',
     side: place.side,
     row: place.row,
@@ -185,6 +188,7 @@ function serviceMarker(place: ServicePlace, inputs: GroundViewInputs): GroundMar
     label: place.label,
     state,
     name: `${place.name} on the aircraft view: ${said}.${hint}`,
+    control: place.name,
     tone: gpu && inputs.externalPowerAvailable ? 'closed' : 'off',
     side: place.side,
     row: place.row,
@@ -203,6 +207,7 @@ function loadingMarkers(loading: NonNullable<GroundViewInputs['loading']>): Grou
       label: 'FUEL',
       state: fuel,
       name: `Refuelling: ${fuel}. Set the fuel on Weight & Balance.`,
+      control: 'Refuelling',
       tone: loading.refuelActive ? 'closed' : 'off',
       side: 'right',
       row: 50,
@@ -215,6 +220,7 @@ function loadingMarkers(loading: NonNullable<GroundViewInputs['loading']>): Grou
       label: 'BOARDING',
       state: boarding,
       name: `Boarding: ${boarding}. Start it on Weight & Balance.`,
+      control: 'Boarding',
       tone: loading.boardingActive ? 'closed' : 'off',
       side: 'left',
       row: 62,

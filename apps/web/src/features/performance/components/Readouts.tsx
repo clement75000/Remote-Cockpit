@@ -3,8 +3,15 @@ import { aviationVars } from '@remote-cockpit/ui';
 import { usePerformanceStyles } from './styles';
 
 const useStyles = makeStyles({
-  /** The readouts follow the result panel's width: all in one row, else two by two. */
-  frame: { containerType: 'inline-size', minWidth: 0 },
+  /**
+   * The readouts follow the result panel's width: all in one row, else two by two. In one column
+   * the speed strip above the entries shows them instead (SpeedStrip).
+   */
+  frame: {
+    containerType: 'inline-size',
+    minWidth: 0,
+    '@container perf-page (max-width: 659.98px)': { display: 'none' },
+  },
   readouts: {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(88px, 1fr))',
@@ -41,12 +48,11 @@ const useStyles = makeStyles({
   warnings: { margin: 0, paddingInlineStart: tokens.spacingHorizontalL },
 });
 
-export interface ReadoutItem {
-  readonly label: string;
-  readonly value: string;
-}
+export type { SummaryReadout as ReadoutItem } from '../models/result-summary';
 
 /** The numbers the pilot enters in the MCDU, large (FLEX, V1, VR, V2 / VLS, VAPP). */
+import type { SummaryReadout as ReadoutItem } from '../models/result-summary';
+
 export function PrimaryReadouts({ items }: { readonly items: readonly ReadoutItem[] }) {
   const styles = useStyles();
   const perf = usePerformanceStyles();

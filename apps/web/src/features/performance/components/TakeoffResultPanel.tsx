@@ -1,18 +1,13 @@
 import { mergeClasses } from '@fluentui/react-components';
 import type { TakeoffResultDto } from '@remote-cockpit/shared';
 import type { TakeoffDraft } from '../models/performance-draft';
-import {
-  formatMeters,
-  formatSigned,
-  formatWind,
-  inputsLine,
-  type Computation,
-} from '../models/performance-view';
+import { formatSigned, formatWind, inputsLine, type Computation } from '../models/performance-view';
 import { Facts, PrimaryReadouts, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
+import { takeoffReadouts, takeoffStatus } from '../models/result-summary';
 import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
-import { formatMass, lengthFromM } from '../../../shared/format/units';
+import { formatMass } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
 export interface TakeoffResultPanelProps {
@@ -51,7 +46,6 @@ export function TakeoffResultPanel({ computation, draft }: TakeoffResultPanelPro
 function TakeoffResult({ result }: { readonly result: TakeoffResultDto }) {
   const perf = usePerformanceStyles();
   const massUnit = usePreferencesStore((state) => state.massUnit);
-  const unit = usePreferencesStore((state) => state.lengthUnit);
   return (
     <>
       <p
@@ -59,31 +53,11 @@ function TakeoffResult({ result }: { readonly result: TakeoffResultDto }) {
         aria-label={`Takeoff ${result.possible ? 'possible' : 'not possible'}`}
         className={mergeClasses(perf.mono, result.possible ? perf.ok : perf.exceeded)}
       >
-        {result.possible ? 'TAKEOFF POSSIBLE' : 'TAKEOFF NOT POSSIBLE'}
+        {takeoffStatus(result)}
       </p>
-      <PrimaryReadouts
-        items={[
-          { label: result.thrust, value: result.flexC === null ? 'TOGA' : String(result.flexC) },
-          { label: 'V1', value: String(result.v1Kt) },
-          { label: 'VR', value: String(result.vrKt) },
-          { label: 'V2', value: String(result.v2Kt) },
-        ]}
-      />
+      <PrimaryReadouts items={takeoffReadouts(result)} />
       <Facts
         items={[
-          {
-            label: 'TODR',
-            value: `${formatMeters(result.todrM, unit)} / TODA ${formatMeters(result.todaM, unit)}`,
-          },
-          {
-            label: 'ASDR',
-            value: `${formatMeters(result.asdrM, unit)} / ASDA ${formatMeters(result.asdaM, unit)}`,
-          },
-          {
-            label: 'TORR',
-            value: `${formatMeters(result.torrM, unit)} / TORA ${formatMeters(result.inputs.runway.lengthM, unit)}`,
-          },
-          { label: 'MARGIN', value: formatSigned(lengthFromM(result.marginM, unit), unit) },
           {
             label: 'THRUST',
             value:

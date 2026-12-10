@@ -26,6 +26,7 @@ const useStyles = makeStyles({
   cell: {
     padding: `${tokens.spacingVerticalXXS} ${tokens.spacingHorizontalXS}`,
     textAlign: 'right',
+    whiteSpace: 'nowrap',
     borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
   },
   head: { textAlign: 'left', paddingInlineStart: 0 },
