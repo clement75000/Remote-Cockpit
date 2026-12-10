@@ -23,6 +23,7 @@ export {
 } from './takeoff-landing/conditions';
 export * from './takeoff-landing/takeoff';
 export * from './takeoff-landing/landing';
+export * from './takeoff-landing/takeoff-trim';
 export * from './takeoff-landing/a320neo';
 export * from './takeoff-landing/registry';
 export * from './takeoff-landing/dto';
