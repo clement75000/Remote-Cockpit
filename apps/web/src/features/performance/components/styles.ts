@@ -23,12 +23,20 @@ export const usePerformanceStyles = makeStyles({
     '@container perf-page (660px <= width < 1180px)': {
       gridTemplateColumns: 'minmax(0, 3fr) minmax(280px, 2fr)',
     },
-    // Wide: the runway diagram takes a third column beside the result (see `result`).
+    // Wide: the runway diagram takes a third column beside the result (see `result`). The three
+    // cards then share one top and one bottom edge: each stretches to the tallest.
     '@container perf-page (min-width: 1180px)': {
       gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 4fr)',
+      alignItems: 'stretch',
     },
   },
-  column: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM, minWidth: 0 },
+  column: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalM,
+    minWidth: 0,
+    '@container perf-page (min-width: 1180px)': { '& > *': { flexGrow: 1 } },
+  },
   /**
    * Beside the entries the result stays in view while the entries scroll (screens too short for
    * both), so the V-speeds follow every change.
@@ -39,7 +47,9 @@ export const usePerformanceStyles = makeStyles({
     '@container perf-page (min-width: 1180px)': {
       display: 'grid',
       gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-      alignItems: 'start',
+      alignItems: 'stretch',
+      // Stretched to the entries' height, sticking would have nothing to do.
+      position: 'static',
     },
   },
   choices: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalL },
