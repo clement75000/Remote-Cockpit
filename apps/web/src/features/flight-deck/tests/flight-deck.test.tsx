@@ -292,7 +292,7 @@ describe('Flight Deck › systems pages', () => {
       },
     });
     const { push } = renderPage('/airport/services');
-    expect(screen.getByText('MOVING')).toBeDefined();
+    expect(within(screen.getByRole('region', { name: 'DOORS' })).getByText('MOVING')).toBeDefined();
     push(log(refused));
     expect(
       await screen.findByRole('status', {
@@ -320,7 +320,9 @@ describe('Flight Deck › systems pages', () => {
     // Fixture: catering door moving, cargo door open, no external power.
     expect(screen.getByText('MAIN DOOR CLOSED')).toBeDefined();
     expect(screen.getByText('CARGO DOOR OPEN')).toBeDefined();
-    expect(screen.getByText('NOT CONNECTED')).toBeDefined();
+    expect(
+      within(screen.getByRole('region', { name: 'GROUND SERVICES' })).getByText('NOT CONNECTED'),
+    ).toBeDefined();
     fireEvent.click(
       screen.getByRole('button', { name: 'Jet bridge: call or send away. MAIN DOOR CLOSED' }),
     );
@@ -334,6 +336,48 @@ describe('Flight Deck › systems pages', () => {
       ]);
     });
   });
+
+  it('shows the aircraft from above and works its doors and vehicles (#117)', async () => {
+    renderPage('/airport/services');
+    // Fixture: main door closed, cargo door open, catering door moving, no external power.
+    const view = within(screen.getByRole('region', { name: 'AIRCRAFT' }));
+    // No boarding and no refuelling: two displays, not keys.
+    expect(view.getAllByText('IDLE')).toHaveLength(2);
+    expect(view.getByText('FUEL').closest('button')).toBeNull();
+    expect(view.getByText('Refuelling: IDLE. Set the fuel on Weight & Balance.')).toBeDefined();
+    const moving = view.getByRole('button', {
+      name: 'Catering door, aft right on the aircraft view: MOVING.',
+    });
+    expect((moving as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      view.getByRole('button', {
+        name: 'Main door, forward left on the aircraft view: CLOSED. Press to open.',
+      }),
+    ).toBeDefined();
+    fireEvent.click(view.getByRole('button', { name: /^Ground power unit on the aircraft view/ }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'groundService.toggle', service: 'gpu' }, guardConfirmed: false },
+      ]);
+    });
+    // A door is guarded, as from DOORS.
+    fireEvent.click(
+      view.getByRole('button', {
+        name: 'Forward cargo door on the aircraft view: OPEN. Press to close.',
+      }),
+    );
+    const confirm = await screen.findByRole('alertdialog', {}, { timeout: 5000 });
+    expect(within(confirm).getByText('CARGO DOOR CLOSE')).toBeDefined();
+    fireEvent.click(
+      await within(confirm).findByRole('button', { name: 'Confirm' }, { timeout: 5000 }),
+    );
+    await waitFor(() => {
+      expect(posted()).toContainEqual({
+        command: { type: 'door.set', door: 'cargo', open: false },
+        guardConfirmed: true,
+      });
+    });
+  }, 15_000);
 
   it('calls the pushback tug, then drives it with the sliders and STOP once attached', async () => {
     renderPage('/airport/services');

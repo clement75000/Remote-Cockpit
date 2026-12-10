@@ -244,7 +244,7 @@ Three full-screen pages, laid out as on the real overhead:
 
 - **TAXI**: airport diagram and taxi assistant. Type the clearance (`TAXI [TO …] VIA <taxiways> [CROSS RUNWAY …] [HOLD SHORT …]`) or enter it by touch, and read the read-back before moving. Runway crossings not in your clearance are flagged **NOT cleared, ask ATC**. Alerts: limit ahead, limit reached or passed, off route (more than 15 m), wrong taxiway, runway ahead, on runway.
 - **INFO**: the airport's runways and facts.
-- **SERVICES**: doors, jet bridge, GPU, baggage, catering and the pushback tug.
+- **SERVICES**: the **AIRCRAFT** view (the aircraft from above, with each door, vehicle, refuelling and boarding marked where it happens: tap a door or vehicle to work it), then doors, jet bridge, GPU, baggage, catering and the pushback tug.
 
 ### OPS — Operations
 
