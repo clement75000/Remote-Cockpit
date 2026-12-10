@@ -222,11 +222,13 @@ describe('Operations › Weight & Balance', () => {
     expect(useLoadsheetStore.getState().draft?.passengers).toBe(151);
     fireEvent.click(screen.getByRole('button', { name: 'BLOCK FUEL plus 100' }));
     expect(useLoadsheetStore.getState().draft?.blockFuel).toBe(100);
-    const table = screen.getByRole('table');
+    const table = screen.getByRole('table', { name: 'Loadsheet' });
     expect(within(table).getByRole('rowheader', { name: 'ZFW' })).toBeDefined();
     expect(screen.getByRole('img', { name: /CG envelope chart/ })).toBeDefined();
-    // The aircraft's own CG beside the app's.
-    expect(screen.getByText(/27\.4 \(app/)).toBeDefined();
+    // The aircraft's own CG beside the app's, in the AIRCRAFT table's ZFW row.
+    const aircraft = within(screen.getByRole('table', { name: 'Aircraft load' }));
+    const zfw = aircraft.getByRole('rowheader', { name: 'ZFW' }).closest('tr');
+    expect(zfw?.textContent).toMatch(/27\.4/);
   });
 
   it('shows, types and steps weights in lb while the loadsheet stays in kg', () => {
@@ -239,7 +241,9 @@ describe('Operations › Weight & Balance', () => {
     fireEvent.click(screen.getByRole('button', { name: 'BLOCK FUEL plus 100' }));
     expect(useLoadsheetStore.getState().draft?.blockFuel).toBe(1046);
     expect(
-      within(screen.getByRole('table')).getByRole('columnheader', { name: 'lb' }),
+      within(screen.getByRole('table', { name: 'Loadsheet' })).getByRole('columnheader', {
+        name: 'lb',
+      }),
     ).toBeDefined();
   });
 

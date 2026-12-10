@@ -7,8 +7,19 @@ import { lengthFromM } from '../../../shared/format/units';
 import type { LengthUnit } from '../../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
-  /** Tall and narrow: centred, never wider than it reads well. */
-  svg: { display: 'block', width: '100%', maxWidth: '340px', height: 'auto', marginInline: 'auto' },
+  /**
+   * Tall and narrow: centred, never wider than it reads well, nor taller than the screen leaves
+   * under the shell, the card's headline and its table (~560 px), so the card fits beside the
+   * entries on a desktop. Never under 200 px wide, where its labels stop reading.
+   */
+  svg: {
+    display: 'block',
+    width: '100%',
+    maxWidth: `min(340px, calc((100dvh - 560px) * ${String(G.width)} / ${String(G.height)}))`,
+    minWidth: 'min(100%, 200px)',
+    height: 'auto',
+    marginInline: 'auto',
+  },
   text: {
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: '9.5px',

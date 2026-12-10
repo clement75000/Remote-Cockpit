@@ -25,8 +25,6 @@ export const PANEL_ICONS: Readonly<Record<string, IconName>> = {
   'PARK BRK': 'brakes',
   'AUTO BRK': 'brakes',
   'A/SKID & N/W STRG': 'brakes',
-  DOORS: 'services',
-  'GROUND SERVICES': 'services',
   PUSHBACK: 'services',
   'EXT LT': 'lighting',
   'SIGNS · INT LT': 'signs',

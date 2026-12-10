@@ -13,6 +13,11 @@ export {
 } from './hooks/use-flight-plan';
 // One airport layout cache entry for the diagram and the performance prefill.
 export { useAirportLayout } from './hooks/use-airport-map';
-export { SimBriefLoadBar } from './components/SimBriefLoadBar';
+export {
+  SimBriefLoadBar,
+  SimBriefLoadButton,
+  SimBriefPilotNote,
+  useSimBriefError,
+} from './components/SimBriefLoadBar';
 // The TO waypoint, shown in the instrument bar and on Home.
 export { activeWaypoint, type ActiveWaypoint } from './models/flight-plan-format';

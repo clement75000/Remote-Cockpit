@@ -209,3 +209,14 @@ export const formatKg = (value: number): string =>
 
 export const formatCg = (value: number | null): string =>
   value === null ? '--.-' : value.toFixed(1);
+
+/** Boarding and refuelling in progress, as the action bar writes them; `null` when idle. */
+export function activityText(
+  loading: { readonly boardingActive: boolean; readonly refuelActive: boolean } | null,
+): string | null {
+  const activity = [
+    loading?.boardingActive ? 'BOARDING' : null,
+    loading?.refuelActive ? 'REFUELLING' : null,
+  ].filter((item): item is string => item !== null);
+  return activity.length > 0 ? activity.join(' · ') : null;
+}

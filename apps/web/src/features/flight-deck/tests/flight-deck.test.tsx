@@ -292,7 +292,9 @@ describe('Flight Deck › systems pages', () => {
       },
     });
     const { push } = renderPage('/airport/services');
-    expect(within(screen.getByRole('region', { name: 'DOORS' })).getByText('MOVING')).toBeDefined();
+    expect(
+      within(screen.getByRole('region', { name: 'AIRCRAFT' })).getByText('MOVING'),
+    ).toBeDefined();
     push(log(refused));
     expect(
       await screen.findByRole('status', {
@@ -315,20 +317,15 @@ describe('Flight Deck › systems pages', () => {
     expect(screen.queryByText(/REFUSED/)).toBeNull();
   });
 
-  it('calls ground services, showing the door each serves and the GPU state', async () => {
+  it('calls ground services from the aircraft view, showing the GPU state', async () => {
     renderPage('/airport/services');
-    // Fixture: catering door moving, cargo door open, no external power.
-    expect(screen.getByText('MAIN DOOR CLOSED')).toBeDefined();
-    expect(screen.getByText('CARGO DOOR OPEN')).toBeDefined();
-    expect(
-      within(screen.getByRole('region', { name: 'GROUND SERVICES' })).getByText('NOT CONNECTED'),
-    ).toBeDefined();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Jet bridge: call or send away. MAIN DOOR CLOSED' }),
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Ground power unit: call or send away. NOT CONNECTED' }),
-    );
+    // Fixture: no external power. The view is the page's only door and service controls.
+    expect(screen.queryByRole('region', { name: 'DOORS' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'GROUND SERVICES' })).toBeNull();
+    const view = within(screen.getByRole('region', { name: 'AIRCRAFT' }));
+    expect(view.getByText('NOT CONNECTED')).toBeDefined();
+    fireEvent.click(view.getByRole('button', { name: /^Jet bridge on the aircraft view/ }));
+    fireEvent.click(view.getByRole('button', { name: /^Ground power unit on the aircraft view/ }));
     await waitFor(() => {
       expect(posted().map((body) => (body as { command: unknown }).command)).toEqual([
         { type: 'groundService.toggle', service: 'jetway' },
@@ -360,7 +357,7 @@ describe('Flight Deck › systems pages', () => {
         { command: { type: 'groundService.toggle', service: 'gpu' }, guardConfirmed: false },
       ]);
     });
-    // A door is guarded, as from DOORS.
+    // A door is guarded.
     fireEvent.click(
       view.getByRole('button', {
         name: 'Forward cargo door on the aircraft view: OPEN. Press to close.',

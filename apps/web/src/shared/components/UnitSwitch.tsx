@@ -1,9 +1,16 @@
 import { ToggleButton, makeStyles, tokens } from '@fluentui/react-components';
+import { touchTarget } from '@remote-cockpit/ui';
 import { usePreferencesStore } from '../state/preferences-store';
 
 const useStyles = makeStyles({
   group: { display: 'inline-flex', gap: 0, marginInlineStart: 'auto', flexShrink: 0 },
-  button: { minWidth: '44px', minHeight: '32px', fontFamily: tokens.fontFamilyMonospace },
+  /** A header control is still a touch target: the 44 px floor, legends ≥ 13 px. */
+  button: {
+    minWidth: touchTarget.minimum,
+    minHeight: touchTarget.minimum,
+    fontFamily: tokens.fontFamilyMonospace,
+    fontSize: tokens.fontSizeBase300,
+  },
 });
 
 const OPTIONS = {

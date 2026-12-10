@@ -1,4 +1,4 @@
-import { Button, Input, Label, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { Button, Input, Label, makeStyles, tokens } from '@fluentui/react-components';
 import { touchTarget } from '@remote-cockpit/ui';
 import { useId } from 'react';
 import {
@@ -53,37 +53,18 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase400,
   },
   unit: { color: tokens.colorNeutralForeground3, whiteSpace: 'nowrap' },
-  // Down by the hand when the card is taller than its rows; CLEAR kept apart from FROM OFP.
-  actions: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: touchTarget.gap,
-    marginTop: 'auto',
-  },
-  action: { minHeight: touchTarget.standard },
-  clear: { marginInlineStart: 'auto' },
 });
 
 export interface LoadEntryPanelProps {
   readonly draft: LoadsheetDraft;
   readonly seats: number;
   readonly onChange: (field: DraftField, value: number) => void;
-  /** `null` when the active plan has no OFP load figures. */
-  readonly onFromOfp: (() => void) | null;
-  readonly onClear: () => void;
   /** Placement in the page's grid. */
   readonly className?: string | undefined;
 }
 
-/** The loadsheet entries (W-5): typed or stepped with the ± keys. Presentational. */
-export function LoadEntryPanel({
-  draft,
-  seats,
-  onChange,
-  onFromOfp,
-  onClear,
-  className,
-}: LoadEntryPanelProps) {
+/** The loadsheet entries (W-5): typed or stepped with the ± keys; FROM OFP and CLEAR are in the page's action bar. Presentational. */
+export function LoadEntryPanel({ draft, seats, onChange, className }: LoadEntryPanelProps) {
   const styles = useStyles();
   const id = useId();
   const massUnit = usePreferencesStore((state) => state.massUnit);
@@ -148,21 +129,6 @@ export function LoadEntryPanel({
             );
           })}
         </div>
-      </div>
-      <div className={styles.actions}>
-        {onFromOfp && (
-          <Button className={styles.action} size="large" onClick={onFromOfp}>
-            FROM OFP
-          </Button>
-        )}
-        <Button
-          className={mergeClasses(styles.action, styles.clear)}
-          size="large"
-          appearance="subtle"
-          onClick={onClear}
-        >
-          CLEAR
-        </Button>
       </div>
     </Card>
   );

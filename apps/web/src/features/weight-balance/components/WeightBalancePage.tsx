@@ -8,10 +8,11 @@ import {
 import { useMemo } from 'react';
 import { useAircraftIdentity } from '../../../shared/api/use-telemetry-queries';
 import { CommandStatus, GuardDialog, useFlightDeckCommands, useSystems } from '../../flight-deck';
-import { SimBriefLoadBar, useFlightPlan } from '../../navigation';
+import { useFlightPlan } from '../../navigation';
 import { useAircraftLoad } from '../hooks/use-aircraft-load';
 import { envelopeChart, type ChartSize } from '../models/envelope-chart';
 import {
+  activityText,
   aircraftLoadView,
   defaultDraft,
   draftFromPlannedLoad,
@@ -21,6 +22,7 @@ import {
 import { useLoadsheetStore } from '../state/loadsheet-store';
 import { AircraftLoadPanel } from './AircraftLoadPanel';
 import { CgEnvelopeChart } from './CgEnvelopeChart';
+import { LoadActionsBar } from './LoadActionsBar';
 import { LoadEntryPanel } from './LoadEntryPanel';
 import { WeightsTable } from './WeightsTable';
 import { Card } from '../../../shared/components/Card';
@@ -35,41 +37,40 @@ const LOAD_COLUMN = `calc(2 * ${touchTarget.standard} + 17rem)`;
 
 const useStyles = makeStyles({
   /** The page's own width decides the layout (container query), not the screen's. */
-  frame: { containerType: 'inline-size', height: '100%' },
+  frame: { containerType: 'inline-size', minHeight: '100%', display: 'flex' },
   /**
-   * Narrow: one column, entry first. Medium: loadsheet across, entry beside chart + aircraft.
-   * Wide: entry on the left, loadsheet above chart and aircraft; the chart row takes the height
-   * left, so the whole page fits one screen and SEND stays in view. Content taller than the
-   * screen grows the rows and the page region scrolls. The container ranges never overlap:
-   * Griffel orders `@container` rules as strings, not by width.
+   * The action bar always leads, above the LOAD entries it fills. Narrow: one column, bar then
+   * entry. Medium: loadsheet across, bar over the entry beside chart + aircraft. Wide: bar over
+   * the entry on the left, loadsheet above chart and aircraft beside them; the chart row takes the
+   * height left. The container ranges never overlap: Griffel orders `@container` rules as strings,
+   * not by width.
    */
   root: {
-    display: 'grid',
+    display: 'flex',
+    flexDirection: 'column',
     gap: tokens.spacingHorizontalM,
-    height: '100%',
-    gridTemplateColumns: 'minmax(0, 1fr)',
-    gridTemplateAreas: '"bar" "load" "sheet" "chart" "acft"',
-    alignContent: 'start',
-    alignItems: 'start',
+    flexGrow: 1,
+    minWidth: 0,
     '@container (min-width: 660px) and (max-width: 999px)': {
+      display: 'grid',
       gridTemplateColumns: `minmax(${LOAD_COLUMN}, 1fr) minmax(260px, 1fr)`,
       gridTemplateRows: 'auto auto 1fr auto',
-      gridTemplateAreas: '"bar bar" "sheet sheet" "load chart" "load acft"',
+      gridTemplateAreas: '"sheet sheet" "bar chart" "load chart" "load acft"',
       alignItems: 'stretch',
     },
     '@container (min-width: 1000px)': {
+      display: 'grid',
       gridTemplateColumns: `minmax(${LOAD_COLUMN}, 4fr) minmax(0, 5fr) minmax(280px, 3fr)`,
       gridTemplateRows: 'auto auto 1fr',
-      // The SimBrief bar sits over the loadsheet, so the entry starts at the top.
-      gridTemplateAreas: '"load bar bar" "load sheet sheet" "load chart acft"',
+      gridTemplateAreas: '"bar sheet sheet" "load sheet sheet" "load chart acft"',
       alignItems: 'stretch',
     },
   },
-  bar: { gridArea: 'bar', minWidth: 0 },
   load: { gridArea: 'load' },
   sheet: { gridArea: 'sheet' },
   chart: { gridArea: 'chart' },
   acft: { gridArea: 'acft' },
+  bar: { gridArea: 'bar' },
   /** Beside the entry, the chart fills its row (and never shrinks below readable). */
   plot: {
     '@container (min-width: 660px)': {
@@ -131,16 +132,8 @@ export function WeightBalancePage() {
   return (
     <div className={styles.frame}>
       <div className={styles.root}>
-        <div className={styles.bar}>
-          <SimBriefLoadBar />
-        </div>
-        <LoadEntryPanel
-          className={styles.load}
-          draft={draft}
-          seats={seatCount(definition)}
-          onChange={(field, value) => {
-            setField(draft, field, value);
-          }}
+        <LoadActionsBar
+          className={styles.bar}
           onFromOfp={
             plannedLoad
               ? () => {
@@ -149,6 +142,24 @@ export function WeightBalancePage() {
               : null
           }
           onClear={clear}
+          onSend={
+            canBoard
+              ? () => {
+                  commands.send(loadsheetCommand(view.plan, draft));
+                }
+              : null
+          }
+          sendDisabledReason={reason}
+          activity={activityText(loading)}
+          commandStatus={<CommandStatus lifecycle={lifecycle} control="Loadsheet" />}
+        />
+        <LoadEntryPanel
+          className={styles.load}
+          draft={draft}
+          seats={seatCount(definition)}
+          onChange={(field, value) => {
+            setField(draft, field, value);
+          }}
         />
         <WeightsTable className={styles.sheet} view={view} />
         <Card
@@ -161,21 +172,7 @@ export function WeightBalancePage() {
         >
           <CgEnvelopeChart className={styles.plot} view={view} geometry={geometry} />
         </Card>
-        <AircraftLoadPanel
-          className={styles.acft}
-          load={actual}
-          boarding={loading?.boardingActive ?? false}
-          refuelling={loading?.refuelActive ?? false}
-          onSend={
-            canBoard
-              ? () => {
-                  commands.send(loadsheetCommand(view.plan, draft));
-                }
-              : null
-          }
-          sendDisabledReason={reason}
-          commandStatus={<CommandStatus lifecycle={lifecycle} control="Loadsheet" />}
-        />
+        <AircraftLoadPanel className={styles.acft} load={actual} />
         <GuardDialog commands={commands} />
       </div>
     </div>

@@ -7,31 +7,13 @@ import {
 } from '@fluentui/react-components';
 import { useId } from 'react';
 import { formatCg, type LoadsheetView } from '../models/loadsheet-view';
-import { useWeightBalanceStyles } from './styles';
+import { useWeightBalanceStyles, useWeightTableStyles } from './styles';
 import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
 import { formatMassValue } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
-  table: {
-    borderCollapse: 'collapse',
-    width: '100%',
-    fontSize: tokens.fontSizeBase400,
-    '@media (max-width: 599px)': { fontSize: tokens.fontSizeBase300 },
-  },
-  cell: {
-    textAlign: 'right',
-    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
-    '@media (max-width: 599px)': { paddingInline: tokens.spacingHorizontalXS },
-    borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-  },
-  head: {
-    textAlign: 'right',
-    color: tokens.colorNeutralForeground3,
-    fontWeight: tokens.fontWeightRegular,
-  },
-  first: { textAlign: 'left' },
   summary: { display: 'flex', flexWrap: 'wrap', gap: tokens.spacingHorizontalL },
 });
 
@@ -43,7 +25,7 @@ export interface WeightsTableProps {
 
 /** ZFW, TOW and LW against their limits, with CGs (FR-OPS-01/02). Presentational. */
 export function WeightsTable({ view, className }: WeightsTableProps) {
-  const styles = useStyles();
+  const styles = { ...useWeightTableStyles(), ...useStyles() };
   const wb = useWeightBalanceStyles();
   const id = useId();
   const { sheet } = view;
@@ -58,7 +40,7 @@ export function WeightsTable({ view, className }: WeightsTableProps) {
       className={className}
       actions={<UnitSwitch kind="mass" />}
     >
-      <table className={mergeClasses(styles.table, wb.mono)}>
+      <table className={mergeClasses(styles.table, wb.mono)} aria-label="Loadsheet">
         <thead>
           <tr>
             <th scope="col" className={mergeClasses(styles.head, styles.first)}>
