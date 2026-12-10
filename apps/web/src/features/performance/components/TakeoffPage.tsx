@@ -4,6 +4,8 @@ import type { AntiIce, TakeoffConf } from '@remote-cockpit/performance';
 import { useDeferredValue, useMemo } from 'react';
 import { useAircraftIdentity } from '../../../shared/api/use-telemetry-queries';
 import { useFlightEnd } from '../hooks/use-flight-end';
+import { useTakeoffCg } from '../hooks/use-takeoff-cg';
+import { flapsThs as flapsThsOf } from '../models/flaps-ths';
 import { RUNWAY_FIELDS, WEIGHT_FIELD } from '../models/performance-draft';
 import { ON_OFF_OPTIONS, takeoffComputation } from '../models/performance-view';
 import { prefillFromFlight } from '../models/prefill';
@@ -28,8 +30,8 @@ const ANTI_ICE: readonly { value: AntiIce; label: string }[] = [
 ];
 
 /**
- * Operations › Performance › Takeoff (FR-OPS-04/06): entries prefilled from the flight, FLEX and
- * V-speeds computed locally on every change. The pilot enters them in the MCDU.
+ * Operations › Performance › Takeoff (FR-OPS-04/06): entries prefilled from the flight, FLEX,
+ * V-speeds and FLAPS/THS computed locally on every change. The pilot enters them in the MCDU.
  */
 export function TakeoffPage() {
   const perf = usePerformanceStyles();
@@ -47,9 +49,15 @@ export function TakeoffPage() {
     [settled, aircraftType],
   );
   const summary = takeoffSummary(computation);
+  const flapsThs = flapsThsOf(draft.conf, useTakeoffCg(), aircraftType);
   return (
     <>
-      <SpeedStrip items={summary.readouts} status={summary.status} ok={summary.ok} />
+      <SpeedStrip
+        items={summary.readouts}
+        status={summary.status}
+        ok={summary.ok}
+        flapsThs={flapsThs}
+      />
       <div className={perf.page}>
         <div className={perf.column}>
           <EntriesPanel
@@ -105,7 +113,7 @@ export function TakeoffPage() {
           />
         </div>
         <div className={mergeClasses(perf.column, perf.result)}>
-          <TakeoffResultPanel computation={computation} draft={settled} />
+          <TakeoffResultPanel computation={computation} draft={settled} flapsThs={flapsThs} />
           {computation.kind === 'result' && (
             <RunwayMarginDiagram
               diagram={takeoffDiagram(computation.result, settled.place)}

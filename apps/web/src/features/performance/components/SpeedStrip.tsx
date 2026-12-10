@@ -1,5 +1,7 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
+import type { FlapsThs } from '../models/flaps-ths';
+import { FlapsThsLine } from './FlapsThsLine';
 import type { ReadoutItem } from './Readouts';
 import { usePerformanceStyles } from './styles';
 
@@ -50,10 +52,15 @@ export interface SpeedStripProps {
   readonly items: readonly ReadoutItem[] | null;
   readonly status: string;
   readonly ok: boolean;
+  /** Takeoff only: the MCDU FLAPS/THS entry. */
+  readonly flapsThs?: FlapsThs;
 }
 
-/** FLEX · V1 · VR · V2 (or VLS · VAPP · LDR) and the verdict, compact, above the entries. */
-export function SpeedStrip({ items, status, ok }: SpeedStripProps) {
+/**
+ * FLEX · V1 · VR · V2 and FLAPS/THS (or VLS · VAPP · LDR) and the verdict, compact, above the
+ * entries.
+ */
+export function SpeedStrip({ items, status, ok, flapsThs }: SpeedStripProps) {
   const styles = useStyles();
   const perf = usePerformanceStyles();
   return (
@@ -72,6 +79,7 @@ export function SpeedStrip({ items, status, ok }: SpeedStripProps) {
           ))}
         </dl>
       )}
+      {flapsThs && <FlapsThsLine flapsThs={flapsThs} compact />}
     </section>
   );
 }

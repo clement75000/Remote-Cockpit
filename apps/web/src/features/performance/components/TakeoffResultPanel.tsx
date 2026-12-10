@@ -2,6 +2,8 @@ import { mergeClasses } from '@fluentui/react-components';
 import type { TakeoffResultDto } from '@remote-cockpit/shared';
 import type { TakeoffDraft } from '../models/performance-draft';
 import { formatSigned, formatWind, inputsLine, type Computation } from '../models/performance-view';
+import type { FlapsThs } from '../models/flaps-ths';
+import { FlapsThsLine } from './FlapsThsLine';
 import { Facts, PrimaryReadouts, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
 import { takeoffReadouts, takeoffStatus } from '../models/result-summary';
@@ -13,10 +15,12 @@ import { usePreferencesStore } from '../../../shared/state/preferences-store';
 export interface TakeoffResultPanelProps {
   readonly computation: Computation<TakeoffResultDto>;
   readonly draft: TakeoffDraft;
+  /** The MCDU FLAPS/THS entry for the selected flaps and the takeoff CG. */
+  readonly flapsThs: FlapsThs;
 }
 
 /** FLEX, V-speeds and distances of the entries (FR-OPS-04/06). Presentational. */
-export function TakeoffResultPanel({ computation, draft }: TakeoffResultPanelProps) {
+export function TakeoffResultPanel({ computation, draft, flapsThs }: TakeoffResultPanelProps) {
   const perf = usePerformanceStyles();
   const lengthUnit = usePreferencesStore((state) => state.lengthUnit);
   return (
@@ -38,6 +42,7 @@ export function TakeoffResultPanel({ computation, draft }: TakeoffResultPanelPro
       {computation.kind === 'invalid' && <p className={perf.caution}>{computation.message}</p>}
       {computation.kind === 'noData' && <p>No takeoff performance data for this aircraft.</p>}
       {computation.kind === 'result' && <TakeoffResult result={computation.result} />}
+      <FlapsThsLine flapsThs={flapsThs} />
       <p className={perf.muted}>Computed for: {inputsLine(draft, lengthUnit)}</p>
     </Card>
   );
