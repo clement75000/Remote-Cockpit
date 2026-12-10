@@ -509,6 +509,22 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     }
   });
 
+  it('draws RAT MAN ON under its red guard, and the PTU key under its PTU box', () => {
+    renderPage('/overhead/adirs');
+    const rat = screen.getByRole('button', { name: /^RAT manual on \(guarded/ });
+    expect(rat.hasAttribute('disabled')).toBe(true);
+    const housing = rat.closest('[data-guarded]');
+    expect(housing?.querySelector('[data-guard="closed"]')?.getAttribute('data-guard-tone')).toBe(
+      'red',
+    );
+    // The PTU box over the key names it: no bracket, its own title left to the compact layout.
+    const ptu = screen.getByRole('button', { name: /^Power transfer unit/ });
+    const item = ptu.closest('[data-boxed]');
+    expect(item).not.toBeNull();
+    expect(item?.querySelector('[data-legend]')?.textContent).toBe('PTU');
+    expect(item?.querySelector('[data-schematic]') ?? null).toBeNull();
+  });
+
   it('draws RAM AIR under its black guard, lifted before the command is sent (#90)', async () => {
     renderPage('/overhead/elec-air');
     const covered = screen.getByRole('button', { name: /^Ram air \(guarded, press to lift/ });
