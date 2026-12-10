@@ -3,7 +3,7 @@ import type { Airport } from '@remote-cockpit/maps';
 import { airportResponseSchema, nearestAirportResponseSchema } from '@remote-cockpit/shared';
 import { ApiError, getJson } from '../../../shared/api/http-client';
 import { queryKeys } from '../../../shared/api/query-keys';
-import { usePairingStore } from '../../../shared/state/pairing-store';
+import { usePaired } from '../../../shared/api/use-server-query';
 import { useAirportSelectionStore } from '../state/airport-selection-store';
 
 export interface AircraftFix {
@@ -19,6 +19,25 @@ const cellOf = (fix: AircraftFix): string =>
 /** Client errors (unknown ICAO, bad input) will not fix themselves: retry only server trouble. */
 const retryServerErrors = (failures: number, error: Error): boolean =>
   failures < 2 && !(error instanceof ApiError && error.status !== null && error.status < 500);
+
+/**
+ * An airport's layout, one cache entry shared by the diagram and the performance prefill. `retry`
+ * defaults to retrying server trouble only.
+ */
+export function useAirportLayout(
+  icao: string | null,
+  retry: typeof retryServerErrors | false = retryServerErrors,
+) {
+  const paired = usePaired();
+  return useQuery({
+    queryKey: queryKeys.airport(icao),
+    queryFn: ({ signal }) =>
+      getJson(`/api/v1/airports/${encodeURIComponent(icao ?? '')}`, airportResponseSchema, signal),
+    enabled: paired && icao !== null,
+    staleTime: 60 * 60 * 1000,
+    retry,
+  });
+}
 
 export type AirportMapStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -38,7 +57,7 @@ export interface AirportMapState {
  * the aircraft is on the ground (once per ~5 km cell) and kept after take-off.
  */
 export function useAirportMap(fix: AircraftFix | null): AirportMapState {
-  const paired = usePairingStore((state) => state.token !== null);
+  const paired = usePaired();
   const selection = useAirportSelectionStore((state) => state.selection);
   const cell = fix?.onGround ? cellOf(fix) : null;
 
@@ -60,14 +79,7 @@ export function useAirportMap(fix: AircraftFix | null): AirportMapState {
   });
 
   const icao = selection.mode === 'manual' ? selection.icao : (nearest.data?.airport?.icao ?? null);
-  const layout = useQuery({
-    queryKey: queryKeys.airport(icao),
-    queryFn: ({ signal }) =>
-      getJson(`/api/v1/airports/${encodeURIComponent(icao ?? '')}`, airportResponseSchema, signal),
-    enabled: paired && icao !== null,
-    staleTime: 60 * 60 * 1000,
-    retry: retryServerErrors,
-  });
+  const layout = useAirportLayout(icao);
 
   const failure = layout.error ?? (selection.mode === 'auto' ? nearest.error : null);
   const status: AirportMapStatus = failure

@@ -1,5 +1,5 @@
 import type { AirportCache, AirportDataSource } from '@remote-cockpit/application';
-import { distanceBetween, type GeoPoint } from '@remote-cockpit/domain';
+import { distanceBetween, type GeoPoint, METERS_PER_FOOT } from '@remote-cockpit/domain';
 import type { AirportSourceData, AirportSummary, Icao } from '@remote-cockpit/maps';
 import { err, ok } from '@remote-cockpit/shared';
 import { LFPG_MOCK_DEPARTURE as DEPARTURE, type MockLeg } from '../mock-simulator/lfpg-departure';
@@ -35,7 +35,7 @@ function buildMockAirport(fetchedAt: number): AirportSourceData {
     iata: 'CDG',
     name: 'Paris-Charles-de-Gaulle (mock: departure route only)',
     reference,
-    elevationM: MOCK_FIELD_ELEVATION_FT * 0.3048,
+    elevationM: MOCK_FIELD_ELEVATION_FT * METERS_PER_FOOT,
     runways: [
       {
         id: 'mock:runway',

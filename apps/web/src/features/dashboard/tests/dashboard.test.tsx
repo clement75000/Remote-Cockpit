@@ -16,6 +16,7 @@ import {
   autoflightSummary,
   progressView,
   shortcutKeys,
+  stateReadouts,
   type RouteSummary,
 } from '../models/dashboard-view';
 
@@ -64,6 +65,31 @@ describe('dashboard view models', () => {
     expect(aircraftReadouts({ ...climbing, verticalSpeed: -1000 })[1]?.trend).toBe('▼');
     expect(aircraftReadouts({ ...climbing, verticalSpeed: 100 })[1]?.trend).toBeNull();
     expect(aircraftReadouts(null).every((r) => r.value === null)).toBe(true);
+  });
+
+  it('reads the taxi on the ground and the flight in the air', () => {
+    const p = position({ groundSpeed: 18 }).position;
+    const taxi = stateReadouts('taxiOut', p, SYSTEMS);
+    expect(taxi.map((r) => r.label)).toEqual(['GS', 'HDG', 'PARK BRK', 'A/BRK', 'FLAPS', 'ENG']);
+    const brakeSet = { ...SYSTEMS, ground: { ...SYSTEMS.ground, parkingBrake: true } };
+    expect(stateReadouts('taxiOut', p, brakeSet)[2]).toMatchObject({
+      value: 'SET',
+      tone: 'caution',
+    });
+    expect(stateReadouts('parking', p, brakeSet)[2]).toMatchObject({
+      value: 'SET',
+      tone: 'neutral',
+    });
+    expect(stateReadouts('cruise', p, SYSTEMS).map((r) => r.label)).toEqual([
+      'IAS',
+      'ALT',
+      'V/S',
+      'HDG',
+      'GS',
+      'GEAR',
+    ]);
+    expect(stateReadouts(null, p, SYSTEMS)).toHaveLength(6);
+    expect(stateReadouts('taxiOut', null, null).every((r) => r.value === null)).toBe(true);
   });
 
   it('tells A/THR armed from active and selected targets from managed ones', () => {

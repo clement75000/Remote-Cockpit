@@ -28,10 +28,6 @@ export const EFIS_SIDES: readonly Labelled<EfisSide>[] = [
   { id: 'fo', label: 'EFIS F/O', name: 'First officer' },
 ];
 
-export const BARO_MODE_OPTIONS: readonly SwitchOption<'std' | 'qnh'>[] = [
-  { value: 'std', label: 'STD' },
-  { value: 'qnh', label: 'QNH' },
-];
 export const BARO_UNIT_OPTIONS: readonly SwitchOption<BaroUnit>[] = [
   { value: 'inHg', label: 'inHg' },
   { value: 'hPa', label: 'hPa' },
@@ -48,6 +44,15 @@ export const ND_MODE_OPTIONS: readonly SwitchOption<NdMode>[] = [
 export function formatBaro(baroHpa: number | null, unit: BaroUnit): string {
   if (baroHpa === null) return 'STD';
   return unit === 'hPa' ? String(Math.round(baroHpa)) : (baroHpa / HPA_PER_INHG).toFixed(2);
+}
+
+/**
+ * What the EFIS baro LCD draws: "Std" when pulled to standard, dashes while the setting is
+ * unknown, otherwise the setting as formatted for the unit shown.
+ */
+export function baroSegmentText(std: boolean, baroHpa: number | null, shown: string): string {
+  if (std) return 'Std';
+  return baroHpa === null ? '----' : shown;
 }
 
 /**

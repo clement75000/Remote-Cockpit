@@ -1,4 +1,5 @@
 import type { Constraint, LegSegment } from '@remote-cockpit/domain';
+import { formatFlightLevel } from '../../../shared/format/aviation-format';
 
 /**
  * Flight plan wording, MCDU style: flight levels above 10,000 ft (`FL350`), altitudes below in
@@ -6,14 +7,12 @@ import type { Constraint, LegSegment } from '@remote-cockpit/domain';
  */
 export function formatAltitude(feet: number | null): string {
   if (feet === null) return '—';
-  if (feet >= 10_000) return `FL${String(Math.round(feet / 100)).padStart(3, '0')}`;
+  if (feet >= 10_000) return formatFlightLevel(feet);
   return `${Math.round(feet).toLocaleString('en-US')} ft`;
 }
 
 const altitudeShort = (feet: number): string =>
-  feet >= 10_000
-    ? `FL${String(Math.round(feet / 100)).padStart(3, '0')}`
-    : String(Math.round(feet));
+  feet >= 10_000 ? formatFlightLevel(feet) : String(Math.round(feet));
 
 export function formatConstraint(constraint: Constraint): string {
   switch (constraint.kind) {

@@ -2,6 +2,11 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { z } from 'zod';
 import {
+  landingRequestSchema,
+  runwayConditionSchema,
+  takeoffRequestSchema,
+} from '@remote-cockpit/shared';
+import {
   DEFAULT_LANDING_DRAFT,
   DEFAULT_TAKEOFF_DRAFT,
   type LandingDraft,
@@ -26,17 +31,14 @@ interface PerformanceState {
 const environment = {
   place: z.string().nullable(),
   lengthM: z.number(),
+  // Added by ADR-0018 amendment 1: drafts stored before it have none.
+  clearwayM: z.number().default(0),
+  stopwayM: z.number().default(0),
+  displacedThresholdM: z.number().default(0),
   headingTrue: z.number(),
   elevationFt: z.number(),
   slopePercent: z.number(),
-  condition: z.union([
-    z.literal(6),
-    z.literal(5),
-    z.literal(4),
-    z.literal(3),
-    z.literal(2),
-    z.literal(1),
-  ]),
+  condition: runwayConditionSchema,
   windDirectionTrue: z.number(),
   windSpeedKt: z.number(),
   oatC: z.number(),
@@ -46,14 +48,14 @@ const environment = {
 
 const takeoffSchema = z.object({
   ...environment,
-  conf: z.enum(['1+F', '2', '3']),
+  conf: takeoffRequestSchema.shape.conf,
   antiIce: z.enum(['off', 'engine', 'engineAndWing']),
   packs: z.boolean(),
 });
 const landingSchema = z.object({
   ...environment,
-  conf: z.enum(['3', 'FULL']),
-  braking: z.enum(['LO', 'MED', 'MAX']),
+  conf: landingRequestSchema.shape.conf,
+  braking: landingRequestSchema.shape.braking,
   reversers: z.boolean(),
 });
 const sourcesSchema = z.array(z.string());

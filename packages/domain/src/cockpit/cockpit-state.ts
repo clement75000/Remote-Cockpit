@@ -1,6 +1,24 @@
 import type { CameraState } from './camera';
 import type { TugState } from './pushback';
-import type { Brand } from '@remote-cockpit/shared';
+import type {
+  DISPLAY_IDS,
+  ECAM_BUTTONS,
+  FIRE_AGENT_IDS,
+  LIGHT_IDS,
+  OVERHEAD_PUSHBUTTON_IDS,
+  PANEL_LIGHT_IDS,
+  Brand,
+  LIGHT_POSITION_VALUES,
+} from '@remote-cockpit/shared';
+
+export {
+  DISPLAY_IDS,
+  ECAM_BUTTONS,
+  FIRE_AGENT_IDS,
+  LIGHT_IDS,
+  OVERHEAD_PUSHBUTTON_IDS,
+  PANEL_LIGHT_IDS,
+} from '@remote-cockpit/shared';
 import type {
   DegreesMagnetic,
   Feet,
@@ -73,38 +91,8 @@ export interface AutoflightState {
 
 // ── Lighting ─────────────────────────────────────────────────────────────────
 
-export const LIGHT_IDS = [
-  'beacon',
-  'wing',
-  'navLogo',
-  'runwayTurnoff',
-  'landing',
-  'nose',
-  'strobe',
-  'seatBelts',
-  'noSmoking',
-  'emerExit',
-  // INT LT panel
-  'iceIndStbyCompass',
-  'dome',
-  'annunciator',
-] as const;
 export type LightId = (typeof LIGHT_IDS)[number];
-export type LightPosition =
-  | 'off'
-  | 'on'
-  | 'auto'
-  | 'retract'
-  | 'taxi'
-  | 'takeoff'
-  | 'arm'
-  /** NAV & LOGO: lights of system 1 or system 2. */
-  | 'sys1'
-  | 'sys2'
-  /** DOME and ANN LT dimming, ANN LT test. */
-  | 'dim'
-  | 'brt'
-  | 'test';
+export type LightPosition = (typeof LIGHT_POSITION_VALUES)[number];
 
 /** The positions each overhead switch has, in panel order (left/top first). */
 export const LIGHT_POSITIONS: Readonly<Record<LightId, readonly LightPosition[]>> = {
@@ -158,14 +146,6 @@ export type FireZone = 'eng1' | 'eng2' | 'apu';
 /** `true` = the fire pushbutton is released (pushed out): the zone is isolated. */
 export type FireState = Readonly<Record<FireZone, boolean>>;
 
-/** Fire extinguisher bottles: two per engine, one for the APU. */
-export const FIRE_AGENT_IDS = [
-  'eng1Agent1',
-  'eng1Agent2',
-  'apuAgent',
-  'eng2Agent1',
-  'eng2Agent2',
-] as const;
 export type FireAgentId = (typeof FIRE_AGENT_IDS)[number];
 
 /** The zone a fire bottle discharges into. */
@@ -270,36 +250,6 @@ export type AdirsMode = 'off' | 'nav' | 'att';
 
 export type BatteryId = 'bat1' | 'bat2';
 
-/**
- * Two-position overhead pushbuttons worked through `overhead.pushbutton`. `true` is the normal
- * position (GEN on, BUS TIE AUTO, RAM AIR off, AC ESS FEED NORM, HYD pumps AUTO, fuel MODE SEL AUTO…); the
- * lower legend (OFF, ALTN, MAN) lights when it is out of it.
- */
-export const OVERHEAD_PUSHBUTTON_IDS = [
-  'gen1',
-  'gen2',
-  'apuGen',
-  'busTie',
-  'acEssFeed',
-  'commercial',
-  'galyCab',
-  'hydEng1Pump',
-  'hydEng2Pump',
-  'hydBlueElecPump',
-  'hydYellowElecPump',
-  'hydPtu',
-  'fuelModeSel',
-  'adirsIr1',
-  'adirsIr2',
-  'adirsIr3',
-  'adirsAdr1',
-  'adirsAdr2',
-  'adirsAdr3',
-  'engBleed1',
-  'engBleed2',
-  'hotAir',
-  'ramAir',
-] as const;
 export type OverheadPushbuttonId = (typeof OVERHEAD_PUSHBUTTON_IDS)[number];
 /** Read-only lenses: guarded IDG disconnects (irreversible in flight, never commanded here). */
 /** `apuBleed` is worked through `apu.bleed`; only its lens lives here. */
@@ -326,26 +276,14 @@ export type AntiIceId = 'wing' | 'eng1' | 'eng2';
 /** CALLS panel momentary pushbuttons. */
 export const CALL_IDS = ['mech', 'all', 'fwd', 'aft'] as const;
 export type CallId = (typeof CALL_IDS)[number];
-/** ECAM control panel (pedestal) pushbuttons: SD page keys and the ECAM function keys. */
-export const ECAM_BUTTONS = [
-  'toConfig',
-  'emerCanc',
-  'eng',
-  'bleed',
-  'press',
-  'elec',
-  'hyd',
-  'fuel',
-  'apu',
-  'cond',
-  'door',
-  'wheel',
-  'fctl',
-  'all',
-  'clr',
-  'sts',
-  'rcl',
-] as const;
+/** Glareshield attention getters: MASTER WARN (red) and MASTER CAUT (amber). */
+export const MASTER_LIGHTS = ['warning', 'caution'] as const;
+export type MasterLight = (typeof MASTER_LIGHTS)[number];
+/** Both attention getters dark. */
+export const MASTER_LIGHTS_OFF: Readonly<Record<MasterLight, boolean>> = {
+  warning: false,
+  caution: false,
+};
 export type EcamButton = (typeof ECAM_BUTTONS)[number];
 /** Every ECAM control panel key dark. */
 export const ECAM_LIGHTS_OFF: Readonly<Record<EcamButton, boolean>> = {
@@ -617,23 +555,8 @@ export interface RadarState {
   readonly pws: boolean;
 }
 
-export const DISPLAY_IDS = [
-  'captPfd',
-  'captNd',
-  'foPfd',
-  'foNd',
-  'ecamUpper',
-  'ecamLower',
-] as const;
 export type DisplayId = (typeof DISPLAY_IDS)[number];
 
-/** Panel lighting knobs: FLOOD LT MAIN PNL, INTEG LT MAIN PNL & PED, FLOOD LT PED, OVHD INTEG LT. */
-export const PANEL_LIGHT_IDS = [
-  'floodMainPanel',
-  'integMainPanel',
-  'floodPedestal',
-  'ovhdInteg',
-] as const;
 export type PanelLightId = (typeof PANEL_LIGHT_IDS)[number];
 
 // ── Loading: boarding and refuelling (Phase 10) ─────────────────────────────
@@ -691,6 +614,11 @@ export interface CockpitState {
    * when the configuration stops being normal, or once airborne.
    */
   readonly toConfigNormal: boolean;
+  /**
+   * Glareshield MASTER WARN and MASTER CAUT lights. The FWS lights the captain's and the first
+   * officer's pair together; pressing either pair puts them out.
+   */
+  readonly masterLights: Readonly<Record<MasterLight, boolean>>;
   readonly flightControls: FlightControlsState;
   /** `null` when the aircraft has no boarding it can be asked for. */
   readonly loading: LoadingState | null;

@@ -1,3 +1,5 @@
+import type { CAMERA_MODES, CAMERA_VIEW_TYPES } from '@remote-cockpit/shared';
+
 /**
  * Simulator cameras (MSFS `CAMERA STATE`, `CAMERA VIEW TYPE AND INDEX`). They belong to the
  * simulator, not to the aircraft, but they ride with the flight deck state so camera commands
@@ -5,29 +7,10 @@
  */
 
 /** The camera modes a pilot can pick; `other` = anything else (menus, replay, world map…). */
-export type CameraMode =
-  'cockpit' | 'external' | 'drone' | 'fixed' | 'environment' | 'showcase' | 'other';
-export type SelectableCameraMode = Exclude<CameraMode, 'other'>;
-export const CAMERA_MODES: readonly SelectableCameraMode[] = [
-  'cockpit',
-  'external',
-  'drone',
-  'fixed',
-  'environment',
-  'showcase',
-];
-
-/**
- * The view families inside a mode: `pilot` (seats), `instrument` (panel close-ups) and
- * `quickview` (front/side/rear) in the cockpit; `externalQuickview` around the aircraft.
- */
-export type CameraViewType = 'pilot' | 'instrument' | 'quickview' | 'externalQuickview';
-export const CAMERA_VIEW_TYPES: readonly CameraViewType[] = [
-  'pilot',
-  'instrument',
-  'quickview',
-  'externalQuickview',
-];
+export type SelectableCameraMode = (typeof CAMERA_MODES)[number];
+export type CameraMode = SelectableCameraMode | 'other';
+export type CameraViewType = (typeof CAMERA_VIEW_TYPES)[number];
+export { CAMERA_MODES, CAMERA_VIEW_TYPES } from '@remote-cockpit/shared';
 
 /** The mode a view type lives in. */
 export const cameraViewMode = (type: CameraViewType): SelectableCameraMode =>

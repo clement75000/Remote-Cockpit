@@ -4,6 +4,7 @@ import type { Clock, ISimulatorProvider, ProviderId, ProviderStatus } from '../p
 export interface SystemHealth {
   readonly status: 'ok' | 'degraded';
   readonly version: string;
+  readonly commit: string;
   readonly uptimeSeconds: number;
   readonly simulator: {
     readonly provider: ProviderId | 'none';
@@ -17,6 +18,8 @@ export interface GetSystemHealthDeps {
   readonly clock: Clock;
   readonly startedAt: Timestamp;
   readonly version: string;
+  /** The build's commit (`abc1234`, `abc1234-dirty`), or `unknown`. */
+  readonly commit?: string;
   /** `null` when no simulator provider is configured (Phase 0 default). */
   readonly provider: ISimulatorProvider | null;
 }
@@ -39,6 +42,7 @@ export function createGetSystemHealth(deps: GetSystemHealthDeps): () => SystemHe
     return {
       status: degraded ? 'degraded' : 'ok',
       version: deps.version,
+      commit: deps.commit ?? 'unknown',
       uptimeSeconds: Math.max(0, Math.floor((deps.clock.now() - deps.startedAt) / 1000)),
       simulator: {
         provider: deps.provider?.id ?? 'none',

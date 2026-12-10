@@ -1,4 +1,5 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
+import { visuallyHidden } from '@remote-cockpit/ui';
 import { useLayoutStore } from '../../../shared/state/layout-store';
 import { DueChecklistCard } from '../../checklist';
 import { useAutoflight, useSystems } from '../../flight-deck';
@@ -49,14 +50,7 @@ const useStyles = makeStyles({
   next: { gridArea: 'next', '@media (max-width: 599px)': { display: 'none' } },
   alerts: { gridArea: 'alerts' },
   keys: { gridArea: 'keys' },
-  srOnly: {
-    position: 'absolute',
-    width: '1px',
-    height: '1px',
-    overflow: 'hidden',
-    clipPath: 'inset(50%)',
-    whiteSpace: 'nowrap',
-  },
+  srOnly: visuallyHidden,
 });
 
 /**

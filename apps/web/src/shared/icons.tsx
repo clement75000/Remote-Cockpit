@@ -39,6 +39,8 @@ import {
   HeartPulse20Regular,
   Home20Regular,
   Info20Regular,
+  Bug20Regular,
+  History20Regular,
   Lightbulb20Regular,
   List20Regular,
   Location20Regular,
@@ -166,6 +168,8 @@ export const ICONS = {
   about: Info20Regular,
   support: DrinkCoffee20Regular,
   credits: PeopleCommunity20Regular,
+  report: Bug20Regular,
+  reports: History20Regular,
 } as const satisfies Record<string, FluentIcon>;
 
 export type IconName = keyof typeof ICONS;

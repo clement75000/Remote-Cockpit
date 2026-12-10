@@ -1,5 +1,5 @@
 import { assertNever, type VerticalProfileDto, type VnavStatusDto } from '@remote-cockpit/shared';
-import { formatAltitude } from '../../../shared/format/aviation-format';
+import { formatAltitude, formatFlightLevel } from '../../../shared/format/aviation-format';
 
 /**
  * VNAV view models (FR-NAV-10..12): pilot wording for the advice, deviation and markers. Pure.
@@ -37,7 +37,7 @@ export const PHASE_LABEL: Readonly<Record<Phase, string>> = {
 
 /** Flight level above 10,000 ft (`FL350`), feet below (`9 000`). */
 export const formatLevel = (feet: number): string =>
-  feet >= 10_000 ? `FL${String(Math.round(feet / 100)).padStart(3, '0')}` : formatAltitude(feet);
+  feet >= 10_000 ? formatFlightLevel(feet) : formatAltitude(feet);
 
 /** As on the MCDU: `+FL100`, `-FL180`, `FL110-FL150`, `5 000`. */
 export function formatAltitudeConstraint(constraint: AltitudeConstraint): string {

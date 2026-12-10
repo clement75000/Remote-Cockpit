@@ -1,6 +1,5 @@
 import {
   LIGHT_POSITIONS,
-  type DoorId,
   type EngineModeSelector,
   type EngineRunState,
   type LightId,
@@ -134,20 +133,5 @@ export const ENGINE_STATE_LABELS: Readonly<Record<EngineRunState, string>> = {
   running: 'RUNNING',
   shuttingDown: 'SHUTTING DOWN',
 };
-
-export const DOORS: readonly {
-  readonly door: DoorId;
-  readonly label: string;
-  readonly name: string;
-}[] = [
-  { door: 'main', label: 'MAIN · FWD L', name: 'Main door, forward left' },
-  { door: 'catering', label: 'CATERING · AFT R', name: 'Catering door, aft right' },
-  { door: 'cargo', label: 'CARGO · FWD', name: 'Forward cargo door' },
-];
-
-export const DOOR_OPTIONS: readonly SwitchOption<'closed' | 'open'>[] = [
-  { value: 'closed', label: 'CLOSED' },
-  { value: 'open', label: 'OPEN' },
-];
 
 export const onOff = (on: boolean): 'on' | 'off' => (on ? 'on' : 'off');

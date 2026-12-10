@@ -1,4 +1,4 @@
-import type { FlightRegime } from '@remote-cockpit/domain';
+import { type FlightRegime, wrapDegrees } from '@remote-cockpit/domain';
 
 /**
  * Pure display formatters, aviation conventions: thin-space digit grouping, three-digit headings,
@@ -12,6 +12,10 @@ const group = (value: number): string =>
     .replace(/\B(?=(\d{3})+(?!\d))/g, THIN_SPACE);
 
 /** Altitude rounded to 10 ft: `23 450`. Negative (below sea level) keeps its sign. */
+/** A flight level from feet: `FL350`, `FL050`. */
+export const formatFlightLevel = (feet: number): string =>
+  `FL${String(Math.round(feet / 100)).padStart(3, '0')}`;
+
 export const formatAltitude = (feet: number): string =>
   `${feet < -5 ? '-' : ''}${group(Math.round(feet / 10) * 10)}`;
 
@@ -20,7 +24,7 @@ export const formatSpeed = (knots: number): string => String(Math.max(0, Math.ro
 
 /** Three digits, 360 instead of 000 as on a compass card: `005`, `270`, `360`. */
 export const formatHeading = (degrees: number): string => {
-  const rounded = Math.round(((degrees % 360) + 360) % 360);
+  const rounded = Math.round(wrapDegrees(degrees));
   return String(rounded === 0 ? 360 : rounded).padStart(3, '0');
 };
 

@@ -2,10 +2,12 @@ import { makeStyles, tokens } from '@fluentui/react-components';
 import { Outlet } from 'react-router';
 import { AlertStack, useAlertSources } from '../../features/alerts';
 import { useCheckNextShortcut } from '../../features/checklist';
+import { useClientCapture } from '../../features/diagnostics';
 import { useWakeLock } from '../../shared/hooks/use-wake-lock';
 import { useViewportLock } from './use-viewport-lock';
 import { useGlobalShortcuts } from './use-global-shortcuts';
 import { InstrumentBar } from './InstrumentBar';
+import { PHONE_PORTRAIT } from './layout-queries';
 import { SecondaryPane } from './SecondaryPane';
 import { SectionNav } from './SectionNav';
 import { StatusStrip } from './StatusStrip';
@@ -13,8 +15,9 @@ import { StatusStrip } from './StatusStrip';
 const useStyles = makeStyles({
   // A fixed-height frame: the strip, the section rail and the page keys never scroll away; each
   // page owns its scroll regions (docs §7). It fills #root, fixed to the viewport (index.html), so
-  // iOS browsers can't scroll it under their bars. The rail is on the left at every size (a
-  // bottom bar ate a phone's height in landscape) and can be hidden.
+  // iOS browsers can't scroll it under their bars. The rail is on the left, except in phone
+  // portrait where it becomes a bottom row (a bottom row ate a phone's height in landscape). Both
+  // can be hidden.
   root: {
     display: 'grid',
     height: '100%',
@@ -25,6 +28,12 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground1,
     color: tokens.colorNeutralForeground1,
     overflow: 'hidden',
+    // The section keys as a bottom row, the instrument bar below them on the safe area.
+    [PHONE_PORTRAIT]: {
+      gridTemplateRows: 'auto minmax(0, 1fr) auto auto',
+      gridTemplateColumns: 'minmax(0, 1fr)',
+      gridTemplateAreas: '"status" "main" "nav" "bar"',
+    },
   },
   main: {
     gridArea: 'main',
@@ -50,6 +59,7 @@ export function AppShell() {
   useCheckNextShortcut();
   useWakeLock();
   useViewportLock();
+  useClientCapture();
   return (
     <div className={styles.root}>
       <StatusStrip />

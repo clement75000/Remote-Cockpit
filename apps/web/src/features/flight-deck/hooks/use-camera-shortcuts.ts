@@ -1,9 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 import { cameraShortcutsDtoSchema, type CameraShortcutsDto } from '@remote-cockpit/shared';
-import { getJson, putJson } from '../../../shared/api/http-client';
+import { putJson } from '../../../shared/api/http-client';
 import { queryKeys } from '../../../shared/api/query-keys';
-import { usePairingStore } from '../../../shared/state/pairing-store';
+import { useLiveQuery, useOptimisticMutation } from '../../../shared/api/use-server-query';
 import { useCameraShortcutsStore } from '../state/camera-shortcuts-store';
 
 const NO_VIEWS: readonly string[] = [];
@@ -12,16 +11,8 @@ const NO_VIEWS: readonly string[] = [];
  * Camera views saved on cards for the aircraft flown now (ADR-0021): the server's, shared by
  * every device; bootstrapped over REST, then pushed on the `cameraShortcuts` channel.
  */
-export function useCameraShortcuts() {
-  const paired = usePairingStore((state) => state.token !== null);
-  return useQuery({
-    queryKey: queryKeys.cameraShortcuts(),
-    queryFn: ({ signal }) => getJson('/api/v1/camera/shortcuts', cameraShortcutsDtoSchema, signal),
-    enabled: paired,
-    staleTime: Infinity,
-    retry: false,
-  });
-}
+export const useCameraShortcuts = () =>
+  useLiveQuery(queryKeys.cameraShortcuts(), '/api/v1/camera/shortcuts', cameraShortcutsDtoSchema);
 
 interface CardViews {
   readonly card: string;
@@ -30,9 +21,8 @@ interface CardViews {
 
 /** Saves a card's whole list, shown at once; the server's answer or push then replaces it. */
 export function useSaveCardViews(): (card: string, views: readonly string[]) => void {
-  const queryClient = useQueryClient();
-  const key = queryKeys.cameraShortcuts();
-  const { mutate } = useMutation({
+  const { mutate } = useOptimisticMutation({
+    queryKey: queryKeys.cameraShortcuts(),
     mutationKey: queryKeys.saveCameraShortcuts(),
     mutationFn: ({ card, views }: CardViews) =>
       putJson(
@@ -40,26 +30,14 @@ export function useSaveCardViews(): (card: string, views: readonly string[]) => 
         { views },
         cameraShortcutsDtoSchema,
       ),
-    onMutate: async ({ card, views }) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<CameraShortcutsDto>(key);
-      if (previous) {
-        const others = Object.fromEntries(
-          Object.entries(previous.byCard).filter(([key]) => key !== card),
-        );
-        queryClient.setQueryData<CameraShortcutsDto>(key, {
-          ...previous,
-          byCard: views.length > 0 ? { ...others, [card]: [...views] } : others,
-        });
-      }
-      return { previous };
-    },
-    onError: (_error, _update, context) => {
-      if (context?.previous) queryClient.setQueryData(key, context.previous);
-    },
-    onSuccess: (shortcuts) => {
-      if (queryClient.isMutating({ mutationKey: queryKeys.saveCameraShortcuts() }) <= 1)
-        queryClient.setQueryData(key, shortcuts);
+    apply: (previous: CameraShortcutsDto, { card, views }: CardViews): CameraShortcutsDto => {
+      const others = Object.fromEntries(
+        Object.entries(previous.byCard).filter(([key]) => key !== card),
+      );
+      return {
+        ...previous,
+        byCard: views.length > 0 ? { ...others, [card]: [...views] } : others,
+      };
     },
   });
   return useCallback(

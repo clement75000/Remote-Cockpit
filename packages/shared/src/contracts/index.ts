@@ -15,3 +15,4 @@ export * from './network';
 export * from './weather';
 export * from './weight-balance';
 export * from './performance';
+export * from './diagnostics';

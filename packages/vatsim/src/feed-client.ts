@@ -10,6 +10,7 @@ import {
   type NetworkPilot,
   type NetworkPrefile,
   type NetworkSnapshot,
+  wrapDegrees,
 } from '@remote-cockpit/domain';
 import { err, ok, type Result } from '@remote-cockpit/shared';
 import { getJson, type VatsimHttpOptions } from './http';
@@ -151,7 +152,7 @@ export function toNetworkSnapshot(document: unknown): Result<NetworkSnapshot, Ne
     position: { lat: p.latitude, lon: p.longitude },
     altitudeFt: p.altitude,
     groundSpeedKt: p.groundspeed,
-    headingTrue: ((p.heading % 360) + 360) % 360,
+    headingTrue: wrapDegrees(p.heading),
     transponder: p.transponder.padStart(4, '0'),
     qnhHpa: p.qnh_mb ?? null,
     flightPlan: p.flight_plan ? flightPlan(p.flight_plan) : null,

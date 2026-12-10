@@ -206,6 +206,7 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
     case 'camera.setMode':
     case 'camera.reset':
     case 'ecam.press':
+    case 'master.press':
     case 'groundService.toggle':
     case 'pushback.tug':
       return null;
@@ -401,6 +402,7 @@ export function operationalRejection(
         : reject('CAMERA_VIEW_OUT_OF_RANGE', 'This aircraft has no such camera view.');
     }
     case 'ecam.press':
+    case 'master.press':
       return null;
     case 'camera.setMode':
     case 'camera.reset':
@@ -638,6 +640,17 @@ export function commandGuard(
         detail: `Boards ${String(passengers)} passengers and ${String(Math.round(cargo))} kg in the holds, and refuels to ${String(Math.round(command.fuel))} kg. What the aircraft was loading is replaced.`,
       };
     }
+    case 'overhead.pushbutton':
+      // RAM AIR sits under a guard on the overhead: it is lifted before either press.
+      return command.button === 'ramAir'
+        ? {
+            severity: 'caution',
+            title: command.on ? 'RAM AIR OFF' : 'RAM AIR ON',
+            detail: command.on
+              ? 'Closes the ram air inlet.'
+              : 'Opens the ram air inlet. Only with both packs off, for smoke removal or a dual pack failure.',
+          }
+        : null;
     case 'elec.battery':
       return command.on || context.onGround
         ? null
@@ -676,7 +689,6 @@ export function commandGuard(
     case 'fuel.pump':
     case 'fuel.crossfeed':
     case 'elec.externalPower':
-    case 'overhead.pushbutton':
     case 'oxygen.crewSupply':
     case 'calls.press':
     case 'wiper.set':
@@ -716,6 +728,7 @@ export function commandGuard(
     case 'camera.selectView':
     case 'camera.reset':
     case 'ecam.press':
+    case 'master.press':
     case 'panelLight.brightness':
     case 'groundService.toggle':
     case 'pushback.tug':

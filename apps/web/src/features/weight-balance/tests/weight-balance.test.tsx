@@ -130,6 +130,24 @@ describe('loadsheet view model', () => {
     expect((tow?.y ?? 0) < (zfw?.y ?? 0)).toBe(true);
     expect(g.aircraft).not.toBeNull();
   });
+
+  it('draws at the measured size, never below its minimum', () => {
+    const view = loadsheetView(A320, TYPICAL);
+    const g = envelopeChart(A320, view.sheet, null, 'kg', { width: 512.4, height: 300 });
+    expect([g.width, g.height]).toEqual([512, 300]);
+    const tiny = envelopeChart(A320, view.sheet, null, 'kg', { width: 100, height: 50 });
+    expect([tiny.width, tiny.height]).toEqual([260, 180]);
+  });
+
+  it('stacks labels of coinciding points above the axis', () => {
+    // No fuel: ZFW, TOW and LW are one point, on the bottom of the chart.
+    const view = loadsheetView(A320, defaultDraft(A320));
+    const g = envelopeChart(A320, view.sheet, null);
+    const [top = 0, middle = 0, bottom = 0] = g.points.map((p) => p.labelY).sort((a, b) => a - b);
+    expect(middle - top).toBeGreaterThanOrEqual(18);
+    expect(bottom - middle).toBeGreaterThanOrEqual(18);
+    expect(bottom).toBeLessThanOrEqual(420 - 44 - 6);
+  });
 });
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -204,11 +222,13 @@ describe('Operations › Weight & Balance', () => {
     expect(useLoadsheetStore.getState().draft?.passengers).toBe(151);
     fireEvent.click(screen.getByRole('button', { name: 'BLOCK FUEL plus 100' }));
     expect(useLoadsheetStore.getState().draft?.blockFuel).toBe(100);
-    const table = screen.getByRole('table');
+    const table = screen.getByRole('table', { name: 'Loadsheet' });
     expect(within(table).getByRole('rowheader', { name: 'ZFW' })).toBeDefined();
     expect(screen.getByRole('img', { name: /CG envelope chart/ })).toBeDefined();
-    // The aircraft's own CG beside the app's.
-    expect(screen.getByText(/27\.4 \(app/)).toBeDefined();
+    // The aircraft's own CG beside the app's, in the AIRCRAFT table's ZFW row.
+    const aircraft = within(screen.getByRole('table', { name: 'Aircraft load' }));
+    const zfw = aircraft.getByRole('rowheader', { name: 'ZFW' }).closest('tr');
+    expect(zfw?.textContent).toMatch(/27\.4/);
   });
 
   it('shows, types and steps weights in lb while the loadsheet stays in kg', () => {
@@ -221,7 +241,9 @@ describe('Operations › Weight & Balance', () => {
     fireEvent.click(screen.getByRole('button', { name: 'BLOCK FUEL plus 100' }));
     expect(useLoadsheetStore.getState().draft?.blockFuel).toBe(1046);
     expect(
-      within(screen.getByRole('table')).getByRole('columnheader', { name: 'lb' }),
+      within(screen.getByRole('table', { name: 'Loadsheet' })).getByRole('columnheader', {
+        name: 'lb',
+      }),
     ).toBeDefined();
   });
 

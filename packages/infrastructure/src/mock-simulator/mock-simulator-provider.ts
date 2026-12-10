@@ -228,7 +228,12 @@ export class MockSimulatorProvider implements ISimulatorProvider {
       });
     } else if (command.type === 'fire.test') {
       this.after(FIRE_TEST_HOLD_MS, () => {
-        update((s) => ({ ...s, firePanel: mockFirePanel(s.firePanel, s.fire) }));
+        update((s) => ({
+          ...s,
+          firePanel: mockFirePanel(s.firePanel, s.fire),
+          // The FIRE warning ends with the test: MASTER WARN goes out unless ANN LT TEST holds it.
+          masterLights: { ...s.masterLights, warning: s.lighting.annunciator === 'test' },
+        }));
       });
     } else if (command.type === 'press.manVs') {
       this.after(CALL_HOLD_MS, () => {

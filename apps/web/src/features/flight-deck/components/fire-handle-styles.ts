@@ -1,8 +1,7 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
-
-/** The guard's translucent red, mixed from the theme's warning red (no colour literal). */
-const guardTint = `color-mix(in srgb, ${aviationVars.avWarning} 24%, transparent)`;
+import { guardTint } from './GuardCover';
+import { panelLegend } from './control-styles';
 
 /**
  * The A320 FIRE pushbutton: a dark lens printed FIRE / PUSH, under a red translucent guard hinged
@@ -18,11 +17,7 @@ export const useFireHandleStyles = makeStyles({
     gap: tokens.spacingVerticalM,
   },
   title: {
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase400,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.1em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(tokens.fontSizeBase400, '0.1em'),
   },
   /** The panel cut-out, framed in the panel's legend colour; the whole of it is the button. */
   housing: {

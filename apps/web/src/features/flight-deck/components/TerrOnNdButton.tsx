@@ -1,18 +1,15 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import type { EfisSide } from '@remote-cockpit/domain';
-import { AnnunciatorButton, aviationVars } from '@remote-cockpit/ui';
+import { AnnunciatorButton } from '@remote-cockpit/ui';
 import type { FlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { annunciator } from '../models/command-lifecycle';
+import { panelLegend } from './control-styles';
 
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' },
   /** Printed under the lens, as on the panel. */
   name: {
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase300,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.08em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(tokens.fontSizeBase300),
   },
 });
 

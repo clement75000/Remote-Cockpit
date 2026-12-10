@@ -28,6 +28,8 @@ import { FcuKnobPanel } from './FcuKnobPanel';
 import { FcuModeRow } from './FcuModeRow';
 import { FcuWindow } from './FcuWindow';
 import { GuardDialog } from './GuardDialog';
+import { MasterLights } from './MasterLights';
+import { MASTER_LIGHT_KEYS, masterTarget } from '../models/master-lights';
 import { PanelMaterial, PanelSurface } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
@@ -129,6 +131,7 @@ export function FcuPage() {
     { targets: ['fcu.trkFpa'], label: 'HDG-V/S / TRK-FPA' },
     { targets: ['fcu.altitudeIncrement'], label: 'Altitude increment' },
     { targets: ['efis.capt.ls'], label: 'Captain LS' },
+    ...MASTER_LIGHT_KEYS.map(({ id, name }) => ({ targets: [masterTarget(id)], label: name })),
   ];
   // One status line in a fixed place: the control commanded last (a pending one first).
   const latest =
@@ -153,6 +156,11 @@ export function FcuPage() {
           efis={can('efis')}
           lifecycle={commands.lifecycle}
           send={commands.send}
+          masters={
+            systems && can('efis') ? (
+              <MasterLights lights={systems.masterLights} commands={commands} />
+            ) : null
+          }
         />
         {fcu && phone ? (
           <FcuKnobPanel
@@ -217,11 +225,7 @@ export function FcuPage() {
             <CommandStatus lifecycle={commands.lifecycle(latest.targets)} control={latest.label} />
           ) : null}
         </div>
-        <GuardDialog
-          request={commands.guardRequest}
-          onConfirm={commands.confirmGuard}
-          onCancel={commands.cancelGuard}
-        />
+        <GuardDialog commands={commands} />
       </PanelSurface>
     </PanelMaterial>
   );

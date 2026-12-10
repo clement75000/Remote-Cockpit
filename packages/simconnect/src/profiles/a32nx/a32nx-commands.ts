@@ -5,6 +5,7 @@ import type {
   AutoflightButton,
   CallId,
   EcamButton,
+  MasterLight,
   CockpitState,
   EfisSide,
   AirCondZone,
@@ -183,6 +184,16 @@ const ECAM_KEY_HEVENTS: Readonly<Partial<Record<EcamButton, string>>> = {
   clr: 'CLR_1',
   rcl: 'RCL',
 };
+/**
+ * Glareshield MASTER WARN / MASTER CAUT pushbuttons (captain's side): the FWS (FBW PseudoFWC) reads
+ * these L-vars while held, puts the light out and silences the aural warning.
+ */
+const MASTER_PUSH_LVARS: Readonly<Record<MasterLight, string>> = {
+  warning: 'PUSH_AUTOPILOT_MASTERAWARN_L',
+  caution: 'PUSH_AUTOPILOT_MASTERCAUT_L',
+};
+/** How long a MASTER WARN / MASTER CAUT pushbutton is held: several FWS cycles. */
+export const MASTER_HOLD_MS = 500;
 /** How long a CALLS pushbutton is held: long enough for several cockpit samples. */
 export const CALL_HOLD_MS = 500;
 /** How long MAN V/S CTL is held per press: the outflow valve moves while it is held. */
@@ -676,6 +687,10 @@ export function translateA32nxCommand(
             },
           ];
     }
+    case 'master.press':
+      return [
+        { kind: 'pressLVar', name: MASTER_PUSH_LVARS[command.light], holdMs: MASTER_HOLD_MS },
+      ];
     case 'loading.loadsheet':
       return loadsheetActions(command, (key) => a32nxRawValue(raw, key));
     case 'camera.setMode':

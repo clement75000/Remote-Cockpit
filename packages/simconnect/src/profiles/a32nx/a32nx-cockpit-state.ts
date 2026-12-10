@@ -247,6 +247,30 @@ export const DOOR_EXITS = { main: 1, catering: 4, cargo: 6 } as const;
  * documented in fbw-a32nx/docs/a320-simvars.md, and the older names it lists as deprecated. An
  * L-var the installed version does not have reads 0, so either generation works.
  */
+const fuelLine = (line: number) =>
+  simvar(`FUELSYSTEM LINE FUEL PRESSURE:${String(line)}`, 'psi', FUEL_LINE_EPSILON_PSI);
+
+/** One EFIS control panel's variables (L = captain, R = first officer). */
+const efisVariables = <S extends 'L' | 'R'>(s: S) =>
+  [
+    [`efis${s}BaroMode`, lvar(`A32NX_FCU_EFIS_${s}_DISPLAY_BARO_MODE`)],
+    [`efis${s}BaroValueMode`, lvar(`A32NX_FCU_EFIS_${s}_DISPLAY_BARO_VALUE_MODE`)],
+    [`efis${s}BaroValue`, lvar(`A32NX_FCU_EFIS_${s}_DISPLAY_BARO_VALUE`)],
+    [`efis${s}InHg`, lvar(`A32NX_FCU_EFIS_${s}_BARO_IS_INHG`)],
+    [`efis${s}Ls`, lvar(`A32NX_FCU_EFIS_${s}_LS_LIGHT_ON`)],
+    [`efis${s}NdMode`, lvar(`A32NX_FCU_EFIS_${s}_EFIS_MODE`)],
+    [`efis${s}Cstr`, lvar(`A32NX_FCU_EFIS_${s}_CSTR_LIGHT_ON`)],
+    [`efis${s}Wpt`, lvar(`A32NX_FCU_EFIS_${s}_WPT_LIGHT_ON`)],
+    [`efis${s}Vord`, lvar(`A32NX_FCU_EFIS_${s}_VORD_LIGHT_ON`)],
+    [`efis${s}Ndb`, lvar(`A32NX_FCU_EFIS_${s}_NDB_LIGHT_ON`)],
+    [`efis${s}Arpt`, lvar(`A32NX_FCU_EFIS_${s}_ARPT_LIGHT_ON`)],
+    [`efis${s}Option`, lvar(`A32NX_EFIS_${s}_OPTION`)],
+    [`efis${s}Terr`, lvar(`A32NX_EFIS_TERR_${s}_ACTIVE`)],
+    [`efis${s}Range`, lvar(`A32NX_FCU_EFIS_${s}_EFIS_RANGE`)],
+    [`efis${s}Navaid1`, lvar(`A32NX_FCU_EFIS_${s}_NAVAID_1_MODE`)],
+    [`efis${s}Navaid2`, lvar(`A32NX_FCU_EFIS_${s}_NAVAID_2_MODE`)],
+  ] as const;
+
 export const A32NX_COCKPIT_VARIABLES = [
   // FCU (FR-FD-01/02)
   ['speedSelected', lvar('A32NX_AUTOPILOT_SPEED_SELECTED')],
@@ -282,7 +306,9 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['flightDirector', simvar('AUTOPILOT FLIGHT DIRECTOR ACTIVE:1', 'bool')],
   // HDG-V/S / TRK-FPA pushbutton and the ALT knob increment selector (docs/architecture/17 §8.2.4).
   ['trkFpa', lvar('A32NX_TRK_FPA_MODE_ACTIVE')],
-  ['altIncrement', lvar('XMLVAR_AUTOPILOT_ALTITUDE_INCREMENT')],
+  // The installed FBW build stores the selector as a bool (1 = 1000 ft); the old
+  // XMLVAR_AUTOPILOT_ALTITUDE_INCREMENT is no longer updated.
+  ['altIncrement1000', lvar('A32NX_FCU_ALT_INCREMENT_1000')],
   // Lighting (FR-FD-04)
   ['beacon', simvar('LIGHT BEACON', 'bool')],
   ['wing', simvar('LIGHT WING', 'bool')],
@@ -455,38 +481,10 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['wingAntiIceSelected', lvar('A32NX_PNEU_WING_ANTI_ICE_SYSTEM_SELECTED')],
   ['ac2Powered', lvar('A32NX_ELEC_AC_2_BUS_IS_POWERED')],
   // Tank pump FAULT: pump on and its line under 6 psi (FUEL_LINE in A320_NEO_INTERIOR.xml).
-  [
-    'fuelLineL1',
-    simvar(
-      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.l1)}`,
-      'psi',
-      FUEL_LINE_EPSILON_PSI,
-    ),
-  ],
-  [
-    'fuelLineL2',
-    simvar(
-      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.l2)}`,
-      'psi',
-      FUEL_LINE_EPSILON_PSI,
-    ),
-  ],
-  [
-    'fuelLineR1',
-    simvar(
-      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.r1)}`,
-      'psi',
-      FUEL_LINE_EPSILON_PSI,
-    ),
-  ],
-  [
-    'fuelLineR2',
-    simvar(
-      `FUELSYSTEM LINE FUEL PRESSURE:${String(FUEL_PUMP_LINES.r2)}`,
-      'psi',
-      FUEL_LINE_EPSILON_PSI,
-    ),
-  ],
+  ['fuelLineL1', fuelLine(FUEL_PUMP_LINES.l1)],
+  ['fuelLineL2', fuelLine(FUEL_PUMP_LINES.l2)],
+  ['fuelLineR1', fuelLine(FUEL_PUMP_LINES.r1)],
+  ['fuelLineR2', fuelLine(FUEL_PUMP_LINES.r2)],
   ['bat1Fault', lvar('A32NX_OVHD_ELEC_BAT_1_PB_HAS_FAULT')],
   ['bat2Fault', lvar('A32NX_OVHD_ELEC_BAT_2_PB_HAS_FAULT')],
   ['fuelXfeedOpen', simvar(`FUELSYSTEM VALVE OPEN:${String(FUEL_CROSSFEED_VALVE)}`, 'bool')],
@@ -517,38 +515,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   // Simulator weather: the QNH the simulator's "set altimeter" key (B) would set
   ['seaLevelPressure', simvar('SEA LEVEL PRESSURE', 'millibars', 0.1)],
   // EFIS control panels (L = captain, R = first officer)
-  ['efisLBaroMode', lvar('A32NX_FCU_EFIS_L_DISPLAY_BARO_MODE')],
-  ['efisLBaroValueMode', lvar('A32NX_FCU_EFIS_L_DISPLAY_BARO_VALUE_MODE')],
-  ['efisLBaroValue', lvar('A32NX_FCU_EFIS_L_DISPLAY_BARO_VALUE')],
-  ['efisLInHg', lvar('A32NX_FCU_EFIS_L_BARO_IS_INHG')],
-  ['efisLLs', lvar('A32NX_FCU_EFIS_L_LS_LIGHT_ON')],
-  ['efisLNdMode', lvar('A32NX_FCU_EFIS_L_EFIS_MODE')],
-  ['efisLCstr', lvar('A32NX_FCU_EFIS_L_CSTR_LIGHT_ON')],
-  ['efisLWpt', lvar('A32NX_FCU_EFIS_L_WPT_LIGHT_ON')],
-  ['efisLVord', lvar('A32NX_FCU_EFIS_L_VORD_LIGHT_ON')],
-  ['efisLNdb', lvar('A32NX_FCU_EFIS_L_NDB_LIGHT_ON')],
-  ['efisLArpt', lvar('A32NX_FCU_EFIS_L_ARPT_LIGHT_ON')],
-  ['efisLOption', lvar('A32NX_EFIS_L_OPTION')],
-  ['efisLTerr', lvar('A32NX_EFIS_TERR_L_ACTIVE')],
-  ['efisLRange', lvar('A32NX_FCU_EFIS_L_EFIS_RANGE')],
-  ['efisLNavaid1', lvar('A32NX_FCU_EFIS_L_NAVAID_1_MODE')],
-  ['efisLNavaid2', lvar('A32NX_FCU_EFIS_L_NAVAID_2_MODE')],
-  ['efisRBaroMode', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_MODE')],
-  ['efisRBaroValueMode', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_VALUE_MODE')],
-  ['efisRBaroValue', lvar('A32NX_FCU_EFIS_R_DISPLAY_BARO_VALUE')],
-  ['efisRInHg', lvar('A32NX_FCU_EFIS_R_BARO_IS_INHG')],
-  ['efisRLs', lvar('A32NX_FCU_EFIS_R_LS_LIGHT_ON')],
-  ['efisRNdMode', lvar('A32NX_FCU_EFIS_R_EFIS_MODE')],
-  ['efisRCstr', lvar('A32NX_FCU_EFIS_R_CSTR_LIGHT_ON')],
-  ['efisRWpt', lvar('A32NX_FCU_EFIS_R_WPT_LIGHT_ON')],
-  ['efisRVord', lvar('A32NX_FCU_EFIS_R_VORD_LIGHT_ON')],
-  ['efisRNdb', lvar('A32NX_FCU_EFIS_R_NDB_LIGHT_ON')],
-  ['efisRArpt', lvar('A32NX_FCU_EFIS_R_ARPT_LIGHT_ON')],
-  ['efisROption', lvar('A32NX_EFIS_R_OPTION')],
-  ['efisRTerr', lvar('A32NX_EFIS_TERR_R_ACTIVE')],
-  ['efisRRange', lvar('A32NX_FCU_EFIS_R_EFIS_RANGE')],
-  ['efisRNavaid1', lvar('A32NX_FCU_EFIS_R_NAVAID_1_MODE')],
-  ['efisRNavaid2', lvar('A32NX_FCU_EFIS_R_NAVAID_2_MODE')],
+  ...efisVariables('L'),
+  ...efisVariables('R'),
   // Weather radar panel
   ['radarSys', lvar('XMLVAR_A320_WEATHERRADAR_SYS')],
   ['radarMode', lvar('XMLVAR_A320_WEATHERRADAR_MODE')],
@@ -583,6 +551,9 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['ecpClr', lvar('A32NX_ECP_LIGHT_CLR_1')],
   // T.O CONFIG NORMAL memo: set by the FWS once a T.O CONFIG test passes (FBW SystemsHost).
   ['toConfigNormal', lvar('A32NX_TO_CONFIG_NORMAL')],
+  // Glareshield attention getters, lit by the FWS (FBW PseudoFWC) on both sides together.
+  ['masterWarning', lvar('A32NX_MASTER_WARNING')],
+  ['masterCaution', lvar('A32NX_MASTER_CAUTION')],
   // Flight controls (pedestal)
   ['tla1', lvar('A32NX_AUTOTHRUST_TLA:1')],
   ['tla2', lvar('A32NX_AUTOTHRUST_TLA:2')],
@@ -789,6 +760,15 @@ function overheadPushbuttonLights(
   };
 }
 
+/** MASTER WARN / CAUT: lit by the FWS, and by ANN LT TEST with DC 2 powered (A320_NEO_INTERIOR.xml). */
+function masterLights(
+  on: (key: VariableKey) => boolean,
+  v: (key: VariableKey) => number,
+): CockpitState['masterLights'] {
+  const annTest = Math.round(v('annLt')) === 0 && on('dc2Powered');
+  return { warning: on('masterWarning') || annTest, caution: on('masterCaution') || annTest };
+}
+
 /**
  * FIRE panel as the A32NX lights it (A32NX_Interior_Fire.xml): the red FIRE pushbutton on TEST or
  * a fire; each AGENT's SQUIB once its FIRE pushbutton is released and DISCH once discharged, both
@@ -923,8 +903,8 @@ export function toA32nxCockpitState(
       exped: either('exped', 'expedLight'),
       flightDirector: on('flightDirector'),
       trkFpa: on('trkFpa'),
-      // The selector is 100 or 1000; the A32NX starts at 1000.
-      altitudeIncrement: Math.round(v('altIncrement')) === 100 ? 100 : 1000,
+      // The selector is 100 or 1000 (L:A32NX_FCU_ALT_INCREMENT_1000).
+      altitudeIncrement: on('altIncrement1000') ? 1000 : 100,
     },
     lighting: {
       beacon: onOff('beacon'),
@@ -1105,6 +1085,7 @@ export function toA32nxCockpitState(
       rcl: false,
     },
     toConfigNormal: v('toConfigNormal') > 0.5,
+    masterLights: masterLights(on, v),
     flightControls: {
       thrustLevers: { lever1: leverAngle(v('tla1')), lever2: leverAngle(v('tla2')) },
       speedbrake: {
@@ -1156,46 +1137,21 @@ interface EfisKeys {
   readonly navaids: readonly [VariableKey, VariableKey];
 }
 
-const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = {
-  L: {
-    baroMode: 'efisLBaroMode',
-    valueMode: 'efisLBaroValueMode',
-    value: 'efisLBaroValue',
-    inHg: 'efisLInHg',
-    ls: 'efisLLs',
-    ndMode: 'efisLNdMode',
-    filters: {
-      cstr: 'efisLCstr',
-      wpt: 'efisLWpt',
-      vord: 'efisLVord',
-      ndb: 'efisLNdb',
-    },
-    arpt: 'efisLArpt',
-    option: 'efisLOption',
-    terr: 'efisLTerr',
-    range: 'efisLRange',
-    navaids: ['efisLNavaid1', 'efisLNavaid2'],
-  },
-  R: {
-    baroMode: 'efisRBaroMode',
-    valueMode: 'efisRBaroValueMode',
-    value: 'efisRBaroValue',
-    inHg: 'efisRInHg',
-    ls: 'efisRLs',
-    ndMode: 'efisRNdMode',
-    filters: {
-      cstr: 'efisRCstr',
-      wpt: 'efisRWpt',
-      vord: 'efisRVord',
-      ndb: 'efisRNdb',
-    },
-    arpt: 'efisRArpt',
-    option: 'efisROption',
-    terr: 'efisRTerr',
-    range: 'efisRRange',
-    navaids: ['efisRNavaid1', 'efisRNavaid2'],
-  },
-};
+const efisKeys = (s: 'L' | 'R'): EfisKeys => ({
+  baroMode: `efis${s}BaroMode`,
+  valueMode: `efis${s}BaroValueMode`,
+  value: `efis${s}BaroValue`,
+  inHg: `efis${s}InHg`,
+  ls: `efis${s}Ls`,
+  ndMode: `efis${s}NdMode`,
+  filters: { cstr: `efis${s}Cstr`, wpt: `efis${s}Wpt`, vord: `efis${s}Vord`, ndb: `efis${s}Ndb` },
+  arpt: `efis${s}Arpt`,
+  option: `efis${s}Option`,
+  terr: `efis${s}Terr`,
+  range: `efis${s}Range`,
+  navaids: [`efis${s}Navaid1`, `efis${s}Navaid2`],
+});
+const EFIS_KEYS: Readonly<Record<'L' | 'R', EfisKeys>> = { L: efisKeys('L'), R: efisKeys('R') };
 
 const OPTION_AIRPORTS = 16;
 const hasFlag = (value: number, flag: number): boolean =>

@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import type { IAircraftStateService, PairingService } from '@remote-cockpit/application';
+import type { IAircraftStateService } from '@remote-cockpit/application';
 import { kilograms, zeroFuelWeight, type AircraftLoad } from '@remote-cockpit/domain';
 import {
   buildLoadPlan,
@@ -13,12 +13,10 @@ import {
   type LoadsheetDto,
   type LoadsheetRequest,
 } from '@remote-cockpit/shared';
-import { requireDevice } from './auth';
-import { sendProblem } from './problem';
+import { computeForAircraft, parseOr400 } from './problem';
 
 export interface WeightBalanceRoutesOptions {
   readonly aircraftState: IAircraftStateService;
-  readonly pairing: PairingService;
 }
 
 export function toAircraftLoadDto(load: AircraftLoad | null): AircraftLoadDto {
@@ -87,40 +85,27 @@ export const weightBalanceRoutes: FastifyPluginAsync<WeightBalanceRoutesOptions>
   server,
   options,
 ) => {
-  server.addHook('onRequest', requireDevice(options.pairing));
   server.get('/aircraft/load', (): AircraftLoadDto =>
     toAircraftLoadDto(options.aircraftState.load()),
   );
   server.post('/weight-balance/compute', (request, reply) => {
-    const body = loadsheetRequestSchema.safeParse(request.body);
-    if (!body.success)
-      return sendProblem(
-        reply,
-        400,
-        'INVALID_REQUEST',
-        'Invalid loadsheet',
+    const body = parseOr400(reply, loadsheetRequestSchema, request.body, {
+      title: 'Invalid loadsheet',
+      detail:
         'Give passengers, passenger and baggage masses, forward and aft freight, and block, taxi and trip fuel, in kg.',
-      );
-    const aircraftType: AircraftType | undefined =
-      body.data.aircraftType ?? options.aircraftState.detectedAircraft()?.identity.typeId;
-    if (aircraftType === undefined)
-      return sendProblem(
-        reply,
-        409,
-        'NO_AIRCRAFT',
-        'No aircraft',
-        'No aircraft is detected: name the aircraft type of the loadsheet.',
-      );
-    const sheet = computeLoadsheetDto(body.data, aircraftType);
-    return (
-      sheet ??
-      sendProblem(
-        reply,
-        404,
-        'NO_WEIGHT_BALANCE_DATA',
-        'No weight and balance data',
-        `There is no weight and balance data for ${aircraftType}.`,
-      )
+    });
+    if (!body) return reply;
+    return computeForAircraft(
+      reply,
+      options.aircraftState,
+      body.aircraftType,
+      (type) => computeLoadsheetDto(body, type),
+      'loadsheet',
+      {
+        code: 'NO_WEIGHT_BALANCE_DATA',
+        title: 'No weight and balance data',
+        detail: (type) => `There is no weight and balance data for ${type}.`,
+      },
     );
   });
   return Promise.resolve();

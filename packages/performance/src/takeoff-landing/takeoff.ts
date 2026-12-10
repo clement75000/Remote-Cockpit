@@ -11,7 +11,9 @@ import {
 import { G, MS_PER_KNOT, factoredHeadwind, isaTemperature } from './atmosphere';
 import {
   conditionsOf,
+  declaredDistances,
   environmentWarnings,
+  type DeclaredDistances,
   type Conditions,
   type PerformanceWarning,
   type RunwayEntry,
@@ -53,7 +55,13 @@ export interface TakeoffResult extends Conditions {
   readonly todr: Meters;
   /** Accelerate-stop distance required. */
   readonly asdr: Meters;
-  /** Runway length left beyond the longer of TODR and ASDR (negative: too short). */
+  /** Takeoff run required (CS-25.113(c)): checked against the TORA. */
+  readonly torr: Meters;
+  /** All engines, unfactored: brake release to liftoff. */
+  readonly liftoff: Meters;
+  /** The declared distances the result was checked against (ADR-0018 amendment 1). */
+  readonly declared: DeclaredDistances;
+  /** Smallest of TODA − TODR, ASDA − ASDR and TORA − TORR (negative: too short). */
   readonly margin: Meters;
   /** Thrust reduction of the FLEX temperature from TOGA (0 at TOGA). */
   readonly thrustReduction: number;
@@ -76,6 +84,8 @@ interface Evaluation {
   readonly v2: number;
   readonly todr: number;
   readonly asdr: number;
+  readonly torr: number;
+  readonly liftoff: number;
   readonly gradient: number;
   readonly feasible: boolean;
 }
@@ -84,6 +94,7 @@ interface Case {
   readonly definition: PerformanceDefinition;
   readonly inputs: TakeoffInputs;
   readonly environment: RunEnvironment;
+  readonly declared: DeclaredDistances;
 }
 
 const STOP_ALLOWANCE_S = 2;
@@ -181,13 +192,16 @@ function evaluate(c: Case, mass: number, setting: ThrustSetting): Evaluation {
     runs.set(v1, run);
     return run;
   };
-  const continued = (v1: number): number => {
+  const meanAirborneSpeed = (gs(vr) + gs(v2)) / 2;
+  const continuedRun = (v1: number) => {
     const first = toV1(v1);
     const second = integrateRun(environment, first.groundSpeed, tas(vr), oneEngineOut);
-    const airborne =
-      (takeoff.rotationTime + takeoff.airborneTimeOneEngineOut * screen) * ((gs(vr) + gs(v2)) / 2);
-    return first.distance + second.distance + airborne;
+    const liftoff = first.distance + second.distance + takeoff.rotationTime * meanAirborneSpeed;
+    const climb = takeoff.airborneTimeOneEngineOut * screen * meanAirborneSpeed;
+    // Takeoff run: to midway between liftoff and 35 ft dry, to the 15 ft point wet (CS-25.113(c)).
+    return { distance: liftoff + climb, run: liftoff + (screen === 1 ? climb / 2 : climb) };
   };
+  const continued = (v1: number): number => continuedRun(v1).distance;
   const stopped = (v1: number): number => {
     const first = toV1(v1);
     const braking = integrateRun(environment, first.groundSpeed, null, stop);
@@ -211,22 +225,29 @@ function evaluate(c: Case, mass: number, setting: ThrustSetting): Evaluation {
   }
 
   const allEnginesRun = integrateRun(environment, 0, tas(vr), allEngines);
-  const allEnginesAirborne =
-    (takeoff.rotationTime + takeoff.airborneTimeAllEngines) *
-    ((gs(vr) + gs(v2 + ALL_ENGINES_SCREEN_SPEED_KT)) / 2);
-  const todr = Math.max(continued(v1), 1.15 * (allEnginesRun.distance + allEnginesAirborne));
+  const allEnginesSpeed = (gs(vr) + gs(v2 + ALL_ENGINES_SCREEN_SPEED_KT)) / 2;
+  const allEnginesLiftoff = allEnginesRun.distance + takeoff.rotationTime * allEnginesSpeed;
+  const allEnginesClimb = takeoff.airborneTimeAllEngines * allEnginesSpeed;
+  const engineOut = continuedRun(v1);
+  const todr = Math.max(engineOut.distance, 1.15 * (allEnginesLiftoff + allEnginesClimb));
+  const torr = Math.max(engineOut.run, 1.15 * (allEnginesLiftoff + allEnginesClimb / 2));
   const asdr = stopped(v1);
   const gradient = secondSegment(c, mass, setting, v2);
-  const length = inputs.runway.length;
+  const { tora, toda, asda } = c.declared;
   return {
     v1,
     vr,
     v2,
     todr,
     asdr,
+    torr,
+    liftoff: allEnginesLiftoff,
     gradient,
     feasible:
-      todr <= length && asdr <= length && gradient >= definition.limits.minSecondSegmentGradient,
+      todr <= toda &&
+      asdr <= asda &&
+      torr <= tora &&
+      gradient >= definition.limits.minSecondSegmentGradient,
   };
 }
 
@@ -279,6 +300,18 @@ function flexTemperature(c: Case, toga: ThrustSetting): number | null {
   return lo;
 }
 
+/** The tightest of TODR/TODA, ASDR/ASDA and TORR/TORA: the takeoff margin. */
+function limitingDistance(result: Evaluation, declared: DeclaredDistances) {
+  const pairs = [
+    { distance: 'TODR', required: result.todr, available: declared.toda },
+    { distance: 'ASDR', required: result.asdr, available: declared.asda },
+    { distance: 'TORR', required: result.torr, available: declared.tora },
+  ] as const;
+  return pairs
+    .map((pair) => ({ ...pair, margin: pair.available - pair.required }))
+    .reduce((tightest, pair) => (pair.margin < tightest.margin ? pair : tightest));
+}
+
 /**
  * Takeoff performance (FR-OPS-04): FLEX or TOGA, V1/VR/V2 and the distances, from a clean-room
  * point-mass model (ADR-0018). Advisory: simulation use only.
@@ -294,7 +327,8 @@ export function computeTakeoff(
     factoredHeadwind(conditions.headwind),
     inputs.runway.slopePercent,
   );
-  const c: Case = { definition, inputs, environment };
+  const declared = declaredDistances(inputs.runway);
+  const c: Case = { definition, inputs, environment, declared };
   const toga: ThrustSetting = {
     ratingTemperatureC: inputs.weather.oat,
     antiIce: inputs.antiIce,
@@ -321,13 +355,15 @@ export function computeTakeoff(
   const result = evaluate(c, inputs.weight, setting);
   const heaviest = result.feasible ? null : limitWeight(c, toga);
 
+  const finite = (value: number): number => (Number.isFinite(value) ? value : 99_999);
+  const limiting = limitingDistance(result, declared);
   if (heaviest !== null) {
-    const required = Math.max(result.todr, result.asdr);
-    if (required > inputs.runway.length)
+    if (limiting.margin < 0)
       warnings.push({
         kind: 'runwayTooShort',
-        required: meters(Number.isFinite(required) ? required : 99_999),
-        available: inputs.runway.length,
+        distance: limiting.distance,
+        required: meters(Math.round(finite(limiting.required))),
+        available: meters(limiting.available),
         limitWeight: kilograms(heaviest),
       });
     if (result.gradient < definition.limits.minSecondSegmentGradient)
@@ -342,7 +378,6 @@ export function computeTakeoff(
   const vr = Math.round(result.vr);
   const v1 = Math.min(Math.round(result.v1), vr);
   const v2 = Math.max(Math.round(result.v2), vr);
-  const finite = (value: number): number => (Number.isFinite(value) ? value : 99_999);
   const reference = temperatureRatio(
     definition,
     environment.pressureAltitudeFt,
@@ -357,7 +392,10 @@ export function computeTakeoff(
     v2: knots(v2),
     todr: meters(Math.round(finite(result.todr))),
     asdr: meters(Math.round(finite(result.asdr))),
-    margin: meters(Math.round(inputs.runway.length - finite(Math.max(result.todr, result.asdr)))),
+    torr: meters(Math.round(finite(result.torr))),
+    liftoff: meters(Math.round(finite(result.liftoff))),
+    declared,
+    margin: meters(Math.round(Math.max(-99_999, limiting.margin))),
     thrustReduction:
       flex === null
         ? 0

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { platform, release } from 'node:os';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
@@ -86,11 +87,16 @@ import { weightBalanceRoutes } from './http/weight-balance.routes';
 import { performanceRoutes } from './http/performance.routes';
 import { postForm } from './http/outbound';
 import { healthRoutes } from './http/health.routes';
+import { diagnosticsRoutes } from './http/diagnostics.routes';
+import { DiagnosticsRecorder, type RecorderLimits } from './diagnostics/diagnostics-recorder';
+import { LogTee, type LogDestination } from './diagnostics/log-tee';
 import { mapRoutes, resolveMapSources } from './http/map.routes';
 import { pairingRoutes } from './http/pairing.routes';
+import { requireDevice } from './http/auth';
 import { registerWebApp } from './http/web-app';
-import { API_VERSION } from './version';
+import { API_COMMIT, API_VERSION } from './version';
 import { websocketGateway } from './ws/gateway';
+import { TelemetryHub } from './ws/telemetry-hub';
 
 export { API_VERSION } from './version';
 
@@ -112,6 +118,11 @@ export interface CompositionOverrides {
   /** Online network sources; `null` disables the network. */
   readonly network?: NetworkSources | null;
   readonly metarSource?: MetarSource | null;
+  /** Where problem recordings and reports go; default `RC_DATA_DIR/recordings`. */
+  readonly recordingsDir?: string;
+  readonly recorderLimits?: RecorderLimits;
+  /** Where log lines go; default stdout. */
+  readonly logOutput?: LogDestination;
 }
 
 /** The sources behind the online network service (Phase 9). */
@@ -276,12 +287,20 @@ export async function composeApp(
         })
       : overrides.provider;
 
+  // Every log line goes to stdout and, while a problem recording runs, to it (ADR-0023).
+  const logTee =
+    config.logLevel === 'silent' ? null : new LogTee(overrides.logOutput ?? process.stdout);
   const server = Fastify({
-    logger: config.logLevel === 'silent' ? false : { level: config.logLevel },
+    logger: logTee ? { level: config.logLevel, stream: logTee } : false,
   });
   warn = (details, message) => {
     server.log.warn(details, message);
   };
+  const warnError =
+    (message: string) =>
+    (error: unknown): void => {
+      server.log.warn({ err: error }, message);
+    };
   const eventBus = new EventBus({
     onHandlerError: (error, event) => {
       server.log.error({ err: error, event: event.type }, 'event handler failed');
@@ -303,9 +322,7 @@ export async function composeApp(
     repository:
       overrides.checklistRepository ??
       new JsonFileChecklistSessionRepository(join(config.dataDir, 'checklist-session.json')),
-    onPersistError: (error) => {
-      server.log.warn({ err: error }, 'checklist persistence error');
-    },
+    onPersistError: warnError('checklist persistence error'),
   });
   // Camera views saved on cards, one set per aircraft and simulator (ADR-0021).
   const cameraShortcuts = new CameraShortcutsService({
@@ -315,9 +332,7 @@ export async function composeApp(
     repository:
       overrides.cameraShortcutsRepository ??
       new JsonFileCameraShortcutsRepository(join(config.dataDir, 'camera-shortcuts.json')),
-    onPersistError: (error) => {
-      server.log.warn({ err: error }, 'camera shortcuts persistence error');
-    },
+    onPersistError: warnError('camera shortcuts persistence error'),
   });
   // Flight Deck commands with read-back (ADR-0007, ADR-0014).
   const commands = provider
@@ -365,9 +380,7 @@ export async function composeApp(
             ? noAirportCache
             : new JsonFileAirportCache(join(config.dataDir, 'airports'))),
         clock,
-        onCacheError: (error) => {
-          server.log.warn({ err: error }, 'airport cache error');
-        },
+        onCacheError: warnError('airport cache error'),
       })
     : null;
 
@@ -396,9 +409,7 @@ export async function composeApp(
     repository:
       overrides.flightPlanRepository ??
       new JsonFileFlightPlanRepository(join(config.dataDir, 'flight-plan.json')),
-    onPersistError: (error) => {
-      server.log.warn({ err: error }, 'flight plan persistence error');
-    },
+    onPersistError: warnError('flight plan persistence error'),
   });
 
   // Online network and live METARs (Phase 9, ADR-0016): read-only public data, shared by every
@@ -439,7 +450,41 @@ export async function composeApp(
     clock,
     startedAt: clock.now(),
     version: API_VERSION,
+    commit: API_COMMIT,
     provider,
+  });
+  const hub = new TelemetryHub({
+    flightPlans,
+    traffic,
+    vnav,
+    commands,
+    checklists,
+    cameraShortcuts,
+    network,
+    getSystemHealth,
+    aircraftState,
+    eventBus,
+    clock,
+    scheduler,
+  });
+  const recorder = new DiagnosticsRecorder({
+    recordingsDir: overrides.recordingsDir ?? join(config.dataDir, 'recordings'),
+    clock,
+    scheduler,
+    observe: (send, minIntervalMs) => hub.observe(send, minIntervalMs),
+    tapServerLog: (sink) => logTee?.attach(sink) ?? (() => undefined),
+    setLogLevel: (level) => {
+      const previous = server.log.level;
+      if (logTee) server.log.level = level;
+      return previous;
+    },
+    health: getSystemHealth,
+    build: { version: API_VERSION, commit: API_COMMIT },
+    os: `${platform()} ${release()}`,
+    onError: (error, what) => {
+      server.log.warn({ err: error, what }, 'problem recorder');
+    },
+    ...(overrides.recorderLimits ? { limits: overrides.recorderLimits } : {}),
   });
 
   await server.register(cors, { origin: [...config.webOrigins] });
@@ -455,45 +500,34 @@ export async function composeApp(
   await server.register(websocket, { options: { maxPayload: 64 * 1024 } });
   await server.register(healthRoutes, { prefix: '/api/v1', getSystemHealth });
   await server.register(pairingRoutes, { prefix: '/api/v1', pairing });
-  await server.register(aircraftRoutes, { prefix: '/api/v1', aircraftState, pairing });
-  await server.register(commandRoutes, { prefix: '/api/v1', commands, pairing });
-  await server.register(weightBalanceRoutes, { prefix: '/api/v1', aircraftState, pairing });
-  await server.register(performanceRoutes, { prefix: '/api/v1', aircraftState, pairing });
-  await server.register(mapRoutes, {
-    prefix: '/api/v1',
-    sources: resolveMapSources(config.mapTiles),
-    pairing,
-  });
-  await server.register(airportRoutes, { prefix: '/api/v1', airports, pairing });
-  await server.register(flightPlanRoutes, { prefix: '/api/v1', flightPlans, pairing });
-  await server.register(vnavRoutes, { prefix: '/api/v1', vnav, pairing });
-  await server.register(checklistRoutes, { prefix: '/api/v1', checklists, pairing });
-  await server.register(cameraRoutes, { prefix: '/api/v1', cameraShortcuts, pairing });
-  await server.register(networkRoutes, { prefix: '/api/v1', network, pairing });
-  await server.register(weatherRoutes, { prefix: '/api/v1', weather, pairing });
-  await server.register(taxiRoutes, {
-    prefix: '/api/v1',
-    resolveTaxiRoute: airports ? createResolveTaxiRoute({ airports }) : null,
-    pairing,
-  });
-  await server.register(websocketGateway, {
-    flightPlans,
-    traffic,
-    vnav,
-    commands,
-    checklists,
-    cameraShortcuts,
-    network,
-    getSystemHealth,
-    aircraftState,
-    pairing,
-    eventBus,
-    clock,
-    scheduler,
-  });
+  // Every route below needs a paired device (one hook for the whole scope).
+  await server.register(
+    async (paired) => {
+      paired.addHook('onRequest', requireDevice(pairing));
+      await paired.register(aircraftRoutes, { aircraftState });
+      await paired.register(commandRoutes, { commands });
+      await paired.register(weightBalanceRoutes, { aircraftState });
+      await paired.register(performanceRoutes, { aircraftState });
+      await paired.register(mapRoutes, { sources: resolveMapSources(config.mapTiles) });
+      await paired.register(airportRoutes, { airports });
+      await paired.register(flightPlanRoutes, { flightPlans });
+      await paired.register(vnavRoutes, { vnav });
+      await paired.register(checklistRoutes, { checklists });
+      await paired.register(cameraRoutes, { cameraShortcuts });
+      await paired.register(networkRoutes, { network });
+      await paired.register(weatherRoutes, { weather });
+      await paired.register(taxiRoutes, {
+        resolveTaxiRoute: airports ? createResolveTaxiRoute({ airports }) : null,
+      });
+      await paired.register(diagnosticsRoutes, { recorder });
+    },
+    { prefix: '/api/v1' },
+  );
+  await server.register(websocketGateway, { hub, pairing, clock, scheduler });
   const servesWebApp = await registerWebApp(server, config.webDist);
 
   server.addHook('onClose', async () => {
+    await recorder.dispose();
     aircraftState.dispose();
     flightPlans.dispose();
     traffic.dispose();

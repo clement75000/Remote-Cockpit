@@ -71,6 +71,12 @@ export function prefillFromFlight<D extends EnvironmentDraft & { readonly weight
     sources.push(
       `Runway ${flight.runway ?? ''} length and heading: airport data (check the chart)`,
     );
+    // The airport data has no declared distances: those typed for another runway don't apply.
+    const typed = draft.clearwayM + draft.stopwayM + draft.displacedThresholdM > 0;
+    if (next.place !== draft.place && typed) {
+      next = { ...next, clearwayM: 0, stopwayM: 0, displacedThresholdM: 0 };
+      sources.push('Clearway, stopway, displaced threshold: cleared, not in the airport data');
+    }
   }
   const elevation = flight.elevationFt ?? flight.airport?.elevationFt ?? null;
   if (elevation !== null) {

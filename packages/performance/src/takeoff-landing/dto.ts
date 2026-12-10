@@ -41,6 +41,9 @@ const runwayOf = (runway: PerformanceRunway): RunwayEntry => ({
   elevation: feet(runway.elevationFt),
   slopePercent: runway.slopePercent,
   condition: runway.condition,
+  clearway: meters(runway.clearwayM),
+  stopway: meters(runway.stopwayM),
+  displacedThreshold: meters(runway.displacedThresholdM),
 });
 
 const weatherOf = (weather: PerformanceWeather): SurfaceWeather => ({
@@ -87,6 +90,10 @@ export function computeTakeoffDto(
     v2Kt: result.v2,
     todrM: result.todr,
     asdrM: result.asdr,
+    torrM: result.torr,
+    liftoffM: result.liftoff,
+    todaM: Math.round(result.declared.toda),
+    asdaM: Math.round(result.declared.asda),
     marginM: result.margin,
     thrustReduction: result.thrustReduction,
     secondSegmentGradient: result.secondSegmentGradient,
@@ -103,6 +110,7 @@ const distanceDto = (row: LandingDistance) => ({
   vlsKt: row.vls,
   vappKt: row.vapp,
   distanceM: row.distance,
+  airDistanceM: row.airDistance,
   requiredM: row.required,
   fits: row.fits,
   brakingLimited: row.brakingLimited,
@@ -130,7 +138,8 @@ export function computeLandingDto(
     inputs: { ...inputs, aircraftType },
     selected: distanceDto(result.selected),
     table: result.table.map(distanceDto),
-    marginM: result.margin,
+    ldaM: Math.round(result.lda),
+    marginM: Math.round(result.margin),
     possible: result.possible,
     ...conditionsDto(result),
     warnings: warningsDto(result.warnings),

@@ -2,6 +2,7 @@ import { makeStyles, mergeClasses, shorthands, tokens } from '@fluentui/react-co
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { alertCount } from '../models/alert-log';
 import { useAlertStore } from '../state/alert-store';
+import { ICONS } from '../../../shared/icons';
 
 const useStyles = makeStyles({
   button: {
@@ -36,6 +37,7 @@ export function AlertCounter() {
   const setListOpen = useAlertStore((state) => state.setListOpen);
   const { count, worst } = alertCount(entries);
   if (entries.length === 0) return null;
+  const Bell = ICONS.alerts;
   const label =
     count === 0
       ? 'Alerts, none active'
@@ -49,11 +51,17 @@ export function AlertCounter() {
       )}
       aria-label={label}
       aria-expanded={listOpen}
+      title={count === 0 ? 'Alert history' : label}
       onClick={() => {
         setListOpen(!listOpen);
       }}
     >
-      <span aria-hidden="true">{worst === 'warning' ? '✕' : '⚠'}</span>
+      {/* Nothing active: a bell, the history key. The ⚠ is kept for a caution, so it means one. */}
+      {count === 0 ? (
+        <Bell aria-hidden="true" />
+      ) : (
+        <span aria-hidden="true">{worst === 'warning' ? '✕' : '⚠'}</span>
+      )}
       {count > 0 ? <span aria-hidden="true">{count}</span> : null}
     </button>
   );

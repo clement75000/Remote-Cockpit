@@ -7,7 +7,12 @@ import {
   type AircraftCommand,
   type FcuKnob,
 } from '@remote-cockpit/domain';
-import type { AircraftStateDto, AutoflightDto, CommandLogDto } from '@remote-cockpit/shared';
+import type {
+  AircraftCommandDto,
+  AircraftStateDto,
+  AutoflightDto,
+  CommandLogDto,
+} from '@remote-cockpit/shared';
 import { latestExecution } from './command-lifecycle';
 
 type Autoflight = NonNullable<AutoflightDto>;
@@ -79,6 +84,15 @@ const STEPS: Readonly<Record<FcuKnob | 'mach', readonly FcuStep[]>> = {
 
 export const formatFcuVerticalSpeed = (fpm: number): string =>
   fpm === 0 ? '00' : `${fpm > 0 ? '+' : '−'}${String(Math.abs(fpm)).padStart(4, '0')}`;
+
+/**
+ * What a window's LCD draws for its value: the V/S window writes its hundreds as small "oo"
+ * ("+1500" → "+15oo", 0 → "00oo"), as the aircraft's FCU does. Other windows draw their display.
+ */
+export function fcuSegmentText(view: Pick<FcuWindowView, 'knob' | 'display' | 'value'>): string {
+  if (view.knob !== 'verticalSpeed' || view.value === null) return view.display;
+  return view.value === 0 ? '00oo' : `${view.display.slice(0, -2)}oo`;
+}
 
 const signed = (value: number) =>
   `${value > 0 ? '+' : value < 0 ? '−' : ''}${String(Math.abs(value))}`;
@@ -177,19 +191,12 @@ export function fcuWindows(a: Autoflight, position: Position | undefined): FcuWi
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const wrapHeading = (value: number) => ((Math.round(value) % 360) + 360) % 360;
 
 /** The value a still-pending set command is heading for, so quick taps add up. */
 function pendingTarget(log: CommandLogDto | undefined, target: string): number | null {
   const latest = latestExecution(log, [target]);
   if (latest?.status !== 'pending') return null;
-  const c = latest.command;
-  if (c.type === 'fcu.setSpeed') return c.speed;
-  if (c.type === 'fcu.setMach') return c.mach;
-  if (c.type === 'fcu.setHeading') return c.heading;
-  if (c.type === 'fcu.setAltitude') return c.altitude;
-  if (c.type === 'fcu.setVerticalSpeed') return c.verticalSpeed;
-  return null;
+  return commandValue(latest.command);
 }
 
 /**
@@ -222,7 +229,7 @@ export function stepCommand(
     case 'heading': {
       const base =
         pending('fcu.heading') ?? a.selectedHeading ?? Math.round(position?.heading ?? 0);
-      return { type: 'fcu.setHeading', heading: degreesMagnetic(wrapHeading(base + delta)) };
+      return { type: 'fcu.setHeading', heading: degreesMagnetic(Math.round(base + delta)) };
     }
     case 'altitude': {
       const base = pending('fcu.altitude') ?? a.selectedAltitude;
@@ -311,7 +318,7 @@ export function buttonLegend(a: Autoflight, button: AutoflightButtonId): string 
 }
 
 /** The value a set command carries, to chain auto-repeat steps before the log catches up. */
-export function commandValue(command: AircraftCommand): number | null {
+export function commandValue(command: AircraftCommandDto): number | null {
   if (command.type === 'fcu.setSpeed') return command.speed;
   if (command.type === 'fcu.setMach') return command.mach;
   if (command.type === 'fcu.setHeading') return command.heading;

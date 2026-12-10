@@ -1,12 +1,18 @@
-import { kilograms, meters, type Kilograms, type Meters } from '@remote-cockpit/domain';
+import {
+  kilograms,
+  meters,
+  type Kilograms,
+  type Meters,
+  METERS_PER_FOOT,
+} from '@remote-cockpit/domain';
 import { percentMac, type CgEnvelope, type WeightBalanceDefinition } from './definition';
 
 /**
  * Simulator positions are in feet from the model's datum, forward positive (`flight_model.cfg`);
  * balance arms are metres aft of the datum.
  */
-const armFromSimFeet = (feetForward: number): Meters => meters(-feetForward * 0.3048);
-const lengthFromFeet = (value: number): Meters => meters(value * 0.3048);
+const armFromSimFeet = (feetForward: number): Meters => meters(-feetForward * METERS_PER_FOOT);
+const lengthFromFeet = (value: number): Meters => meters(value * METERS_PER_FOOT);
 
 /** Jet A in MSFS: 6.7 lb per US gallon. The aircraft reads it as `FUEL WEIGHT PER GALLON`. */
 export const JET_A_KG_PER_US_GALLON = 6.7 * 0.45359237;

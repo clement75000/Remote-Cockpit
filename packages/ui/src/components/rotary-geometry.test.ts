@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { detentAngles, nearestDetent, pointerAngle, polar, stepDetent } from './rotary-geometry';
+import {
+  detentAngles,
+  nearestDetent,
+  pointerAngle,
+  polar,
+  stepDetent,
+  topBandFree,
+} from './rotary-geometry';
 
 describe('rotary geometry', () => {
   it('spreads detents over the sweep', () => {
@@ -30,5 +37,16 @@ describe('rotary geometry', () => {
     const top = polar(100, 100, 10, 0);
     expect(top.x).toBeCloseTo(100);
     expect(top.y).toBeCloseTo(90);
+  });
+});
+
+describe('topBandFree', () => {
+  it('is free when only the ends are printed (COLD … HOT)', () => {
+    const angles = detentAngles(5, 240);
+    expect(topBandFree(angles, ['COLD', '', '', '', 'HOT'])).toBe(true);
+  });
+
+  it('is taken by a legend printed at the top (NORM, AUTO)', () => {
+    expect(topBandFree(detentAngles(3, 120), ['LO', 'NORM', 'HI'])).toBe(false);
   });
 });

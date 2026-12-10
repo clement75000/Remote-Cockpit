@@ -2,6 +2,7 @@ import type {
   AircraftStateDto,
   AutoflightDto,
   FlightPlanProgressDto,
+  SystemsDto,
 } from '@remote-cockpit/shared';
 import {
   formatAltitude,
@@ -9,8 +10,14 @@ import {
   formatSpeed,
   formatVerticalSpeed,
 } from '../../../shared/format/aviation-format';
+import { gearIndication } from '../../../shared/format/landing-gear';
 import type { IconName } from '../../../shared/icons';
-import { SHORTCUT_TARGETS, type PhaseProfile, type ShortcutId } from '../../phase';
+import {
+  SHORTCUT_TARGETS,
+  type OperationalPhase,
+  type PhaseProfile,
+  type ShortcutId,
+} from '../../phase';
 
 /**
  * Pure view models of the Home dashboard (docs/architecture/17-pilot-ux-redesign.md §8.1): what
@@ -19,6 +26,7 @@ import { SHORTCUT_TARGETS, type PhaseProfile, type ShortcutId } from '../../phas
 
 type Position = NonNullable<AircraftStateDto>['position'];
 type Autoflight = NonNullable<AutoflightDto>;
+type Systems = NonNullable<SystemsDto>;
 
 export interface Readout {
   readonly label: string;
@@ -74,6 +82,114 @@ export function aircraftReadouts(position: Position | null): readonly Readout[] 
       value: position ? formatSpeed(position.groundSpeed) : null,
       unit: 'kt',
       trend: null,
+    },
+  ];
+}
+
+/** Status colour of a readout: it carries meaning (docs/09 §colour), never decoration. */
+export type ReadoutTone = 'neutral' | 'normal' | 'caution';
+
+export interface StateReadout extends Readout {
+  readonly tone: ReadoutTone;
+}
+
+/** Phases spent on the ground: Home reads the taxi, not the climb. */
+export const GROUND_PHASES: ReadonlySet<OperationalPhase> = new Set<OperationalPhase>([
+  'coldDark',
+  'turnaround',
+  'pushback',
+  'taxiOut',
+  'taxiIn',
+  'parking',
+]);
+
+/** Phases where the wheels roll under the pilot's control: a set parking brake is worth amber. */
+const ROLLING: ReadonlySet<OperationalPhase> = new Set<OperationalPhase>([
+  'pushback',
+  'taxiOut',
+  'taxiIn',
+]);
+
+const FLAPS: Readonly<Record<Systems['flightControls']['flaps'], string>> = {
+  '0': '0',
+  '1': '1',
+  '2': '2',
+  '3': '3',
+  full: 'FULL',
+};
+
+const plain = (readout: Readout): StateReadout => ({ ...readout, tone: 'neutral' });
+
+/**
+ * Home › AIRCRAFT STATE, six readouts chosen by the phase (two rows of three on a tablet, three
+ * of two on a phone). In the air: IAS, ALT, V/S, HDG, GS and the gear. On the ground, where
+ * IAS, ALT and V/S say nothing and the bottom bar repeats them anyway: GS, HDG, the parking
+ * brake, the autobrake, the flaps and the engines running, what taxi and the line-up need.
+ * `null` values show amber dashes.
+ */
+export function stateReadouts(
+  phase: OperationalPhase | null,
+  position: Position | null,
+  systems: Systems | null,
+): readonly StateReadout[] {
+  const flight = aircraftReadouts(position);
+  if (phase === null || !GROUND_PHASES.has(phase)) {
+    const gear = systems ? gearIndication(systems.flightControls.landingGear) : null;
+    return [
+      ...flight.map(plain),
+      {
+        label: 'GEAR',
+        accessibleLabel: gear?.accessibleLabel ?? 'Landing gear',
+        value: gear?.value ?? null,
+        unit: '',
+        trend: null,
+        tone: gear?.severity ?? 'neutral',
+      },
+    ];
+  }
+  const ground = systems?.ground ?? null;
+  const engines = systems
+    ? [systems.engines.engine1, systems.engines.engine2].filter((e) => e.state === 'running').length
+    : null;
+  const brakeSet = ground?.parkingBrake ?? null;
+  // GS first: the taxi speed is the number watched on the ground.
+  const motion = flight
+    .filter((readout) => readout.label === 'GS' || readout.label === 'HDG')
+    .toReversed()
+    .map(plain);
+  return [
+    ...motion,
+    {
+      label: 'PARK BRK',
+      accessibleLabel: 'Parking brake',
+      value: brakeSet === null ? null : brakeSet ? 'SET' : 'REL',
+      unit: '',
+      trend: null,
+      tone: brakeSet === true && ROLLING.has(phase) ? 'caution' : 'neutral',
+    },
+    {
+      label: 'A/BRK',
+      accessibleLabel: 'Autobrake',
+      value: ground ? ground.autobrake.toUpperCase() : null,
+      unit: '',
+      trend: null,
+      tone: ground && ground.autobrake !== 'off' ? 'normal' : 'neutral',
+    },
+    {
+      label: 'FLAPS',
+      accessibleLabel: 'Flaps',
+      value: systems ? FLAPS[systems.flightControls.flaps] : null,
+      unit: '',
+      trend: null,
+      tone: 'neutral',
+    },
+    {
+      label: 'ENG',
+      accessibleLabel: 'Engines running',
+      value: engines === null ? null : `${String(engines)}/2`,
+      unit: '',
+      trend: null,
+      tone: engines === 2 ? 'normal' : 'neutral',
     },
   ];
 }

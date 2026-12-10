@@ -193,14 +193,32 @@ describe('performance models', () => {
   });
 });
 
-function renderAt(path: string, options: { readonly plan?: boolean } = {}) {
+function renderAt(
+  path: string,
+  options: { readonly plan?: boolean; readonly aircraftCg?: number } = {},
+) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(queryKeys.aircraftIdentity(), {
     typeId: 'FBW_A32NX',
     title: 'FlyByWire A320neo (LEAP) [MOCK]',
     capabilities: [],
   });
-  queryClient.setQueryData(queryKeys.aircraftLoad(), null);
+  queryClient.setQueryData(
+    queryKeys.aircraftLoad(),
+    options.aircraftCg === undefined
+      ? null
+      : {
+          sampledAt: 1,
+          passengers: [0, 0, 0, 0],
+          passengerMass: 84,
+          cargo: [0, 0, 0, 0],
+          fuel: 8_000,
+          grossWeight: 62_000,
+          zeroFuelWeight: 54_000,
+          zeroFuelCg: 26,
+          grossWeightCg: options.aircraftCg,
+        },
+  );
   const plan: Partial<FlightPlanDto> | null = options.plan
     ? {
         origin: {
@@ -304,6 +322,24 @@ describe('Operations › Performance', () => {
     expect(usePerformanceStore.getState().takeoff).toEqual(DEFAULT_TAKEOFF_DRAFT);
   });
 
+  it('gives FLAPS/THS for the selected flaps and the aircraft CG', () => {
+    renderAt('/ops/performance/takeoff', { aircraftCg: 25 });
+    const card = screen.getByRole('region', { name: /^TAKEOFF · CONF/ });
+    expect(within(card).getByText('1/UP1.6')).toBeDefined();
+    expect(within(card).getByText('THS for CG 25.0 % MAC (aircraft CG)')).toBeDefined();
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Takeoff flaps' })).getByRole('button', {
+        name: '2',
+      }),
+    );
+    expect(within(card).getByText('2/UP1.6')).toBeDefined();
+  });
+
+  it('leaves the THS blank without a CG', () => {
+    renderAt('/ops/performance/takeoff');
+    expect(screen.getAllByText('1/---').length).toBeGreaterThan(0);
+  });
+
   it('prefills the takeoff from the flight', () => {
     renderAt('/ops/performance/takeoff', { plan: true });
     fireEvent.click(screen.getByRole('button', { name: 'FROM FLIGHT LFPG' }));
@@ -321,7 +357,7 @@ describe('Operations › Performance', () => {
   it('shows the landing distances for every flap and braking', () => {
     renderAt('/ops/performance/landing', { plan: true });
     expect(screen.getByRole('status', { name: 'Landing within the runway' })).toBeDefined();
-    const table = screen.getByRole('table');
+    const table = screen.getByRole('table', { name: /^LANDING DISTANCE REQUIRED/ });
     expect(within(table).getAllByRole('row')).toHaveLength(3);
     expect(within(table).getByRole('cell', { current: true }).textContent).toMatch(/m OK$/);
     expect(screen.getByRole('button', { name: 'FROM FLIGHT EGLL' })).toBeDefined();

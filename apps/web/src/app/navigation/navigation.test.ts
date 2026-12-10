@@ -71,6 +71,11 @@ describe('keyboard shortcuts', () => {
     ...overrides,
   });
 
+  it('maps Alt+F to full screen', () => {
+    expect(shortcutAction(key({ code: 'KeyF' }))).toEqual({ kind: 'fullscreen' });
+    expect(shortcutAction(key({ code: 'KeyF', altKey: false }))).toBeNull();
+  });
+
   it('maps Alt+digits to sections and Alt+arrows to pages', () => {
     expect(shortcutAction(key({ code: 'Digit0' }))).toEqual({ kind: 'section', index: 0 });
     expect(shortcutAction(key({ code: 'Digit5' }))).toEqual({ kind: 'section', index: 5 });

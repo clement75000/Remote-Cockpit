@@ -1,5 +1,6 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
+import { panelLegend } from './control-styles';
 
 const bezel = (ring: string) =>
   `inset 0 0 0 ${ring} ${tokens.colorNeutralBackground3}, inset 0 3px 6px ${tokens.colorNeutralShadowAmbient}`;
@@ -9,11 +10,7 @@ const pressed = (ring: string) =>
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px' },
   legend: {
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightBold,
-    letterSpacing: '0.08em',
-    color: aviationVars.avPanelLegend,
+    ...panelLegend(),
   },
   /** A round black push button in its bezel; the whole circle is the touch target. */
   key: {

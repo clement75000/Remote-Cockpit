@@ -24,7 +24,7 @@ import {
 import { ChecklistIndex } from './ChecklistIndex';
 import { ChecklistView } from './ChecklistView';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
-import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
+import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import { FocusChecklist } from './FocusChecklist';
 
 const useStyles = makeStyles({
@@ -56,6 +56,14 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground3,
   },
 });
+
+/** Confirmation before wiping progress (UF-5 "reset (confirm)"). */
+interface ConfirmRequest {
+  readonly title: string;
+  readonly detail: string;
+  readonly confirmLabel: string;
+  readonly onConfirm: () => void;
+}
 
 /** Operations › Checklists (FR-OPS-07…09): the index beside the checklist being read. */
 export function ChecklistsPage() {
@@ -159,8 +167,15 @@ export function ChecklistsPage() {
         />
       ) : null}
       <ConfirmDialog
-        request={confirm}
-        onClose={() => {
+        open={confirm !== null}
+        title={confirm?.title}
+        detail={confirm?.detail}
+        confirmLabel={confirm?.confirmLabel}
+        onConfirm={() => {
+          confirm?.onConfirm();
+          setConfirm(null);
+        }}
+        onCancel={() => {
           setConfirm(null);
         }}
       />

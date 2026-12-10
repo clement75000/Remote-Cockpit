@@ -33,7 +33,7 @@ outlives the shell that started it):
 
 ```sh
 RC_PORT=4390 pnpm --filter @remote-cockpit/api dev:mock
-RC_API_URL=http://127.0.0.1:4390 pnpm --filter @remote-cockpit/web exec vite --port 5183 --strictPort   # not `dev -- …`: vite gets a literal `--` and ignores the port
+RC_API_URL=http://127.0.0.1:4390 pnpm --filter @remote-cockpit/web exec vite --port 5183 --strictPort --bypass-lock   # --bypass-lock: runs beside your own `pnpm dev`; not `dev -- …`: vite gets a literal `--` and ignores the port
 ```
 
 and pass `--base http://localhost:5183` to the audit. For the taxi page use `RC_MOCK_SCENARIO=ground`. Then:

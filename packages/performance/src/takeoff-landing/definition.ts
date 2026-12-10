@@ -1,4 +1,11 @@
-import type { AircraftTypeId, Feet, Kilograms, Knots } from '@remote-cockpit/domain';
+import type {
+  AircraftTypeId,
+  Feet,
+  Kilograms,
+  Knots,
+  PercentMac,
+  TrimAngle,
+} from '@remote-cockpit/domain';
 
 /** Takeoff flap configurations of the A320 family (flap lever 1, 2, 3). */
 export type TakeoffConf = '1+F' | '2' | '3';
@@ -6,7 +13,6 @@ export type TakeoffConf = '1+F' | '2' | '3';
 export type LandingConf = '3' | 'FULL';
 export type FlapConf = TakeoffConf | LandingConf;
 
-export const TAKEOFF_CONFS: readonly TakeoffConf[] = ['1+F', '2', '3'];
 export const LANDING_CONFS: readonly LandingConf[] = ['3', 'FULL'];
 
 /**
@@ -22,6 +28,12 @@ export type LandingBraking = 'LO' | 'MED' | 'MAX';
 export const LANDING_BRAKINGS: readonly LandingBraking[] = ['LO', 'MED', 'MAX'];
 
 export type AntiIce = 'off' | 'engine' | 'engineAndWing';
+
+/** A point of the takeoff trim chart: the THS setting (positive nose up) at a CG. */
+export interface TrimPoint {
+  readonly cg: PercentMac;
+  readonly trim: TrimAngle;
+}
 
 /** Aerodynamic data of one flap configuration. */
 export interface ConfAerodynamics {
@@ -131,5 +143,13 @@ export interface PerformanceDefinition {
     readonly minSecondSegmentGradient: number;
     /** Largest thrust reduction allowed with FLEX (AMC 25-13: 25 %). */
     readonly maxFlexReduction: number;
+  };
+  /**
+   * Takeoff THS against CG: a straight line from the forward to the aft point, held at their
+   * values beyond them.
+   */
+  readonly takeoffTrim: {
+    readonly forward: TrimPoint;
+    readonly aft: TrimPoint;
   };
 }

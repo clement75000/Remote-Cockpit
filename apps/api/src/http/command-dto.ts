@@ -1,4 +1,4 @@
-import type { CommandLatencyStats } from '@remote-cockpit/application';
+import type { CommandLatencyStats, CommandService } from '@remote-cockpit/application';
 import {
   degreesMagnetic,
   celsius,
@@ -146,6 +146,7 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'camera.selectView':
     case 'camera.reset':
     case 'ecam.press':
+    case 'master.press':
       return dto; // no physical quantities
     default:
       return assertNever(dto);
@@ -169,12 +170,15 @@ export function toCommandExecutionDto(execution: CommandExecution): CommandExecu
   };
 }
 
+const NO_LATENCY: CommandLatencyStats = { samples: 0, p50: null, p95: null, max: null };
+
+/** The command log; empty when no simulator provider is configured. */
 export function toCommandLogDto(
-  recent: readonly CommandExecution[],
-  latency: CommandLatencyStats,
+  commands: Pick<CommandService, 'recent' | 'latency'> | null,
 ): CommandLogDto {
+  const latency = commands?.latency() ?? NO_LATENCY;
   return {
-    recent: recent.map(toCommandExecutionDto),
+    recent: (commands?.recent() ?? []).map(toCommandExecutionDto),
     latency: {
       samples: latency.samples,
       p50Ms: latency.p50,
@@ -205,6 +209,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     panelLights,
     ecamLights,
     toConfigNormal,
+    masterLights,
     flightControls,
     loading,
     simQnh,
@@ -226,6 +231,7 @@ export function toSystemsDto(state: CockpitState | null): SystemsDto {
     panelLights,
     ecamLights,
     toConfigNormal,
+    masterLights,
     flightControls,
     loading: loading && {
       ...loading,

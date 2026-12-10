@@ -1,8 +1,9 @@
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { AirportCache, CachedAirport } from '@remote-cockpit/application';
 import { parseIcao, type AirportSourceData, type Icao } from '@remote-cockpit/maps';
+import { isNotFound, readJsonFile, writeJsonAtomic } from './json-file';
 
 /**
  * Cached airport source data, one JSON file per airport (`<dir>/LFPG.json`). The file is
@@ -77,30 +78,13 @@ export class JsonFileAirportCache implements AirportCache {
   constructor(private readonly directory: string) {}
 
   async read(icao: Icao): Promise<CachedAirport | null> {
-    let raw: string;
-    try {
-      raw = await readFile(this.pathFor(icao), 'utf8');
-    } catch (error) {
-      if (isNotFound(error)) return null;
-      throw error;
-    }
-    let json: unknown;
-    try {
-      json = JSON.parse(raw);
-    } catch {
-      return null;
-    }
-    const parsed = fileSchema.safeParse(json);
-    return parsed.success ? { data: parsed.data.data, storedAt: parsed.data.storedAt } : null;
+    const stored = await readJsonFile(this.pathFor(icao), fileSchema);
+    return stored && { data: stored.data, storedAt: stored.storedAt };
   }
 
   async write(icao: Icao, entry: CachedAirport): Promise<void> {
-    await mkdir(this.directory, { recursive: true });
-    const target = this.pathFor(icao);
-    const temporary = `${target}.tmp`;
     const body = { version: SCHEMA_VERSION, storedAt: entry.storedAt, data: entry.data };
-    await writeFile(temporary, JSON.stringify(body), 'utf8');
-    await rename(temporary, target);
+    await writeJsonAtomic(this.pathFor(icao), body);
   }
 
   async list(): Promise<readonly CachedAirport[]> {
@@ -127,6 +111,3 @@ export class JsonFileAirportCache implements AirportCache {
     return join(this.directory, `${icao}.json`);
   }
 }
-
-const isNotFound = (error: unknown): boolean =>
-  error instanceof Error && 'code' in error && error.code === 'ENOENT';

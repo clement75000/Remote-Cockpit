@@ -1,10 +1,9 @@
-import { feet, knots } from '@remote-cockpit/domain';
+import { feet, knots, METERS_PER_FOOT, percentMac, trimAngle } from '@remote-cockpit/domain';
 import { A320NEO_WEIGHT_BALANCE } from '../weight-balance/a320neo';
 import { NEWTONS_PER_POUND_FORCE } from './atmosphere';
 import type { PerformanceDefinition } from './definition';
 
 const SQUARE_METERS_PER_SQUARE_FOOT = 0.09290304;
-const METERS_PER_FOOT = 0.3048;
 /** `flight_model.cfg` [AIRPLANE_GEOMETRY]. */
 const WING_AREA_FT2 = 1317.47;
 const WING_SPAN_FT = 117.454;
@@ -23,6 +22,9 @@ const span = WING_SPAN_FT * METERS_PER_FOOT;
  * - **calibration constants** (CLmax per configuration, thrust lapse, VMC, segment times,
  *   friction): physically plausible values, tuned so that the model meets the simulated
  *   aircraft's own flyPad outputs on the reference cases (`reference-cases.ts`).
+ *
+ * The takeoff trim line is the simulated aircraft's own: its flyPad gives UP 3.8° at 17 % MAC and
+ * DN 2.5° at 40 % MAC, in a straight line between them.
  */
 export const A320NEO_PERFORMANCE: PerformanceDefinition = {
   aircraftType: 'FBW_A32NX',
@@ -105,5 +107,9 @@ export const A320NEO_PERFORMANCE: PerformanceDefinition = {
     maxTemperature: 55,
     minSecondSegmentGradient: 0.024,
     maxFlexReduction: 0.25,
+  },
+  takeoffTrim: {
+    forward: { cg: percentMac(17), trim: trimAngle(3.8) },
+    aft: { cg: percentMac(40), trim: trimAngle(-2.5) },
   },
 };

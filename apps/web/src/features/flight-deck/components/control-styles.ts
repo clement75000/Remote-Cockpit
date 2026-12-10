@@ -1,6 +1,18 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 
+/** Lettering printed on the panel: bold monospace capitals in the panel's legend colour. */
+export const panelLegend = (
+  fontSize: string = tokens.fontSizeBase200,
+  letterSpacing = '0.08em',
+) => ({
+  fontFamily: tokens.fontFamilyMonospace,
+  fontSize,
+  fontWeight: tokens.fontWeightBold,
+  letterSpacing,
+  color: aviationVars.avPanelLegend,
+});
+
 /** Shared look of the Flight Deck pages: panels and large, glove-friendly buttons. */
 export const useControlStyles = makeStyles({
   page: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalL },
@@ -344,6 +356,8 @@ export const useControlStyles = makeStyles({
     alignContent: 'center',
     columnGap: tokens.spacingHorizontalXL,
     rowGap: tokens.spacingVerticalM,
+    // A phone's card holds one or two controls per row: centred, not piled on the left edge.
+    '@media (max-width: 599px)': { justifyContent: 'center' },
   },
   /** A panel whose body takes the card's height (the thrust quadrant): stretched, not centred. */
   switchesFill: { alignContent: 'stretch' },

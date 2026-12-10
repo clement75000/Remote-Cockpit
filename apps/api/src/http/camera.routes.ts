@@ -1,20 +1,14 @@
 import type { FastifyPluginAsync } from 'fastify';
-import type {
-  CameraShortcutsService,
-  CameraShortcutsSnapshot,
-  PairingService,
-} from '@remote-cockpit/application';
+import type { CameraShortcutsService, CameraShortcutsSnapshot } from '@remote-cockpit/application';
 import {
   cameraCardIdSchema,
   setCameraShortcutsRequestSchema,
   type CameraShortcutsDto,
 } from '@remote-cockpit/shared';
-import { requireDevice } from './auth';
-import { sendProblem } from './problem';
+import { sendNoAircraft, sendProblem } from './problem';
 
 export interface CameraRoutesOptions {
   readonly cameraShortcuts: CameraShortcutsService;
-  readonly pairing: PairingService;
 }
 
 export const toCameraShortcutsDto = ({
@@ -32,9 +26,8 @@ export const toCameraShortcutsDto = ({
  */
 export const cameraRoutes: FastifyPluginAsync<CameraRoutesOptions> = async (
   server,
-  { cameraShortcuts, pairing },
+  { cameraShortcuts },
 ) => {
-  server.addHook('onRequest', requireDevice(pairing));
   await cameraShortcuts.ready();
 
   server.get('/camera/shortcuts', () => toCameraShortcutsDto(cameraShortcuts.snapshot()));
@@ -52,13 +45,11 @@ export const cameraRoutes: FastifyPluginAsync<CameraRoutesOptions> = async (
       );
     }
     const result = cameraShortcuts.setCard(card.data, body.data.views);
-    if (result.ok) return toCameraShortcutsDto(result.value);
-    return sendProblem(
-      reply,
-      409,
-      'NO_AIRCRAFT',
-      'No aircraft',
-      'Camera views are saved per aircraft: load an aircraft in the simulator first.',
-    );
+    return result.ok
+      ? toCameraShortcutsDto(result.value)
+      : sendNoAircraft(
+          reply,
+          'Camera views are saved per aircraft: load an aircraft in the simulator first.',
+        );
   });
 };

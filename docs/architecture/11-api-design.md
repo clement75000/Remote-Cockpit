@@ -77,7 +77,7 @@ Flight plan imports answer `404 SIMBRIEF_PILOT_NOT_FOUND`, `503 FLIGHT_PLAN_SOUR
 
 **Enhanced EFB (Phase 12, [ADR-0020](../adr/0020-briefings-from-ofp-and-weather.md)).** SimBrief plans also carry `ofp`: fuel and weights (kg), cost index, times (ms), average wind component, transition altitude and level per airport, and the METAR/TAF texts of the OFP (`null` for other sources and for older saved plans). There is no briefing endpoint: the web client builds the briefings from the plan and `GET /api/v1/weather/metar`.
 
-**Performance (Phase 11, [ADR-0018](../adr/0018-clean-room-takeoff-landing-performance.md)).** `POST /api/v1/performance/takeoff` takes `{ aircraftType?, weightKg, conf: '1+F'|'2'|'3', runway: { lengthM, headingTrue, elevationFt, slopePercent, condition: 6…1 }, weather: { windDirectionTrue, windSpeedKt, oatC, qnhHpa }, antiIce?, packs? }`. It returns `{ label, inputs, thrust, flexC, v1Kt, vrKt, v2Kt, todrM, asdrM, marginM, thrustReduction, secondSegmentGradient, limitWeightKg, possible, pressureAltitudeFt, isaDeviationC, headwindKt, crosswindKt, warnings: { kind, message }[] }`. `POST /api/v1/performance/landing` takes the same runway and weather with `{ weightKg, conf: '3'|'FULL', braking: 'LO'|'MED'|'MAX', reversers? }` and returns `selected` and `table` (every CONF × braking: `vlsKt`, `vappKt`, `distanceM`, `requiredM`, `fits`, `brakingLimited`) with the same conditions and warnings. Every result carries `label: "SIMULATION USE ONLY - NOT FOR REAL-WORLD OPERATIONS"` and echoes its inputs. Errors: `400 INVALID_REQUEST`, `409 NO_AIRCRAFT`, `404 NO_PERFORMANCE_DATA`. The web client computes the same results locally.
+**Performance (Phase 11, [ADR-0018](../adr/0018-clean-room-takeoff-landing-performance.md)).** `POST /api/v1/performance/takeoff` takes `{ aircraftType?, weightKg, conf: '1+F'|'2'|'3', runway: { lengthM, clearwayM?, stopwayM?, displacedThresholdM?, headingTrue, elevationFt, slopePercent, condition: 6…1 }, weather: { windDirectionTrue, windSpeedKt, oatC, qnhHpa }, antiIce?, packs? }`. It returns `{ label, inputs, thrust, flexC, v1Kt, vrKt, v2Kt, todrM, asdrM, torrM, liftoffM, todaM, asdaM, marginM, thrustReduction, secondSegmentGradient, limitWeightKg, possible, pressureAltitudeFt, isaDeviationC, headwindKt, crosswindKt, warnings: { kind, message }[] }`. `POST /api/v1/performance/landing` takes the same runway and weather with `{ weightKg, conf: '3'|'FULL', braking: 'LO'|'MED'|'MAX', reversers? }` and returns `selected` and `table` (every CONF × braking: `vlsKt`, `vappKt`, `distanceM`, `airDistanceM`, `requiredM`, `fits`, `brakingLimited`) and `ldaM`, with the same conditions and warnings. The declared distances default to 0: TODA = TORA + clearway (up to half the TORA), ASDA = TORA + stopway, LDA = `lengthM` − displaced threshold, and the margin is the tightest of TODA − TODR, ASDA − ASDR and TORA − TORR (ADR-0018 amendment 1). Every result carries `label: "SIMULATION USE ONLY - NOT FOR REAL-WORLD OPERATIONS"` and echoes its inputs. Errors: `400 INVALID_REQUEST`, `409 NO_AIRCRAFT`, `404 NO_PERFORMANCE_DATA`. The web client computes the same results locally.
 
 **Commands (Phase 7, [ADR-0007](../adr/0007-intent-commands-with-readback.md), [ADR-0014](../adr/0014-flight-deck-commands.md)).**
 
@@ -91,6 +91,17 @@ Flight plan imports answer `404 SIMBRIEF_PILOT_NOT_FOUND`, `503 FLIGHT_PLAN_SOUR
 - **Guarded commands** (ENG MASTER, fire pushbuttons, APU MASTER OFF, doors, parking brake above 5 kt, emergency squawks) are refused with `GUARD_CONFIRMATION_REQUIRED` until the client resends them with `guardConfirmed: true`, after the pilot's confirmation.
 - A failed command carries `NO_READBACK` (not read back within 1 s), `PROVIDER_ERROR`, `DISCONNECTED` or `SUPERSEDED` (a newer command on the same control).
 - The `commands` channel and `GET /commands` carry `{ recent, latency }`: the last 20 executions, newest change first, with the round trip (submit → read-back) of each confirmed one, and `latency` = `{ samples, p50Ms, p95Ms, maxMs }`. The whole log is sent on every change, so a throttled or missed event never loses a lifecycle step.
+
+**Problem reports ([ADR-0023](../adr/0023-in-app-problem-recording-and-github-reports.md)).** Paired devices only. The contracts are in `packages/shared/src/contracts/diagnostics.ts`.
+
+- `GET /api/v1/diagnostics/recording` → `{ state: 'idle'|'recording'|'stopped', id, startedAt, elapsedSeconds, sizeBytes, startedBy, stoppedReason: 'duration'|'size'|null, maxSeconds }`. There is one recording for every device. `stopped` means it reached its limit (2 h, 50 MB) and waits for a report.
+- `POST /api/v1/diagnostics/recording` starts the recording, or keeps the one already running. `DELETE` stops it and deletes it (`204`).
+- `POST /api/v1/diagnostics/recording/events` takes `{ sentAt, events }`: up to 200 `click | route | http | error | ws | context` events from the client, on its own clock. The server moves them onto its clock. `POST …/recording/notes` takes `{ text }`. Both answer `204`, or `409 RECORDING_NOT_ACTIVE` when nothing is recording.
+- `POST /api/v1/diagnostics/reports` takes `{ description, expected?, context?, recentErrors? }`. It closes the recording, or takes a snapshot without one, and answers `201` with the report: `id`, `kind`, the user's words, `apiVersion`, `apiCommit`, `sizeBytes`, and the `digest`.
+- `GET /api/v1/diagnostics/reports` lists the kept reports, newest first. `GET …/reports/:id/archive` is the zip (`application/zip`), or `404 REPORT_NOT_FOUND`.
+- Files go in `RC_DATA_DIR/recordings/<id>/` (the `pnpm record` format plus `ui.jsonl` and `report.json`), and the zip in `<id>.zip` beside the folder.
+
+`GET /api/v1/health` also returns `commit`: the API's build commit, or `dev` when it runs from source.
 
 ## 15.2 WebSocket protocol (`/ws`)
 
@@ -169,7 +180,7 @@ type Channel =
 ## 15.3 Authentication on the API
 
 - `GET /api/v1/health` and `POST /api/v1/pairing` are public.
-- Every other `/api/v1` route requires `Authorization: Bearer <deviceToken>`. Without it the API answers `401` with Problem code `UNPAIRED_DEVICE`, and the web app returns to the pairing screen.
+- Every other `/api/v1` route requires `Authorization: Bearer <deviceToken>`. Without it the API answers `401` with Problem code `UNPAIRED_DEVICE`, and the web app returns to the pairing screen. The composition root registers these route plugins in one Fastify scope that carries the `requireDevice` hook, so a new paired route needs no hook of its own.
 - The WS authenticates with its first message (see §15.2).
 - Details in [14-security](14-security.md).
 

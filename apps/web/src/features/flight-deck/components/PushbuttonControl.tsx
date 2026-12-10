@@ -1,8 +1,11 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { useRef } from 'react';
 import { AnnunciatorButton, aviationVars } from '@remote-cockpit/ui';
 import { annunciator, type ControlLifecycle } from '../models/command-lifecycle';
 import { pushbuttonLights, type LensState, type PushbuttonSpec } from '../models/pushbuttons';
 import { CommandStatus } from './CommandStatus';
+import { GuardCover, type GuardTone } from './GuardCover';
+import { useFireHandleStyles } from './fire-handle-styles';
 
 const useStyles = makeStyles({
   root: { display: 'flex', flexDirection: 'column', alignItems: 'center' },
@@ -20,6 +23,8 @@ const useStyles = makeStyles({
     border: `${tokens.strokeWidthThick} solid ${aviationVars.avPanelLegend}`,
     borderRadius: tokens.borderRadiusMedium,
   },
+  /** Holds the guard laid over the housing. */
+  guarded: { position: 'relative' },
   /** The command's fate floats under the button (CommandStatus), taking no layout space. */
   status: { width: '100%' },
 });
@@ -43,6 +48,16 @@ export interface PushbuttonControlProps {
   readonly framed?: boolean;
   /** Shown but not pressable from here (a guarded control kept to the aircraft). */
   readonly readOnly?: boolean;
+  /** A closed guard is drawn over it, as over IDG 1/2 (red) and RAM AIR (black) on the panel. */
+  readonly guarded?: boolean;
+  /** The guard's colour; red unless the panel's guard is black. */
+  readonly guardTone?: GuardTone;
+  /** The guard is lifted (drawn swung up), with a × to close it again. */
+  readonly guardOpen?: boolean;
+  /** Closes the lifted guard; its × shows only while the guard is open. */
+  readonly onCloseGuard?: () => void;
+  /** The control's name in its command status, when the accessible name also says more. */
+  readonly statusLabel?: string;
   /** The panel shows one status line for all its buttons instead. */
   readonly hideStatus?: boolean;
 }
@@ -51,6 +66,8 @@ export interface PushbuttonControlProps {
 export function PushbuttonControl(props: PushbuttonControlProps) {
   const { on, lifecycle, spec } = props;
   const styles = useStyles();
+  const closeStyles = useFireHandleStyles();
+  const housing = useRef<HTMLSpanElement>(null);
   const shown = annunciator(on, lifecycle);
   return (
     <div className={styles.root}>
@@ -59,7 +76,11 @@ export function PushbuttonControl(props: PushbuttonControlProps) {
           {props.caption}
         </span>
       ) : null}
-      <span className={mergeClasses(props.framed && styles.frame)}>
+      <span
+        className={mergeClasses(props.framed && styles.frame, props.guarded && styles.guarded)}
+        data-guarded={props.guarded ? true : undefined}
+        ref={housing}
+      >
         <AnnunciatorButton
           label={props.label}
           accessibleName={props.accessibleLabel}
@@ -73,10 +94,32 @@ export function PushbuttonControl(props: PushbuttonControlProps) {
             props.onToggle(!on);
           }}
         />
+        {props.guarded ? (
+          <GuardCover tone={props.guardTone ?? 'red'} open={props.guardOpen ?? false} />
+        ) : null}
+        {props.guardOpen && props.onCloseGuard ? (
+          <button
+            type="button"
+            className={closeStyles.close}
+            aria-label={`Close the ${props.label} guard`}
+            onClick={() => {
+              props.onCloseGuard?.();
+              // The × goes away with the guard: keep the focus on the pushbutton under it.
+              housing.current?.querySelector('button')?.focus();
+            }}
+          >
+            <span className={closeStyles.closeIcon} aria-hidden="true">
+              ×
+            </span>
+          </button>
+        ) : null}
       </span>
       {props.hideStatus ? null : (
         <div className={styles.status}>
-          <CommandStatus lifecycle={lifecycle} control={props.accessibleLabel} />
+          <CommandStatus
+            lifecycle={lifecycle}
+            control={props.statusLabel ?? props.accessibleLabel}
+          />
         </div>
       )}
     </div>

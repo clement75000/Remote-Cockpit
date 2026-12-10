@@ -14,6 +14,9 @@ const STATE_LABELS: Readonly<Record<ChecklistEntry['state'], string>> = {
 /** Shapes, not only colours: done, due, missed, partly done, not started. */
 const GLYPHS = { complete: '✓', due: '●', missed: '⚠', partial: '◐', open: '○' } as const;
 
+/** Phone portrait: the strip's chips keep to one line (title and state), the phase drops out. */
+const PHONE = '@media (max-width: 599px)';
+
 const useStyles = makeStyles({
   // A column beside the checklist on wide screens, a scrolling strip above it on narrow ones.
   list: {
@@ -31,7 +34,9 @@ const useStyles = makeStyles({
   },
   link: {
     display: 'grid',
-    gridTemplateColumns: '1fr auto',
+    // minmax(0, …): a long title wraps (or, in the phone strip, ends in …) instead of pushing the
+    // state out of its column, so every state sits on one right edge.
+    gridTemplateColumns: 'minmax(0, 1fr) auto',
     alignItems: 'center',
     columnGap: tokens.spacingHorizontalS,
     minHeight: touchTarget.standard,
@@ -44,6 +49,7 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground1,
     textDecorationLine: 'none',
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
+    [PHONE]: { minHeight: touchTarget.minimum, minWidth: 0, paddingBlock: 0 },
   },
   active: {
     backgroundColor: tokens.colorNeutralBackground3,
@@ -53,15 +59,30 @@ const useStyles = makeStyles({
     fontFamily: tokens.fontFamilyMonospace,
     fontWeight: tokens.fontWeightBold,
     fontSize: tokens.fontSizeBase300,
-    whiteSpace: 'nowrap',
+    minWidth: 0,
+    overflowWrap: 'anywhere',
+    // The scrolling strip of narrow screens keeps one line per chip.
+    '@media (max-width: 899px)': {
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    },
   },
-  meta: { fontSize: tokens.fontSizeBase200, color: tokens.colorNeutralForeground3 },
+  meta: {
+    fontSize: tokens.fontSizeBase200,
+    color: tokens.colorNeutralForeground3,
+    [PHONE]: { display: 'none' },
+  },
   state: {
     gridRow: 'span 2',
     fontSize: tokens.fontSizeBase200,
     fontWeight: tokens.fontWeightBold,
     textTransform: 'uppercase',
     letterSpacing: '0.06em',
+    whiteSpace: 'nowrap',
+    justifySelf: 'end',
+    textAlign: 'end',
+    [PHONE]: { gridRow: 'auto' },
   },
   complete: { color: aviationVars.avNormal },
   due: { color: aviationVars.avSelected },

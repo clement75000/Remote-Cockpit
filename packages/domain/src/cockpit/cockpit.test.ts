@@ -28,6 +28,7 @@ import {
   trimAngle,
   LIGHT_POSITIONS,
   ECAM_LIGHTS_OFF,
+  MASTER_LIGHTS_OFF,
   readbackHint,
   requiredCapability,
   validateCommand,
@@ -261,6 +262,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
   },
   ecamLights: ECAM_LIGHTS_OFF,
   toConfigNormal: false,
+  masterLights: MASTER_LIGHTS_OFF,
   flightControls: {
     thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
     speedbrake: { handle: percent(0), groundSpoilersArmed: false },
@@ -542,6 +544,18 @@ describe('commandGuard', () => {
         { type: 'ground.parkingBrake', on: false },
         { ...ground, groundSpeed: knots(12) },
       ),
+    ).toBeNull();
+  });
+
+  it('guards RAM AIR, which sits under a guard, both ways', () => {
+    expect(
+      commandGuard({ type: 'overhead.pushbutton', button: 'ramAir', on: false }, air),
+    ).toMatchObject({ severity: 'caution', title: 'RAM AIR ON' });
+    expect(
+      commandGuard({ type: 'overhead.pushbutton', button: 'ramAir', on: true }, ground)?.title,
+    ).toBe('RAM AIR OFF');
+    expect(
+      commandGuard({ type: 'overhead.pushbutton', button: 'hotAir', on: false }, air),
     ).toBeNull();
   });
 
@@ -1283,6 +1297,23 @@ describe('ECAM control panel keys', () => {
     expect(commandTarget({ type: 'ecam.press', button: 'fctl' })).toBe('ecam.fctl');
     expect(readbackHint(key)).toBeNull();
     expect(expectedReadback(key, cockpit())(cockpit())).toBe(true);
+  });
+});
+
+describe('MASTER WARN and MASTER CAUT pushbuttons', () => {
+  const warn: AircraftCommand = { type: 'master.press', light: 'warning' };
+
+  it('are momentary efis commands, each on its own target', () => {
+    expect(validateCommand(warn)).toBeNull();
+    expect(operationalRejection(warn, onGround())).toBeNull();
+    expect(commandGuard(warn, onGround())).toBeNull();
+    expect(requiredCapability(warn)).toBe('efis');
+    expect(commandTarget(warn)).toBe('master.warning');
+    expect(commandTarget({ type: 'master.press', light: 'caution' })).toBe('master.caution');
+    expect(readbackHint(warn)).toBeNull();
+    // A warning the FWS keeps leaves the light on: the press still counts as done.
+    const lit = cockpit({ masterLights: { warning: true, caution: false } });
+    expect(expectedReadback(warn, lit)(lit)).toBe(true);
   });
 });
 

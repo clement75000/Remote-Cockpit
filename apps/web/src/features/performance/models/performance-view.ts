@@ -31,6 +31,9 @@ export type Computation<T> =
 const ENTRY_NAMES: Readonly<Record<string, string>> = {
   weightKg: 'weight (30 000-120 000 kg)',
   lengthM: 'runway length (300-7000 m)',
+  clearwayM: 'clearway (0-3000 m)',
+  stopwayM: 'stopway (0-1000 m)',
+  displacedThresholdM: 'displaced threshold (0-3000 m)',
   headingTrue: 'runway heading (0-360°)',
   elevationFt: 'elevation (-1500-15 000 ft)',
   slopePercent: 'slope (-3 to +3 %)',
@@ -101,7 +104,19 @@ export function formatWind(headwindKt: number, crosswindKt: number): string {
 export function inputsLine(draft: TakeoffDraft | LandingDraft, unit: LengthUnit = 'm'): string {
   const elevation = unit === 'm' ? Math.round(ftToM(draft.elevationFt)) : draft.elevationFt;
   const where = draft.place ? `${draft.place} · ` : '';
-  return `${where}${formatMeters(draft.lengthM, unit)} · HDG ${String(draft.headingTrue)}°T · ${String(elevation)} ${unit} · SLOPE ${String(draft.slopePercent)} % · ${RUNWAY_CONDITION_LABELS[draft.condition]} · WIND ${String(draft.windDirectionTrue)}°/${String(draft.windSpeedKt)} kt · OAT ${String(draft.oatC)} °C · QNH ${String(draft.qnhHpa)}`;
+  // Only what the page's model uses: clearway and stopway for takeoff, the threshold for landing.
+  const declared = (
+    'braking' in draft
+      ? [{ label: 'DTHR', value: draft.displacedThresholdM }]
+      : [
+          { label: 'CWY', value: draft.clearwayM },
+          { label: 'SWY', value: draft.stopwayM },
+        ]
+  )
+    .filter((entry) => entry.value > 0)
+    .map((entry) => ` · ${entry.label} ${formatMeters(entry.value, unit)}`)
+    .join('');
+  return `${where}${formatMeters(draft.lengthM, unit)}${declared} · HDG ${String(draft.headingTrue)}°T · ${String(elevation)} ${unit} · SLOPE ${String(draft.slopePercent)} % · ${RUNWAY_CONDITION_LABELS[draft.condition]} · WIND ${String(draft.windDirectionTrue)}°/${String(draft.windSpeedKt)} kt · OAT ${String(draft.oatC)} °C · QNH ${String(draft.qnhHpa)}`;
 }
 
 /** Two-position switches (PACKS, REVERSERS) as selector options. */

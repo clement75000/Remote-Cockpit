@@ -5,6 +5,7 @@ import { useLayoutStore } from '../../shared/state/layout-store';
 import { SECTIONS } from '../navigation/sections';
 import { pageUrl, pageVisibleFor, resumePath } from '../navigation/section-model';
 import { useCapability } from '../../features/flight-deck';
+import { toggleFullscreen } from './FullscreenToggle';
 
 /** Keys typed into a field never navigate. */
 export function isTypingTarget(target: EventTarget | null): boolean {
@@ -20,11 +21,12 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 export type ShortcutAction =
   | { readonly kind: 'section'; readonly index: number }
   | { readonly kind: 'page'; readonly step: 1 | -1 }
+  | { readonly kind: 'fullscreen' }
   | null;
 
 /**
  * Keyboard model (docs/architecture/17 §4.2): Alt+0 Home, Alt+1…5 the sections, Alt+←/→ the
- * pages of the section. Alt+C (check the next checklist line) is handled by the checklist pages.
+ * pages of the section, Alt+F full screen. Alt+C (check the next checklist line) is handled by the checklist pages.
  */
 export function shortcutAction(
   event: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'key' | 'code'>,
@@ -37,6 +39,7 @@ export function shortcutAction(
   }
   if (event.key === 'ArrowRight') return { kind: 'page', step: 1 };
   if (event.key === 'ArrowLeft') return { kind: 'page', step: -1 };
+  if (event.code === 'KeyF') return { kind: 'fullscreen' };
   return null;
 }
 
@@ -52,6 +55,10 @@ export function useGlobalShortcuts(): void {
       const action = shortcutAction(event);
       if (!action) return;
       event.preventDefault();
+      if (action.kind === 'fullscreen') {
+        toggleFullscreen();
+        return;
+      }
       if (action.kind === 'section') {
         const id = SECTION_IDS[action.index];
         if (!id) return;

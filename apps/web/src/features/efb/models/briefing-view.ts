@@ -5,6 +5,7 @@ import type {
   WeatherSource,
 } from '@remote-cockpit/domain';
 import type { StatusTone } from '@remote-cockpit/ui';
+import { formatFlightLevel } from '../../../shared/format/aviation-format';
 
 /** Pure briefing display. */
 
@@ -39,11 +40,30 @@ export function formatTransition(transition: OfpTransition | null): string | nul
   if (!transition || (transition.altitudeFt === null && transition.levelFt === null)) return null;
   const parts: string[] = [];
   if (transition.altitudeFt !== null) parts.push(`TA ${String(transition.altitudeFt)} ft`);
-  if (transition.levelFt !== null)
-    parts.push(`TL FL${String(Math.round(transition.levelFt / 100)).padStart(3, '0')}`);
+  if (transition.levelFt !== null) parts.push(`TL ${formatFlightLevel(transition.levelFt)}`);
   return parts.join(' · ');
 }
 
 /** `FL350`. */
 export const formatLevel = (feet: number | null): string | null =>
-  feet === null ? null : `FL${String(Math.round(feet / 100)).padStart(3, '0')}`;
+  feet === null ? null : formatFlightLevel(feet);
+
+/** Change groups of a TAF: each starts a new line (a `TEMPO` after `PROBnn` stays with it). */
+const CHANGE = /^(PROB\d{2}|BECMG|TEMPO|FM\d{6})$/;
+
+/**
+ * A raw METAR or TAF as lines to read: the base report, then one line per change group,
+ * whatever line breaks the source had.
+ */
+export function weatherLines(text: string): string[] {
+  const lines: string[][] = [];
+  let previous = '';
+  for (const token of text.trim().split(/\s+/)) {
+    const starts = CHANGE.test(token) && !(token === 'TEMPO' && /^PROB\d{2}$/.test(previous));
+    const current = lines.at(-1);
+    if (!current || (starts && current.length > 0)) lines.push([token]);
+    else current.push(token);
+    previous = token;
+  }
+  return lines.map((line) => line.join(' ')).filter((line) => line !== '');
+}

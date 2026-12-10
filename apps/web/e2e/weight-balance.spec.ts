@@ -26,12 +26,13 @@ test('computes a loadsheet and sends it to the aircraft behind the guard', async
   await page.getByRole('textbox', { name: 'TAXI FUEL', exact: true }).fill('200');
   await page.getByRole('textbox', { name: 'TRIP FUEL', exact: true }).fill('6100');
 
-  const table = page.getByRole('table');
+  const table = page.getByRole('table', { name: 'Loadsheet' });
   await expect(table.getByRole('row', { name: /^ZFW 60.291 64.300/ })).toBeVisible();
   await expect(table.getByRole('row', { name: /^LW 63.791 67.400/ })).toBeVisible();
   await expect(page.getByRole('img', { name: /CG envelope chart\. ZFW 60.291 kg/ })).toBeVisible();
-  // The mock aircraft reports its load (aircraft.load channel).
-  await expect(page.getByText(/\(app \d+\.\d\)/).first()).toBeVisible();
+  // The mock aircraft reports its load (aircraft.load channel): its ZFW with the CG, then the app's.
+  const aircraft = page.getByRole('table', { name: 'Aircraft load' });
+  await expect(aircraft.getByRole('row', { name: /^ZFW [\d ]+ \d+\.\d \d+\.\d$/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'SEND TO AIRCRAFT' }).click();
   const dialog = page.getByRole('alertdialog');

@@ -1,6 +1,7 @@
 import {
   feet,
   knots,
+  meters,
   type Celsius,
   type DegreesTrue,
   type Feet,
@@ -19,14 +20,42 @@ import type {
 
 /** The runway as the pilot enters it (or as the airport data and plan prefill it). */
 export interface RunwayEntry {
-  /** Takeoff: TORA, taken as TODA and ASDA too (no clearway or stopway credited). Landing: LDA. */
+  /** Takeoff: TORA. Landing: the runway from its start (LDA plus any displaced threshold). */
   readonly length: Meters;
+  /** Takeoff: TODA = TORA + clearway, credited up to half the TORA. Absent: none. */
+  readonly clearway?: Meters;
+  /** Takeoff: ASDA = TORA + stopway. Absent: none. */
+  readonly stopway?: Meters;
+  /** Landing: LDA = length − displaced threshold. Absent: none. */
+  readonly displacedThreshold?: Meters;
   /** Same reference as the wind: true when the wind comes from a METAR. */
   readonly headingTrue: DegreesTrue;
   readonly elevation: Feet;
   /** Uphill positive, percent. */
   readonly slopePercent: number;
   readonly condition: RunwayConditionCode;
+}
+
+/** The distances a runway declares (ADR-0018 amendment 1). */
+export interface DeclaredDistances {
+  readonly tora: Meters;
+  readonly toda: Meters;
+  readonly asda: Meters;
+  readonly lda: Meters;
+}
+
+/** Clearway credited in the TODA: at most half the TORA. */
+export const MAX_CLEARWAY_RATIO = 0.5;
+
+export function declaredDistances(runway: RunwayEntry): DeclaredDistances {
+  const length: number = runway.length;
+  const clearway = Math.min(Math.max(0, runway.clearway ?? 0), length * MAX_CLEARWAY_RATIO);
+  return {
+    tora: runway.length,
+    toda: meters(length + clearway),
+    asda: meters(length + Math.max(0, runway.stopway ?? 0)),
+    lda: meters(Math.max(0, length - Math.max(0, runway.displacedThreshold ?? 0))),
+  };
 }
 
 export interface SurfaceWeather {
@@ -50,6 +79,8 @@ export type PerformanceWarning =
   | { readonly kind: 'overweight'; readonly weight: Kilograms; readonly limit: Kilograms }
   | {
       readonly kind: 'runwayTooShort';
+      /** The limiting pair: takeoff distance, accelerate-stop distance or takeoff run. */
+      readonly distance: 'TODR' | 'ASDR' | 'TORR';
       readonly required: Meters;
       readonly available: Meters;
       /** Heaviest takeoff the runway and the climb allow, TOGA. */
@@ -115,13 +146,19 @@ const BRAKING_NAMES: Readonly<Record<LandingBraking, string>> = {
   MAX: 'maximum manual braking',
 };
 
+const AVAILABLE_NAMES: Readonly<Record<'TODR' | 'ASDR' | 'TORR', string>> = {
+  TODR: 'TODA',
+  ASDR: 'ASDA',
+  TORR: 'TORA',
+};
+
 /** The sentence the pilot reads for a warning. */
 export function describeWarning(warning: PerformanceWarning): string {
   switch (warning.kind) {
     case 'overweight':
       return `Weight ${tonnes(warning.weight)} t is above the limit of ${tonnes(warning.limit)} t.`;
     case 'runwayTooShort':
-      return `Runway too short: ${round(warning.required)} m needed, ${round(warning.available)} m available. Heaviest takeoff weight at TOGA: ${tonnes(warning.limitWeight)} t.`;
+      return `Runway too short: ${warning.distance} ${round(warning.required)} m needed, ${AVAILABLE_NAMES[warning.distance]} ${round(warning.available)} m available. Heaviest takeoff weight at TOGA: ${tonnes(warning.limitWeight)} t.`;
     case 'climbLimited':
       return `One-engine climb gradient ${percent(warning.gradient)} % is below the required ${percent(warning.required)} %.`;
     case 'tailwind':

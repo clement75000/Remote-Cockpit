@@ -48,8 +48,11 @@ Phase 7 implements [ADR-0007](0007-intent-commands-with-readback.md) for the Fly
 | `fire.pushButton` (ENG 1/2, APU) | releasing the pushbutton       | warning                    |
 | `apu.master`                     | switching OFF                  | caution                    |
 | `door.set`                       | always (and refused if moving) | caution                    |
+| `overhead.pushbutton` (RAM AIR)  | always (under its black guard) | caution                    |
 | `ground.parkingBrake`            | setting ON above 5 kt GS       | warning                    |
 | `transponder.setCode`            | 7500, 7600 or 7700             | warning                    |
+
+The confirmation dialog can be turned off in Settings (`confirmDestructive`, off by default). RAM AIR also has its own app-side guard: the first press lifts the guard and sends nothing, and the guard stays up until it is closed with its ×. So RAM AIR can never be pressed by mistake, even with the dialog off. The A32NX does not report the position of this guard, so the app's guard does not follow the aircraft.
 
 The design system mentions a 5 s confirmation window for `GuardedAction`. The guard is instead a modal dialog with an explicit Confirm. It is not timed, but it cannot be confirmed by accident, because Cancel takes the initial focus.
 

@@ -37,4 +37,7 @@ export const queryKeys = {
   airport: (icao: string | null) => ['airports', 'layout', icao] as const,
   /** Keyed by a ~5 km grid cell, so taxiing does not trigger a request per position update. */
   nearestAirport: (cell: string | null) => ['airports', 'nearest', cell] as const,
+  /** The problem recording on the server (ADR-0023), shared by every device. */
+  recording: () => ['diagnostics', 'recording'] as const,
+  reports: () => ['diagnostics', 'reports'] as const,
 } as const;

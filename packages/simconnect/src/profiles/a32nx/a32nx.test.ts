@@ -31,7 +31,12 @@ import {
   encodeSquawk,
   toA32nxCockpitState,
 } from './a32nx-cockpit-state';
-import { CALL_HOLD_MS, ECAM_KEY_HOLD_MS, translateA32nxCommand } from './a32nx-commands';
+import {
+  CALL_HOLD_MS,
+  ECAM_KEY_HOLD_MS,
+  MASTER_HOLD_MS,
+  translateA32nxCommand,
+} from './a32nx-commands';
 
 const at = timestamp(1_000);
 const parked = (): CockpitState => {
@@ -43,7 +48,7 @@ const parked = (): CockpitState => {
 describe('A32NX FCU modes and pushback read-back', () => {
   it('reads TRK-FPA, the ALT increment and a pushing tug', () => {
     const state = toA32nxCockpitState(
-      a32nxCockpitValues({ trkFpa: 1, altIncrement: 100, pushback: 0 }),
+      a32nxCockpitValues({ trkFpa: 1, altIncrement1000: 0, pushback: 0 }),
       at,
     );
     expect(state?.autoflight).toMatchObject({ trkFpa: true, altitudeIncrement: 100 });
@@ -116,6 +121,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
     expect(state.ecamLights.bleed).toBe(false);
     expect(state.ecamLights.all).toBe(false);
     expect(state.toConfigNormal).toBe(true);
+    expect(state.masterLights).toEqual({ warning: false, caution: true });
     expect(state.ground).toEqual({
       parkingBrake: true,
       doors: { main: 'closed', catering: 'closed', cargo: 'closed' },
@@ -579,6 +585,14 @@ describe('A32NX command translation', () => {
     [{ type: 'oxygen.crewSupply', on: false }, [lv('PUSH_OVHD_OXYGEN_CREW', 1)]],
     [{ type: 'oxygen.crewSupply', on: true }, [lv('PUSH_OVHD_OXYGEN_CREW', 0)]],
     [{ type: 'calls.press', call: 'mech' }, [press('PUSH_OVHD_CALLS_MECH')]],
+    [
+      { type: 'master.press', light: 'warning' },
+      [{ kind: 'pressLVar', name: 'PUSH_AUTOPILOT_MASTERAWARN_L', holdMs: MASTER_HOLD_MS }],
+    ],
+    [
+      { type: 'master.press', light: 'caution' },
+      [{ kind: 'pressLVar', name: 'PUSH_AUTOPILOT_MASTERCAUT_L', holdMs: MASTER_HOLD_MS }],
+    ],
     [{ type: 'ecam.press', button: 'clr' }, [ecp('CLR_1')]],
     [{ type: 'ecam.press', button: 'toConfig' }, [ecp('TO_CONF_TEST')]],
     [{ type: 'ecam.press', button: 'emerCanc' }, [ecp('EMER_CANCEL')]],
@@ -795,6 +809,15 @@ describe('A32NX flight controls', () => {
     kind: 'sendEvent',
     name: `THROTTLE${String(lever)}_AXIS_SET_EX1`,
     value,
+  });
+
+  it('lights MASTER WARN and CAUT on ANN LT TEST with DC 2 powered', () => {
+    const lights = (annLt: number, dc2Powered: number) =>
+      toA32nxCockpitState(a32nxCockpitValues({ annLt, dc2Powered, masterCaution: 0 }), at)
+        ?.masterLights;
+    expect(lights(0, 1)).toEqual({ warning: true, caution: true });
+    expect(lights(0, 0)).toEqual({ warning: false, caution: false });
+    expect(lights(1, 1)).toEqual({ warning: false, caution: false });
   });
 
   it('reads lever angles, speed brake, flaps, trims and landing gear', () => {

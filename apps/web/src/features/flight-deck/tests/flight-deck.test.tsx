@@ -130,6 +130,22 @@ describe('Flight Deck › FCU', () => {
   });
 });
 
+describe('Flight Deck › MASTER WARN and MASTER CAUT', () => {
+  it('lights them from the read-back and sends a press', async () => {
+    renderPage('/flight/fcu', {
+      systems: { ...SYSTEMS, masterLights: { warning: true, caution: false } },
+    });
+    const getters = screen.getByRole('region', { name: 'Attention getters' });
+    expect(within(getters).getByRole('button', { name: 'Master caution, off' })).toBeDefined();
+    fireEvent.click(within(getters).getByRole('button', { name: 'Master warning, lit' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'master.press', light: 'warning' }, guardConfirmed: false },
+      ]);
+    });
+  });
+});
+
 describe('Flight Deck › guarded actions', () => {
   it('asks before an engine master command and sends it only when confirmed', async () => {
     renderPage('/aircraft/controls');
@@ -276,7 +292,9 @@ describe('Flight Deck › systems pages', () => {
       },
     });
     const { push } = renderPage('/airport/services');
-    expect(screen.getByText('MOVING')).toBeDefined();
+    expect(
+      within(screen.getByRole('region', { name: 'AIRCRAFT' })).getByText('MOVING'),
+    ).toBeDefined();
     push(log(refused));
     expect(
       await screen.findByRole('status', {
@@ -299,18 +317,15 @@ describe('Flight Deck › systems pages', () => {
     expect(screen.queryByText(/REFUSED/)).toBeNull();
   });
 
-  it('calls ground services, showing the door each serves and the GPU state', async () => {
+  it('calls ground services from the aircraft view, showing the GPU state', async () => {
     renderPage('/airport/services');
-    // Fixture: catering door moving, cargo door open, no external power.
-    expect(screen.getByText('MAIN DOOR CLOSED')).toBeDefined();
-    expect(screen.getByText('CARGO DOOR OPEN')).toBeDefined();
-    expect(screen.getByText('NOT CONNECTED')).toBeDefined();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Jet bridge: call or send away. MAIN DOOR CLOSED' }),
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Ground power unit: call or send away. NOT CONNECTED' }),
-    );
+    // Fixture: no external power. The view is the page's only door and service controls.
+    expect(screen.queryByRole('region', { name: 'DOORS' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'GROUND SERVICES' })).toBeNull();
+    const view = within(screen.getByRole('region', { name: 'AIRCRAFT' }));
+    expect(view.getByText('NOT CONNECTED')).toBeDefined();
+    fireEvent.click(view.getByRole('button', { name: /^Jet bridge on the aircraft view/ }));
+    fireEvent.click(view.getByRole('button', { name: /^Ground power unit on the aircraft view/ }));
     await waitFor(() => {
       expect(posted().map((body) => (body as { command: unknown }).command)).toEqual([
         { type: 'groundService.toggle', service: 'jetway' },
@@ -318,6 +333,48 @@ describe('Flight Deck › systems pages', () => {
       ]);
     });
   });
+
+  it('shows the aircraft from above and works its doors and vehicles (#117)', async () => {
+    renderPage('/airport/services');
+    // Fixture: main door closed, cargo door open, catering door moving, no external power.
+    const view = within(screen.getByRole('region', { name: 'AIRCRAFT' }));
+    // No boarding and no refuelling: two displays, not keys.
+    expect(view.getAllByText('IDLE')).toHaveLength(2);
+    expect(view.getByText('FUEL').closest('button')).toBeNull();
+    expect(view.getByText('Refuelling: IDLE. Set the fuel on Weight & Balance.')).toBeDefined();
+    const moving = view.getByRole('button', {
+      name: 'Catering door, aft right on the aircraft view: MOVING.',
+    });
+    expect((moving as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      view.getByRole('button', {
+        name: 'Main door, forward left on the aircraft view: CLOSED. Press to open.',
+      }),
+    ).toBeDefined();
+    fireEvent.click(view.getByRole('button', { name: /^Ground power unit on the aircraft view/ }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        { command: { type: 'groundService.toggle', service: 'gpu' }, guardConfirmed: false },
+      ]);
+    });
+    // A door is guarded.
+    fireEvent.click(
+      view.getByRole('button', {
+        name: 'Forward cargo door on the aircraft view: OPEN. Press to close.',
+      }),
+    );
+    const confirm = await screen.findByRole('alertdialog', {}, { timeout: 5000 });
+    expect(within(confirm).getByText('CARGO DOOR CLOSE')).toBeDefined();
+    fireEvent.click(
+      await within(confirm).findByRole('button', { name: 'Confirm' }, { timeout: 5000 }),
+    );
+    await waitFor(() => {
+      expect(posted()).toContainEqual({
+        command: { type: 'door.set', door: 'cargo', open: false },
+        guardConfirmed: true,
+      });
+    });
+  }, 15_000);
 
   it('calls the pushback tug, then drives it with the sliders and STOP once attached', async () => {
     renderPage('/airport/services');
@@ -425,6 +482,82 @@ describe('Flight Deck › overhead, cabin, EFIS and brakes', () => {
     renderPage('/overhead/elec-air');
     // Its AVAIL/ON legends come from the aircraft.
     expect(screen.getByRole('button', { name: /^External power, off/ })).toBeDefined();
+  });
+
+  it('draws the BUS TIE lines as on the panel: raised onto the tie line, legs below (#94)', () => {
+    renderPage('/overhead/elec-air');
+    const busTie = screen.getByRole('button', { name: /^Bus tie/ });
+    const item = busTie.closest('[data-raised]');
+    // The tie line runs into its side: it sits up on the line, not under a bracket fed from above.
+    expect(item).not.toBeNull();
+    expect(item?.querySelector('[data-schematic]') ?? null).toBeNull();
+    // APU GEN and EXT PWR turn up into its bottom edge, one leg each side of its centre.
+    const grid = item?.parentElement;
+    expect(grid?.querySelectorAll('[data-legs]')).toHaveLength(1);
+  });
+
+  it('draws IDG 1 and IDG 2 under their red guards, kept to the aircraft (#87)', () => {
+    renderPage('/overhead/elec-air');
+    for (const idg of ['IDG 1', 'IDG 2']) {
+      const button = screen.getByRole('button', {
+        name: new RegExp(`^${idg} disconnect \\(guarded`),
+      });
+      expect(button.hasAttribute('disabled')).toBe(true);
+      const housing = button.closest('[data-guarded]');
+      expect(housing).not.toBeNull();
+      expect(housing?.querySelector('[data-guard="closed"]') ?? null).not.toBeNull();
+    }
+  });
+
+  it('draws RAM AIR under its black guard, lifted before the command is sent (#90)', async () => {
+    renderPage('/overhead/elec-air');
+    const covered = screen.getByRole('button', { name: /^Ram air \(guarded, press to lift/ });
+    const housing = covered.closest('[data-guarded]');
+    expect(housing?.querySelector('[data-guard="closed"]')?.getAttribute('data-guard-tone')).toBe(
+      'black',
+    );
+    fireEvent.click(covered);
+    // The first press only lifts the guard.
+    expect(housing?.querySelector('[data-guard="open"]') ?? null).not.toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(posted()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: /^Ram air \(guard open\)/ }));
+    const dialog = await screen.findByRole('alertdialog', {}, { timeout: 5000 });
+    expect(within(dialog).getByText('RAM AIR ON')).toBeDefined();
+    expect(posted()).toEqual([]);
+    fireEvent.click(
+      await within(dialog).findByRole('button', { name: 'Confirm' }, { timeout: 5000 }),
+    );
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        {
+          command: { type: 'overhead.pushbutton', button: 'ramAir', on: false },
+          guardConfirmed: true,
+        },
+      ]);
+    });
+  }, 15_000);
+
+  it('never presses RAM AIR through its closed guard, even without confirmations', async () => {
+    usePreferencesStore.setState({ confirmDestructive: false });
+    renderPage('/overhead/elec-air');
+    fireEvent.click(screen.getByRole('button', { name: /^Ram air \(guarded/ }));
+    expect(posted()).toEqual([]);
+    // Closed again with its ×: the next press lifts it again instead of pressing.
+    fireEvent.click(screen.getByRole('button', { name: 'Close the RAM AIR guard' }));
+    const guarded = screen.getByRole('button', { name: /^Ram air \(guarded/ });
+    expect(document.activeElement).toBe(guarded);
+    fireEvent.click(guarded);
+    expect(posted()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: /^Ram air \(guard open\)/ }));
+    await waitFor(() => {
+      expect(posted()).toEqual([
+        {
+          command: { type: 'overhead.pushbutton', button: 'ramAir', on: false },
+          guardConfirmed: true,
+        },
+      ]);
+    });
   });
 
   it('calls the cabin and sets the signs from the overhead', async () => {

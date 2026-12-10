@@ -1,0 +1,46 @@
+name: In-app problem report
+description: Made from Settings › Report a problem in the app. Attach the report zip it gave you.
+labels: [bug, in-app-report]
+# The app fills these fields in through the URL (apps/web/src/features/diagnostics/models/issue-url.ts):
+# keep the ids in step with it.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Drag the report zip you downloaded into the "Report zip" box below**, then press **Create**.
+        The zip holds the recording the fix is found from. This issue is public.
+  - type: textarea
+    id: what
+    attributes:
+      label: What went wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: recording
+    attributes:
+      label: Report zip
+      description: Drag the remote-cockpit-report-….zip file here.
+      placeholder: Drop the zip here
+    validations:
+      required: true
+  - type: textarea
+    id: digest
+    attributes:
+      label: What the recording shows
+      description: Filled in by the app.
+  - type: input
+    id: report-id
+    attributes:
+      label: Report id
+  - type: input
+    id: version
+    attributes:
+      label: Version
+  - type: input
+    id: environment
+    attributes:
+      label: Device

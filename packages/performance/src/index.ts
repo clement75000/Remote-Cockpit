@@ -12,14 +12,18 @@ export * from './weight-balance/registry';
 export * from './takeoff-landing/definition';
 export {
   conditionsOf,
+  declaredDistances,
   describeWarning,
+  MAX_CLEARWAY_RATIO,
   type Conditions,
+  type DeclaredDistances,
   type PerformanceWarning,
   type RunwayEntry,
   type SurfaceWeather,
 } from './takeoff-landing/conditions';
 export * from './takeoff-landing/takeoff';
 export * from './takeoff-landing/landing';
+export * from './takeoff-landing/takeoff-trim';
 export * from './takeoff-landing/a320neo';
 export * from './takeoff-landing/registry';
 export * from './takeoff-landing/dto';

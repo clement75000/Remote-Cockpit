@@ -150,6 +150,7 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'press.manVs':
     case 'press.ditching':
     case 'ecam.press':
+    case 'master.press':
     case 'groundService.toggle':
       return null;
     case 'pushback.tug':
@@ -396,7 +397,9 @@ export function expectedReadback(
         camera.mode === cameraViewMode(command.view) &&
         sameCameraView(camera.view, { type: command.view, index: command.index });
     case 'ecam.press':
-      // A momentary pushbutton the state does not show: done once the simulator took it.
+    case 'master.press':
+      // A momentary pushbutton the state does not show: done once the simulator took it. (A
+      // MASTER light can stay on after the press when the FWS keeps a warning that is not cleared.)
       return () => true;
     case 'camera.reset':
       // Recentring changes nothing the state shows: done once the simulator took it.

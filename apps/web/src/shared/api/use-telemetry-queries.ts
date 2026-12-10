@@ -6,7 +6,7 @@ import {
 } from '@remote-cockpit/shared';
 import { getJson } from './http-client';
 import { queryKeys } from './query-keys';
-import { usePairingStore } from '../state/pairing-store';
+import { useLiveQuery } from './use-server-query';
 
 /**
  * Server state that the WebSocket keeps current (docs §16.2). Each query bootstraps over REST;
@@ -25,24 +25,18 @@ export function useSimulatorConnection() {
   });
 }
 
-export function useAircraftIdentity() {
-  const paired = usePairingStore((state) => state.token !== null);
+/** The whole `/health` answer: versions and uptime (Settings › About). */
+export function useHealth() {
   return useQuery({
-    queryKey: queryKeys.aircraftIdentity(),
-    queryFn: ({ signal }) => getJson('/api/v1/aircraft', aircraftIdentityDtoSchema, signal),
-    enabled: paired,
-    staleTime: Infinity,
+    queryKey: queryKeys.health(),
+    queryFn: ({ signal }) => getJson('/api/v1/health', healthResponseSchema, signal),
+    staleTime: 60_000,
     retry: false,
   });
 }
 
-export function useAircraftState() {
-  const paired = usePairingStore((state) => state.token !== null);
-  return useQuery({
-    queryKey: queryKeys.aircraftState(),
-    queryFn: ({ signal }) => getJson('/api/v1/aircraft/state', aircraftStateDtoSchema, signal),
-    enabled: paired,
-    staleTime: Infinity,
-    retry: false,
-  });
-}
+export const useAircraftIdentity = () =>
+  useLiveQuery(queryKeys.aircraftIdentity(), '/api/v1/aircraft', aircraftIdentityDtoSchema);
+
+export const useAircraftState = () =>
+  useLiveQuery(queryKeys.aircraftState(), '/api/v1/aircraft/state', aircraftStateDtoSchema);

@@ -2,6 +2,7 @@ import { knots, meters, type Kilograms, type Knots, type Meters } from '@remote-
 import { G, MS_PER_KNOT, factoredHeadwind } from './atmosphere';
 import {
   conditionsOf,
+  declaredDistances,
   environmentWarnings,
   type Conditions,
   type PerformanceWarning,
@@ -31,7 +32,7 @@ export interface LandingInputs {
   readonly conf: LandingConf;
   readonly braking: LandingBraking;
   readonly reversers: boolean;
-  /** `length` is the landing distance available (LDA). */
+  /** The LDA is `length` less any displaced threshold. */
   readonly runway: RunwayEntry;
   readonly weather: SurfaceWeather;
 }
@@ -43,6 +44,8 @@ export interface LandingDistance {
   readonly vapp: Knots;
   /** Actual landing distance from 50 ft over the threshold to a stop. */
   readonly distance: Meters;
+  /** From 50 ft over the threshold to touchdown. */
+  readonly airDistance: Meters;
   /** In-flight landing distance required: 115 % of the actual distance. */
   readonly required: Meters;
   readonly fits: boolean;
@@ -55,6 +58,8 @@ export interface LandingResult extends Conditions {
   readonly selected: LandingDistance;
   /** Every configuration × braking, CONF 3 first, braking LO → MAX (FR-OPS-05). */
   readonly table: readonly LandingDistance[];
+  /** Landing distance available: the length less any displaced threshold. */
+  readonly lda: Meters;
   /** LDA left beyond the selected required distance (negative: too short). */
   readonly margin: Meters;
   readonly possible: boolean;
@@ -74,6 +79,7 @@ export const approachCorrection = (headwindKt: number): number =>
 function landingDistance(
   definition: PerformanceDefinition,
   inputs: LandingInputs,
+  lda: number,
   environment: RunEnvironment,
   headwindKt: number,
   conf: LandingConf,
@@ -130,8 +136,9 @@ function landingDistance(
     vls: knots(Math.round(vls)),
     vapp: knots(Math.round(vapp)),
     distance: meters(Math.round(Number.isFinite(distance) ? distance : 99_999)),
+    airDistance: meters(Math.round(air)),
     required: meters(Math.round(Number.isFinite(required) ? required : 99_999)),
-    fits: required <= inputs.runway.length,
+    fits: required <= lda,
     brakingLimited,
   };
 }
@@ -151,9 +158,10 @@ export function computeLanding(
     factoredHeadwind(conditions.headwind),
     inputs.runway.slopePercent,
   );
+  const { lda } = declaredDistances(inputs.runway);
   const table = LANDING_CONFS.flatMap((conf) =>
     LANDING_BRAKINGS.map((braking) =>
-      landingDistance(definition, inputs, environment, conditions.headwind, conf, braking),
+      landingDistance(definition, inputs, lda, environment, conditions.headwind, conf, braking),
     ),
   );
   const selected =
@@ -161,6 +169,7 @@ export function computeLanding(
     landingDistance(
       definition,
       inputs,
+      lda,
       environment,
       conditions.headwind,
       inputs.conf,
@@ -191,7 +200,7 @@ export function computeLanding(
     warnings.push({
       kind: 'landingDistance',
       required: selected.required,
-      available: inputs.runway.length,
+      available: lda,
       alternative: alternative ? { conf: alternative.conf, braking: alternative.braking } : null,
     });
   }
@@ -199,7 +208,8 @@ export function computeLanding(
     ...conditions,
     selected,
     table,
-    margin: meters(inputs.runway.length - selected.required),
+    lda,
+    margin: meters(lda - selected.required),
     possible: selected.fits,
     warnings,
   };

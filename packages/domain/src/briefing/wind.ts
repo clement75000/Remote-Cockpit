@@ -1,3 +1,5 @@
+import { toRadians } from '../geo';
+
 /**
  * Wind components on a runway. The runway heading comes from its designator (`27L` → 270°): that
  * is magnetic and rounded to 10°, while the METAR wind is true, so components are approximate
@@ -35,8 +37,6 @@ export function runwayHeadingDeg(runway: string): number | null {
   return number >= 1 && number <= 36 ? number * 10 : null;
 }
 
-const toRad = (deg: number): number => (deg * Math.PI) / 180;
-
 export function runwayWind(runway: string, wind: WindInput): RunwayWind | null {
   const headingDeg = runwayHeadingDeg(runway);
   if (headingDeg === null) return null;
@@ -51,7 +51,7 @@ export function runwayWind(runway: string, wind: WindInput): RunwayWind | null {
       from: null,
       variable: true,
     };
-  const angle = toRad(wind.directionDeg - headingDeg);
+  const angle = toRadians(wind.directionDeg - headingDeg);
   const cross = Math.sin(angle);
   const crosswindKt = Math.round(Math.abs(cross * wind.speedKt));
   return {

@@ -17,7 +17,7 @@
     "@fastify/cors": "11.4.3",
     "@fastify/rate-limit": "11.3.0",
     "@fastify/static": "11.0.0",
-    "@fastify/websocket": "11.3.7",
+    "@fastify/websocket": "11.3.8",
     "@remote-cockpit/application": "workspace:*",
     "@remote-cockpit/checklist": "workspace:*",
     "@remote-cockpit/domain": "workspace:*",
@@ -33,7 +33,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "@types/ws": "8.18.2",
     "esbuild": "0.28.2",
     "tsx": "4.23.15",

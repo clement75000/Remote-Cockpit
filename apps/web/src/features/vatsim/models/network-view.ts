@@ -4,6 +4,7 @@ import type {
   NetworkFlightPlanDto,
   NetworkMemberDto,
 } from '@remote-cockpit/shared';
+import { formatFlightLevel } from '../../../shared/format/aviation-format';
 
 /** Spoken names of the positions, as a pilot calls them ("Paris Ground"). */
 export const FACILITY_NAMES: Readonly<Record<ControllerFacilityDto, string>> = {
@@ -63,9 +64,7 @@ export function cruiseLevel(filed: string | null): string | null {
   if (filed === null) return null;
   const feet = /^\d{4,5}$/.test(filed) ? Number(filed) : null;
   if (feet === null) return filed;
-  return feet >= 10_000
-    ? `FL${String(Math.round(feet / 100)).padStart(3, '0')}`
-    : `${String(feet)} ft`;
+  return feet >= 10_000 ? formatFlightLevel(feet) : `${String(feet)} ft`;
 }
 
 export type SquawkStatus = 'match' | 'mismatch' | 'unassigned';

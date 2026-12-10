@@ -13,9 +13,9 @@ import {
 } from '../models/performance-view';
 import { Facts, PrimaryReadouts, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
+import { landingReadouts, landingStatus } from '../models/result-summary';
 import { Card } from '../../../shared/components/Card';
 import { UnitSwitch } from '../../../shared/components/UnitSwitch';
-import { lengthFromM } from '../../../shared/format/units';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 
 const useStyles = makeStyles({
@@ -72,7 +72,6 @@ function LandingResult({ result }: { readonly result: LandingResultDto }) {
   const perf = usePerformanceStyles();
   const unit = usePreferencesStore((state) => state.lengthUnit);
   const { selected } = result;
-  const lda = result.inputs.runway.lengthM;
   return (
     <>
       <p
@@ -80,23 +79,11 @@ function LandingResult({ result }: { readonly result: LandingResultDto }) {
         aria-label={`Landing ${result.possible ? 'within' : 'beyond'} the runway`}
         className={mergeClasses(perf.mono, result.possible ? perf.ok : perf.exceeded)}
       >
-        {result.possible ? 'LANDING DISTANCE OK' : 'LANDING DISTANCE EXCEEDS LDA'}
+        {landingStatus(result)}
       </p>
-      <PrimaryReadouts
-        items={[
-          { label: 'VLS', value: String(selected.vlsKt) },
-          { label: 'VAPP', value: String(selected.vappKt) },
-          { label: `LDR ${unit}`, value: String(lengthFromM(selected.requiredM, unit)) },
-        ]}
-      />
+      <PrimaryReadouts items={landingReadouts(result, unit)} />
       <Facts
         items={[
-          {
-            label: 'LDR',
-            value: `${formatMeters(selected.requiredM, unit)} / LDA ${formatMeters(lda, unit)}`,
-          },
-          { label: 'ACTUAL', value: `${formatMeters(selected.distanceM, unit)} (unfactored)` },
-          { label: 'MARGIN', value: formatSigned(lengthFromM(result.marginM, unit), unit) },
           { label: 'WIND', value: formatWind(result.headwindKt, result.crosswindKt) },
           {
             label: 'PRESS ALT',
