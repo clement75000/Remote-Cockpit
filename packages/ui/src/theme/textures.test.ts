@@ -7,6 +7,9 @@ import { PRESET_IDS, PRESETS, customDefinition } from './definitions';
 import {
   CARD_TEXTURES,
   cardTextures,
+  edgeFasteners,
+  edgeFastenerStyles,
+  fastenerVars,
   panelFlood,
   panelMaterialVars,
   panelPalette,
@@ -147,5 +150,41 @@ describe('overhead flood', () => {
     expect(vars['--rc-flood-pool']).toContain('radial-gradient');
     expect(vars['--rc-flood-shade']).toContain('radial-gradient');
     expect(vars['--rc-panel-frame']).toMatch(/^#/);
+  });
+});
+
+describe('fasteners', () => {
+  it("locks each panel's fasteners at the same angles every render", () => {
+    expect(fastenerVars('hyd-title')).toEqual(fastenerVars('hyd-title'));
+  });
+
+  it('varies the slots from panel to panel and within one panel', () => {
+    const ids = ['fire-title', 'hyd-title', 'fuel-title', 'elec-title', 'adirs-title'];
+    const corners = ids.map((id) => fastenerVars(id)['--rc-fastener-tl']);
+    expect(new Set(corners).size).toBeGreaterThan(1);
+    const own = Object.values(fastenerVars('elec-title'));
+    expect(own).toHaveLength(8);
+    expect(new Set(own).size).toBeGreaterThan(1);
+  });
+
+  it('holds long panels along their edges: the middle, then the thirds', () => {
+    expect(edgeFasteners(420)).toBe(2);
+    expect(edgeFasteners(560)).toBe(3);
+    expect(edgeFasteners(899)).toBe(3);
+    expect(edgeFasteners(900)).toBe(4);
+  });
+
+  it('draws one fastener mid-bottom, or two at the thirds of both edges', () => {
+    const middle = edgeFastenerStyles['&[data-rc-edge-fasteners="3"]'];
+    const thirds = edgeFastenerStyles['&[data-rc-edge-fasteners="4"]'];
+    expect(middle).toMatchObject({
+      '--rc-edge-a': '50%',
+      '--rc-edge-top-a': 'none',
+      '--rc-edge-top-b': 'none',
+      '--rc-edge-bottom-b': 'none',
+    });
+    expect(middle?.['--rc-edge-bottom-a']).toContain('--rc-fastener-bottom-a');
+    expect(thirds).toMatchObject({ '--rc-edge-a': '33.333%', '--rc-edge-b': '66.667%' });
+    expect(thirds?.['--rc-edge-top-b']).toContain('--rc-fastener-top-b');
   });
 });

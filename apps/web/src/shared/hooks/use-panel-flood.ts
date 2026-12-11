@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { EDGE_FASTENERS_ATTRIBUTE, edgeFasteners } from '@remote-cockpit/ui';
 
 /** The panels a frame lights: every card and surface drawn in a panel material. */
 export const PANEL_SELECTOR = '[data-rc-panel]';
@@ -28,7 +29,8 @@ function offsetIn(panel: HTMLElement, frame: HTMLElement): { x: number; y: numbe
 /**
  * One light across a whole frame of panels (the OVHD's flood): tells each panel where it sits in
  * the frame (`--rc-flood-x/y`) and how big the frame is (`--rc-flood-w/h`), so each draws its
- * share of the frame's light. Kept up to date as panels resize, move, appear or go.
+ * share of the frame's light, and how many fasteners hold its long edges. Kept up to date as
+ * panels resize, move, appear or go.
  */
 export function usePanelFlood<T extends HTMLElement>(): RefObject<T | null> {
   const ref = useRef<T>(null);
@@ -43,6 +45,10 @@ export function usePanelFlood<T extends HTMLElement>(): RefObject<T | null> {
         const { x, y } = offsetIn(panel, frame);
         panel.style.setProperty('--rc-flood-x', `${String(-x)}px`);
         panel.style.setProperty('--rc-flood-y', `${String(-y)}px`);
+        // A long panel is held along its edges too, as the overhead's long modules are.
+        const count = edgeFasteners(panel.offsetWidth);
+        if (count === 2) panel.removeAttribute(EDGE_FASTENERS_ATTRIBUTE);
+        else panel.setAttribute(EDGE_FASTENERS_ATTRIBUTE, String(count));
       }
     };
     place();

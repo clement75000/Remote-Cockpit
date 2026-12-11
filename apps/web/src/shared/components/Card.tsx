@@ -4,6 +4,8 @@ import { Link } from 'react-router';
 import {
   aviationVars,
   cardTextures,
+  edgeFastenerStyles,
+  fastenerVars,
   FASTENER_INSET,
   FASTENER_SIZE,
   panelFrame,
@@ -53,6 +55,8 @@ const useStyles = makeStyles({
     ...cardTextures.a320,
     // Panels are near-square sheet metal, not rounded web cards.
     borderRadius: tokens.borderRadiusSmall,
+    // A long panel's frame adds fasteners along its top and bottom edges.
+    ...edgeFastenerStyles,
     // Faces carry their own lettering and lit glow; the engraving is for the paint only.
     '& button': { textShadow: 'none' },
     '@media (forced-colors: active)': { backgroundImage: 'none', boxShadow: 'none' },
@@ -372,6 +376,11 @@ export function Card({
   const pageTexture = useContext(CardTextureContext);
   const texture = textureProp ?? pageTexture;
   const material = usePanelMaterial(texture);
+  // Each panel's fasteners locked at their own angles, the same every render.
+  const style = useMemo(
+    () => (material === undefined ? undefined : { ...material, ...fastenerVars(id) }),
+    [material, id],
+  );
   const stale = status === 'stale';
   const side = titlePlacement === 'side';
   const extras = (
@@ -397,7 +406,7 @@ export function Card({
         className,
       )}
       {...(label === undefined ? { 'aria-labelledby': id } : { 'aria-label': label })}
-      style={material}
+      style={style}
       data-rc-panel={texture === null ? undefined : ''}
       onClickCapture={onClickCapture}
     >
