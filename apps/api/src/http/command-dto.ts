@@ -145,6 +145,8 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'camera.setMode':
     case 'camera.selectView':
     case 'camera.reset':
+    case 'camera.travel':
+    case 'camera.stopTravel':
     case 'ecam.press':
     case 'master.press':
       return dto; // no physical quantities

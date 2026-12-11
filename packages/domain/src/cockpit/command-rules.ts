@@ -12,6 +12,7 @@ import {
 } from './cockpit-state';
 import type { AircraftCommand, AutoflightButton } from './commands';
 import { MAX_CAMERA_VIEW_INDEX } from './camera';
+import { CAMERA_TRAVEL_PLAN_BY_ID, travelPlanMismatch } from './camera-travel';
 import { validTugFactor } from './pushback';
 
 /** Why a command was refused before reaching the aircraft. */
@@ -49,6 +50,9 @@ export type RejectionCode =
   | 'REVERSE_BOTH_LEVERS'
   | 'LOAD_OUT_OF_RANGE'
   | 'CAMERA_VIEW_OUT_OF_RANGE'
+  | 'UNKNOWN_TRAVEL_PLAN'
+  | 'TRAVEL_PLAN_NOT_NOW'
+  | 'NO_TRAVEL_RUNNING'
   | 'CAMERA_NOT_AVAILABLE'
   | 'GUARD_CONFIRMATION_REQUIRED'
   | 'NOT_CONNECTED'
@@ -203,8 +207,13 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
         command.index <= MAX_CAMERA_VIEW_INDEX
         ? null
         : reject('CAMERA_VIEW_OUT_OF_RANGE', 'A camera view is a whole number from 0.');
+    case 'camera.travel':
+      return Object.hasOwn(CAMERA_TRAVEL_PLAN_BY_ID, command.plan)
+        ? null
+        : reject('UNKNOWN_TRAVEL_PLAN', 'There is no such travelling plan.');
     case 'camera.setMode':
     case 'camera.reset':
+    case 'camera.stopTravel':
     case 'ecam.press':
     case 'master.press':
     case 'groundService.toggle':
@@ -412,6 +421,20 @@ export function operationalRejection(
             'CAMERA_NOT_AVAILABLE',
             'No aircraft in the simulator: load a flight before using the cameras.',
           );
+    case 'camera.travel': {
+      if (!cockpit.camera)
+        return reject(
+          'CAMERA_NOT_AVAILABLE',
+          'No aircraft in the simulator: load a flight before using the cameras.',
+        );
+      const mismatch = travelPlanMismatch(CAMERA_TRAVEL_PLAN_BY_ID[command.plan], context);
+      return mismatch ? reject('TRAVEL_PLAN_NOT_NOW', mismatch) : null;
+    }
+    case 'camera.stopTravel':
+      // A travel shows as the 6DOF camera ('other'); anything else has nothing to stop.
+      return cockpit.camera?.mode === 'other'
+        ? null
+        : reject('NO_TRAVEL_RUNNING', 'No travelling plan is playing.');
     case 'loading.loadsheet':
       return context.onGround && context.groundSpeed < STOPPED_BELOW_KT
         ? null
@@ -727,6 +750,8 @@ export function commandGuard(
     case 'camera.setMode':
     case 'camera.selectView':
     case 'camera.reset':
+    case 'camera.travel':
+    case 'camera.stopTravel':
     case 'ecam.press':
     case 'master.press':
     case 'panelLight.brightness':

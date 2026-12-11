@@ -1,0 +1,477 @@
+import type { CAMERA_TRAVEL_PLANS } from '@remote-cockpit/shared';
+
+/**
+ * Camera travelling plans (ADR-0024): cinematic moves around the aircraft the pilot plays from
+ * CAM › VIEWS. Pure data and geometry: the SimConnect adapter evaluates `createTravelRun` on every
+ * simulator frame and places the 6DOF camera where it says.
+ *
+ * Aircraft frame, metres: x right, y up, z forward, origin at the aircraft's reference point
+ * (`PLANE LATITUDE/LONGITUDE`). Angles: heading in degrees right of the nose, -180…180; pitch in
+ * degrees, positive looking up.
+ */
+export type CameraTravelPlanId = (typeof CAMERA_TRAVEL_PLANS)[number];
+export { CAMERA_TRAVEL_PLANS } from '@remote-cockpit/shared';
+
+export type Vec3 = readonly [x: number, y: number, z: number];
+export type TravelEase = 'linear' | 'inOut';
+
+interface SegmentBase {
+  readonly durationSec: number;
+  /** Where the camera looks, aircraft frame. Default: the reference point. */
+  readonly target?: Vec3;
+  /** Aims this many seconds ahead along the track (ground speed). */
+  readonly leadSec?: number;
+  /** Default `inOut`. */
+  readonly ease?: TravelEase;
+}
+
+export type TravelSegment = SegmentBase &
+  (
+    | {
+        /** A circle around the aircraft: 0° = ahead of the nose, 90° = right wing, 180° = behind. */
+        readonly kind: 'orbit';
+        readonly radius: number;
+        readonly height: number;
+        readonly fromDeg: number;
+        readonly toDeg: number;
+      }
+    | {
+        /** A smooth spline (Catmull-Rom) through points that move with the aircraft. */
+        readonly kind: 'path';
+        readonly keys: readonly Vec3[];
+      }
+    | {
+        /**
+         * A camera fixed in the world, laid out when the segment starts: `ahead` metres (or
+         * `aheadSec` at the current ground speed, when the aircraft passes it), `side` (+ right),
+         * `up` from the ground under the aircraft, or from the aircraft without `aboveGround`.
+         * The aircraft flies past it.
+         */
+        readonly kind: 'fixed';
+        readonly anchor: {
+          readonly ahead?: number;
+          readonly aheadSec?: number;
+          readonly side: number;
+          readonly up: number;
+          readonly aboveGround: boolean;
+        };
+      }
+  );
+
+export interface CameraTravelPlan {
+  readonly id: CameraTravelPlanId;
+  readonly label: string;
+  /** One line for the pilot: what the move shows. */
+  readonly description: string;
+  readonly group: 'ground' | 'air';
+  /** When the move makes sense; ground speed in knots. */
+  readonly when: {
+    readonly onGround: boolean;
+    readonly minGroundSpeed?: number;
+    readonly maxGroundSpeed?: number;
+  };
+  readonly segments: readonly TravelSegment[];
+}
+
+const plan = (p: CameraTravelPlan): CameraTravelPlan => p;
+
+/** The catalogue, in the order the pilot sees it. */
+export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
+  plan({
+    id: 'gateOrbit',
+    label: 'Gate orbit',
+    description: 'A slow full turn around the parked aircraft, 38 m out, 5 m up.',
+    group: 'ground',
+    when: { onGround: true, maxGroundSpeed: 2 },
+    segments: [
+      {
+        kind: 'orbit',
+        durationSec: 24,
+        radius: 38,
+        height: 5,
+        fromDeg: 150,
+        toDeg: 510,
+        target: [0, 1, 0],
+      },
+    ],
+  }),
+  plan({
+    id: 'craneReveal',
+    label: 'Crane reveal',
+    description: 'Rises from behind the tail to high above the nose, revealing the apron.',
+    group: 'ground',
+    when: { onGround: true, maxGroundSpeed: 2 },
+    segments: [
+      {
+        kind: 'path',
+        durationSec: 16,
+        keys: [
+          [6, 3, -45],
+          [10, 20, -25],
+          [6, 55, 10],
+        ],
+        target: [0, 0, 2],
+      },
+    ],
+  }),
+  plan({
+    id: 'taxiRoadside',
+    label: 'Taxiway roadside',
+    description: 'A low camera beside the taxiway: the aircraft rolls past it.',
+    group: 'ground',
+    when: { onGround: true, minGroundSpeed: 6, maxGroundSpeed: 30 },
+    segments: [
+      {
+        kind: 'fixed',
+        durationSec: 14,
+        anchor: { aheadSec: 7, side: 28, up: 1.6, aboveGround: true },
+        target: [0, 2, 0],
+      },
+    ],
+  }),
+  plan({
+    id: 'taxiFollow',
+    label: 'Taxi follow',
+    description: 'Follows low behind the left wing, sliding round to the tail.',
+    group: 'ground',
+    when: { onGround: true, minGroundSpeed: 4 },
+    segments: [
+      {
+        kind: 'path',
+        durationSec: 14,
+        keys: [
+          [-24, 3, -6],
+          [-18, 4, -32],
+          [0, 5, -48],
+        ],
+        target: [0, 1, 6],
+      },
+    ],
+  }),
+  plan({
+    id: 'highOrbit',
+    label: 'High orbit',
+    description: 'A slow 150° arc from behind the right wing round the nose, 50 m out.',
+    group: 'air',
+    when: { onGround: false },
+    segments: [
+      { kind: 'orbit', durationSec: 20, radius: 50, height: 10, fromDeg: 140, toDeg: -10 },
+    ],
+  }),
+  plan({
+    id: 'wingView',
+    label: 'Wing view',
+    description: 'A window-seat look at the left wing and engine, slowly drifting aft.',
+    group: 'air',
+    when: { onGround: false },
+    segments: [
+      {
+        kind: 'path',
+        durationSec: 14,
+        keys: [
+          [-3, 1.2, 2],
+          [-3, 1.3, -1],
+          [-3, 1.5, -4],
+        ],
+        target: [-17, 0, -6],
+        ease: 'linear',
+      },
+    ],
+  }),
+  plan({
+    id: 'headOnPass',
+    label: 'Head-on pass',
+    description: 'Starts ahead and below the nose: the aircraft overtakes the camera.',
+    group: 'air',
+    when: { onGround: false },
+    segments: [
+      {
+        kind: 'path',
+        durationSec: 14,
+        keys: [
+          [-25, -8, 120],
+          [-30, -4, 20],
+          [-25, 2, -90],
+        ],
+        ease: 'linear',
+      },
+    ],
+  }),
+  plan({
+    id: 'airFlyby',
+    label: 'Air flyby',
+    description: 'A camera hanging in the sky ahead and to the left: the aircraft flies past it.',
+    group: 'air',
+    when: { onGround: false },
+    segments: [
+      {
+        kind: 'fixed',
+        durationSec: 16,
+        anchor: { aheadSec: 7, side: -90, up: 15, aboveGround: false },
+        leadSec: 0.3,
+        ease: 'linear',
+      },
+    ],
+  }),
+  plan({
+    id: 'tailChase',
+    label: 'Tail chase',
+    description: 'A long lens behind and above the tail, easing closer.',
+    group: 'air',
+    when: { onGround: false },
+    segments: [
+      {
+        kind: 'path',
+        durationSec: 14,
+        keys: [
+          [8, 14, -110],
+          [5, 9, -75],
+          [3, 6, -55],
+        ],
+        target: [0, 0, 8],
+      },
+    ],
+  }),
+  plan({
+    id: 'approachArc',
+    label: 'Side arc',
+    description: 'A wide arc from abeam the left wing round towards the nose.',
+    group: 'air',
+    when: { onGround: false },
+    segments: [
+      {
+        kind: 'orbit',
+        durationSec: 14,
+        radius: 60,
+        height: -4,
+        fromDeg: -100,
+        toDeg: -35,
+        target: [0, -1, 2],
+      },
+    ],
+  }),
+  plan({
+    id: 'gearBelly',
+    label: 'Gear and belly',
+    description: 'Below the main gear, sliding back under the belly to the tail.',
+    group: 'air',
+    when: { onGround: false },
+    segments: [
+      {
+        kind: 'path',
+        durationSec: 12,
+        keys: [
+          [-9, -19, 24],
+          [-7, -17, 0],
+          [-5, -13, -32],
+        ],
+        target: [0, -2, -2],
+      },
+    ],
+  }),
+  plan({
+    id: 'approachHang',
+    label: 'Low hang',
+    description: 'A camera below the flight path ahead and to the right: the aircraft passes over.',
+    group: 'air',
+    when: { onGround: false },
+    segments: [
+      {
+        kind: 'fixed',
+        durationSec: 14,
+        anchor: { aheadSec: 6, side: 70, up: -25, aboveGround: false },
+        leadSec: 0.2,
+        ease: 'linear',
+      },
+    ],
+  }),
+];
+
+export const CAMERA_TRAVEL_PLAN_BY_ID: Readonly<Record<CameraTravelPlanId, CameraTravelPlan>> =
+  Object.fromEntries(CAMERA_TRAVEL_PLAN_LIST.map((p) => [p.id, p])) as Record<
+    CameraTravelPlanId,
+    CameraTravelPlan
+  >;
+
+export const travelPlanDurationSec = (p: CameraTravelPlan): number =>
+  p.segments.reduce((total, s) => total + s.durationSec, 0);
+
+/** Why a plan does not fit what the aircraft is doing, or `null` when it does. */
+export function travelPlanMismatch(
+  p: CameraTravelPlan,
+  aircraft: { readonly onGround: boolean; readonly groundSpeed: number },
+): string | null {
+  const { onGround, minGroundSpeed, maxGroundSpeed } = p.when;
+  if (onGround && !aircraft.onGround) return 'Only on the ground.';
+  if (!onGround && aircraft.onGround) return 'Only in flight.';
+  if (minGroundSpeed !== undefined && aircraft.groundSpeed < minGroundSpeed)
+    return `Only when moving (above ${String(minGroundSpeed)} kt).`;
+  if (maxGroundSpeed !== undefined && aircraft.groundSpeed > maxGroundSpeed)
+    return onGround && maxGroundSpeed <= 2 ? 'Only when stopped.' : 'Only at taxi speed.';
+  return null;
+}
+
+/** The aircraft as the travel reads it, every simulator frame. */
+export interface TravelPose {
+  /** Degrees. */
+  readonly latitude: number;
+  readonly longitude: number;
+  /** Metres above mean sea level. */
+  readonly altitude: number;
+  /** Metres from the reference point down to the ground. */
+  readonly altitudeAboveGround: number;
+  /** Degrees true. */
+  readonly heading: number;
+  /** Knots. */
+  readonly groundSpeed: number;
+}
+
+/** Where the camera is and where it looks, for one frame (aircraft frame). */
+export interface TravelCamera {
+  readonly position: Vec3;
+  readonly pitch: number;
+  readonly heading: number;
+}
+
+const EARTH_RADIUS_M = 6_371_000;
+const RAD = Math.PI / 180;
+const KT = 0.514444;
+/** The camera never goes lower than this above the ground under the aircraft (6DOF has no collision). */
+export const TRAVEL_MIN_ABOVE_GROUND_M = 1.5;
+
+export const wrap180 = (deg: number): number => ((((deg + 180) % 360) + 360) % 360) - 180;
+
+const EASE: Readonly<Record<TravelEase, (t: number) => number>> = {
+  linear: (t) => t,
+  inOut: (t) => 0.5 - 0.5 * Math.cos(Math.PI * t),
+};
+
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+interface WorldPoint {
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly altitude: number;
+}
+
+/** A point given in the aircraft frame (heading only, level) → a fixed world point. */
+function toWorld(pose: TravelPose, [x, y, z]: Vec3): WorldPoint {
+  const h = pose.heading * RAD;
+  const north = z * Math.cos(h) - x * Math.sin(h);
+  const east = z * Math.sin(h) + x * Math.cos(h);
+  return {
+    latitude: pose.latitude + north / EARTH_RADIUS_M / RAD,
+    longitude: pose.longitude + east / (EARTH_RADIUS_M * Math.cos(pose.latitude * RAD)) / RAD,
+    altitude: pose.altitude + y,
+  };
+}
+
+/** A fixed world point → the aircraft frame (heading only: the camera stays level). */
+function toAircraft(pose: TravelPose, p: WorldPoint): Vec3 {
+  const north = (p.latitude - pose.latitude) * RAD * EARTH_RADIUS_M;
+  const east =
+    (p.longitude - pose.longitude) * RAD * EARTH_RADIUS_M * Math.cos(pose.latitude * RAD);
+  const h = pose.heading * RAD;
+  return [
+    east * Math.cos(h) - north * Math.sin(h),
+    p.altitude - pose.altitude,
+    east * Math.sin(h) + north * Math.cos(h),
+  ];
+}
+
+/** Look angles from `from` towards `to`. */
+export function lookAt(from: Vec3, to: Vec3): { readonly pitch: number; readonly heading: number } {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const dz = to[2] - from[2];
+  return {
+    pitch: Math.atan2(dy, Math.hypot(dx, dz)) / RAD,
+    heading: wrap180(Math.atan2(dx, dz) / RAD),
+  };
+}
+
+/** Catmull-Rom through `keys` (at least two), `u` in 0…1, keys evenly spaced in time. */
+function spline(keys: readonly Vec3[], u: number): Vec3 {
+  const n = keys.length - 1;
+  const f = Math.min(Math.max(u, 0) * n, n - 1e-9);
+  const i = Math.floor(f);
+  const t = f - i;
+  const at = (k: number): Vec3 => keys[Math.min(n, Math.max(0, k))] ?? [0, 0, 0];
+  const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+  const axis = (k: 0 | 1 | 2): number =>
+    0.5 *
+    (2 * p1[k] +
+      (-p0[k] + p2[k]) * t +
+      (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t +
+      (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t * t * t);
+  return [axis(0), axis(1), axis(2)];
+}
+
+/** Camera position (aircraft frame) of one segment at `u` (eased progress 0…1). */
+function segmentPosition(
+  segment: TravelSegment,
+  u: number,
+  pose: TravelPose,
+  anchor: WorldPoint | null,
+): Vec3 {
+  switch (segment.kind) {
+    case 'orbit': {
+      const a = lerp(segment.fromDeg, segment.toDeg, u) * RAD;
+      return [segment.radius * Math.sin(a), segment.height, segment.radius * Math.cos(a)];
+    }
+    case 'path':
+      return spline(segment.keys, u);
+    case 'fixed':
+      return anchor ? toAircraft(pose, anchor) : [0, 0, 0];
+  }
+}
+
+/** Lays out a fixed segment's world point from the aircraft as it is when the segment starts. */
+function fixedAnchor(segment: TravelSegment, pose: TravelPose): WorldPoint | null {
+  if (segment.kind !== 'fixed') return null;
+  const { ahead, aheadSec, side, up, aboveGround } = segment.anchor;
+  const distance = ahead ?? pose.groundSpeed * KT * (aheadSec ?? 0);
+  return toWorld(pose, [side, aboveGround ? up - pose.altitudeAboveGround : up, distance]);
+}
+
+export interface TravelRun {
+  readonly plan: CameraTravelPlan;
+  readonly durationSec: number;
+  /** The camera `elapsedSec` into the plan, or `null` once the plan is over. */
+  frame(elapsedSec: number, pose: TravelPose): TravelCamera | null;
+}
+
+/**
+ * Plays a plan: call `frame` on every simulator frame with the time since the start. Each
+ * segment's world anchor is laid out from the pose of the first frame that segment sees.
+ */
+export function createTravelRun(p: CameraTravelPlan): TravelRun {
+  const durationSec = travelPlanDurationSec(p);
+  const anchors = new Map<number, WorldPoint | null>();
+  return {
+    plan: p,
+    durationSec,
+    frame(elapsedSec, pose) {
+      if (elapsedSec >= durationSec || elapsedSec < 0) return null;
+      let startSec = 0;
+      let index = 0;
+      for (; index < p.segments.length - 1; index++) {
+        const length = p.segments[index]?.durationSec ?? 0;
+        if (elapsedSec < startSec + length) break;
+        startSec += length;
+      }
+      const segment = p.segments[index];
+      if (!segment) return null;
+      if (!anchors.has(index)) anchors.set(index, fixedAnchor(segment, pose));
+      const u = EASE[segment.ease ?? 'inOut'](
+        Math.min(1, (elapsedSec - startSec) / segment.durationSec),
+      );
+      const raw = segmentPosition(segment, u, pose, anchors.get(index) ?? null);
+      const floor = -pose.altitudeAboveGround + TRAVEL_MIN_ABOVE_GROUND_M;
+      const position: Vec3 = [raw[0], Math.max(raw[1], floor), raw[2]];
+      const t = segment.target ?? [0, 0, 0];
+      const lead = (segment.leadSec ?? 0) * pose.groundSpeed * KT;
+      return { position, ...lookAt(position, [t[0], t[1], t[2] + lead]) };
+    },
+  };
+}

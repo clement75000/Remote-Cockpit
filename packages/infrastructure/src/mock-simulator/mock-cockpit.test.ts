@@ -417,6 +417,15 @@ describe('command round trip against the Mock (real time)', () => {
   }, 15_000);
 });
 
+describe('mock camera travelling plans', () => {
+  it('shows the 6DOF camera while a plan plays, and the pilot seat after STOP', () => {
+    const playing = applyMockCommand(start, { type: 'camera.travel', plan: 'highOrbit' }, flight);
+    expect(playing.camera).toMatchObject({ mode: 'other', view: null });
+    const stopped = applyMockCommand(playing, { type: 'camera.stopTravel' }, flight);
+    expect(stopped.camera).toMatchObject({ mode: 'cockpit', view: { type: 'pilot', index: 2 } });
+  });
+});
+
 describe('mock cameras', () => {
   it('switches modes and views, with read-back', () => {
     const state = applyAll([

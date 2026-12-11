@@ -650,6 +650,16 @@ export function applyMockCommand(
         : state;
     case 'camera.reset':
       return state;
+    // A travelling plan shows as the 6DOF camera ('other') until stopped; the mock does not fly
+    // the camera, and STOP brings back the pilot's seat.
+    case 'camera.travel':
+      return state.camera
+        ? with_({ camera: { ...state.camera, mode: 'other', view: null } })
+        : state;
+    case 'camera.stopTravel':
+      return state.camera
+        ? with_({ camera: { ...state.camera, mode: 'cockpit', view: { type: 'pilot', index: 2 } } })
+        : state;
     case 'ecam.press':
       // The simulated aircraft is always in takeoff configuration: the test passes.
       if (command.button === 'toConfig') return with_({ toConfigNormal: true });

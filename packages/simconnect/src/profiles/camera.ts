@@ -8,6 +8,7 @@ import {
   type CameraState,
   type CameraViewType,
   type SelectableCameraMode,
+  type Vec3,
 } from '@remote-cockpit/domain';
 import type { SimVarDefinition, SimVarValue } from '../session';
 import type { CockpitMapping, SimAction } from './aircraft-profile';
@@ -111,9 +112,22 @@ const write = (name: string, value: number): SimAction => ({
   value,
 });
 
+/**
+ * The pilot's eye in the aircraft frame (x right, y up, z forward, metres from the reference
+ * point) for an A320-size aircraft: measured live on the A32NX, an orbit centred 15 m behind the
+ * eye circles the middle of the aircraft.
+ */
+export const DEFAULT_CAMERA_EYEPOINT: Vec3 = [0, 2.5, 15];
+
+export interface CameraOptions {
+  /** The pilot's eye in the aircraft frame, for travelling plans. */
+  readonly eyepoint?: Vec3;
+}
+
 export function translateCameraCommand(
   command: CameraCommand,
   current: CameraState | null,
+  options: CameraOptions = {},
 ): readonly SimAction[] {
   switch (command.type) {
     case 'camera.setMode':
@@ -133,6 +147,17 @@ export function translateCameraCommand(
     }
     case 'camera.reset':
       return [write(REQUEST_ACTION, RESET_ACTIVE_CAMERA)];
+    case 'camera.travel':
+      return [
+        {
+          kind: 'cameraTravel',
+          plan: command.plan,
+          eyepoint: options.eyepoint ?? DEFAULT_CAMERA_EYEPOINT,
+          restore: current,
+        },
+      ];
+    case 'camera.stopTravel':
+      return [{ kind: 'cameraTravelStop' }];
     default:
       return assertNever(command);
   }
@@ -142,7 +167,7 @@ export function translateCameraCommand(
  * Adds the simulator cameras to an aircraft's flight deck mapping: the camera variables are read
  * after the aircraft's, and camera commands never reach the aircraft translation.
  */
-export function withCamera(mapping: CockpitMapping): CockpitMapping {
+export function withCamera(mapping: CockpitMapping, options: CameraOptions = {}): CockpitMapping {
   const own = mapping.variables.length;
   return {
     variables: [...mapping.variables, ...CAMERA_SIMVARS],
@@ -152,7 +177,7 @@ export function withCamera(mapping: CockpitMapping): CockpitMapping {
     },
     translate: (command, current, raw) =>
       isCameraCommand(command)
-        ? translateCameraCommand(command, current.camera)
+        ? translateCameraCommand(command, current.camera, options)
         : mapping.translate(command, current, raw.slice(0, own)),
   };
 }

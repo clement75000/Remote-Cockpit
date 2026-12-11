@@ -1,0 +1,80 @@
+# ADR-0024: Camera travelling plans are flight deck commands, flown per frame by the SimConnect transport
+
+- **Status:** Accepted
+- **Date:** 2026-12-11
+
+## Context
+
+Pilots who record their flights want cinematic shots: an orbit at the gate, a roadside camera on the taxiway, a flyby, a tail chase. In MSFS that means flying the drone camera by hand, which is impossible while flying the aircraft. We first tried a camera director in the sim-session skill, which chose and played takes from the chat while recording. It worked, but the pilot could not see what was coming, and a take could start just when the pilot needed a specific view. The pilot is the one who knows when a shot is safe, so the pilot should trigger it.
+
+Live tests on MSFS 2020 showed:
+
+- The drone camera cannot be placed: its SimVars set only speed, FOV and lock modes.
+- `SimConnect_CameraSetRelative6DOF` can place it. It puts the camera in state 7, which reads as mode `other`, at a position relative to the **pilot's eyepoint** (aircraft frame: x right, y up, z forward, in metres).
+  - Positive pitch looks up.
+  - The heading must be within -180…180, otherwise the frame is refused with exception 31.
+  - The camera has no collision.
+  - The move is as smooth as the frames that place it.
+
+Three decisions are hard to reverse:
+
+1. what triggers a move, and whether it gets read-back;
+2. where the path maths lives;
+3. what happens to the pilot's view when a move ends or is interrupted.
+
+## Decision
+
+### Two new commands, triggered from CAM › VIEWS
+
+- `AircraftCommand` gains `camera.travel { plan }` and `camera.stopTravel`. Both need the `camera` capability, share the target `camera.travel` (a new plan supersedes a pending one) and go through the usual pipeline ([ADR-0014](0014-flight-deck-commands.md)).
+  - `camera.travel` is confirmed when the camera shows the 6DOF state (`other`).
+  - `camera.stopTravel` is confirmed when the camera leaves it.
+- The rules refuse:
+  - an unknown plan with `UNKNOWN_TRAVEL_PLAN`;
+  - a plan that does not fit what the aircraft is doing with `TRAVEL_PLAN_NOT_NOW` and a sentence ("Only on the ground.", "Only at taxi speed.");
+  - a stop with nothing playing with `NO_TRAVEL_RUNNING`.
+- A plan **starts the moment it is pressed**. There are no armed plans that wait for a trigger such as rotation or touchdown: the pilot decides when.
+- The web app shows a TRAVELLING panel on CAM › VIEWS:
+  - one button per plan, with its length;
+  - plans that do not fit are greyed out, with the reason as a tooltip;
+  - a STOP button;
+  - a countdown for the plan that is playing, derived from the last confirmed `camera.travel` in the command log while the camera shows `other`. No new channel.
+
+### Plans are a fixed catalogue in the domain
+
+- `packages/domain/src/cockpit/camera-travel.ts` holds the plans and the pure path maths. There are 12 plans, ported from the director's shots:
+  - on the ground: gate orbit, crane reveal, taxiway roadside, taxi follow;
+  - in flight: high orbit, wing view, head-on pass, air flyby, tail chase, side arc, gear and belly, low hang.
+- A plan is a list of segments, and each segment has a duration and an easing:
+  - **orbit** around the aircraft;
+  - **path**: a Catmull-Rom spline through keys in the aircraft frame;
+  - **fixed**: a point in the world, laid out ahead of the aircraft when the segment starts (`aheadSec` at the current ground speed). The aircraft then flies past it.
+- `createTravelRun(plan).frame(elapsedSec, pose)` gives the camera position, pitch and heading for each frame. It keeps the camera at least 1.5 m above the ground under the aircraft.
+- Users cannot write plans. The shared contract lists the plan ids (`CAMERA_TRAVEL_PLANS`), and a domain test checks that the catalogue matches it.
+
+### The SimConnect transport flies the camera
+
+- `withCamera` translates `camera.travel` into a `cameraTravel` `SimAction`. It carries the plan, the eyepoint (A32NX `[0, 2.5, 15]`) and the camera state to give back. `camera.stopTravel` becomes `cameraTravelStop`. The session gains `setCamera6dof`, which clamps the heading and the pitch.
+- While a plan plays, the transport subscribes to the aircraft pose on **every simulator frame** (`TRAVEL_POSE_SIMVARS`: AGL, position, altitude, true heading, ground speed). Each frame goes through the domain run and `setCamera6dof`, minus the eyepoint. The subscription exists only while a plan plays.
+- When a plan ends:
+  - **when its time is up, or on STOP**, the pilot's view from before the plan comes back. A plan started while another one plays keeps the view from before the first.
+  - **when the pilot picks a view** in the app, or in the simulator (the camera stops reading `other`), the plan stops **without** giving the view back: the pilot chose that view.
+  - **if the 6DOF camera does not show within 1.5 s** (a menu, the replay), the plan is dropped.
+  - **when the session closes**, the plan is cleaned up.
+- STOP and a picked view take effect **on the next frame**: the transport stops placing the camera and writes the view from inside that frame. Found live: a view written between two frames often lost to the 6DOF placement sent in the same frame, and the camera stayed in the 6DOF state. If no frame comes within 0.5 s, the view is written anyway.
+- The mock simulator shows the `other` mode while a plan plays and gives the pilot seat back when the plan's time is up or on STOP. Mock mode therefore exercises the panel without MSFS.
+
+### Out of scope
+
+- The drone camera, because it cannot be placed.
+- Triggered or armed plans, because the pilot triggers each move.
+- Plans the user writes.
+- The MSFS 2024 Camera API, because 6DOF works in both simulators.
+
+## Consequences
+
+- The sim-session and media-studio skills have nothing to do with camera moves. A recording captures whatever the pilot played.
+- A move costs one SimConnect write per frame while it plays, and nothing otherwise.
+- The camera ignores terrain and buildings apart from the ground under the aircraft. Plans keep their distance (the gear and belly shot stays at least 12 m from the fuselage centreline).
+- Adding a plan takes a catalogue entry in the domain and its id in the shared contract; the tests catch a mismatch.
+- The eyepoint is a profile option. An aircraft with a very different cockpit position can pass its own eyepoint to `withCamera`.

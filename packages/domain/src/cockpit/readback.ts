@@ -161,6 +161,8 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'camera.setMode':
     case 'camera.selectView':
     case 'camera.reset':
+    case 'camera.travel':
+    case 'camera.stopTravel':
       return 'Cameras do not switch while a menu, the pause screen or the replay is shown.';
     case 'transponder.ident':
       return 'IDENT needs the selected transponder system powered.';
@@ -404,6 +406,11 @@ export function expectedReadback(
     case 'camera.reset':
       // Recentring changes nothing the state shows: done once the simulator took it.
       return () => true;
+    case 'camera.travel':
+      // The 6DOF camera reads as no selectable mode.
+      return ({ camera }) => camera?.mode === 'other';
+    case 'camera.stopTravel':
+      return ({ camera }) => camera !== null && camera.mode !== 'other';
     case 'groundService.toggle':
       // A request: the vehicle takes tens of seconds to come or go, and the simulator does not
       // report the jet bridge or the trucks. Done once the simulator took it.

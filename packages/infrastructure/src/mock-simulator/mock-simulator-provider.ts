@@ -26,6 +26,8 @@ import {
   type ConnectionStatus,
   type DoorId,
   type GroundServiceId,
+  CAMERA_TRAVEL_PLAN_BY_ID,
+  travelPlanDurationSec,
 } from '@remote-cockpit/domain';
 import { initialKinematicState, step, type KinematicState } from './kinematics';
 import { applyMockCommand, initialMockCockpit, mockFirePanel, seededRandom } from './mock-cockpit';
@@ -138,6 +140,8 @@ export class MockSimulatorProvider implements ISimulatorProvider {
   private cockpit: CockpitState;
   private load: MockLoad = INITIAL_MOCK_LOAD;
   private readonly random: () => number;
+  /** Counts travelling plans: a plan ends on its own only if no other one started since. */
+  private travels = 0;
   /** Command reactions and spool-ups in progress; cancelled on disconnect. */
   private readonly timers = new Set<Cancel>();
 
@@ -196,7 +200,16 @@ export class MockSimulatorProvider implements ISimulatorProvider {
       this.publishCockpit();
     };
     // Slow processes finish later; everything else is complete at once.
-    if (command.type === 'engine.master' && command.on) {
+    if (command.type === 'camera.travel') {
+      // Like the simulator, the pilot's view comes back when the plan is over.
+      const travel = (this.travels += 1);
+      this.after(travelPlanDurationSec(CAMERA_TRAVEL_PLAN_BY_ID[command.plan]) * 1000, () => {
+        if (travel === this.travels && this.cockpit.camera?.mode === 'other')
+          update((s) =>
+            applyMockCommand(s, { type: 'camera.stopTravel' }, this.toState().position),
+          );
+      });
+    } else if (command.type === 'engine.master' && command.on) {
       const key = command.engine === 1 ? 'engine1' : 'engine2';
       this.after(ENGINE_START_MS, () => {
         update((s) =>

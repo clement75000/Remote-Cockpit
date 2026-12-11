@@ -6,6 +6,7 @@ import { useCamera, useCameraJump } from '../hooks/use-camera';
 import { useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { CAMERA_MODE_OPTIONS, isSelectableMode, parseTargetKey } from '../models/camera';
+import { CameraTravelPanel } from './CameraTravelPanel';
 import { CameraViewsPanel } from './CameraViewsPanel';
 import { CommandStatus } from './CommandStatus';
 import { ControlPanel } from './ControlPanel';
@@ -29,12 +30,14 @@ const NO_AIRCRAFT_NOTICE =
 
 const useStyles = makeStyles({
   // Cards in a row share one height, so rows line up. From 1024px a fixed grid: mode, seats
-  // and quickviews on top; the instruments (the most keys) across two columns, then external.
+  // and quickviews on top; the instruments (the most keys) across two columns, then external;
+  // the travelling plans across the whole width at the bottom.
   grid: {
     alignItems: 'stretch',
     '@media (min-width: 1024px)': {
       gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
       '& > :nth-child(4)': { gridColumn: 'span 2' },
+      '& > :last-child': { gridColumn: '1 / -1' },
     },
     gap: tokens.spacingHorizontalL,
   },
@@ -42,7 +45,7 @@ const useStyles = makeStyles({
 
 /**
  * CAM › VIEWS: every simulator camera one touch away (mode, seats, instrument close-ups and
- * quickviews). FOLLOW for card shortcuts is in Settings › Preferences › Cameras.
+ * quickviews), and cinematic travelling plans around the aircraft. FOLLOW for card shortcuts is in Settings › Preferences › Cameras.
  */
 export function CameraPage() {
   const control = useControlStyles();
@@ -99,6 +102,7 @@ export function CameraPage() {
           onSelect={select}
         />
       ))}
+      <CameraTravelPanel camera={camera} commands={commands} />
     </div>
   );
 }

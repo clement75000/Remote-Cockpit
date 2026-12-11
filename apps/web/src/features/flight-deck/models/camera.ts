@@ -1,13 +1,16 @@
 import {
   CAMERA_MODES,
+  CAMERA_TRAVEL_PLAN_BY_ID,
   CAMERA_VIEW_TYPES,
+  travelPlanDurationSec,
   type AircraftCommand,
+  type CameraTravelPlan,
   type CameraMode,
   type CameraViewType,
   type SelectableCameraMode,
 } from '@remote-cockpit/domain';
 import type { SwitchOption } from '@remote-cockpit/ui';
-import type { SystemsDto } from '@remote-cockpit/shared';
+import type { CommandLogDto, SystemsDto } from '@remote-cockpit/shared';
 
 export type CameraDto = NonNullable<NonNullable<SystemsDto>['camera']>;
 
@@ -147,4 +150,29 @@ export function targetGroups(camera: CameraDto): readonly TargetGroup[] {
     targets: CAMERA_MODES.map((mode): CameraTarget => ({ kind: 'mode', mode })),
   };
   return [...views, modes].filter((group) => group.targets.length > 0);
+}
+
+/** The travelling plan playing now, read from the command log (ADR-0024). */
+export interface RunningTravel {
+  readonly plan: CameraTravelPlan;
+  /** Seconds left, rounded up; 0 once the plan should be over. */
+  readonly remainingSec: number;
+}
+
+/**
+ * The newest `camera.travel` / `camera.stopTravel` decides: a confirmed travel plays while the
+ * camera still shows the 6DOF state (`other`), for the plan's length from its confirmation.
+ */
+export function runningTravel(
+  log: CommandLogDto | undefined,
+  camera: CameraDto,
+  now: number,
+): RunningTravel | null {
+  if (camera.mode !== 'other' || !log) return null;
+  const last = log.recent.find((c) => c.target === 'camera.travel');
+  if (last?.command.type !== 'camera.travel' || last.status !== 'confirmed') return null;
+  const plan = CAMERA_TRAVEL_PLAN_BY_ID[last.command.plan];
+  const started = last.settledAt ?? last.submittedAt;
+  const remainingMs = started + travelPlanDurationSec(plan) * 1000 - now;
+  return { plan, remainingSec: Math.max(0, Math.ceil(remainingMs / 1000)) };
 }

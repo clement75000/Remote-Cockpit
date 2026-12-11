@@ -86,6 +86,19 @@ export interface SimConnectSession {
    * MobiFlight WASM module's command channel. Without the module installed nothing happens.
    */
   executeCalculatorCode(code: string): void;
+  /**
+   * Places the camera relative to the pilot's eyepoint (`SimConnect_CameraSetRelative6DOF`,
+   * camera state 7): metres x right, y up, z forward; degrees, pitch positive looking up, heading
+   * within -180…180 (MSFS refuses a frame outside it).
+   */
+  setCamera6dof(
+    x: number,
+    y: number,
+    z: number,
+    pitch: number,
+    bank: number,
+    heading: number,
+  ): void;
   /** Fires once when the simulator quits or the connection drops. */
   onClose(listener: () => void): Unsubscribe;
   close(): void;

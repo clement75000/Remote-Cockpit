@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { MemoryRouter, Routes } from 'react-router';
-import type { AircraftIdentityDto, SystemsDto } from '@remote-cockpit/shared';
+import type {
+  AircraftIdentityDto,
+  AircraftStateDto,
+  CommandLogDto,
+  SystemsDto,
+} from '@remote-cockpit/shared';
 import { AppProviders } from '../../../app/AppProviders';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { usePairingStore } from '../../../shared/state/pairing-store';
@@ -10,6 +15,7 @@ import { sectionRoutes } from '../../../test-utils/section-routes';
 import {
   addShortcut,
   currentTarget,
+  runningTravel,
   parseTargetKey,
   targetCommand,
   targetKey,
@@ -19,7 +25,7 @@ import {
 } from '../models/camera';
 import { useCameraShortcutsStore } from '../state/camera-shortcuts-store';
 import { CameraSettings } from '../components/CameraSettings';
-import { AUTOFLIGHT, IDENTITY, SYSTEMS, log, position } from './fixtures';
+import { AUTOFLIGHT, IDENTITY, SYSTEMS, execution, log, position } from './fixtures';
 
 const WITH_CAMERA: NonNullable<AircraftIdentityDto> = {
   ...IDENTITY,
@@ -54,14 +60,19 @@ const saved = () =>
 
 function renderPage(
   path: string,
-  options: { identity?: AircraftIdentityDto; systems?: SystemsDto } = {},
+  options: {
+    identity?: AircraftIdentityDto;
+    systems?: SystemsDto;
+    state?: AircraftStateDto;
+    log?: CommandLogDto;
+  } = {},
 ) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(queryKeys.aircraftIdentity(), options.identity ?? WITH_CAMERA);
-  queryClient.setQueryData(queryKeys.aircraftState(), position());
+  queryClient.setQueryData(queryKeys.aircraftState(), options.state ?? position());
   queryClient.setQueryData(queryKeys.autoflight(), AUTOFLIGHT);
   queryClient.setQueryData(queryKeys.systems(), options.systems ?? SYSTEMS);
-  queryClient.setQueryData(queryKeys.commandLog(), log());
+  queryClient.setQueryData(queryKeys.commandLog(), options.log ?? log());
   queryClient.setQueryData(queryKeys.cameraShortcuts(), {
     aircraft: AIRCRAFT,
     byCard: serverViews,
@@ -186,6 +197,75 @@ describe('Cameras › VIEWS', () => {
   it('is unavailable when the cameras are not read', () => {
     renderPage('/camera/views', { systems: withCamera(null) });
     expect(screen.queryByRole('group', { name: 'Camera mode' })).toBeNull();
+  });
+});
+
+describe('Cameras › VIEWS › TRAVELLING', () => {
+  const travelling = (plan: 'gateOrbit' | 'highOrbit', settledAt: number) =>
+    log(
+      execution({
+        command: { type: 'camera.travel', plan },
+        target: 'camera.travel',
+        status: 'confirmed',
+        settledAt,
+      }),
+    );
+  const sixDof = withCamera({ ...SYSTEMS.camera!, mode: 'other', view: null });
+
+  it('plays a plan that fits, and greys out the others with the reason', async () => {
+    renderPage('/camera/views');
+    const gate = screen.getByRole('button', { name: 'Gate orbit · 24 s' });
+    const high = screen.getByRole('button', { name: /^High orbit/ });
+    expect(high.hasAttribute('disabled')).toBe(true);
+    expect(high.getAttribute('title')).toBe('Only in flight.');
+    expect(screen.getByRole('button', { name: 'Stop' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(gate);
+    await waitFor(() => {
+      expect(posted()).toEqual([{ type: 'camera.travel', plan: 'gateOrbit' }]);
+    });
+  });
+
+  it('offers the flight plans in flight', () => {
+    renderPage('/camera/views', {
+      state: position({ onGround: false, groundSpeed: 250 }),
+    });
+    expect(screen.getByRole('button', { name: /^High orbit/ }).hasAttribute('disabled')).toBe(
+      false,
+    );
+    expect(screen.getByRole('button', { name: /^Gate orbit/ }).getAttribute('title')).toBe(
+      'Only on the ground.',
+    );
+  });
+
+  it('shows the playing plan with its time left, and STOP ends it', async () => {
+    renderPage('/camera/views', { systems: sixDof, log: travelling('gateOrbit', Date.now()) });
+    expect(
+      screen.getByRole('button', { name: 'Gate orbit · 24 s' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(screen.getByText(/^PLAYING Gate orbit · 2[34] s$/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([{ type: 'camera.stopTravel' }]);
+    });
+  });
+
+  it('knows a plan is playing only while the 6DOF camera shows', () => {
+    const camera = sixDof?.camera ?? null;
+    if (!camera) throw new Error('camera expected');
+    expect(runningTravel(travelling('gateOrbit', 1_000), camera, 11_000)).toMatchObject({
+      plan: { id: 'gateOrbit' },
+      remainingSec: 14,
+    });
+    expect(runningTravel(travelling('gateOrbit', 1_000), camera, 99_000)?.remainingSec).toBe(0);
+    expect(runningTravel(travelling('gateOrbit', 1_000), SYSTEMS.camera!, 2_000)).toBeNull();
+    expect(runningTravel(log(), camera, 2_000)).toBeNull();
+    expect(
+      runningTravel(
+        log(execution({ command: { type: 'camera.stopTravel' }, target: 'camera.travel' })),
+        camera,
+        2_000,
+      ),
+    ).toBeNull();
   });
 });
 

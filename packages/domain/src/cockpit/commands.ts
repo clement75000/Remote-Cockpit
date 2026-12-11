@@ -61,6 +61,7 @@ import type {
   TransponderSystem,
 } from './cockpit-state';
 import type { CameraViewType, SelectableCameraMode } from './camera';
+import type { CameraTravelPlanId } from './camera-travel';
 
 export type FcuKnob = 'speed' | 'heading' | 'altitude' | 'verticalSpeed';
 export type AutoflightButton = 'ap1' | 'ap2' | 'athr' | 'loc' | 'appr' | 'exped' | 'fd';
@@ -203,6 +204,10 @@ export type AircraftCommand =
   | { readonly type: 'ecam.press'; readonly button: EcamButton }
   /** Recentres the active camera (`CAMERA REQUEST ACTION` 1). */
   | { readonly type: 'camera.reset' }
+  /** Plays a travelling plan with the 6DOF camera, then gives the pilot's view back (ADR-0024). */
+  | { readonly type: 'camera.travel'; readonly plan: CameraTravelPlanId }
+  /** Ends the running travelling plan and gives the pilot's view back. */
+  | { readonly type: 'camera.stopTravel' }
   /**
    * Phase 10 (FR-OPS-03): loads a loadsheet. Boards the passengers and the hold loads (baggage
    * included) station by station, in the W&B definition's order, and refuels to `fuel`. Replaces
@@ -380,6 +385,9 @@ export function commandTarget(command: AircraftCommand): string {
       return 'camera.view';
     case 'camera.reset':
       return 'camera.reset';
+    case 'camera.travel':
+    case 'camera.stopTravel':
+      return 'camera.travel';
     case 'ecam.press':
       return `ecam.${command.button}`;
     case 'master.press':
@@ -507,6 +515,8 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'camera.setMode':
     case 'camera.selectView':
     case 'camera.reset':
+    case 'camera.travel':
+    case 'camera.stopTravel':
       return 'camera';
     default:
       return assertNever(command);

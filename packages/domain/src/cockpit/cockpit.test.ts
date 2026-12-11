@@ -1286,6 +1286,53 @@ describe('camera commands', () => {
   });
 });
 
+describe('camera travelling plans', () => {
+  const playing = cockpit({
+    camera: {
+      mode: 'other',
+      view: null,
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+    },
+  });
+  const orbit: AircraftCommand = { type: 'camera.travel', plan: 'gateOrbit' };
+  const stop: AircraftCommand = { type: 'camera.stopTravel' };
+
+  it('share one target, need the camera capability and are never guarded', () => {
+    expect(validateCommand(orbit)).toBeNull();
+    expect(validateCommand({ type: 'camera.travel', plan: 'nope' } as never)?.code).toBe(
+      'UNKNOWN_TRAVEL_PLAN',
+    );
+    expect(commandTarget(orbit)).toBe('camera.travel');
+    expect(commandTarget(stop)).toBe('camera.travel');
+    expect(requiredCapability(orbit)).toBe('camera');
+    expect(commandGuard(orbit, onGround())).toBeNull();
+    expect(readbackHint(stop)).toMatch(/menu/);
+  });
+
+  it('read back as the 6DOF camera while playing, and as any other mode once stopped', () => {
+    expect(expectedReadback(orbit, cockpit())(playing)).toBe(true);
+    expect(expectedReadback(orbit, cockpit())(cockpit())).toBe(false);
+    expect(expectedReadback(stop, playing)(cockpit())).toBe(true);
+    expect(expectedReadback(stop, playing)(playing)).toBe(false);
+    expect(expectedReadback(stop, playing)(cockpit({ camera: null }))).toBe(false);
+  });
+
+  it('refuse a plan that does not fit what the aircraft is doing, and a stop with nothing playing', () => {
+    expect(operationalRejection(orbit, onGround())).toBeNull();
+    const flying = onGround({ onGround: false, groundSpeed: knots(250) });
+    expect(operationalRejection(orbit, flying)).toMatchObject({
+      code: 'TRAVEL_PLAN_NOT_NOW',
+      detail: 'Only on the ground.',
+    });
+    expect(operationalRejection({ type: 'camera.travel', plan: 'highOrbit' }, flying)).toBeNull();
+    expect(
+      operationalRejection(orbit, onGround({ cockpit: cockpit({ camera: null }) }))?.code,
+    ).toBe('CAMERA_NOT_AVAILABLE');
+    expect(operationalRejection(stop, onGround())?.code).toBe('NO_TRAVEL_RUNNING');
+    expect(operationalRejection(stop, onGround({ cockpit: playing }))).toBeNull();
+  });
+});
+
 describe('ECAM control panel keys', () => {
   const key: AircraftCommand = { type: 'ecam.press', button: 'clr' };
 
