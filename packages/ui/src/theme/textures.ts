@@ -288,15 +288,25 @@ const SATIN =
 
 /**
  * A Dzus fastener, as each overhead panel is held: a domed head lit from the top left, its slot
- * at 45°, 9 px across. Drawn once as an SVG and placed in the four corners, inside the card's padding.
+ * at `angle` degrees, 9 px across. Drawn once per angle as an SVG.
  */
-const FASTENER =
+const fastener = (angle: number): string =>
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 12 12'%3E" +
   "%3Cdefs%3E%3CradialGradient id='h' cx='0.35' cy='0.3' r='0.75'%3E%3Cstop offset='0' stop-color='%23aab4bb'/%3E" +
   "%3Cstop offset='0.6' stop-color='%23667480'/%3E%3Cstop offset='1' stop-color='%233a454d'/%3E%3C/radialGradient%3E%3C/defs%3E" +
   "%3Ccircle cx='6' cy='6' r='5.5' fill='%23000' fill-opacity='0.35'/%3E" +
   "%3Ccircle cx='6' cy='6' r='4.6' fill='url(%23h)'/%3E" +
-  "%3Cpath d='M3.4 8.6 8.6 3.4' stroke='%23252c31' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E\")";
+  `%3Cpath d='M2.4 6H9.6' transform='rotate(${String(angle)} 6 6)' stroke='%23252c31' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E")`;
+
+/**
+ * A quarter-turn fastener stops wherever it locked: its slot can point any way. Six angles, so
+ * neighbouring panels never repeat one pattern.
+ */
+const SLOT_ANGLES = [-45, -10, 25, 60, 95, 130] as const;
+const FASTENERS = SLOT_ANGLES.map(fastener);
+
+/** The slot a panel shows when it has no seed: the one every fastener had before. */
+const FASTENER = fastener(-45);
 
 /**
  * The same gap from both edges in all four corners, as each panel's screws sit. 5 px + 9 px ends
@@ -307,6 +317,139 @@ export const FASTENER_INSET = '5px';
 /** A fastener's diameter: things lined up on the screws (the overhead's side legends) use it. */
 export const FASTENER_SIZE = '9px';
 
+/** Each fastener of a panel: its four corners, then along its long edges (top and bottom). */
+const FASTENER_SPOTS = ['tl', 'tr', 'bl', 'br', 'top-a', 'top-b', 'bottom-a', 'bottom-b'] as const;
+type FastenerSpot = (typeof FASTENER_SPOTS)[number];
+
+/**
+ * The slot of each of a panel's fasteners, picked from `seed` (the card's id): the same every
+ * render, different from panel to panel.
+ */
+export function fastenerVars(seed: string): PanelVars {
+  // FNV-1a: a small, stable hash; four bits of it per fastener.
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i++) {
+    hash = Math.imul(hash ^ seed.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  const vars: Record<`--${string}`, string> = {};
+  FASTENER_SPOTS.forEach((spot, i) => {
+    const bits = (hash >>> ((i * 4) % 32)) & 0xf;
+    vars[`--rc-fastener-${spot}`] = FASTENERS[bits % FASTENERS.length] ?? FASTENER;
+  });
+  return vars;
+}
+
+/**
+ * How many fasteners hold a panel's long edge, by its width in CSS pixels: the two corners, one
+ * more in the middle of the bottom edge from 560 px (HYD, FUEL), two at the thirds of both edges
+ * from 900 px (FIRE, ELEC, AIR COND across the overhead).
+ */
+export function edgeFasteners(width: number): 2 | 3 | 4 {
+  if (width >= 900) return 4;
+  if (width >= 560) return 3;
+  return 2;
+}
+
+/** The attribute a frame puts on a panel with more than two fasteners per edge (`3` or `4`). */
+export const EDGE_FASTENERS_ATTRIBUTE = 'data-rc-edge-fasteners';
+
+/** One fastener along a panel's long edge. */
+export type EdgeFastener = 'top-a' | 'top-b' | 'bottom-a' | 'bottom-b';
+
+interface EdgeFastenerSpot {
+  readonly spot: EdgeFastener;
+  readonly edge: 'top' | 'bottom';
+  /** How far along the edge it belongs, 0 to 1. */
+  readonly along: number;
+}
+
+/** Where a long edge's own fasteners belong, by `edgeFasteners`' count. */
+export const EDGE_FASTENER_SPOTS: Readonly<Record<2 | 3 | 4, readonly EdgeFastenerSpot[]>> = {
+  2: [],
+  3: [{ spot: 'bottom-a', edge: 'bottom', along: 0.5 }],
+  4: [
+    { spot: 'top-a', edge: 'top', along: 1 / 3 },
+    { spot: 'top-b', edge: 'top', along: 2 / 3 },
+    { spot: 'bottom-a', edge: 'bottom', along: 1 / 3 },
+    { spot: 'bottom-b', edge: 'bottom', along: 2 / 3 },
+  ],
+};
+
+/** The custom property a frame sets with an edge fastener's left offset, in px. */
+export const edgeFastenerX = (spot: EdgeFastener): `--${string}` => `--rc-edge-${spot}-x`;
+
+/** A horizontal span of something printed or mounted along an edge, in px from the panel's left. */
+export interface EdgeSpan {
+  readonly left: number;
+  readonly right: number;
+}
+
+/** The clear paint a fastener keeps around it, from a legend or a control. */
+const FASTENER_CLEARANCE = 6;
+const FASTENER_PX = 9;
+const INSET_PX = 5;
+
+/** The band along an edge a fastener takes, clearance included, in px from that edge. */
+export const EDGE_BAND = {
+  from: INSET_PX - FASTENER_CLEARANCE,
+  to: INSET_PX + FASTENER_PX + FASTENER_CLEARANCE,
+};
+
+/**
+ * The left offset of a fastener that belongs at `ideal` (px) on an edge `width` px long, moved to
+ * the nearest place clear of `taken` (legends and controls in its band): a panel's screws sit in
+ * bare paint, not against a label. It moves at most a tenth of the edge; with no clear place in
+ * reach it stays where it belongs.
+ */
+export function clearEdgeSpot(ideal: number, width: number, taken: readonly EdgeSpan[]): number {
+  const min = INSET_PX + FASTENER_PX + FASTENER_CLEARANCE;
+  const max = width - min - FASTENER_PX;
+  const clear = (x: number) =>
+    x >= min &&
+    x <= max &&
+    taken.every(
+      (s) => s.right <= x - FASTENER_CLEARANCE || s.left >= x + FASTENER_PX + FASTENER_CLEARANCE,
+    );
+  const reach = Math.round(width / 10);
+  const start = Math.round(ideal);
+  for (let d = 0; d <= reach; d++) {
+    if (clear(start + d)) return start + d;
+    if (clear(start - d)) return start - d;
+  }
+  return start;
+}
+
+/** Where a fastener belongs along an edge `width` px long, before it is moved clear. */
+export const idealEdgeSpot = (width: number, along: number): number =>
+  (width - FASTENER_PX) * along;
+
+/** Where a long edge's own fasteners sit: in the middle (3), or at the thirds (4). */
+const EDGE_SPACING = { 3: ['50%', '50%'], 4: ['33.333%', '66.667%'] } as const;
+
+/**
+ * CSS for `makeStyles`: the fasteners along a panel's long edges, by the attribute its frame
+ * sets. Without it, a panel has its four corners only.
+ */
+export const edgeFastenerStyles = Object.fromEntries(
+  ([3, 4] as const).map((count) => {
+    const [a, b] = EDGE_SPACING[count];
+    const image = (spot: FastenerSpot) => `var(--rc-fastener-${spot}, ${FASTENER})`;
+    return [
+      `&[${EDGE_FASTENERS_ATTRIBUTE}="${String(count)}"]`,
+      {
+        '--rc-edge-a': a,
+        '--rc-edge-b': b,
+        // One in the middle goes on the bottom edge only: the top's middle is where a mid-width
+        // panel centres a legend (FUEL's X FEED). The bottom padding never holds controls.
+        '--rc-edge-top-a': count === 4 ? image('top-a') : 'none',
+        '--rc-edge-bottom-a': image('bottom-a'),
+        '--rc-edge-top-b': count === 4 ? image('top-b') : 'none',
+        '--rc-edge-bottom-b': count === 4 ? image('bottom-b') : 'none',
+      },
+    ];
+  }),
+);
+
 /**
  * Where a panel sits in its frame (`--rc-flood-x/y`, `--rc-flood-w/h`, set by the frame): the
  * flood's layers are drawn at the frame's size from the frame's corner, so one light runs across
@@ -315,25 +458,62 @@ export const FASTENER_SIZE = '9px';
 const FLOOD_POSITION = 'var(--rc-flood-x, 0) var(--rc-flood-y, 0)';
 const FLOOD_SIZE = 'var(--rc-flood-w, 100%) var(--rc-flood-h, 100%)';
 
-/**
- * The four fasteners, one per corner, then the flood (pool and shade), the light, the satin and
- * the grain from the card's corner.
- */
-const FASTENER_POSITIONS = [
-  `left ${FASTENER_INSET} top ${FASTENER_INSET}`,
-  `right ${FASTENER_INSET} top ${FASTENER_INSET}`,
-  `left ${FASTENER_INSET} bottom ${FASTENER_INSET}`,
-  `right ${FASTENER_INSET} bottom ${FASTENER_INSET}`,
-  FLOOD_POSITION,
-  FLOOD_POSITION,
-  '0 0',
-  '0 0',
-  '0 0',
-].join(', ');
-
 /** A panel lit on its own: a soft floodlight from above, unless a `panelFrame` lights them all. */
 const OWN_LIGHT =
   'linear-gradient(180deg, rgb(255 255 255 / 7%), transparent 35%, rgb(0 0 0 / 10%))';
+
+/** One background layer of a material, top first. */
+interface Layer {
+  readonly image: string;
+  readonly position: string;
+  readonly size?: string;
+  readonly repeat?: 'repeat';
+  readonly blend?: 'soft-light';
+}
+
+const cornerFastener = (spot: FastenerSpot, position: string): Layer => ({
+  image: `var(--rc-fastener-${spot}, ${FASTENER})`,
+  position,
+});
+
+/** At the frame's clear spot (`edgeFastenerX`) once measured, at the third or middle before. */
+const edgeFastener = (layer: EdgeFastener): Layer => ({
+  image: `var(--rc-edge-${layer}, none)`,
+  position: `left var(${edgeFastenerX(layer)}, var(--rc-edge-${layer.endsWith('a') ? 'a' : 'b'}, 50%)) ${layer.startsWith('top') ? 'top' : 'bottom'} ${FASTENER_INSET}`,
+});
+
+/**
+ * A320 panel layers, top first: the fasteners (corners, then along the long edges), the flood
+ * (pool and shade), the panel's own light, the satin and the grain.
+ */
+const A320_LAYERS: readonly Layer[] = [
+  cornerFastener('tl', `left ${FASTENER_INSET} top ${FASTENER_INSET}`),
+  cornerFastener('tr', `right ${FASTENER_INSET} top ${FASTENER_INSET}`),
+  cornerFastener('bl', `left ${FASTENER_INSET} bottom ${FASTENER_INSET}`),
+  cornerFastener('br', `right ${FASTENER_INSET} bottom ${FASTENER_INSET}`),
+  edgeFastener('top-a'),
+  edgeFastener('top-b'),
+  edgeFastener('bottom-a'),
+  edgeFastener('bottom-b'),
+  {
+    image: 'var(--rc-framed-pool, none)',
+    position: FLOOD_POSITION,
+    size: FLOOD_SIZE,
+    blend: 'soft-light',
+  },
+  {
+    image: 'var(--rc-framed-shade, none)',
+    position: FLOOD_POSITION,
+    size: FLOOD_SIZE,
+    blend: 'soft-light',
+  },
+  { image: `var(--rc-panel-own-light, ${OWN_LIGHT})`, position: '0 0' },
+  { image: SATIN, position: '0 0', repeat: 'repeat' },
+  { image: GRAIN, position: '0 0', repeat: 'repeat' },
+];
+
+const layerList = (layers: readonly Layer[], pick: (layer: Layer) => string) =>
+  layers.map(pick).join(', ');
 
 /**
  * CSS for `makeStyles`: the material's surface texture. Its colours come from `panelMaterialVars`.
@@ -353,27 +533,15 @@ export const cardTextures: Readonly<
   >
 > = {
   /**
-   * A320 overhead panel: satin paint with its grain, its own light (unless in a frame), four
+   * A320 overhead panel: satin paint with its grain, its own light (unless in a frame), its
    * fasteners, and the bevel of a panel set into the overhead (a light top edge, a dark bottom).
    */
   a320: {
-    backgroundImage: [
-      FASTENER,
-      FASTENER,
-      FASTENER,
-      FASTENER,
-      'var(--rc-framed-pool, none)',
-      'var(--rc-framed-shade, none)',
-      `var(--rc-panel-own-light, ${OWN_LIGHT})`,
-      SATIN,
-      GRAIN,
-    ].join(', '),
-    backgroundRepeat:
-      'no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat',
-    backgroundPosition: FASTENER_POSITIONS,
-    backgroundSize: `auto, auto, auto, auto, ${FLOOD_SIZE}, ${FLOOD_SIZE}, auto, auto, auto`,
-    backgroundBlendMode:
-      'normal, normal, normal, normal, soft-light, soft-light, normal, normal, normal',
+    backgroundImage: layerList(A320_LAYERS, (l) => l.image),
+    backgroundRepeat: layerList(A320_LAYERS, (l) => l.repeat ?? 'no-repeat'),
+    backgroundPosition: layerList(A320_LAYERS, (l) => l.position),
+    backgroundSize: layerList(A320_LAYERS, (l) => l.size ?? 'auto'),
+    backgroundBlendMode: layerList(A320_LAYERS, (l) => l.blend ?? 'normal'),
     /** Inherited by every legend on the paint; the card resets it on button faces. */
     textShadow: 'var(--rc-legend-shadow, none)',
     boxShadow:

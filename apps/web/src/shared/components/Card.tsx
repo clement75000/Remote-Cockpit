@@ -4,6 +4,8 @@ import { Link } from 'react-router';
 import {
   aviationVars,
   cardTextures,
+  edgeFastenerStyles,
+  fastenerVars,
   FASTENER_INSET,
   FASTENER_SIZE,
   panelFrame,
@@ -24,6 +26,12 @@ import { IconHeading } from './IconHeading';
  * the fastener's inset plus its radius, less half the line, from the padding edge.
  */
 const LINE_ON_FASTENERS = `calc(${FASTENER_INSET} + ${FASTENER_SIZE} / 2 - ${tokens.strokeWidthThick} / 2 - ${tokens.spacingHorizontalM})`;
+
+/**
+ * Padding that ends a panel's controls clear of its corner fasteners, with a little bare paint
+ * between: the sides' 12 px alone let a button in a corner touch its fastener diagonally.
+ */
+const CLEAR_OF_FASTENERS = `calc(${FASTENER_INSET} + ${FASTENER_SIZE} + 2px)`;
 
 /** Phone portrait: a side legend becomes the card's top line. */
 const PHONE = '@media (max-width: 599px)';
@@ -53,10 +61,16 @@ const useStyles = makeStyles({
     ...cardTextures.a320,
     // Panels are near-square sheet metal, not rounded web cards.
     borderRadius: tokens.borderRadiusSmall,
+    // Controls end above the bottom corners' fasteners (OXYGEN's CREW SUPPLY, CALLS' MECH).
+    paddingBottom: CLEAR_OF_FASTENERS,
+    // A long panel's frame adds fasteners along its top and bottom edges.
+    ...edgeFastenerStyles,
     // Faces carry their own lettering and lit glow; the engraving is for the paint only.
     '& button': { textShadow: 'none' },
     '@media (forced-colors: active)': { backgroundImage: 'none', boxShadow: 'none' },
   },
+  /** A panel with no header (the FCU's glareshield): its top controls clear the fasteners too. */
+  headless: { paddingTop: CLEAR_OF_FASTENERS },
   /**
    * The overhead's frame: the dark seams the panels sit in, and the one light over all of them
    * (decoration; plain when the OS forces colours). Positioned: the panels' offset parent.
@@ -301,7 +315,12 @@ export function PanelSurface({
   const material = usePanelMaterial(texture);
   return (
     <div
-      className={mergeClasses(styles.card, texture !== null && styles[texture], className)}
+      className={mergeClasses(
+        styles.card,
+        texture !== null && styles[texture],
+        texture !== null && styles.headless,
+        className,
+      )}
       style={material}
       data-rc-panel={texture === null ? undefined : ''}
       onClickCapture={onClickCapture}
@@ -372,6 +391,11 @@ export function Card({
   const pageTexture = useContext(CardTextureContext);
   const texture = textureProp ?? pageTexture;
   const material = usePanelMaterial(texture);
+  // Each panel's fasteners locked at their own angles, the same every render.
+  const style = useMemo(
+    () => (material === undefined ? undefined : { ...material, ...fastenerVars(id) }),
+    [material, id],
+  );
   const stale = status === 'stale';
   const side = titlePlacement === 'side';
   const extras = (
@@ -397,7 +421,7 @@ export function Card({
         className,
       )}
       {...(label === undefined ? { 'aria-labelledby': id } : { 'aria-label': label })}
-      style={material}
+      style={style}
       data-rc-panel={texture === null ? undefined : ''}
       onClickCapture={onClickCapture}
     >
