@@ -169,9 +169,10 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
         kind: 'path',
         durationSec: 14,
         keys: [
-          [-3, 1.2, 2],
-          [-3, 1.3, -1],
-          [-3, 1.5, -4],
+          // Measured live on the A32NX: below 3 m the camera grazes the wing's upper surface.
+          [-3, 3.4, 2],
+          [-3, 3.6, -1],
+          [-3, 3.8, -4],
         ],
         target: [-17, 0, -6],
         ease: 'linear',
