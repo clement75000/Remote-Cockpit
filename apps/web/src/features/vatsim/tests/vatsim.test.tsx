@@ -413,6 +413,7 @@ describe('Online workspace', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Fill from filed plan' }));
     expect(useClearanceStore.getState().clearance).toMatchObject({
       clearedTo: 'EGLL',
+      sid: 'OPALE1A',
       squawk: '4721',
     });
     const checks = screen.getByRole('region', { name: 'Clearance checks' });
@@ -423,6 +424,29 @@ describe('Online workspace', () => {
     expect(within(checks).getByText('Departure frequency on COM1: 122.800 set')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(useClearanceStore.getState().clearance).toEqual(EMPTY_CLEARANCE);
+  });
+
+  it('marks what came from the filed plan and checks the runway against the ATIS', async () => {
+    renderAt('/online/atc-assistant');
+    fireEvent.click(await screen.findByRole('button', { name: 'Fill from filed plan' }));
+    expect(screen.getByText('From filed plan, confirm with ATC')).toBeTruthy();
+    const checks = screen.getByRole('region', { name: 'Clearance checks' });
+    expect(within(checks).getByText('FMS SID: OPALE1A, aircraft not read back')).toBeTruthy();
+    // ATC clears another SID and runway: typed over, no longer marked as filed.
+    fireEvent.change(screen.getByRole('textbox', { name: 'SID' }), {
+      target: { value: 'opale1b' },
+    });
+    expect(screen.queryByText('From filed plan, confirm with ATC')).toBeNull();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Runway' }), {
+      target: { value: '26l' },
+    });
+    expect(
+      await within(checks).findByText('ATIS K departure runway: 26L, ATIS gives 26R 27L'),
+    ).toBeTruthy();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Runway' }), {
+      target: { value: '27L' },
+    });
+    expect(within(checks).getByText('ATIS K departure runway: 27L in use')).toBeTruthy();
   });
 
   it('warns when the network data is old or unavailable', async () => {

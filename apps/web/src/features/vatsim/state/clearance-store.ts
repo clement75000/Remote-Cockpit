@@ -2,23 +2,30 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   applyAtcAssignment,
+  applyFiledDeparture,
   CLEARANCE_FIELDS,
   EMPTY_CLEARANCE,
   NO_ASSIGNMENT,
+  NO_FILED_DEPARTURE,
   type AtcAssignment,
   type Clearance,
+  type FiledDeparture,
 } from '../models/clearance';
 
 /**
- * The pilot's clearance notes (a draft: client-only state, docs §16.4), and the last assignment
- * ATC entered on the network, so the same one is applied once only. Both survive a reload.
+ * The pilot's clearance notes (a draft: client-only state, docs §16.4), the last assignment ATC
+ * entered on the network and the last SID and runway of the filed plan, so each is applied once
+ * only. All survive a reload.
  */
 interface ClearanceState {
   readonly clearance: Clearance;
   readonly lastAssignment: AtcAssignment;
+  readonly lastFiled: FiledDeparture;
   setField: (field: keyof Clearance, value: string) => void;
   /** Applies what ATC assigned on the network (see `applyAtcAssignment`). */
   noteAssignment: (assignment: AtcAssignment) => void;
+  /** Applies the filed plan's SID and runway (see `applyFiledDeparture`). */
+  noteFiled: (departure: FiledDeparture) => void;
   clear: () => void;
 }
 
@@ -32,6 +39,7 @@ export const useClearanceStore = create<ClearanceState>()(
     (set) => ({
       clearance: EMPTY_CLEARANCE,
       lastAssignment: NO_ASSIGNMENT,
+      lastFiled: NO_FILED_DEPARTURE,
       setField: (field, value) => {
         set((state) => ({
           clearance: { ...state.clearance, [field]: value.slice(0, MAX_FIELD_LENGTH) },
@@ -45,6 +53,16 @@ export const useClearanceStore = create<ClearanceState>()(
             : {
                 clearance: applyAtcAssignment(state.clearance, state.lastAssignment, assignment),
                 lastAssignment: assignment,
+              },
+        );
+      },
+      noteFiled: (departure) => {
+        set((state) =>
+          state.lastFiled.sid === departure.sid && state.lastFiled.runway === departure.runway
+            ? state
+            : {
+                clearance: applyFiledDeparture(state.clearance, state.lastFiled, departure),
+                lastFiled: departure,
               },
         );
       },
@@ -75,7 +93,15 @@ export const useClearanceStore = create<ClearanceState>()(
                 clearedTo: storedText(Reflect.get(assigned, 'clearedTo')),
               }
             : NO_ASSIGNMENT;
-        return { ...current, clearance, lastAssignment };
+        const filed = read('lastFiled');
+        const lastFiled: FiledDeparture =
+          typeof filed === 'object' && filed !== null
+            ? {
+                sid: storedText(Reflect.get(filed, 'sid')),
+                runway: storedText(Reflect.get(filed, 'runway')),
+              }
+            : NO_FILED_DEPARTURE;
+        return { ...current, clearance, lastAssignment, lastFiled };
       },
     },
   ),
