@@ -98,6 +98,26 @@ export function targetLabel(target: CameraTarget): string {
   return `${VIEW_PREFIX[target.view]} ${String(target.index + 1)}`;
 }
 
+/**
+ * What the simulator shows, in words: `COCKPIT › PILOT`, `DRONE`. A camera that is neither a
+ * mode nor a numbered view (the 6DOF camera of a travelling plan) is `CUSTOM CAMERA`.
+ */
+export function showingLabel(camera: CameraDto): string {
+  const target = currentTarget(camera);
+  if (!target) return 'CUSTOM CAMERA';
+  if (target.kind === 'mode') return CAMERA_MODE_LABELS[target.mode];
+  const mode = isSelectableMode(camera.mode) ? `${CAMERA_MODE_LABELS[camera.mode]} › ` : '';
+  return `${mode}${targetLabel(target)}`;
+}
+
+/** The reason every item of a group shares, so it is said once for the group; else `null`. */
+export function sharedReason(reasons: readonly (string | null)[]): string | null {
+  const [first] = reasons;
+  return first !== undefined && first !== null && reasons.every((reason) => reason === first)
+    ? first
+    : null;
+}
+
 /** The views of one type this aircraft has, in the simulator's numbering. */
 export function viewIndices(type: CameraViewType, count: number): readonly number[] {
   if (type === 'pilot') {

@@ -179,6 +179,12 @@ describe('Cameras › VIEWS', () => {
       'true',
     );
     fireEvent.click(within(mode).getByRole('button', { name: 'DRONE' }));
+    // The views open on the family shown now (the pilot seats), the others one tab away.
+    expect(
+      screen.getByRole('tab', { name: /^SEATS\s+showing now$/ }).getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(screen.getByText('COCKPIT › PILOT')).toBeDefined();
+    fireEvent.click(screen.getByRole('tab', { name: /^INSTRUMENTS/ }));
     const instruments = screen.getByRole('group', { name: 'Camera instruments' });
     fireEvent.click(within(instruments).getByRole('button', { name: 'INSTR 3' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reset view' }));
