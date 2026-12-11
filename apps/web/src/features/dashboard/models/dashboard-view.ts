@@ -13,10 +13,10 @@ import {
 import { gearIndication } from '../../../shared/format/landing-gear';
 import type { IconName } from '../../../shared/icons';
 import {
+  SHORTCUT_ICONS,
   SHORTCUT_TARGETS,
   type OperationalPhase,
   type PhaseProfile,
-  type ShortcutId,
 } from '../../phase';
 
 /**
@@ -307,26 +307,7 @@ export interface ShortcutKeyView {
 }
 
 /** The icon of each shortcut target: the same as on its page key and cards. */
-export const SHORTCUT_ICONS: Readonly<Record<ShortcutId, IconName>> = {
-  fcu: 'fcu',
-  efis: 'efis',
-  radio: 'radio',
-  plan: 'flightPlan',
-  vnav: 'vnav',
-  map: 'map',
-  overhead: 'overhead',
-  engines: 'engines',
-  controls: 'flightControls',
-  brakes: 'brakes',
-  lighting: 'lighting',
-  taxi: 'taxi',
-  services: 'services',
-  checklist: 'checklist',
-  perf: 'performance',
-  wb: 'weightBalance',
-  weather: 'weather',
-  atis: 'atis',
-};
+export { SHORTCUT_ICONS };
 
 /** Generic set when the phase is unknown (no aircraft yet). */
 const DEFAULT_SHORTCUTS = ['fcu', 'checklist', 'map', 'radio'] as const;
