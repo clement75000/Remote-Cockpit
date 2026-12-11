@@ -108,7 +108,7 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
         keys: [
           [6, 3, -45],
           [10, 20, -25],
-          [6, 55, 10],
+          [6, 48, 10],
         ],
         target: [0, 0, 2],
       },
@@ -117,14 +117,14 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
   plan({
     id: 'taxiRoadside',
     label: 'Taxiway roadside',
-    description: 'A low camera beside the taxiway: the aircraft rolls past it.',
+    description: 'A low camera beside the taxiway: the aircraft rolls past it, 20 m away.',
     group: 'ground',
     when: { onGround: true, minGroundSpeed: 6, maxGroundSpeed: 30 },
     segments: [
       {
         kind: 'fixed',
         durationSec: 14,
-        anchor: { aheadSec: 7, side: 28, up: 1.6, aboveGround: true },
+        anchor: { ahead: 40, side: 20, up: 1.6, aboveGround: true },
         target: [0, 2, 0],
       },
     ],
@@ -189,9 +189,9 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
         kind: 'path',
         durationSec: 14,
         keys: [
-          [-25, -8, 120],
-          [-30, -4, 20],
-          [-25, 2, -90],
+          [-20, -6, 48],
+          [-24, -3, 5],
+          [-20, 2, -48],
         ],
         ease: 'linear',
       },
@@ -200,15 +200,18 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
   plan({
     id: 'airFlyby',
     label: 'Air flyby',
-    description: 'A camera hanging in the sky ahead and to the left: the aircraft flies past it.',
+    description: 'A camera ahead and to the left, drifting back: the aircraft overtakes it.',
     group: 'air',
     when: { onGround: false },
     segments: [
       {
-        kind: 'fixed',
-        durationSec: 16,
-        anchor: { aheadSec: 7, side: -90, up: 15, aboveGround: false },
-        leadSec: 0.3,
+        kind: 'path',
+        durationSec: 12,
+        keys: [
+          [-35, 8, 40],
+          [-30, 6, 0],
+          [-35, 4, -40],
+        ],
         ease: 'linear',
       },
     ],
@@ -216,7 +219,7 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
   plan({
     id: 'tailChase',
     label: 'Tail chase',
-    description: 'A long lens behind and above the tail, easing closer.',
+    description: 'Behind and above the tail, easing closer.',
     group: 'air',
     when: { onGround: false },
     segments: [
@@ -224,9 +227,9 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
         kind: 'path',
         durationSec: 14,
         keys: [
-          [8, 14, -110],
-          [5, 9, -75],
-          [3, 6, -55],
+          [6, 12, -52],
+          [4, 8, -38],
+          [3, 5, -26],
         ],
         target: [0, 0, 8],
       },
@@ -242,7 +245,7 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
       {
         kind: 'orbit',
         durationSec: 14,
-        radius: 60,
+        radius: 50,
         height: -4,
         fromDeg: -100,
         toDeg: -35,
@@ -277,10 +280,13 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
     when: { onGround: false },
     segments: [
       {
-        kind: 'fixed',
-        durationSec: 14,
-        anchor: { aheadSec: 6, side: 70, up: -25, aboveGround: false },
-        leadSec: 0.2,
+        kind: 'path',
+        durationSec: 12,
+        keys: [
+          [30, -25, 35],
+          [25, -22, 0],
+          [30, -20, -35],
+        ],
         ease: 'linear',
       },
     ],
@@ -338,6 +344,12 @@ const RAD = Math.PI / 180;
 const KT = 0.514444;
 /** The camera never goes lower than this above the ground under the aircraft (6DOF has no collision). */
 export const TRAVEL_MIN_ABOVE_GROUND_M = 1.5;
+/**
+ * The camera stays this close to the aircraft. Found live on the A32NX in MSFS 2020 (objects LOD
+ * 100): between 60 and 90 m the simulator draws the coarser model, with the gear doors open and
+ * blurred liveries. A fixed camera ends its plan once the aircraft has gone further.
+ */
+export const TRAVEL_MAX_DISTANCE_M = 55;
 
 export const wrap180 = (deg: number): number => ((((deg + 180) % 360) + 360) % 360) - 180;
 
@@ -467,6 +479,7 @@ export function createTravelRun(p: CameraTravelPlan): TravelRun {
         Math.min(1, (elapsedSec - startSec) / segment.durationSec),
       );
       const raw = segmentPosition(segment, u, pose, anchors.get(index) ?? null);
+      if (segment.kind === 'fixed' && Math.hypot(...raw) > TRAVEL_MAX_DISTANCE_M) return null;
       const floor = -pose.altitudeAboveGround + TRAVEL_MIN_ABOVE_GROUND_M;
       const position: Vec3 = [raw[0], Math.max(raw[1], floor), raw[2]];
       const t = segment.target ?? [0, 0, 0];

@@ -48,8 +48,9 @@ Three decisions are hard to reverse:
 - A plan is a list of segments, and each segment has a duration and an easing:
   - **orbit** around the aircraft;
   - **path**: a Catmull-Rom spline through keys in the aircraft frame;
-  - **fixed**: a point in the world, laid out ahead of the aircraft when the segment starts (`aheadSec` at the current ground speed). The aircraft then flies past it.
+  - **fixed**: a point in the world, laid out ahead of the aircraft when the segment starts. The aircraft then rolls past it (taxiway roadside).
 - `createTravelRun(plan).frame(elapsedSec, pose)` gives the camera position, pitch and heading for each frame. It keeps the camera at least 1.5 m above the ground under the aircraft.
+- **Every plan keeps the camera within 55 m of the aircraft** (`TRAVEL_MAX_DISTANCE_M`, checked by a test for every plan at its slowest and fastest speeds). Found live on the A32NX in MSFS 2020, with objects level of detail at 100: between 60 and 90 m the simulator draws the aircraft's coarser model, which has its gear doors open and a blurred livery. The flyby plans therefore move the camera relative to the aircraft, instead of waiting in the sky for it to fly in from a kilometre away, and a fixed camera ends its plan once the aircraft is further than 55 m.
 - Users cannot write plans. The shared contract lists the plan ids (`CAMERA_TRAVEL_PLANS`), and a domain test checks that the catalogue matches it.
 
 ### The SimConnect transport flies the camera

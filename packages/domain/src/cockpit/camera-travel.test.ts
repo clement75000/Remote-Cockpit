@@ -3,6 +3,7 @@ import { CAMERA_TRAVEL_PLANS } from '@remote-cockpit/shared';
 import {
   CAMERA_TRAVEL_PLAN_BY_ID,
   CAMERA_TRAVEL_PLAN_LIST,
+  TRAVEL_MAX_DISTANCE_M,
   TRAVEL_MIN_ABOVE_GROUND_M,
   createTravelRun,
   lookAt,
@@ -84,6 +85,27 @@ describe('camera travelling plans: catalogue', () => {
   });
 });
 
+describe('camera travelling plans: distance', () => {
+  it('keeps the camera within 55 m of the aircraft, where it is drawn in full detail', () => {
+    for (const p of CAMERA_TRAVEL_PLAN_LIST) {
+      const speeds =
+        p.group === 'air' ? [140, 300] : [p.when.minGroundSpeed ?? 0, p.when.maxGroundSpeed ?? 30];
+      for (const groundSpeed of speeds) {
+        const p0 = pose({ groundSpeed, altitudeAboveGround: p.group === 'ground' ? 3 : 900 });
+        const run = createTravelRun(p);
+        for (let t = 0; t < run.durationSec; t += 0.1) {
+          const camera = run.frame(t, later(p0, t));
+          if (!camera) break;
+          expect(
+            Math.hypot(...camera.position),
+            `${p.id} at ${String(groundSpeed)} kt, ${t.toFixed(1)} s`,
+          ).toBeLessThanOrEqual(TRAVEL_MAX_DISTANCE_M);
+        }
+      }
+    }
+  });
+});
+
 describe('camera travelling plans: geometry', () => {
   it('wraps headings into -180…180 (MSFS refuses a 6DOF frame outside it)', () => {
     expect(wrap180(190)).toBe(-170);
@@ -126,27 +148,27 @@ describe('camera travelling plans: geometry', () => {
     expect(run.frame(-1, pose())).toBeNull();
   });
 
-  it('lays a fixed camera out once, so the aircraft flies past it', () => {
-    const p0 = pose({ groundSpeed: 200 });
+  it('lays a fixed camera out once, so the aircraft rolls past it, and ends when it is far', () => {
+    const p0 = pose({ groundSpeed: 20 });
     const run = createTravelRun(
       plan({
         segments: [
           {
             kind: 'fixed',
             durationSec: 12,
-            anchor: { aheadSec: 6, side: 50, up: 10, aboveGround: false },
+            anchor: { ahead: 40, side: 20, up: 2, aboveGround: false },
           },
         ],
       }),
     );
     const first = run.frame(0, p0);
-    expect(first?.position[0]).toBeCloseTo(50, 0);
-    expect(first?.position[2]).toBeCloseTo(200 * KT * 6, -1);
-    const passing = run.frame(6, later(p0, 6));
-    expect(passing?.position[2]).toBeCloseTo(0, -1); // abeam
-    expect(passing?.heading).toBeCloseTo(-90, 0); // looking left at the aircraft
-    const after = run.frame(11, later(p0, 11));
-    expect(after?.position[2]).toBeLessThan(-400);
+    expect(first?.position[0]).toBeCloseTo(20, 0);
+    expect(first?.position[2]).toBeCloseTo(40, 0);
+    const passing = run.frame(4, later(p0, 4)); // 41 m flown
+    expect(passing?.position[2]).toBeCloseTo(-1, 0); // abeam
+    expect(passing?.heading).toBeCloseTo(-87, 0); // looking left at the aircraft
+    expect(run.frame(6, later(p0, 6))?.position[2]).toBeLessThan(-20);
+    expect(run.frame(11, later(p0, 11))).toBeNull(); // 113 m flown: too far, over
   });
 
   it('never takes the camera below the ground under the aircraft', () => {
