@@ -156,7 +156,7 @@ describe('camera travelling plans through the transport', () => {
       clock.advance(ms);
       session.push('PLANE ALT ABOVE GROUND', pose);
     };
-    return { transport, session, camera, frame };
+    return { transport, session, camera, frame, clock };
   };
 
   it('translates into a travel that knows the eyepoint and the view to give back', () => {
@@ -204,6 +204,23 @@ describe('camera travelling plans through the transport', () => {
     // The subscription is gone.
     frame(100);
     expect(session.camera6dof).toHaveLength(2);
+  });
+
+  it("follows the simulator's clock, not when the frames arrive", async () => {
+    const { transport, session, camera, clock } = await setup();
+    const at = (wallMs: number, simSec: number) => {
+      clock.advance(wallMs);
+      session.push('PLANE ALT ABOVE GROUND', [...pose, simSec]);
+    };
+    await transport.execute({ type: 'camera.travel', plan: 'gateOrbit' });
+    camera(sixDof);
+    at(0, 1_000);
+    at(60_000, 1_001); // a minute of PC time, one simulator second (paused, or a late burst)
+    expect(session.camera6dof).toHaveLength(2);
+    expect(session.actions).toEqual([]);
+    at(10, 1_030); // the simulator's 24 s are over
+    expect(session.camera6dof).toHaveLength(2);
+    expect(session.actions).toHaveLength(2); // the view comes back
   });
 
   it('ends without giving the view back when the pilot picks another camera', async () => {

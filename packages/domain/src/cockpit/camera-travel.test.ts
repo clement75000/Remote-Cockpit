@@ -53,7 +53,7 @@ describe('camera travelling plans: catalogue', () => {
     for (const p of CAMERA_TRAVEL_PLAN_LIST) {
       expect(CAMERA_TRAVEL_PLAN_BY_ID[p.id]).toBe(p);
       expect(travelPlanDurationSec(p)).toBeGreaterThan(5);
-      expect(travelPlanDurationSec(p)).toBeLessThanOrEqual(30);
+      expect(travelPlanDurationSec(p)).toBeLessThanOrEqual(45);
       for (const s of p.segments) if (s.kind === 'path') expect(s.keys.length).toBeGreaterThan(1);
     }
   });

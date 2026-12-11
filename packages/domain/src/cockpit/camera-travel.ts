@@ -295,15 +295,14 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
   plan({
     id: 'fixedCuts',
     label: 'Fixed cuts',
-    description:
-      'Seven still cameras around the aircraft, cutting from one to the next every 3.5 s.',
+    description: 'Seven still cameras around the aircraft, cutting from one to the next every 6 s.',
     group: 'air',
     when: { onGround: false },
     segments: [
       // Low front quarter
       {
         kind: 'path',
-        durationSec: 3.5,
+        durationSec: 6,
         keys: [
           [-14, -3, 32],
           [-14, -3, 32],
@@ -313,7 +312,7 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
       // Over the wing, towards the tail
       {
         kind: 'path',
-        durationSec: 3.5,
+        durationSec: 6,
         keys: [
           [-9, 6, 6],
           [-9, 6, 6],
@@ -323,7 +322,7 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
       // High rear quarter
       {
         kind: 'path',
-        durationSec: 3.5,
+        durationSec: 6,
         keys: [
           [16, 14, -40],
           [16, 14, -40],
@@ -333,7 +332,7 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
       // Under the tail, looking forward along the belly
       {
         kind: 'path',
-        durationSec: 3.5,
+        durationSec: 6,
         keys: [
           [0, -9, -22],
           [0, -9, -22],
@@ -343,7 +342,7 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
       // Side profile
       {
         kind: 'path',
-        durationSec: 3.5,
+        durationSec: 6,
         keys: [
           [45, 0, 0],
           [45, 0, 0],
@@ -353,7 +352,7 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
       // Straight down from above
       {
         kind: 'path',
-        durationSec: 3.5,
+        durationSec: 6,
         keys: [
           [0, 40, -4],
           [0, 40, -4],
@@ -363,7 +362,7 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
       // Head-on, just below the nose
       {
         kind: 'path',
-        durationSec: 3.5,
+        durationSec: 6,
         keys: [
           [0, -2, 34],
           [0, -2, 34],

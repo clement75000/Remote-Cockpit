@@ -30,7 +30,7 @@ import type {
   SimVarValue,
 } from './session';
 import { TRAFFIC_SIMVARS, trafficAround } from './traffic-simvars';
-import { TRAVEL_POSE_SIMVARS, toTravelPose } from './travel-simvars';
+import { TRAVEL_POSE_SIMVARS, toTravelPose, travelSimTime } from './travel-simvars';
 
 /**
  * A travel that has not shown the 6DOF camera within this time did not take (the simulator was in
@@ -192,6 +192,9 @@ export class SimConnectTransport implements StateTransport {
     const run = createTravelRun(CAMERA_TRAVEL_PLAN_BY_ID[action.plan]);
     const [ex, ey, ez] = action.eyepoint;
     const startedAt = this.options.clock.now();
+    // Plans are timed by the simulator's clock of each frame. Timed by when the data arrives
+    // (in bursts), the camera stepped unevenly and the aircraft seemed to shake (found live).
+    let simStart: number | null = null;
     let shown = false;
     const unsubscribe = session.subscribe(
       TRAVEL_POSE_SIMVARS,
@@ -209,7 +212,11 @@ export class SimConnectTransport implements StateTransport {
         }
         const pose = toTravelPose(values);
         if (!pose) return;
-        const camera = run.frame(elapsedMs / 1000, pose);
+        const simTime = travelSimTime(values);
+        if (simTime !== null) simStart ??= simTime;
+        const elapsedSec =
+          simTime !== null && simStart !== null ? simTime - simStart : elapsedMs / 1000;
+        const camera = run.frame(elapsedSec, pose);
         if (!camera) {
           this.endTravel(true);
           return;

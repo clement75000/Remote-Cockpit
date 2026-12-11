@@ -13,10 +13,17 @@ export const TRAVEL_POSE_SIMVARS: readonly SimVarDefinition[] = [
   { name: 'PLANE ALTITUDE', unit: 'meters', type: 'float64' },
   { name: 'PLANE HEADING DEGREES TRUE', unit: 'degrees', type: 'float64' },
   { name: 'GROUND VELOCITY', unit: 'knots', type: 'float64' },
+  // The simulator's clock for this frame: plans are timed by it, not by when the data arrives.
+  { name: 'SIMULATION TIME', unit: 'seconds', type: 'float64' },
 ];
 
 const num = (value: SimVarValue | undefined): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+/** The simulator time of a pose sample, in seconds; `null` when missing. */
+export function travelSimTime(values: readonly SimVarValue[]): number | null {
+  return num(values[6]);
+}
 
 /** Raw values → `TravelPose`; `null` when malformed (the frame is skipped). */
 export function toTravelPose(values: readonly SimVarValue[]): TravelPose | null {
