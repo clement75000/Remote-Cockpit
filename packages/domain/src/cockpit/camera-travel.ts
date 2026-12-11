@@ -292,6 +292,86 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
       },
     ],
   }),
+  plan({
+    id: 'fixedCuts',
+    label: 'Fixed cuts',
+    description:
+      'Seven still cameras around the aircraft, cutting from one to the next every 3.5 s.',
+    group: 'air',
+    when: { onGround: false },
+    segments: [
+      // Low front quarter
+      {
+        kind: 'path',
+        durationSec: 3.5,
+        keys: [
+          [-14, -3, 32],
+          [-14, -3, 32],
+        ],
+        target: [0, 0, 2],
+      },
+      // Over the wing, towards the tail
+      {
+        kind: 'path',
+        durationSec: 3.5,
+        keys: [
+          [-9, 6, 6],
+          [-9, 6, 6],
+        ],
+        target: [0, 3, -16],
+      },
+      // High rear quarter
+      {
+        kind: 'path',
+        durationSec: 3.5,
+        keys: [
+          [16, 14, -40],
+          [16, 14, -40],
+        ],
+        target: [0, 0, 0],
+      },
+      // Under the tail, looking forward along the belly
+      {
+        kind: 'path',
+        durationSec: 3.5,
+        keys: [
+          [0, -9, -22],
+          [0, -9, -22],
+        ],
+        target: [0, -2, 6],
+      },
+      // Side profile
+      {
+        kind: 'path',
+        durationSec: 3.5,
+        keys: [
+          [45, 0, 0],
+          [45, 0, 0],
+        ],
+        target: [0, 0, 0],
+      },
+      // Straight down from above
+      {
+        kind: 'path',
+        durationSec: 3.5,
+        keys: [
+          [0, 40, -4],
+          [0, 40, -4],
+        ],
+        target: [0, 0, -2],
+      },
+      // Head-on, just below the nose
+      {
+        kind: 'path',
+        durationSec: 3.5,
+        keys: [
+          [0, -2, 34],
+          [0, -2, 34],
+        ],
+        target: [0, 0, 0],
+      },
+    ],
+  }),
 ];
 
 export const CAMERA_TRAVEL_PLAN_BY_ID: Readonly<Record<CameraTravelPlanId, CameraTravelPlan>> =

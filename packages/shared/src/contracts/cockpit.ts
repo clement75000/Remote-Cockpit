@@ -175,6 +175,7 @@ export const CAMERA_TRAVEL_PLANS = [
   'approachArc',
   'gearBelly',
   'approachHang',
+  'fixedCuts',
 ] as const;
 export const cameraTravelPlanSchema = z.enum(CAMERA_TRAVEL_PLANS);
 export const flapsPositionSchema = z.enum(['0', '1', '2', '3', 'full']);
