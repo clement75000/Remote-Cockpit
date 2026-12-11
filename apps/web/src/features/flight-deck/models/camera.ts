@@ -86,6 +86,7 @@ const VIEW_PREFIX: Readonly<Record<CameraViewType, string>> = {
   instrument: 'INSTR',
   quickview: 'QUICK',
   externalQuickview: 'EXT',
+  fixed: 'CAM',
 };
 
 export function targetLabel(target: CameraTarget): string {
@@ -133,6 +134,7 @@ const GROUP_TITLES: Readonly<Record<CameraViewType, string>> = {
   instrument: 'Instruments',
   quickview: 'Quickviews',
   externalQuickview: 'External views',
+  fixed: 'Aircraft cameras',
 };
 
 /** Every view and mode the aircraft offers, by family, for picking one by name. */

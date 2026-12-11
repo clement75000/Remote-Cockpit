@@ -154,9 +154,16 @@ export const CAMERA_MODES = [
 export const cameraModeSchema = z.enum(CAMERA_MODES);
 /**
  * The view families inside a mode: `pilot` (seats), `instrument` (panel close-ups) and
- * `quickview` (front/side/rear) in the cockpit; `externalQuickview` around the aircraft.
+ * `quickview` (front/side/rear) in the cockpit; `externalQuickview` around the aircraft; `fixed`:
+ * the aircraft's own fixed cameras (passenger windows, wing, gear…), in the fixed mode.
  */
-export const CAMERA_VIEW_TYPES = ['pilot', 'instrument', 'quickview', 'externalQuickview'] as const;
+export const CAMERA_VIEW_TYPES = [
+  'pilot',
+  'instrument',
+  'quickview',
+  'externalQuickview',
+  'fixed',
+] as const;
 export const cameraViewTypeSchema = z.enum(CAMERA_VIEW_TYPES);
 /**
  * Camera travelling plans (ADR-0024): cinematic moves around the aircraft, played by the server

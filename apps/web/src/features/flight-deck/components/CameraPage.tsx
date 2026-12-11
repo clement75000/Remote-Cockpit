@@ -23,6 +23,7 @@ const VIEW_PANELS: readonly {
   { type: 'quickview', title: 'QUICKVIEWS', icon: 'cameraQuickviews' },
   { type: 'instrument', title: 'INSTRUMENTS', icon: 'cameraInstruments' },
   { type: 'externalQuickview', title: 'EXTERNAL VIEWS', icon: 'cameraExternal' },
+  { type: 'fixed', title: 'AIRCRAFT CAMERAS', icon: 'cameraFixed' },
 ];
 
 const NO_AIRCRAFT_NOTICE =
@@ -30,13 +31,15 @@ const NO_AIRCRAFT_NOTICE =
 
 const useStyles = makeStyles({
   // Cards in a row share one height, so rows line up. From 1024px a fixed grid: mode, seats
-  // and quickviews on top; the instruments (the most keys) across two columns, then external;
+  // and quickviews on top; the instruments (the most keys) across two columns, then external
+  // and the aircraft's fixed cameras (two columns);
   // the travelling plans across the whole width at the bottom.
   grid: {
     alignItems: 'stretch',
     '@media (min-width: 1024px)': {
       gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
       '& > :nth-child(4)': { gridColumn: 'span 2' },
+      '& > :nth-child(6)': { gridColumn: 'span 2' },
       '& > :last-child': { gridColumn: '1 / -1' },
     },
     gap: tokens.spacingHorizontalL,

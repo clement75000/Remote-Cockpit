@@ -251,7 +251,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
     camera: {
       mode: 'cockpit',
       view: { type: 'pilot', index: 2 },
-      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 19 },
     },
   };
 }

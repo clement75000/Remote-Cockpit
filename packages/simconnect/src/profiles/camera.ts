@@ -36,12 +36,13 @@ export const CAMERA_STATE_VALUES = {
   showcase: 9,
 } as const satisfies Readonly<Record<SelectableCameraMode, number>>;
 
-/** `CAMERA VIEW TYPE AND INDEX:0` values (0 = none, 5 = showcase views). */
+/** `CAMERA VIEW TYPE AND INDEX:0` values (0 = none; 5 = the aircraft's fixed cameras, found live). */
 export const CAMERA_VIEW_TYPE_VALUES = {
   pilot: 1,
   instrument: 2,
   quickview: 3,
   externalQuickview: 4,
+  fixed: 5,
 } as const satisfies Readonly<Record<CameraViewType, number>>;
 
 export const CAMERA_SIMVARS: readonly SimVarDefinition[] = [
@@ -90,12 +91,13 @@ export function toCameraState(values: readonly SimVarValue[]): CameraState | nul
     mode,
     view:
       type !== null && mode === cameraViewMode(type) ? { type, index: Math.max(0, index) } : null,
-    // In `CAMERA_SIMVARS` order: pilot, instrument, quickview, external quickview.
+    // In `CAMERA_SIMVARS` order: pilot, instrument, quickview, external quickview, fixed.
     viewCounts: {
       pilot: count(maxima[0]),
       instrument: count(maxima[1]),
       quickview: count(maxima[2]),
       externalQuickview: count(maxima[3]),
+      fixed: count(maxima[4]),
     },
   };
 }

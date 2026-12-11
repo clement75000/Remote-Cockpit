@@ -23,20 +23,28 @@ const view = (type: number, index: number) => ({
     { name: 'CAMERA VIEW TYPE AND INDEX:1', unit: 'number', value: index },
   ],
 });
-/** state, view type, view index, then MAX for pilot, instrument, quickview, external quickview. */
-const cockpitPilot = [2, 1, 2, 5, 8, 6, 7];
+/** state, view type, view index, then MAX for pilot, instrument, quickview, external, fixed. */
+const cockpitPilot = [2, 1, 2, 5, 8, 6, 7, 19];
 
 describe('camera read-back', () => {
   it('reads the mode, the view and how many views each type has', () => {
     expect(toCameraState(cockpitPilot)).toEqual({
       mode: 'cockpit',
       view: { type: 'pilot', index: 2 },
-      viewCounts: { pilot: 5, instrument: 8, quickview: 6, externalQuickview: 7 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 6, externalQuickview: 7, fixed: 19 },
     });
     expect(toCameraState([3, 4, 1, 5, 8, 6, 7])?.view).toEqual({
       type: 'externalQuickview',
       index: 1,
     });
+  });
+
+  it("reads the aircraft's fixed cameras (view type 5 in the fixed mode)", () => {
+    expect(toCameraState([5, 5, 13, 5, 8, 6, 7, 19])).toMatchObject({
+      mode: 'fixed',
+      view: { type: 'fixed', index: 13 },
+    });
+    expect(toCameraState([2, 5, 13, 5, 8, 6, 7, 19])?.view).toBeNull();
   });
 
   it('shows no view outside the view type mode, and other modes as other', () => {
@@ -47,6 +55,7 @@ describe('camera read-back', () => {
       instrument: 0,
       quickview: 0,
       externalQuickview: 0,
+      fixed: 0,
     });
   });
 
@@ -83,6 +92,12 @@ describe('camera commands', () => {
     expect(translateCameraCommand({ type: 'camera.reset' }, null)).toEqual([
       set('CAMERA REQUEST ACTION', 1),
     ]);
+  });
+
+  it('switches to the fixed mode to pick an aircraft camera', () => {
+    expect(
+      translateCameraCommand({ type: 'camera.selectView', view: 'fixed', index: 13 }, cockpit),
+    ).toEqual([set('CAMERA STATE', 5), view(5, 13)]);
   });
 
   it('composes into the A32NX mapping', () => {

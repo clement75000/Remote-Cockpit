@@ -18,7 +18,7 @@ export const isSelectableCameraMode = (mode: CameraMode): mode is SelectableCame
 
 /** The mode a view type lives in. */
 export const cameraViewMode = (type: CameraViewType): SelectableCameraMode =>
-  type === 'externalQuickview' ? 'external' : 'cockpit';
+  type === 'externalQuickview' ? 'external' : type === 'fixed' ? 'fixed' : 'cockpit';
 
 export interface CameraView {
   readonly type: CameraViewType;

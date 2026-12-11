@@ -101,6 +101,7 @@ export const ICONS = {
   cameraInstruments: Gauge20Regular,
   cameraQuickviews: Eye20Regular,
   cameraExternal: Airplane20Regular,
+  cameraFixed: Video20Regular,
   cameraTravel: VideoClip20Regular,
   transponder: NumberSymbolSquare20Regular,
   flightPlan: List20Regular,

@@ -151,7 +151,7 @@ describe('camera models', () => {
     const groups = targetGroups({
       mode: 'cockpit',
       view: null,
-      viewCounts: { pilot: 5, instrument: 2, quickview: 0, externalQuickview: 1 },
+      viewCounts: { pilot: 5, instrument: 2, quickview: 0, externalQuickview: 1, fixed: 0 },
     });
     expect(groups.map((group) => [group.title, group.targets.length])).toEqual([
       ['Cockpit seats', 4],
@@ -163,7 +163,7 @@ describe('camera models', () => {
     const menu = {
       mode: 'other' as const,
       view: null,
-      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 0 },
     };
     expect(currentTarget(menu)).toBeNull();
   });

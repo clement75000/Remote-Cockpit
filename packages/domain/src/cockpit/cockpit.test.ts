@@ -277,7 +277,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
   camera: {
     mode: 'cockpit',
     view: { type: 'pilot', index: 2 },
-    viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+    viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 0 },
   },
   ...overrides,
 });
@@ -1234,7 +1234,7 @@ describe('camera commands', () => {
     camera: {
       mode: 'external',
       view: { type: 'externalQuickview', index: 3 },
-      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 0 },
     },
   });
 
@@ -1291,7 +1291,7 @@ describe('camera travelling plans', () => {
     camera: {
       mode: 'other',
       view: null,
-      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 0 },
     },
   });
   const orbit: AircraftCommand = { type: 'camera.travel', plan: 'gateOrbit' };
