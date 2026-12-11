@@ -1,8 +1,10 @@
 import { mergeClasses } from '@fluentui/react-components';
 import { useId, type KeyboardEvent } from 'react';
 import { StepKey, useSettleFlash } from '@remote-cockpit/ui';
+import { useKnobTurn } from '../hooks/use-knob-turn';
 import type { ControlLifecycle } from '../models/command-lifecycle';
 import { fcuSegmentText, splitSteps, type FcuWindowView } from '../models/fcu';
+import { detentStep, turnText } from '../models/knob-turn';
 import { useFcuStyles } from './fcu-styles';
 import { SegmentDisplay } from './SegmentDisplay';
 
@@ -61,6 +63,13 @@ export function FcuWindow(props: FcuWindowProps) {
   const failed = lifecycle.status === 'failed' || lifecycle.status === 'rejected';
   const flash = useSettleFlash(lifecycle.status === 'pending', failed);
   const { coarse, fine } = splitSteps(view.steps);
+  const turn = useKnobTurn(
+    (detents) => {
+      onStep(detents * detentStep(view), false);
+    },
+    disabled,
+    haptics,
+  );
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
     const action = windowKey(event, view);
@@ -94,7 +103,12 @@ export function FcuWindow(props: FcuWindowProps) {
       aria-labelledby={titleId}
       className={mergeClasses(styles.window, lifecycleBorder(styles, lifecycle), flash)}
     >
-      <div className={styles.well}>
+      {/* The LCD is the knob for a finger: a vertical drag on it turns the knob (one command on lift). */}
+      <div
+        className={mergeClasses(styles.well, !disabled && styles.turnable)}
+        title={disabled ? undefined : 'Drag up or down to turn the knob'}
+        {...turn.handlers}
+      >
         {/* The LCD: legends printed above the digits, the mode not in use unlit. */}
         <h2 id={titleId} className={styles.legends}>
           {view.legends.map((legend) => (
@@ -121,7 +135,13 @@ export function FcuWindow(props: FcuWindowProps) {
           {view.managed ? <span className={styles.dot} aria-hidden="true" /> : null}
         </div>
       </div>
-      <span className={styles.actual}>{view.actual ? `actual ${view.actual}` : ' '}</span>
+      <span className={styles.actual}>
+        {turn.detents !== 0
+          ? `TURN ${turnText(view, turn.detents)}`
+          : view.actual
+            ? `actual ${view.actual}`
+            : ' '}
+      </span>
       {keys(coarse)}
       {keys(fine)}
       <div className={styles.stepRow}>
