@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { MemoryRouter, Routes } from 'react-router';
-import type { AircraftIdentityDto, SystemsDto } from '@remote-cockpit/shared';
+import type {
+  AircraftIdentityDto,
+  AircraftStateDto,
+  CommandLogDto,
+  SystemsDto,
+} from '@remote-cockpit/shared';
 import { AppProviders } from '../../../app/AppProviders';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { usePairingStore } from '../../../shared/state/pairing-store';
@@ -10,6 +15,7 @@ import { sectionRoutes } from '../../../test-utils/section-routes';
 import {
   addShortcut,
   currentTarget,
+  runningTravel,
   parseTargetKey,
   targetCommand,
   targetKey,
@@ -18,8 +24,9 @@ import {
   viewIndices,
 } from '../models/camera';
 import { useCameraShortcutsStore } from '../state/camera-shortcuts-store';
+import { useCameraTravelStore } from '../state/camera-travel-store';
 import { CameraSettings } from '../components/CameraSettings';
-import { AUTOFLIGHT, IDENTITY, SYSTEMS, log, position } from './fixtures';
+import { AUTOFLIGHT, IDENTITY, SYSTEMS, execution, log, position } from './fixtures';
 
 const WITH_CAMERA: NonNullable<AircraftIdentityDto> = {
   ...IDENTITY,
@@ -54,14 +61,19 @@ const saved = () =>
 
 function renderPage(
   path: string,
-  options: { identity?: AircraftIdentityDto; systems?: SystemsDto } = {},
+  options: {
+    identity?: AircraftIdentityDto;
+    systems?: SystemsDto;
+    state?: AircraftStateDto;
+    log?: CommandLogDto;
+  } = {},
 ) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData(queryKeys.aircraftIdentity(), options.identity ?? WITH_CAMERA);
-  queryClient.setQueryData(queryKeys.aircraftState(), position());
+  queryClient.setQueryData(queryKeys.aircraftState(), options.state ?? position());
   queryClient.setQueryData(queryKeys.autoflight(), AUTOFLIGHT);
   queryClient.setQueryData(queryKeys.systems(), options.systems ?? SYSTEMS);
-  queryClient.setQueryData(queryKeys.commandLog(), log());
+  queryClient.setQueryData(queryKeys.commandLog(), options.log ?? log());
   queryClient.setQueryData(queryKeys.cameraShortcuts(), {
     aircraft: AIRCRAFT,
     byCard: serverViews,
@@ -84,6 +96,7 @@ function renderPage(
 beforeEach(() => {
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
   useCameraShortcutsStore.setState({ follow: false, previous: null, local: {} });
+  useCameraTravelStore.setState({ holdSec: 6 });
   serverViews = {};
   fetchMock = vi.fn<Fetch>((url, init) => {
     if (url === '/api/v1/commands' && init?.method === 'POST')
@@ -140,7 +153,7 @@ describe('camera models', () => {
     const groups = targetGroups({
       mode: 'cockpit',
       view: null,
-      viewCounts: { pilot: 5, instrument: 2, quickview: 0, externalQuickview: 1 },
+      viewCounts: { pilot: 5, instrument: 2, quickview: 0, externalQuickview: 1, fixed: 0 },
     });
     expect(groups.map((group) => [group.title, group.targets.length])).toEqual([
       ['Cockpit seats', 4],
@@ -152,7 +165,7 @@ describe('camera models', () => {
     const menu = {
       mode: 'other' as const,
       view: null,
-      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 0 },
     };
     expect(currentTarget(menu)).toBeNull();
   });
@@ -186,6 +199,117 @@ describe('Cameras › VIEWS', () => {
   it('is unavailable when the cameras are not read', () => {
     renderPage('/camera/views', { systems: withCamera(null) });
     expect(screen.queryByRole('group', { name: 'Camera mode' })).toBeNull();
+  });
+});
+
+describe('Cameras › VIEWS › TRAVELLING', () => {
+  const travelling = (plan: 'gateOrbit' | 'highOrbit', settledAt: number) =>
+    log(
+      execution({
+        command: { type: 'camera.travel', plan },
+        target: 'camera.travel',
+        status: 'confirmed',
+        settledAt,
+      }),
+    );
+  const sixDof = withCamera({ ...SYSTEMS.camera!, mode: 'other', view: null });
+
+  it('plays a plan that fits, and greys out the others with the reason', async () => {
+    renderPage('/camera/views');
+    const gate = screen.getByRole('button', { name: 'Gate orbit · 24 s' });
+    const high = screen.getByRole('button', { name: /^High orbit/ });
+    expect(high.hasAttribute('disabled')).toBe(true);
+    expect(high.getAttribute('title')).toBe('Only in flight.');
+    expect(screen.getByRole('button', { name: 'Stop' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(gate);
+    await waitFor(() => {
+      expect(posted()).toEqual([{ type: 'camera.travel', plan: 'gateOrbit' }]);
+    });
+  });
+
+  it('holds each shot as long as this device says, and links to that setting', async () => {
+    useCameraTravelStore.setState({ holdSec: 10 });
+    renderPage('/camera/views');
+    expect(screen.getByRole('button', { name: 'Gate orbit · 24 s' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Interior · 70 s' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([{ type: 'camera.travel', plan: 'interiorCuts', holdSec: 10 }]);
+    });
+    expect(screen.getByText(/hold each shot 10 s/)).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Change in settings' }).getAttribute('href')).toBe(
+      '/settings/preferences#cameras',
+    );
+  });
+
+  it('offers the flight plans in flight', () => {
+    renderPage('/camera/views', {
+      state: position({ onGround: false, groundSpeed: 250 }),
+    });
+    expect(screen.getByRole('button', { name: /^High orbit/ }).hasAttribute('disabled')).toBe(
+      false,
+    );
+    expect(screen.getByRole('button', { name: /^Gate orbit/ }).getAttribute('title')).toBe(
+      'Only on the ground.',
+    );
+  });
+
+  it('shows the playing plan with its time left, and STOP ends it', async () => {
+    renderPage('/camera/views', { systems: sixDof, log: travelling('gateOrbit', Date.now()) });
+    expect(
+      screen.getByRole('button', { name: 'Gate orbit · 24 s' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(screen.getByText(/^PLAYING Gate orbit · 2[34] s$/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([{ type: 'camera.stopTravel' }]);
+    });
+  });
+
+  it('knows a plan is playing only while the 6DOF camera shows', () => {
+    const camera = sixDof?.camera ?? null;
+    if (!camera) throw new Error('camera expected');
+    expect(runningTravel(travelling('gateOrbit', 1_000), camera, 11_000)).toMatchObject({
+      plan: { id: 'gateOrbit' },
+      remainingSec: 14,
+    });
+    expect(runningTravel(travelling('gateOrbit', 1_000), camera, 99_000)?.remainingSec).toBe(0);
+    expect(runningTravel(travelling('gateOrbit', 1_000), SYSTEMS.camera!, 2_000)).toBeNull();
+    expect(runningTravel(log(), camera, 2_000)).toBeNull();
+    // A view sequence plays while one of its views shows, and is over after its length.
+    const seat = {
+      ...camera,
+      mode: 'cockpit' as const,
+      view: { type: 'pilot' as const, index: 1 },
+    };
+    const interior = log(
+      execution({
+        command: { type: 'camera.travel', plan: 'interiorCuts' },
+        target: 'camera.travel',
+        status: 'confirmed',
+        settledAt: 1_000,
+      }),
+    );
+    expect(runningTravel(interior, seat, 11_000)?.remainingSec).toBe(32);
+    expect(runningTravel(interior, seat, 44_000)).toBeNull();
+    // Played with a 10 s hold, the sequence lasts 70 s.
+    const held = log(
+      execution({
+        command: { type: 'camera.travel', plan: 'interiorCuts', holdSec: 10 },
+        target: 'camera.travel',
+        status: 'confirmed',
+        settledAt: 1_000,
+      }),
+    );
+    expect(runningTravel(held, seat, 11_000)?.remainingSec).toBe(60);
+    expect(runningTravel(held, seat, 72_000)).toBeNull();
+    expect(runningTravel(interior, camera, 11_000)).toBeNull();
+    expect(
+      runningTravel(
+        log(execution({ command: { type: 'camera.stopTravel' }, target: 'camera.travel' })),
+        camera,
+        2_000,
+      ),
+    ).toBeNull();
   });
 });
 
@@ -282,5 +406,21 @@ describe('Settings › Cameras', () => {
     expect(useCameraShortcutsStore.getState().follow).toBe(true);
     fireEvent.click(follow);
     expect(useCameraShortcutsStore.getState().follow).toBe(false);
+  });
+
+  it('sets how long Fixed cuts and Interior hold each shot, within 2 to 30 s', () => {
+    render(
+      <AppProviders queryClient={new QueryClient()}>
+        <CameraSettings />
+      </AppProviders>,
+    );
+    const hold = screen.getByRole('slider', { name: /hold each shot 6 s/ });
+    fireEvent.change(hold, { target: { value: '12' } });
+    expect(useCameraTravelStore.getState().holdSec).toBe(12);
+    expect(screen.getByRole('slider', { name: /hold each shot 12 s/ })).toBeDefined();
+    useCameraTravelStore.getState().setHoldSec(90);
+    expect(useCameraTravelStore.getState().holdSec).toBe(30);
+    useCameraTravelStore.getState().setHoldSec(0.4);
+    expect(useCameraTravelStore.getState().holdSec).toBe(2);
   });
 });

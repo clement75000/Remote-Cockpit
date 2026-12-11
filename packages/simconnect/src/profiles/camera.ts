@@ -8,6 +8,7 @@ import {
   type CameraState,
   type CameraViewType,
   type SelectableCameraMode,
+  type Vec3,
 } from '@remote-cockpit/domain';
 import type { SimVarDefinition, SimVarValue } from '../session';
 import type { CockpitMapping, SimAction } from './aircraft-profile';
@@ -35,12 +36,13 @@ export const CAMERA_STATE_VALUES = {
   showcase: 9,
 } as const satisfies Readonly<Record<SelectableCameraMode, number>>;
 
-/** `CAMERA VIEW TYPE AND INDEX:0` values (0 = none, 5 = showcase views). */
+/** `CAMERA VIEW TYPE AND INDEX:0` values (0 = none; 5 = the aircraft's fixed cameras, found live). */
 export const CAMERA_VIEW_TYPE_VALUES = {
   pilot: 1,
   instrument: 2,
   quickview: 3,
   externalQuickview: 4,
+  fixed: 5,
 } as const satisfies Readonly<Record<CameraViewType, number>>;
 
 export const CAMERA_SIMVARS: readonly SimVarDefinition[] = [
@@ -89,12 +91,13 @@ export function toCameraState(values: readonly SimVarValue[]): CameraState | nul
     mode,
     view:
       type !== null && mode === cameraViewMode(type) ? { type, index: Math.max(0, index) } : null,
-    // In `CAMERA_SIMVARS` order: pilot, instrument, quickview, external quickview.
+    // In `CAMERA_SIMVARS` order: pilot, instrument, quickview, external quickview, fixed.
     viewCounts: {
       pilot: count(maxima[0]),
       instrument: count(maxima[1]),
       quickview: count(maxima[2]),
       externalQuickview: count(maxima[3]),
+      fixed: count(maxima[4]),
     },
   };
 }
@@ -111,9 +114,22 @@ const write = (name: string, value: number): SimAction => ({
   value,
 });
 
+/**
+ * The pilot's eye in the aircraft frame (x right, y up, z forward, metres from the reference
+ * point) for an A320-size aircraft: measured live on the A32NX, an orbit centred 15 m behind the
+ * eye circles the middle of the aircraft.
+ */
+export const DEFAULT_CAMERA_EYEPOINT: Vec3 = [0, 2.5, 15];
+
+export interface CameraOptions {
+  /** The pilot's eye in the aircraft frame, for travelling plans. */
+  readonly eyepoint?: Vec3;
+}
+
 export function translateCameraCommand(
   command: CameraCommand,
   current: CameraState | null,
+  options: CameraOptions = {},
 ): readonly SimAction[] {
   switch (command.type) {
     case 'camera.setMode':
@@ -133,6 +149,18 @@ export function translateCameraCommand(
     }
     case 'camera.reset':
       return [write(REQUEST_ACTION, RESET_ACTIVE_CAMERA)];
+    case 'camera.travel':
+      return [
+        {
+          kind: 'cameraTravel',
+          plan: command.plan,
+          eyepoint: options.eyepoint ?? DEFAULT_CAMERA_EYEPOINT,
+          restore: current,
+          ...(command.holdSec === undefined ? {} : { holdSec: command.holdSec }),
+        },
+      ];
+    case 'camera.stopTravel':
+      return [{ kind: 'cameraTravelStop' }];
     default:
       return assertNever(command);
   }
@@ -142,7 +170,7 @@ export function translateCameraCommand(
  * Adds the simulator cameras to an aircraft's flight deck mapping: the camera variables are read
  * after the aircraft's, and camera commands never reach the aircraft translation.
  */
-export function withCamera(mapping: CockpitMapping): CockpitMapping {
+export function withCamera(mapping: CockpitMapping, options: CameraOptions = {}): CockpitMapping {
   const own = mapping.variables.length;
   return {
     variables: [...mapping.variables, ...CAMERA_SIMVARS],
@@ -152,7 +180,7 @@ export function withCamera(mapping: CockpitMapping): CockpitMapping {
     },
     translate: (command, current, raw) =>
       isCameraCommand(command)
-        ? translateCameraCommand(command, current.camera)
+        ? translateCameraCommand(command, current.camera, options)
         : mapping.translate(command, current, raw.slice(0, own)),
   };
 }

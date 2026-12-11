@@ -696,6 +696,8 @@ export function translateA32nxCommand(
     case 'camera.setMode':
     case 'camera.selectView':
     case 'camera.reset':
+    case 'camera.travel':
+    case 'camera.stopTravel':
       return []; // simulator cameras: `withCamera` translates them
     default:
       return assertNever(command);

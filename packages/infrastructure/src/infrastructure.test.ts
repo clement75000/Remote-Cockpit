@@ -8,7 +8,14 @@ import {
   ManualScheduler,
   describeSimulatorProviderContract,
 } from '@remote-cockpit/application/testing';
-import { classifyFlightRegime, timestamp, type AircraftState } from '@remote-cockpit/domain';
+import {
+  CAMERA_TRAVEL_PLAN_BY_ID,
+  classifyFlightRegime,
+  timestamp,
+  travelPlanDurationSec,
+  type AircraftState,
+  type CockpitState,
+} from '@remote-cockpit/domain';
 import { NodeCrypto } from './node-crypto';
 import { JsonFileDeviceRepository } from './json-file-device-repository';
 import { MockSimulatorProvider } from './mock-simulator/mock-simulator-provider';
@@ -118,6 +125,39 @@ describe('MockSimulatorProvider', () => {
     const climbing = samples.at(-1);
     expect(climbing?.position.altitudeMsl).toBeGreaterThan(1_000);
     expect(climbing?.position.onGround).toBe(false);
+  });
+
+  it('gives the pilot view back when a travelling plan is over', async () => {
+    const clock = new ManualClock();
+    const scheduler = new ManualScheduler(clock);
+    const provider = new MockSimulatorProvider({ scheduler, clock, sampleRateHz: 10 });
+    let camera: CockpitState['camera'] = null;
+    provider.onEvent((event) => {
+      if (event.type === 'aircraft.cockpitSampled') camera = event.state.camera;
+    });
+    await provider.connect();
+    await provider.execute({ type: 'camera.travel', plan: 'gateOrbit' });
+    scheduler.advance(500);
+    expect(camera).toMatchObject({ mode: 'other' });
+    scheduler.advance(travelPlanDurationSec(CAMERA_TRAVEL_PLAN_BY_ID.gateOrbit) * 1_000);
+    expect(camera).toMatchObject({ mode: 'cockpit', view: { type: 'pilot', index: 2 } });
+  });
+
+  it('ends a plan of held shots after the hold time the pilot set', async () => {
+    const clock = new ManualClock();
+    const scheduler = new ManualScheduler(clock);
+    const provider = new MockSimulatorProvider({ scheduler, clock, sampleRateHz: 10 });
+    let camera: CockpitState['camera'] = null;
+    provider.onEvent((event) => {
+      if (event.type === 'aircraft.cockpitSampled') camera = event.state.camera;
+    });
+    await provider.connect();
+    await provider.execute({ type: 'camera.travel', plan: 'fixedCuts', holdSec: 3 });
+    const shots = CAMERA_TRAVEL_PLAN_BY_ID.fixedCuts.segments.length;
+    scheduler.advance((shots * 3 - 1) * 1_000);
+    expect(camera).toMatchObject({ mode: 'other' });
+    scheduler.advance(1_500);
+    expect(camera).toMatchObject({ mode: 'cockpit', view: { type: 'pilot', index: 2 } });
   });
 
   it('stops sampling after disconnect', async () => {

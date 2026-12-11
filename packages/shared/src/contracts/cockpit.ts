@@ -154,10 +154,38 @@ export const CAMERA_MODES = [
 export const cameraModeSchema = z.enum(CAMERA_MODES);
 /**
  * The view families inside a mode: `pilot` (seats), `instrument` (panel close-ups) and
- * `quickview` (front/side/rear) in the cockpit; `externalQuickview` around the aircraft.
+ * `quickview` (front/side/rear) in the cockpit; `externalQuickview` around the aircraft; `fixed`:
+ * the aircraft's own fixed cameras (passenger windows, wing, gear…), in the fixed mode.
  */
-export const CAMERA_VIEW_TYPES = ['pilot', 'instrument', 'quickview', 'externalQuickview'] as const;
+export const CAMERA_VIEW_TYPES = [
+  'pilot',
+  'instrument',
+  'quickview',
+  'externalQuickview',
+  'fixed',
+] as const;
 export const cameraViewTypeSchema = z.enum(CAMERA_VIEW_TYPES);
+/**
+ * Camera travelling plans (ADR-0024): cinematic moves around the aircraft, played by the server
+ * with the simulator's 6DOF camera. The catalogue (paths, conditions) is in the domain.
+ */
+export const CAMERA_TRAVEL_PLANS = [
+  'gateOrbit',
+  'craneReveal',
+  'taxiRoadside',
+  'taxiFollow',
+  'highOrbit',
+  'wingView',
+  'headOnPass',
+  'airFlyby',
+  'tailChase',
+  'approachArc',
+  'gearBelly',
+  'approachHang',
+  'fixedCuts',
+  'interiorCuts',
+] as const;
+export const cameraTravelPlanSchema = z.enum(CAMERA_TRAVEL_PLANS);
 export const flapsPositionSchema = z.enum(['0', '1', '2', '3', 'full']);
 export const gearLegPositionSchema = z.enum(['up', 'transit', 'down']);
 export const DISPLAY_IDS = [

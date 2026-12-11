@@ -1,10 +1,14 @@
-import { Body1, Switch } from '@fluentui/react-components';
+import { Body1, Field, Slider, Switch } from '@fluentui/react-components';
+import { TRAVEL_HOLD_MAX_SEC, TRAVEL_HOLD_MIN_SEC } from '@remote-cockpit/domain';
 import { useCameraShortcutsStore } from '../state/camera-shortcuts-store';
+import { useCameraTravelStore } from '../state/camera-travel-store';
 
-/** Settings › Preferences › Cameras: how card camera shortcuts behave. */
+/** Settings › Preferences › Cameras: card camera shortcuts, and the travelling plans' hold time. */
 export function CameraSettings() {
   const follow = useCameraShortcutsStore((state) => state.follow);
   const setFollow = useCameraShortcutsStore((state) => state.setFollow);
+  const holdSec = useCameraTravelStore((state) => state.holdSec);
+  const setHoldSec = useCameraTravelStore((state) => state.setHoldSec);
   return (
     <>
       <Body1 as="p">
@@ -18,6 +22,21 @@ export function CameraSettings() {
           setFollow(data.checked);
         }}
       />
+      <Field
+        label={`Fixed views: hold each shot ${String(holdSec)} s`}
+        hint="Travelling plans Fixed cuts and Interior (CAM › VIEWS)."
+      >
+        <Slider
+          min={TRAVEL_HOLD_MIN_SEC}
+          max={TRAVEL_HOLD_MAX_SEC}
+          step={1}
+          value={holdSec}
+          aria-valuetext={`${String(holdSec)} seconds`}
+          onChange={(_event, data) => {
+            setHoldSec(data.value);
+          }}
+        />
+      </Field>
     </>
   );
 }

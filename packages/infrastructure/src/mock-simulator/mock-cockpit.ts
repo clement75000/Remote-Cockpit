@@ -10,6 +10,7 @@ import {
   percent,
   trimAngle,
   cameraViewMode,
+  CAMERA_TRAVEL_PLAN_BY_ID,
   type AircraftCommand,
   type CockpitState,
   type EfisSide,
@@ -251,7 +252,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
     camera: {
       mode: 'cockpit',
       view: { type: 'pilot', index: 2 },
-      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 19 },
     },
   };
 }
@@ -650,6 +651,21 @@ export function applyMockCommand(
         : state;
     case 'camera.reset':
       return state;
+    // A travelling move shows as the 6DOF camera ('other') until stopped, a view sequence as its
+    // first view; the mock does not fly the camera, and STOP brings back the pilot's seat.
+    case 'camera.travel': {
+      if (!state.camera) return state;
+      const first = CAMERA_TRAVEL_PLAN_BY_ID[command.plan].views?.[0]?.view;
+      return with_({
+        camera: first
+          ? { ...state.camera, mode: cameraViewMode(first.type), view: first }
+          : { ...state.camera, mode: 'other', view: null },
+      });
+    }
+    case 'camera.stopTravel':
+      return state.camera
+        ? with_({ camera: { ...state.camera, mode: 'cockpit', view: { type: 'pilot', index: 2 } } })
+        : state;
     case 'ecam.press':
       // The simulated aircraft is always in takeoff configuration: the test passes.
       if (command.button === 'toConfig') return with_({ toConfigNormal: true });
