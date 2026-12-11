@@ -201,15 +201,17 @@ This is one data table in code (`phase-profile.ts`, §10.3), not logic scattered
 | ----------- | ----------------------------- | ------------------------------------------------- | --------------------------------- | -------------------------- |
 | COLD & DARK | Power state (BAT/EXT/APU)     | Batteries ON · EXT PWR · Load SimBrief OFP        | OVHD · BRIEF · W&B · SERVICES     | COCKPIT PREP               |
 | TURNAROUND  | Loadsheet + fuel summary      | Send loadsheet · Compute T/O PERF · Doors         | W&B · PERF · SERVICES · CHECKLIST | BEFORE START               |
-| PUSHBACK    | Engine start state            | ENG MODE IGN/START · ENG 1/2 MASTER · Beacon      | ENG · TAXI · CHECKLIST · RADIO    | BEFORE START → AFTER START |
-| TAXI        | Taxi route + next hold short  | Enter clearance · Flaps T/O · Brake check         | TAXI · CHECKLIST · RADIO · FCU    | AFTER START / TAXI         |
-| TAKEOFF     | V-speeds + FLEX (from PERF)   | — (no suggestions: sterile phase)                 | FCU · RADIO · CHECKLIST · MAP     | BEFORE TAKEOFF             |
+| PUSHBACK    | Engine start state            | ENG MODE IGN/START · ENG 1/2 MASTER · Beacon      | SERVICES · ENG · OVHD · CHECKLIST | BEFORE START → AFTER START |
+| TAXI        | Taxi route + next hold short  | Enter clearance · Flaps T/O · Brake check         | TAXI · LIGHTS · F/CTL · CHECKLIST | AFTER START / TAXI         |
+| TAKEOFF     | V-speeds + FLEX (from PERF)   | — (no suggestions: sterile phase)                 | F/CTL · FCU · LIGHTS · CHECKLIST  | BEFORE TAKEOFF             |
 | CLIMB       | Autoflight state + next ALT   | Set ALT · Lights at FL100                         | FCU · MAP · F-PLN · RADIO         | AFTER TAKEOFF / CLIMB      |
 | CRUISE      | Progress: ETA, distance, fuel | Prepare arrival · Landing PERF · Destination ATIS | FCU · F-PLN · WX · ATIS           | (none due)                 |
 | DESCENT     | VNAV: TOD and deviation       | Descend · Brief approach                          | FCU · VNAV · F-PLN · RADIO        | APPROACH                   |
-| APPROACH    | Autoflight + LOC/APPR state   | APPR · Landing gear · Flaps                       | FCU · RADIO · CHECKLIST · MAP     | LANDING                    |
-| LANDING     | Autobrake + landing distance  | — (sterile phase)                                 | FCU · CHECKLIST · TAXI · RADIO    | LANDING                    |
+| APPROACH    | Autoflight + LOC/APPR state   | APPR · Landing gear · Flaps                       | FCU · F/CTL · LIGHTS · CHECKLIST  | LANDING                    |
+| LANDING     | Autobrake + landing distance  | — (sterile phase)                                 | F/CTL · FCU · TAXI · CHECKLIST    | LANDING                    |
 | PARKING     | Block time and fuel used      | Doors · Engines off · New flight                  | SERVICES · CHECKLIST · OVHD · W&B | PARKING / SECURING         |
+
+**Status strip quick keys.** The strip's four quick keys follow the phase too (`quickKeys` in `phase-profile.ts`): the pages the phase's flows work on, one tap from any page, for example F/CTL · FCU · LIGHTS · EFIS at takeoff. They never repeat the checklist and COM1 keys, which the strip already has. Before the phase is known they are FCU · MAP · EFIS · TAXI. A click count of a full flight found that most page changes went to a page that was neither a quick key nor a shortcut of its phase, F/CTL above all.
 
 **Sterile phases (TAKEOFF, LANDING):** the dashboard drops its NEXT list and its secondary widgets. It keeps only the state, the checklist line and the alerts. Fewer things on screen during the highest-workload seconds.
 
@@ -503,10 +505,12 @@ Design goal: the pilot understands SPD, HDG/TRK, ALT, V/S-FPA, FD, A/THR, AP1/2,
   - The mode legends above the value (SPD/MACH, HDG/TRK, V/S/FPA) light the active one in `fg-primary` and dim the other, as on the real LCD.
   - Below the value, in `readout-l` `fg-secondary`, is the **aircraft's actual value** ("IAS 251"), labelled, so it is never mistaken for the target (fixes A7).
 - **Step keys:** coarse keys on the top row (±10, ±1000, ±500) and fine keys below, 64 px, monospace. **Long press auto-repeats** with acceleration: 400 ms delay, then a step every 120 ms, and coarse steps after 2 s. A quick series of taps accumulates on the pending target (the current `pendingTarget` logic).
-- **Rotary gesture (enhancement):**
-  - A vertical drag on the window turns the knob, one detent per 12 px, with a haptic tick.
+- **Rotary gesture (`models/knob-turn.ts`, `hooks/use-knob-turn.ts`):**
+  - A vertical drag on the window turns the knob, up clockwise, one detent per 12 px, with a haptic tick. One detent is the window's coarse step (±10 kt, ±0.05 M, ±10°, ±1000 ft, ±500 ft/min).
+  - A fast drag (0.6 px/ms or more) counts four times its travel, like the knob's own acceleration: 5000 ft to FL350 is one flick instead of 30 taps.
+  - The window shows **TURN +12000** while the finger moves, and **one command** goes when it lifts, so a long turn never floods the aircraft. A cancelled gesture sends nothing.
   - It is an _addition_; the keys remain for accessibility and precision.
-  - Horizontal drags are ignored, so swipes don't turn knobs by accident.
+  - Horizontal drags are ignored (`touch-action: pan-x`), so swipes don't turn knobs by accident.
 - **PUSH / PULL** carry their **effect hint** under them (`MNGD` / `SEL`, and for ALT `MNGD` / `OP`), in `label-caption`. This answers "what does pull do here" without documentation.
 - **Autoflight row:**
   - 72 px critical targets in glareshield order: LOC, AP1, AP2, A/THR, EXPED, APPR. The spacing between AP2 and A/THR reproduces the real gap, so position memory works.
