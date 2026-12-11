@@ -170,11 +170,20 @@ export function runningTravel(
   camera: CameraDto,
   now: number,
 ): RunningTravel | null {
-  if (camera.mode !== 'other' || !log) return null;
+  if (!log) return null;
   const last = log.recent.find((c) => c.target === 'camera.travel');
   if (last?.command.type !== 'camera.travel' || last.status !== 'confirmed') return null;
   const plan = CAMERA_TRAVEL_PLAN_BY_ID[last.command.plan];
+  // A move shows the 6DOF camera ('other'); a view sequence one of its own views.
+  const showing = plan.views
+    ? plan.views.some(
+        ({ view }) => camera.view?.type === view.type && camera.view.index === view.index,
+      )
+    : camera.mode === 'other';
+  if (!showing) return null;
   const started = last.settledAt ?? last.submittedAt;
   const remainingMs = started + travelPlanDurationSec(plan) * 1000 - now;
+  // A sequence often ends on the view it started from: past its length, it is over.
+  if (plan.views && remainingMs <= 0) return null;
   return { plan, remainingSec: Math.max(0, Math.ceil(remainingMs / 1000)) };
 }

@@ -1287,13 +1287,12 @@ describe('camera commands', () => {
 });
 
 describe('camera travelling plans', () => {
-  const playing = cockpit({
-    camera: {
-      mode: 'other',
-      view: null,
-      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 0 },
-    },
-  });
+  const sixDof = {
+    mode: 'other',
+    view: null,
+    viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 19 },
+  } as const;
+  const playing = cockpit({ camera: sixDof });
   const orbit: AircraftCommand = { type: 'camera.travel', plan: 'gateOrbit' };
   const stop: AircraftCommand = { type: 'camera.stopTravel' };
 
@@ -1328,8 +1327,26 @@ describe('camera travelling plans', () => {
     expect(
       operationalRejection(orbit, onGround({ cockpit: cockpit({ camera: null }) }))?.code,
     ).toBe('CAMERA_NOT_AVAILABLE');
-    expect(operationalRejection(stop, onGround())?.code).toBe('NO_TRAVEL_RUNNING');
+    const instrument = cockpit({
+      camera: { ...sixDof, mode: 'cockpit', view: { type: 'instrument', index: 3 } },
+    });
+    expect(operationalRejection(stop, onGround({ cockpit: instrument }))?.code).toBe(
+      'NO_TRAVEL_RUNNING',
+    );
     expect(operationalRejection(stop, onGround({ cockpit: playing }))).toBeNull();
+    const captain = cockpit({
+      camera: { ...sixDof, mode: 'cockpit', view: { type: 'pilot', index: 1 } },
+    });
+    // A view sequence may be playing while one of its views shows (the captain's seat included).
+    expect(operationalRejection(stop, onGround({ cockpit: captain }))).toBeNull();
+    const window = cockpit({
+      camera: { ...sixDof, mode: 'fixed', view: { type: 'fixed', index: 13 } },
+    });
+    expect(operationalRejection(stop, onGround({ cockpit: window }))).toBeNull();
+    // A sequence is read back on its first view.
+    const interior: AircraftCommand = { type: 'camera.travel', plan: 'interiorCuts' };
+    expect(expectedReadback(interior, onGround().cockpit)(captain)).toBe(true);
+    expect(expectedReadback(interior, onGround().cockpit)(window)).toBe(false);
   });
 });
 

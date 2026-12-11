@@ -12,7 +12,12 @@ import {
 } from './cockpit-state';
 import type { AircraftCommand, AutoflightButton } from './commands';
 import { MAX_CAMERA_VIEW_INDEX } from './camera';
-import { CAMERA_TRAVEL_PLAN_BY_ID, travelPlanMismatch } from './camera-travel';
+import {
+  CAMERA_TRAVEL_PLAN_BY_ID,
+  isSequenceView,
+  travelPlanMismatch,
+  travelViewsMissing,
+} from './camera-travel';
 import { validTugFactor } from './pushback';
 
 /** Why a command was refused before reaching the aircraft. */
@@ -427,12 +432,15 @@ export function operationalRejection(
           'CAMERA_NOT_AVAILABLE',
           'No aircraft in the simulator: load a flight before using the cameras.',
         );
-      const mismatch = travelPlanMismatch(CAMERA_TRAVEL_PLAN_BY_ID[command.plan], context);
+      const plan = CAMERA_TRAVEL_PLAN_BY_ID[command.plan];
+      const mismatch =
+        travelPlanMismatch(plan, context) ?? travelViewsMissing(plan, cockpit.camera);
       return mismatch ? reject('TRAVEL_PLAN_NOT_NOW', mismatch) : null;
     }
     case 'camera.stopTravel':
-      // A travel shows as the 6DOF camera ('other'); anything else has nothing to stop.
-      return cockpit.camera?.mode === 'other'
+      // A move shows as the 6DOF camera ('other'), a view sequence as one of its views; anything
+      // else has nothing to stop.
+      return cockpit.camera?.mode === 'other' || isSequenceView(cockpit.camera?.view ?? null)
         ? null
         : reject('NO_TRAVEL_RUNNING', 'No travelling plan is playing.');
     case 'loading.loadsheet':

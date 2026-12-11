@@ -2,6 +2,7 @@ import { assertNever } from '@remote-cockpit/shared';
 import type { CockpitState } from './cockpit-state';
 import type { AircraftCommand, AutoflightButton } from './commands';
 import { cameraViewMode, sameCameraView } from './camera';
+import { CAMERA_TRAVEL_PLAN_BY_ID } from './camera-travel';
 import { TUG_FACTOR_TOLERANCE } from './pushback';
 
 /** True once the aircraft shows the state a command asked for. */
@@ -406,9 +407,13 @@ export function expectedReadback(
     case 'camera.reset':
       // Recentring changes nothing the state shows: done once the simulator took it.
       return () => true;
-    case 'camera.travel':
-      // The 6DOF camera reads as no selectable mode.
-      return ({ camera }) => camera?.mode === 'other';
+    case 'camera.travel': {
+      // A view sequence starts on its first view; a move's 6DOF camera reads as no selectable mode.
+      const first = CAMERA_TRAVEL_PLAN_BY_ID[command.plan].views?.[0]?.view ?? null;
+      return first
+        ? ({ camera }) => camera !== null && sameCameraView(camera.view, first)
+        : ({ camera }) => camera?.mode === 'other';
+    }
     case 'camera.stopTravel':
       return ({ camera }) => camera !== null && camera.mode !== 'other';
     case 'groundService.toggle':

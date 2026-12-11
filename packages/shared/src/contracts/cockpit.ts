@@ -183,6 +183,7 @@ export const CAMERA_TRAVEL_PLANS = [
   'gearBelly',
   'approachHang',
   'fixedCuts',
+  'interiorCuts',
 ] as const;
 export const cameraTravelPlanSchema = z.enum(CAMERA_TRAVEL_PLANS);
 export const flapsPositionSchema = z.enum(['0', '1', '2', '3', 'full']);

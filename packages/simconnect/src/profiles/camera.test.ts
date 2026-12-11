@@ -135,6 +135,36 @@ describe('camera through the transport', () => {
     ]);
   });
 
+  it('writes the view again once a camera mode change has completed', async () => {
+    const connector = new FakeSimConnectConnector();
+    const scheduler = new ManualScheduler(new ManualClock(5_000));
+    const transport = new SimConnectTransport({
+      connector,
+      clock: new ManualClock(5_000),
+      scheduler,
+    });
+    await transport.start();
+    const session = connector.session;
+    session.push('TITLE', ['FlyByWire A320neo (LEAP)']);
+    session.push(A32NX_COCKPIT_FIRST_VARIABLE, [...a32nxCockpitValues(), ...cockpitPilot]);
+    await transport.execute({ type: 'camera.selectView', view: 'fixed', index: 13 });
+    const window = {
+      kind: 'writeTogether',
+      writes: [
+        { name: 'CAMERA VIEW TYPE AND INDEX:0', value: 5 },
+        { name: 'CAMERA VIEW TYPE AND INDEX:1', value: 13 },
+      ],
+    };
+    expect(session.actions).toEqual([{ kind: 'write', name: 'CAMERA STATE', value: 5 }, window]);
+    scheduler.advance(1_000);
+    expect(session.actions).toEqual([
+      { kind: 'write', name: 'CAMERA STATE', value: 5 },
+      window,
+      window,
+      window,
+    ]);
+  });
+
   it('keeps the aircraft state when the camera values are missing', () => {
     const state = sampleCockpitState();
     const mapping = withCamera({
@@ -236,6 +266,64 @@ describe('camera travelling plans through the transport', () => {
     at(10, 1_030); // the simulator's 24 s are over
     expect(session.camera6dof).toHaveLength(2);
     expect(session.actions).toHaveLength(2); // the view comes back
+  });
+
+  it('plays a view sequence: each view in turn, then the view from before', async () => {
+    const { transport, session, camera, clock } = await setup();
+    const at = (wallMs: number, simSec: number) => {
+      clock.advance(wallMs);
+      session.push('PLANE ALT ABOVE GROUND', [...pose, simSec]);
+    };
+    const seat = (index: number) => ({
+      kind: 'writeTogether',
+      writes: [
+        { name: 'CAMERA VIEW TYPE AND INDEX:0', value: 1 },
+        { name: 'CAMERA VIEW TYPE AND INDEX:1', value: index },
+      ],
+    });
+    await transport.execute({ type: 'camera.travel', plan: 'interiorCuts' });
+    at(0, 100);
+    expect(session.actions).toEqual([seat(1)]);
+    camera([2, 1, 1, 5, 8, 6, 7, 19]);
+    at(6_000, 106);
+    // The simulator shows seat 3 for seat 4: that is the view now, not the pilot's choice.
+    camera([2, 1, 3, 5, 8, 6, 7, 19]);
+    at(2_000, 108);
+    at(4_000, 112);
+    expect(session.actions.slice(1)).toEqual([
+      seat(4),
+      { kind: 'write', name: 'CAMERA STATE', value: 5 },
+      {
+        kind: 'writeTogether',
+        writes: [
+          { name: 'CAMERA VIEW TYPE AND INDEX:0', value: 5 },
+          { name: 'CAMERA VIEW TYPE AND INDEX:1', value: 13 },
+        ],
+      },
+    ]);
+    camera([5, 5, 13, 5, 8, 6, 7, 19]); // passenger window over the engine
+    at(100, 142); // over: back to seat 2, as before the sequence
+    expect(session.actions.slice(4)).toEqual([
+      { kind: 'write', name: 'CAMERA STATE', value: 2 },
+      seat(2),
+    ]);
+    expect(session.camera6dof).toEqual([]);
+  });
+
+  it('ends a view sequence without giving the view back when the pilot picks another', async () => {
+    const { transport, session, camera, clock } = await setup();
+    const at = (wallMs: number, simSec: number) => {
+      clock.advance(wallMs);
+      session.push('PLANE ALT ABOVE GROUND', [...pose, simSec]);
+    };
+    await transport.execute({ type: 'camera.travel', plan: 'interiorCuts' });
+    at(0, 100);
+    camera([2, 1, 1, 5, 8, 6, 7, 19]); // the captain's seat shows
+    at(2_000, 102); // settled
+    camera([3, 4, 1, 5, 8, 6, 7, 19]); // the pilot picks an external view in the simulator
+    at(100, 102.1);
+    at(6_000, 108);
+    expect(session.actions).toHaveLength(1);
   });
 
   it('ends without giving the view back when the pilot picks another camera', async () => {

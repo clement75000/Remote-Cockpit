@@ -11,6 +11,11 @@ import {
   CAMERA_TRAVEL_PLAN_BY_ID,
   createTravelRun,
   isSelectableCameraMode,
+  isViewSequence,
+  sameCameraView,
+  travelViewAt,
+  type CameraTravelPlan,
+  type CameraView,
   type AircraftCommand,
   type CameraState,
   type CockpitState,
@@ -57,6 +62,11 @@ interface RunningTravel {
     readonly cancelFallback: Cancel;
   } | null;
 }
+
+/** After a camera mode change, the view is written again at these delays (see `perform`). */
+const CAMERA_VIEW_REWRITE_MS = [300, 900] as const;
+const CAMERA_STATE_SIMVAR = 'CAMERA STATE';
+const CAMERA_VIEW_TYPE_SIMVAR = 'CAMERA VIEW TYPE AND INDEX:0';
 
 /** How long an ending travel waits for its next frame before writing the view anyway. */
 const TRAVEL_END_FALLBACK_MS = 500;
@@ -189,7 +199,12 @@ export class SimConnectTransport implements StateTransport {
     // A travel chained on a running one gives back the view from before the first.
     const restore = this.travel ? this.travel.restore : action.restore;
     this.endTravel(false);
-    const run = createTravelRun(CAMERA_TRAVEL_PLAN_BY_ID[action.plan]);
+    const plan = CAMERA_TRAVEL_PLAN_BY_ID[action.plan];
+    if (isViewSequence(plan)) {
+      this.startViewSequence(session, plan, restore);
+      return;
+    }
+    const run = createTravelRun(plan);
     const [ex, ey, ez] = action.eyepoint;
     const startedAt = this.options.clock.now();
     // Plans are timed by the simulator's clock of each frame. Timed by when the data arrives
@@ -223,6 +238,66 @@ export class SimConnectTransport implements StateTransport {
         }
         const [x, y, z] = camera.position;
         session.setCamera6dof(x - ex, y - ey, z - ez, camera.pitch, 0, camera.heading);
+      },
+    );
+    this.travel = { restore, unsubscribe, ending: null };
+  }
+
+  /**
+   * Plays a sequence of the simulator's own views (ADR-0024): each is written when its turn
+   * comes, timed by the simulator's clock like a move. If the camera stops showing the view
+   * written (the pilot picked another), the sequence just ends: the pilot chose that view.
+   */
+  private startViewSequence(
+    session: SimConnectSession,
+    plan: CameraTravelPlan,
+    restore: CameraState | null,
+  ): void {
+    const startedAt = this.options.clock.now();
+    let simStart: number | null = null;
+    let shown = -1;
+    let writtenAt = 0;
+    // The view the simulator settled on after the last write: it may differ from the one asked
+    // (found live: the A32NX has no seat 5 and shows seat 4).
+    let settled: CameraView | null = null;
+    const unsubscribe = session.subscribe(
+      TRAVEL_POSE_SIMVARS,
+      { kind: 'frames', every: 1 },
+      (values) => {
+        if (this.travel?.ending) {
+          this.finishTravel();
+          return;
+        }
+        const now = this.options.clock.now();
+        const simTime = travelSimTime(values);
+        if (simTime !== null) simStart ??= simTime;
+        const elapsedSec =
+          simTime !== null && simStart !== null ? simTime - simStart : (now - startedAt) / 1000;
+        const at = travelViewAt(plan, elapsedSec);
+        if (!at) {
+          this.endTravel(true);
+          return;
+        }
+        const camera = this.cockpit?.camera ?? null;
+        if (shown >= 0 && now - writtenAt > TRAVEL_START_GRACE_MS) {
+          const view = camera?.view ?? null;
+          settled ??= view;
+          if (!sameCameraView(view, settled)) {
+            this.endTravel(false);
+            return;
+          }
+        }
+        if (at.index === shown) return;
+        shown = at.index;
+        settled = null;
+        writtenAt = now;
+        this.perform(
+          session,
+          translateCameraCommand(
+            { type: 'camera.selectView', view: at.view.type, index: at.view.index },
+            camera,
+          ),
+        );
       },
     );
     this.travel = { restore, unsubscribe, ending: null };
@@ -397,6 +472,7 @@ export class SimConnectTransport implements StateTransport {
   }
 
   private perform(session: SimConnectSession, actions: readonly SimAction[]): void {
+    let cameraModeChanged = false;
     for (const action of actions) {
       switch (action.kind) {
         case 'sendEvent':
@@ -410,15 +486,23 @@ export class SimConnectTransport implements StateTransport {
             { name: action.name, unit: action.unit, type: 'float64' },
             action.value,
           );
+          if (action.name === CAMERA_STATE_SIMVAR) cameraModeChanged = true;
           break;
-        case 'setSimVars':
-          session.setVariables(
-            action.variables.map(({ name, unit, value }) => ({
-              variable: { name, unit, type: 'float64' },
-              value,
-            })),
-          );
+        case 'setSimVars': {
+          const writes = action.variables.map(({ name, unit, value }) => ({
+            variable: { name, unit, type: 'float64' as const },
+            value,
+          }));
+          session.setVariables(writes);
+          // Found live: a camera mode change completes a moment after the view written with it,
+          // and then shows the mode's last (or default) view instead. The view goes again.
+          if (cameraModeChanged && action.variables.some((v) => v.name === CAMERA_VIEW_TYPE_SIMVAR))
+            for (const delayMs of CAMERA_VIEW_REWRITE_MS)
+              this.after(delayMs, () => {
+                if (this.session === session) session.setVariables(writes);
+              });
           break;
+        }
         case 'setLVar':
           session.setVariable(lvar(action.name), action.value);
           break;

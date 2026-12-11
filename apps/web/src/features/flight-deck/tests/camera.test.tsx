@@ -259,6 +259,23 @@ describe('Cameras › VIEWS › TRAVELLING', () => {
     expect(runningTravel(travelling('gateOrbit', 1_000), camera, 99_000)?.remainingSec).toBe(0);
     expect(runningTravel(travelling('gateOrbit', 1_000), SYSTEMS.camera!, 2_000)).toBeNull();
     expect(runningTravel(log(), camera, 2_000)).toBeNull();
+    // A view sequence plays while one of its views shows, and is over after its length.
+    const seat = {
+      ...camera,
+      mode: 'cockpit' as const,
+      view: { type: 'pilot' as const, index: 1 },
+    };
+    const interior = log(
+      execution({
+        command: { type: 'camera.travel', plan: 'interiorCuts' },
+        target: 'camera.travel',
+        status: 'confirmed',
+        settledAt: 1_000,
+      }),
+    );
+    expect(runningTravel(interior, seat, 11_000)?.remainingSec).toBe(32);
+    expect(runningTravel(interior, seat, 44_000)).toBeNull();
+    expect(runningTravel(interior, camera, 11_000)).toBeNull();
     expect(
       runningTravel(
         log(execution({ command: { type: 'camera.stopTravel' }, target: 'camera.travel' })),

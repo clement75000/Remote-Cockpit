@@ -4,6 +4,7 @@ import {
   CAMERA_TRAVEL_PLAN_LIST,
   travelPlanDurationSec,
   travelPlanMismatch,
+  travelViewsMissing,
   type CameraTravelPlan,
   type CameraTravelPlanId,
 } from '@remote-cockpit/domain';
@@ -19,6 +20,7 @@ import { useControlStyles } from './control-styles';
 const GROUPS: readonly { readonly group: CameraTravelPlan['group']; readonly title: string }[] = [
   { group: 'ground', title: 'GROUND' },
   { group: 'air', title: 'IN FLIGHT' },
+  { group: 'interior', title: 'INTERIOR' },
 ];
 
 export interface CameraTravelPanelProps {
@@ -53,7 +55,9 @@ export function CameraTravelPanel({ camera, commands }: CameraTravelPanelProps) 
               <span className={control.legend}>{title}</span>
               <div className={control.row}>
                 {CAMERA_TRAVEL_PLAN_LIST.filter((p) => p.group === group).map((p) => {
-                  const why = aircraft ? travelPlanMismatch(p, aircraft) : 'Aircraft not read yet.';
+                  const why = aircraft
+                    ? (travelPlanMismatch(p, aircraft) ?? travelViewsMissing(p, camera))
+                    : 'Aircraft not read yet.';
                   const playing = running?.plan.id === p.id;
                   return (
                     <Button

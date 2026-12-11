@@ -6,6 +6,9 @@ import {
   TRAVEL_MAX_DISTANCE_M,
   TRAVEL_MIN_ABOVE_GROUND_M,
   createTravelRun,
+  isSequenceView,
+  travelViewAt,
+  travelViewsMissing,
   lookAt,
   travelPlanDurationSec,
   travelPlanMismatch,
@@ -103,6 +106,34 @@ describe('camera travelling plans: distance', () => {
         }
       }
     }
+  });
+});
+
+describe('camera travelling plans: view sequences', () => {
+  const interior = CAMERA_TRAVEL_PLAN_BY_ID.interiorCuts;
+
+  it('holds each view in turn, then is over', () => {
+    expect(travelPlanDurationSec(interior)).toBe(42);
+    expect(travelViewAt(interior, 0)).toEqual({ index: 0, view: { type: 'pilot', index: 1 } });
+    expect(travelViewAt(interior, 13)).toEqual({ index: 2, view: { type: 'fixed', index: 13 } });
+    expect(travelViewAt(interior, 42)).toBeNull();
+    expect(createTravelRun(interior).frame(1, pose())).toBeNull(); // no 6DOF camera
+    expect(isSequenceView({ type: 'fixed', index: 13 })).toBe(true);
+    expect(isSequenceView({ type: 'instrument', index: 3 })).toBe(false);
+  });
+
+  it('plays anywhere, on an aircraft that has its views', () => {
+    expect(travelPlanMismatch(interior, { onGround: true, groundSpeed: 0 })).toBeNull();
+    expect(travelPlanMismatch(interior, { onGround: false, groundSpeed: 300 })).toBeNull();
+    const camera = {
+      mode: 'cockpit' as const,
+      view: null,
+      viewCounts: { pilot: 6, instrument: 11, quickview: 8, externalQuickview: 8, fixed: 19 },
+    };
+    expect(travelViewsMissing(interior, camera)).toBeNull();
+    expect(
+      travelViewsMissing(interior, { ...camera, viewCounts: { ...camera.viewCounts, fixed: 4 } }),
+    ).toBe('This aircraft does not have these views.');
   });
 });
 

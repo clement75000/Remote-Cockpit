@@ -1,4 +1,5 @@
 import type { CAMERA_TRAVEL_PLANS } from '@remote-cockpit/shared';
+import type { CameraState, CameraView } from './camera';
 
 /**
  * Camera travelling plans (ADR-0024): cinematic moves around the aircraft the pilot plays from
@@ -8,6 +9,9 @@ import type { CAMERA_TRAVEL_PLANS } from '@remote-cockpit/shared';
  * Aircraft frame, metres: x right, y up, z forward, origin at the aircraft's reference point
  * (`PLANE LATITUDE/LONGITUDE`). Angles: heading in degrees right of the nose, -180…180; pitch in
  * degrees, positive looking up.
+ *
+ * A plan with `views` is a sequence of the simulator's own views instead (cockpit seats, the
+ * aircraft's fixed cameras at the passenger windows…): no 6DOF camera, each view held in turn.
  */
 export type CameraTravelPlanId = (typeof CAMERA_TRAVEL_PLANS)[number];
 export { CAMERA_TRAVEL_PLANS } from '@remote-cockpit/shared';
@@ -58,19 +62,28 @@ export type TravelSegment = SegmentBase &
       }
   );
 
+/** One view of a view sequence, held `durationSec`. */
+export interface TravelViewShot {
+  readonly view: CameraView;
+  readonly durationSec: number;
+}
+
 export interface CameraTravelPlan {
   readonly id: CameraTravelPlanId;
   readonly label: string;
   /** One line for the pilot: what the move shows. */
   readonly description: string;
-  readonly group: 'ground' | 'air';
-  /** When the move makes sense; ground speed in knots. */
+  readonly group: 'ground' | 'air' | 'interior';
+  /** When the move makes sense (on the ground or in flight; any without `onGround`); knots. */
   readonly when: {
-    readonly onGround: boolean;
+    readonly onGround?: boolean;
     readonly minGroundSpeed?: number;
     readonly maxGroundSpeed?: number;
   };
+  /** The 6DOF camera's moves; empty for a view sequence. */
   readonly segments: readonly TravelSegment[];
+  /** A sequence of the simulator's own views, instead of 6DOF moves. */
+  readonly views?: readonly TravelViewShot[];
 }
 
 const plan = (p: CameraTravelPlan): CameraTravelPlan => p;
@@ -371,7 +384,62 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
       },
     ],
   }),
+  plan({
+    id: 'interiorCuts',
+    label: 'Interior',
+    description:
+      'The cockpit seats, then the passenger windows over the engine, the wing and aft, 6 s each.',
+    group: 'interior',
+    when: {},
+    segments: [],
+    // A32NX, found live: pilot seats 1 (captain) and 4 (copilot); fixed cameras 13, 15, 17 and 0
+    // are passenger windows (over the engine, over the wing, aft, forward).
+    views: [
+      { view: { type: 'pilot', index: 1 }, durationSec: 6 },
+      { view: { type: 'pilot', index: 4 }, durationSec: 6 },
+      { view: { type: 'fixed', index: 13 }, durationSec: 6 },
+      { view: { type: 'fixed', index: 15 }, durationSec: 6 },
+      { view: { type: 'fixed', index: 17 }, durationSec: 6 },
+      { view: { type: 'fixed', index: 0 }, durationSec: 6 },
+      { view: { type: 'pilot', index: 1 }, durationSec: 6 },
+    ],
+  }),
 ];
+
+/** Whether a plan is a sequence of the simulator's views (not 6DOF moves). */
+export const isViewSequence = (p: CameraTravelPlan): boolean => (p.views?.length ?? 0) > 0;
+
+/** The view a sequence shows `elapsedSec` in (and its place), or `null` once it is over. */
+export function travelViewAt(
+  p: CameraTravelPlan,
+  elapsedSec: number,
+): { readonly index: number; readonly view: CameraView } | null {
+  if (elapsedSec < 0) return null;
+  let startSec = 0;
+  for (const [index, shot] of (p.views ?? []).entries()) {
+    if (elapsedSec < startSec + shot.durationSec) return { index, view: shot.view };
+    startSec += shot.durationSec;
+  }
+  return null;
+}
+
+/** Why a view sequence cannot play on this aircraft's cameras, or `null` when it can. */
+export function travelViewsMissing(p: CameraTravelPlan, camera: CameraState): string | null {
+  const missing = (p.views ?? []).some(({ view }) =>
+    // Seats count like the simulator's MAX (highest index); the others from 0.
+    view.type === 'pilot'
+      ? view.index > camera.viewCounts.pilot
+      : view.index >= camera.viewCounts[view.type],
+  );
+  return missing ? 'This aircraft does not have these views.' : null;
+}
+
+/** Whether a view belongs to one of the catalogue's view sequences (one may be playing). */
+export const isSequenceView = (view: CameraView | null): boolean =>
+  view !== null &&
+  CAMERA_TRAVEL_PLAN_LIST.some((p) =>
+    (p.views ?? []).some((shot) => shot.view.type === view.type && shot.view.index === view.index),
+  );
 
 export const CAMERA_TRAVEL_PLAN_BY_ID: Readonly<Record<CameraTravelPlanId, CameraTravelPlan>> =
   Object.fromEntries(CAMERA_TRAVEL_PLAN_LIST.map((p) => [p.id, p])) as Record<
@@ -380,7 +448,7 @@ export const CAMERA_TRAVEL_PLAN_BY_ID: Readonly<Record<CameraTravelPlanId, Camer
   >;
 
 export const travelPlanDurationSec = (p: CameraTravelPlan): number =>
-  p.segments.reduce((total, s) => total + s.durationSec, 0);
+  [...p.segments, ...(p.views ?? [])].reduce((total, s) => total + s.durationSec, 0);
 
 /** Why a plan does not fit what the aircraft is doing, or `null` when it does. */
 export function travelPlanMismatch(
@@ -388,8 +456,8 @@ export function travelPlanMismatch(
   aircraft: { readonly onGround: boolean; readonly groundSpeed: number },
 ): string | null {
   const { onGround, minGroundSpeed, maxGroundSpeed } = p.when;
-  if (onGround && !aircraft.onGround) return 'Only on the ground.';
-  if (!onGround && aircraft.onGround) return 'Only in flight.';
+  if (onGround === true && !aircraft.onGround) return 'Only on the ground.';
+  if (onGround === false && aircraft.onGround) return 'Only in flight.';
   if (minGroundSpeed !== undefined && aircraft.groundSpeed < minGroundSpeed)
     return `Only when moving (above ${String(minGroundSpeed)} kt).`;
   if (maxGroundSpeed !== undefined && aircraft.groundSpeed > maxGroundSpeed)

@@ -204,7 +204,7 @@ export class MockSimulatorProvider implements ISimulatorProvider {
       // Like the simulator, the pilot's view comes back when the plan is over.
       const travel = (this.travels += 1);
       this.after(travelPlanDurationSec(CAMERA_TRAVEL_PLAN_BY_ID[command.plan]) * 1000, () => {
-        if (travel === this.travels && this.cockpit.camera?.mode === 'other')
+        if (travel === this.travels && this.cockpit.camera?.view?.type !== 'pilot')
           update((s) =>
             applyMockCommand(s, { type: 'camera.stopTravel' }, this.toState().position),
           );
