@@ -87,6 +87,9 @@ export function CameraTravelPanel({ camera, commands }: CameraTravelPanelProps) 
               {running ? `PLAYING ${running.plan.label} · ${String(running.remainingSec)} s` : ''}
             </span>
           </div>
+          <span className={control.legend}>
+            Textures blinking during a move? Set MSFS anti-aliasing to FXAA instead of TAA.
+          </span>
         </div>
       </CommandStatus>
     </ControlPanel>

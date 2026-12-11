@@ -76,6 +76,7 @@ Three decisions are hard to reverse:
 
 - The sim-session and media-studio skills have nothing to do with camera moves. A recording captures whatever the pilot played.
 - A move costs one SimConnect write per frame while it plays, and nothing otherwise.
+- With MSFS's TAA anti-aliasing, textures blink while a plan moves the camera; with FXAA they do not (found live on MSFS 2020). The app cannot read or change that setting, so the panel and the tutorial tell the pilot.
 - The camera ignores terrain and buildings apart from the ground under the aircraft. Plans keep their distance (the gear and belly shot stays at least 12 m from the fuselage centreline).
 - Adding a plan takes a catalogue entry in the domain and its id in the shared contract; the tests catch a mismatch.
 - The eyepoint is a profile option. An aircraft with a very different cockpit position can pass its own eyepoint to `withCamera`.
