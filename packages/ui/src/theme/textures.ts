@@ -353,6 +353,76 @@ export function edgeFasteners(width: number): 2 | 3 | 4 {
 /** The attribute a frame puts on a panel with more than two fasteners per edge (`3` or `4`). */
 export const EDGE_FASTENERS_ATTRIBUTE = 'data-rc-edge-fasteners';
 
+/** One fastener along a panel's long edge. */
+export type EdgeFastener = 'top-a' | 'top-b' | 'bottom-a' | 'bottom-b';
+
+interface EdgeFastenerSpot {
+  readonly spot: EdgeFastener;
+  readonly edge: 'top' | 'bottom';
+  /** How far along the edge it belongs, 0 to 1. */
+  readonly along: number;
+}
+
+/** Where a long edge's own fasteners belong, by `edgeFasteners`' count. */
+export const EDGE_FASTENER_SPOTS: Readonly<Record<2 | 3 | 4, readonly EdgeFastenerSpot[]>> = {
+  2: [],
+  3: [{ spot: 'bottom-a', edge: 'bottom', along: 0.5 }],
+  4: [
+    { spot: 'top-a', edge: 'top', along: 1 / 3 },
+    { spot: 'top-b', edge: 'top', along: 2 / 3 },
+    { spot: 'bottom-a', edge: 'bottom', along: 1 / 3 },
+    { spot: 'bottom-b', edge: 'bottom', along: 2 / 3 },
+  ],
+};
+
+/** The custom property a frame sets with an edge fastener's left offset, in px. */
+export const edgeFastenerX = (spot: EdgeFastener): `--${string}` => `--rc-edge-${spot}-x`;
+
+/** A horizontal span of something printed or mounted along an edge, in px from the panel's left. */
+export interface EdgeSpan {
+  readonly left: number;
+  readonly right: number;
+}
+
+/** The clear paint a fastener keeps around it, from a legend or a control. */
+const FASTENER_CLEARANCE = 6;
+const FASTENER_PX = 9;
+const INSET_PX = 5;
+
+/** The band along an edge a fastener takes, clearance included, in px from that edge. */
+export const EDGE_BAND = {
+  from: INSET_PX - FASTENER_CLEARANCE,
+  to: INSET_PX + FASTENER_PX + FASTENER_CLEARANCE,
+};
+
+/**
+ * The left offset of a fastener that belongs at `ideal` (px) on an edge `width` px long, moved to
+ * the nearest place clear of `taken` (legends and controls in its band): a panel's screws sit in
+ * bare paint, not against a label. It moves at most a tenth of the edge; with no clear place in
+ * reach it stays where it belongs.
+ */
+export function clearEdgeSpot(ideal: number, width: number, taken: readonly EdgeSpan[]): number {
+  const min = INSET_PX + FASTENER_PX + FASTENER_CLEARANCE;
+  const max = width - min - FASTENER_PX;
+  const clear = (x: number) =>
+    x >= min &&
+    x <= max &&
+    taken.every(
+      (s) => s.right <= x - FASTENER_CLEARANCE || s.left >= x + FASTENER_PX + FASTENER_CLEARANCE,
+    );
+  const reach = Math.round(width / 10);
+  const start = Math.round(ideal);
+  for (let d = 0; d <= reach; d++) {
+    if (clear(start + d)) return start + d;
+    if (clear(start - d)) return start - d;
+  }
+  return start;
+}
+
+/** Where a fastener belongs along an edge `width` px long, before it is moved clear. */
+export const idealEdgeSpot = (width: number, along: number): number =>
+  (width - FASTENER_PX) * along;
+
 /** Where a long edge's own fasteners sit: in the middle (3), or at the thirds (4). */
 const EDGE_SPACING = { 3: ['50%', '50%'], 4: ['33.333%', '66.667%'] } as const;
 
@@ -406,9 +476,10 @@ const cornerFastener = (spot: FastenerSpot, position: string): Layer => ({
   position,
 });
 
-const edgeFastener = (layer: 'top-a' | 'top-b' | 'bottom-a' | 'bottom-b'): Layer => ({
+/** At the frame's clear spot (`edgeFastenerX`) once measured, at the third or middle before. */
+const edgeFastener = (layer: EdgeFastener): Layer => ({
   image: `var(--rc-edge-${layer}, none)`,
-  position: `left var(--rc-edge-${layer.endsWith('a') ? 'a' : 'b'}, 50%) ${layer.startsWith('top') ? 'top' : 'bottom'} ${FASTENER_INSET}`,
+  position: `left var(${edgeFastenerX(layer)}, var(--rc-edge-${layer.endsWith('a') ? 'a' : 'b'}, 50%)) ${layer.startsWith('top') ? 'top' : 'bottom'} ${FASTENER_INSET}`,
 });
 
 /**

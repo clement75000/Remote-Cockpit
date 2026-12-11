@@ -7,7 +7,11 @@ import { PRESET_IDS, PRESETS, customDefinition } from './definitions';
 import {
   CARD_TEXTURES,
   cardTextures,
+  clearEdgeSpot,
+  EDGE_FASTENER_SPOTS,
   edgeFasteners,
+  edgeFastenerX,
+  idealEdgeSpot,
   edgeFastenerStyles,
   fastenerVars,
   panelFlood,
@@ -172,6 +176,31 @@ describe('fasteners', () => {
     expect(edgeFasteners(560)).toBe(3);
     expect(edgeFasteners(899)).toBe(3);
     expect(edgeFasteners(900)).toBe(4);
+  });
+
+  it('keeps an edge fastener where it belongs on bare paint', () => {
+    expect(clearEdgeSpot(300, 900, [])).toBe(300);
+    expect(clearEdgeSpot(300, 900, [{ left: 100, right: 200 }])).toBe(300);
+  });
+
+  it('moves an edge fastener off a legend to the nearest clear side', () => {
+    // AFT CABIN ending just short of the fastener: it moves right, past the clearance.
+    expect(clearEdgeSpot(300, 900, [{ left: 240, right: 298 }])).toBe(304);
+    // A button starting just after it: it moves left.
+    expect(clearEdgeSpot(300, 900, [{ left: 312, right: 400 }])).toBe(297);
+  });
+
+  it('leaves an edge fastener where it belongs when nothing clear is in reach', () => {
+    expect(clearEdgeSpot(300, 900, [{ left: 150, right: 450 }])).toBe(300);
+  });
+
+  it('places edge fasteners at the middle or the thirds before moving them clear', () => {
+    expect(EDGE_FASTENER_SPOTS[2]).toEqual([]);
+    expect(EDGE_FASTENER_SPOTS[3].map((s) => s.spot)).toEqual(['bottom-a']);
+    expect(EDGE_FASTENER_SPOTS[4]).toHaveLength(4);
+    expect(idealEdgeSpot(909, 1 / 3)).toBeCloseTo(300);
+    expect(edgeFastenerX('top-a')).toBe('--rc-edge-top-a-x');
+    expect(cardTextures.a320.backgroundPosition).toContain('var(--rc-edge-top-a-x');
   });
 
   it('draws one fastener mid-bottom, or two at the thirds of both edges', () => {
