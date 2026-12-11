@@ -1,5 +1,5 @@
 import type { ChecklistDefinition, ChecklistSet } from '../definition';
-import { all, any, between, equals, oneOf, type StatePredicate } from '../predicate';
+import { all, any, atLeast, between, equals, not, oneOf, type StatePredicate } from '../predicate';
 
 /**
  * A320 family normal checklists, cold & dark to securing (FR-OPS-07). Written for simulator use
@@ -24,6 +24,8 @@ const enginesRunning = all(
   equals(c('engines.engine1.state'), 'running'),
   equals(c('engines.engine2.state'), 'running'),
 );
+/** Transponder codes that mean "not set yet": power-up 2000, VFR conspicuity 1200 and 7000. */
+const DEFAULT_SQUAWKS = ['2000', '1200', '7000'];
 const flapsUp = equals(c('flightControls.flaps'), '0');
 /** Lever and every leg in the position: up and locked, or down and locked (3 green). */
 const gear = (down: boolean): StatePredicate =>
@@ -111,7 +113,13 @@ const COCKPIT_PREPARATION: ChecklistDefinition = {
       response: 'ON',
       sensor: equals(c('autoflight.flightDirector'), true),
     },
-    { id: 'fcu-altitude', challenge: 'FCU ALTITUDE', response: 'INITIAL CLB SET' },
+    {
+      id: 'fcu-altitude',
+      challenge: 'FCU ALTITUDE',
+      response: 'INITIAL CLB SET',
+      // Cold & dark leaves 100 ft in the window: anything from 1000 ft up has been set.
+      sensor: atLeast(c('autoflight.selectedAltitude'), 1000),
+    },
     { id: 'seat-belts', challenge: 'SEAT BELTS', response: 'ON', sensor: light('seatBelts', 'on') },
   ],
 };
@@ -122,7 +130,13 @@ const BEFORE_START: ChecklistDefinition = {
   phase: 'preflight',
   items: [
     { id: 'takeoff-data', challenge: 'TAKEOFF DATA (MCDU PERF)', response: 'SET' },
-    { id: 'transponder', challenge: 'TRANSPONDER CODE', response: 'SET' },
+    {
+      id: 'transponder',
+      challenge: 'TRANSPONDER CODE',
+      response: 'SET',
+      // Set = no longer a default code (2000 at power-up, 1200 / 7000 VFR conspicuity).
+      sensor: not(oneOf(c('radios.transponderCode'), DEFAULT_SQUAWKS)),
+    },
     {
       id: 'doors',
       challenge: 'CABIN & CARGO DOORS',
@@ -387,7 +401,13 @@ const DESCENT: ChecklistDefinition = {
     { id: 'briefing', challenge: 'APPROACH BRIEFING', response: 'COMPLETED' },
     { id: 'fmgs', challenge: 'ARRIVAL & APPROACH (MCDU)', response: 'PROGRAMMED' },
     { id: 'minimums', challenge: 'MINIMUMS', response: 'SET' },
-    { id: 'landing-elevation', challenge: 'LDG ELEVATION', response: 'CHECKED' },
+    {
+      id: 'landing-elevation',
+      challenge: 'LDG ELEVATION',
+      response: 'CHECKED',
+      // Normally AUTO (the FMS landing elevation): a knob left out of AUTO is for the pilot.
+      sensor: equals(c('overhead.cabinPressure.landingElevation'), null),
+    },
     {
       id: 'autobrake',
       challenge: 'AUTO BRK',

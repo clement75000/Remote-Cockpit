@@ -27,7 +27,9 @@ export type StatePredicate =
       readonly max?: number;
     }
   | { readonly kind: 'all'; readonly of: readonly StatePredicate[] }
-  | { readonly kind: 'any'; readonly of: readonly StatePredicate[] };
+  | { readonly kind: 'any'; readonly of: readonly StatePredicate[] }
+  /** Holds when the inner predicate does not; unknown stays unknown. */
+  | { readonly kind: 'not'; readonly of: StatePredicate };
 
 const isSensedValue = (value: unknown): value is SensedValue =>
   value === null || ['string', 'number', 'boolean'].includes(typeof value);
@@ -88,6 +90,10 @@ export function evaluatePredicate(predicate: StatePredicate, state: SensingState
       }
       return result;
     }
+    case 'not': {
+      const value = evaluatePredicate(predicate.of, state);
+      return value === null ? null : !value;
+    }
     default:
       return assertNever(predicate);
   }
@@ -103,6 +109,8 @@ export function predicatePaths(predicate: StatePredicate): readonly string[] {
     case 'all':
     case 'any':
       return predicate.of.flatMap(predicatePaths);
+    case 'not':
+      return predicatePaths(predicate.of);
     default:
       return assertNever(predicate);
   }
@@ -126,5 +134,12 @@ export const between = (path: string, min: number, max: number): StatePredicate 
   min,
   max,
 });
+/** At or above `min` (inclusive), with no upper bound. */
+export const atLeast = (path: string, min: number): StatePredicate => ({
+  kind: 'between',
+  path,
+  min,
+});
 export const all = (...of: readonly StatePredicate[]): StatePredicate => ({ kind: 'all', of });
 export const any = (...of: readonly StatePredicate[]): StatePredicate => ({ kind: 'any', of });
+export const not = (of: StatePredicate): StatePredicate => ({ kind: 'not', of });
