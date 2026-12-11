@@ -143,6 +143,23 @@ describe('MockSimulatorProvider', () => {
     expect(camera).toMatchObject({ mode: 'cockpit', view: { type: 'pilot', index: 2 } });
   });
 
+  it('ends a plan of held shots after the hold time the pilot set', async () => {
+    const clock = new ManualClock();
+    const scheduler = new ManualScheduler(clock);
+    const provider = new MockSimulatorProvider({ scheduler, clock, sampleRateHz: 10 });
+    let camera: CockpitState['camera'] = null;
+    provider.onEvent((event) => {
+      if (event.type === 'aircraft.cockpitSampled') camera = event.state.camera;
+    });
+    await provider.connect();
+    await provider.execute({ type: 'camera.travel', plan: 'fixedCuts', holdSec: 3 });
+    const shots = CAMERA_TRAVEL_PLAN_BY_ID.fixedCuts.segments.length;
+    scheduler.advance((shots * 3 - 1) * 1_000);
+    expect(camera).toMatchObject({ mode: 'other' });
+    scheduler.advance(1_500);
+    expect(camera).toMatchObject({ mode: 'cockpit', view: { type: 'pilot', index: 2 } });
+  });
+
   it('stops sampling after disconnect', async () => {
     const { scheduler, provider, samples } = create();
     await provider.connect();

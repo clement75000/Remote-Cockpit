@@ -28,6 +28,7 @@ import {
   type GroundServiceId,
   CAMERA_TRAVEL_PLAN_BY_ID,
   travelPlanDurationSec,
+  withHold,
 } from '@remote-cockpit/domain';
 import { initialKinematicState, step, type KinematicState } from './kinematics';
 import { applyMockCommand, initialMockCockpit, mockFirePanel, seededRandom } from './mock-cockpit';
@@ -203,7 +204,8 @@ export class MockSimulatorProvider implements ISimulatorProvider {
     if (command.type === 'camera.travel') {
       // Like the simulator, the pilot's view comes back when the plan is over.
       const travel = (this.travels += 1);
-      this.after(travelPlanDurationSec(CAMERA_TRAVEL_PLAN_BY_ID[command.plan]) * 1000, () => {
+      const plan = withHold(CAMERA_TRAVEL_PLAN_BY_ID[command.plan], command.holdSec);
+      this.after(travelPlanDurationSec(plan) * 1000, () => {
         if (travel === this.travels && this.cockpit.camera?.view?.type !== 'pilot')
           update((s) =>
             applyMockCommand(s, { type: 'camera.stopTravel' }, this.toState().position),

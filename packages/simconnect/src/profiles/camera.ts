@@ -156,6 +156,7 @@ export function translateCameraCommand(
           plan: command.plan,
           eyepoint: options.eyepoint ?? DEFAULT_CAMERA_EYEPOINT,
           restore: current,
+          ...(command.holdSec === undefined ? {} : { holdSec: command.holdSec }),
         },
       ];
     case 'camera.stopTravel':

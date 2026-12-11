@@ -14,6 +14,7 @@ import {
   isViewSequence,
   sameCameraView,
   travelViewAt,
+  withHold,
   type CameraTravelPlan,
   type CameraView,
   type AircraftCommand,
@@ -199,7 +200,7 @@ export class SimConnectTransport implements StateTransport {
     // A travel chained on a running one gives back the view from before the first.
     const restore = this.travel ? this.travel.restore : action.restore;
     this.endTravel(false);
-    const plan = CAMERA_TRAVEL_PLAN_BY_ID[action.plan];
+    const plan = withHold(CAMERA_TRAVEL_PLAN_BY_ID[action.plan], action.holdSec);
     if (isViewSequence(plan)) {
       this.startViewSequence(session, plan, restore);
       return;

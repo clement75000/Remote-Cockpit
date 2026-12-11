@@ -274,9 +274,9 @@ These pages only read public VATSIM data, while you have them open; the app neve
 
 ### CAM — Cameras › VIEWS
 
-Switch the MSFS camera: cockpit seats, instrument views, quickviews and external views, plus **RESET VIEW** and **RETURN** (back to the previous view).
+Switch the MSFS camera: cockpit seats, instrument views, quickviews, external views and **AIRCRAFT CAMERAS** (the aircraft's fixed cameras: passenger windows, and shots of the fuselage, wing and tail; CAM 1 to CAM 19 on the A32NX), plus **RESET VIEW** and **RETURN** (back to the previous view).
 
-**TRAVELLING** plays a cinematic camera move around the aircraft: one press, and the camera flies on its own, then brings back your view. Ground plans (gate orbit, crane reveal, taxiway roadside, taxi follow) and flight plans (orbits, flybys, a tail chase, a look at the gear on approach) are greyed out when they don't fit what the aircraft is doing; hover one to see why. **STOP** ends a move at once and brings back your view. Picking any other view, in the app or in MSFS, also ends it, and you keep that view. Use it to film your flights: start the screen recorder, then press a plan when you have a moment. If textures blink during a move, set anti-aliasing to **FXAA** in MSFS (Options › Graphics): TAA does not cope with a camera moved this way.
+**TRAVELLING** plays a cinematic camera move around the aircraft: one press, and the camera flies on its own, then brings back your view. Ground plans (gate orbit, crane reveal, taxiway roadside, taxi follow) and flight plans (orbits, flybys, a tail chase, a look at the gear on approach) are greyed out when they don't fit what the aircraft is doing; hover one to see why. **Fixed cuts** (in flight) cuts between seven still cameras around the aircraft, and **Interior** (any time) goes from the cockpit seats to the passenger windows over the engine, the wing, aft and forward. Both hold each shot 6 s; change it with **Change in settings** under the buttons, or in **PREFS › Cameras** (2 to 30 s). **STOP** ends a move at once and brings back your view. Picking any other view, in the app or in MSFS, also ends it, and you keep that view. Use it to film your flights: start the screen recorder, then press a plan when you have a moment. If textures blink during a move, set anti-aliasing to **FXAA** in MSFS (Options › Graphics): TAA does not cope with a camera moved this way.
 
 Each cockpit card also has a camera button. **SAVE CURRENT VIEW** stores what MSFS shows now, and **ADD A VIEW** picks any view by name. A card holds up to six views, and the first two appear as one-tap chips. Saved views are kept per aircraft and shared by all your devices. Turn on **Follow** in settings to jump to a card's view whenever you press one of its controls. (MSFS custom cameras Alt+0–9 cannot be loaded.)
 
@@ -284,15 +284,15 @@ Each cockpit card also has a camera button. **SAVE CURRENT VIEW** stores what MS
 
 Open Settings from the gear key at the right of the status strip. Preferences are saved per device.
 
-| Page                                  | What you set                                                                     |
-| ------------------------------------- | -------------------------------------------------------------------------------- |
-| **PREFS › Appearance**                | Theme preset or a custom accent colour (light or dark)                           |
-| **PREFS › Display and accessibility** | Touch target size, large text, second pane, screen awake, haptics, confirmations |
-| **PREFS › Pilot identity**            | SimBrief username or pilot ID; VATSIM CID                                        |
-| **PREFS › Cameras**                   | Follow: show a card's saved view when you press its controls                     |
-| **LINK**                              | Simulator link state; this device; unpair this device                            |
-| **DIAG**                              | Live aircraft status and how long commands take to confirm                       |
-| **ABOUT**                             | Version, credits, licence and the Ko-fi support link                             |
+| Page                                  | What you set                                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **PREFS › Appearance**                | Theme preset or a custom accent colour (light or dark)                                                        |
+| **PREFS › Display and accessibility** | Touch target size, large text, second pane, screen awake, haptics, confirmations                              |
+| **PREFS › Pilot identity**            | SimBrief username or pilot ID; VATSIM CID                                                                     |
+| **PREFS › Cameras**                   | Follow: show a card's saved view when you press its controls; how long Fixed cuts and Interior hold each shot |
+| **LINK**                              | Simulator link state; this device; unpair this device                                                         |
+| **DIAG**                              | Live aircraft status and how long commands take to confirm                                                    |
+| **ABOUT**                             | Version, credits, licence and the Ko-fi support link                                                          |
 
 **Themes.** Dark (default), Day, Night (amber accent, red-shifted greys for dark cockpits), Glass cockpit (cyan on blue-black) and High contrast. Custom colours are adjusted automatically to stay readable, and the page tells you what it changed. The moon key in the status strip toggles Night in one tap. Warning, caution and status colours keep their meaning in every theme.
 

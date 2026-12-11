@@ -1301,6 +1301,12 @@ describe('camera travelling plans', () => {
     expect(validateCommand({ type: 'camera.travel', plan: 'nope' } as never)?.code).toBe(
       'UNKNOWN_TRAVEL_PLAN',
     );
+    for (const holdSec of [2, 30])
+      expect(validateCommand({ type: 'camera.travel', plan: 'fixedCuts', holdSec })).toBeNull();
+    for (const holdSec of [1, 31, Number.NaN])
+      expect(validateCommand({ type: 'camera.travel', plan: 'fixedCuts', holdSec })?.code).toBe(
+        'TRAVEL_HOLD_OUT_OF_RANGE',
+      );
     expect(commandTarget(orbit)).toBe('camera.travel');
     expect(commandTarget(stop)).toBe('camera.travel');
     expect(requiredCapability(orbit)).toBe('camera');

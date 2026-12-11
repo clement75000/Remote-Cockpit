@@ -88,6 +88,8 @@ export type SimAction =
       readonly plan: CameraTravelPlanId;
       readonly eyepoint: Vec3;
       readonly restore: CameraState | null;
+      /** Seconds each shot lasts, for a plan of held shots. */
+      readonly holdSec?: number;
     }
   /** Ends the running travel and gives the view back. */
   | { readonly kind: 'cameraTravelStop' };

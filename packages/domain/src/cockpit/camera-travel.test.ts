@@ -12,6 +12,7 @@ import {
   lookAt,
   travelPlanDurationSec,
   travelPlanMismatch,
+  withHold,
   wrap180,
   type CameraTravelPlan,
   type TravelPose,
@@ -120,6 +121,21 @@ describe('camera travelling plans: view sequences', () => {
     expect(createTravelRun(interior).frame(1, pose())).toBeNull(); // no 6DOF camera
     expect(isSequenceView({ type: 'fixed', index: 13 })).toBe(true);
     expect(isSequenceView({ type: 'instrument', index: 3 })).toBe(false);
+  });
+
+  it('holds each shot for the time the pilot set, in plans of held shots only', () => {
+    const held = withHold(interior, 10);
+    expect(travelPlanDurationSec(held)).toBe(70);
+    expect(travelViewAt(held, 25)).toEqual({ index: 2, view: { type: 'fixed', index: 13 } });
+    expect(withHold(interior, undefined)).toBe(interior);
+    const cuts = CAMERA_TRAVEL_PLAN_BY_ID.fixedCuts;
+    expect(travelPlanDurationSec(withHold(cuts, 3))).toBe(cuts.segments.length * 3);
+    const orbit = CAMERA_TRAVEL_PLAN_BY_ID.gateOrbit;
+    expect(withHold(orbit, 10)).toBe(orbit);
+    expect(CAMERA_TRAVEL_PLAN_LIST.filter((p) => p.holds).map((p) => p.id)).toEqual([
+      'fixedCuts',
+      'interiorCuts',
+    ]);
   });
 
   it('plays anywhere, on an aircraft that has its views', () => {

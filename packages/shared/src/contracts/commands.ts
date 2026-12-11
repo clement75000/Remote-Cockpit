@@ -181,7 +181,12 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
     index: z.number().int().nonnegative(),
   }),
   z.object({ type: z.literal('camera.reset') }),
-  z.object({ type: z.literal('camera.travel'), plan: cameraTravelPlanSchema }),
+  /** `holdSec`: how long each shot of a plan of held shots lasts (the pilot's setting). */
+  z.object({
+    type: z.literal('camera.travel'),
+    plan: cameraTravelPlanSchema,
+    holdSec: finite.optional(),
+  }),
   z.object({ type: z.literal('camera.stopTravel') }),
   z.object({ type: z.literal('ecam.press'), button: ecamButtonSchema }),
   z.object({ type: z.literal('master.press'), light: masterLightSchema }),

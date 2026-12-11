@@ -131,6 +131,22 @@ describe('POST /api/v1/commands', () => {
     });
   });
 
+  it('carries the hold time of a travelling plan to the rules', async () => {
+    const { app, provider, headers } = await start();
+    await connectA32nx(provider!);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/commands',
+      headers,
+      payload: { command: { type: 'camera.travel', plan: 'interiorCuts', holdSec: 40 } },
+    });
+    expect(response.statusCode).toBe(422);
+    expect(response.json()).toMatchObject({
+      code: 'TRAVEL_HOLD_OUT_OF_RANGE',
+      detail: 'A shot holds 2 to 30 s.',
+    });
+  });
+
   it('requires the guard to be lifted for guarded commands', async () => {
     const { app, provider, headers } = await start();
     await connectA32nx(provider!, 20);

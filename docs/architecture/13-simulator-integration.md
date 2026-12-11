@@ -83,13 +83,13 @@ type SimAction =
   | { kind: 'sendEvent'; name: string; value: number } // K-event or A32NX custom event (A32NX.FCU_*)
   | { kind: 'setSimVar'; name: string; unit: string; value: number } // settable SimVar (CAMERA STATE)
   | { kind: 'setLVar'; name: string; value: number } // SimConnect data definition on L:name
-  | { kind: 'cameraTravel'; plan; eyepoint; restore } // camera travelling plan, flown per frame
+  | { kind: 'cameraTravel'; plan; eyepoint; restore; holdSec? } // camera travelling plan, flown per frame
   | { kind: 'cameraTravelStop' };
 ```
 
 Simulator cameras are the same in every aircraft: `withCamera(mapping)` (`profiles/camera.ts`) appends the camera SimVars to a profile's cockpit variables and translates `camera.*` commands into `setSimVar` writes ([ADR-0021](../adr/0021-simulator-cameras.md)).
 
-Camera travelling plans ([ADR-0024](../adr/0024-camera-travelling-plans.md)) are flown by the transport itself. On a `cameraTravel` action it subscribes to the aircraft pose on every simulator frame (`travel-simvars.ts`), runs the domain plan (`createTravelRun`) and places the camera with the session's `setCamera6dof` (`SimConnect_CameraSetRelative6DOF`, relative to the pilot's eyepoint, heading clamped to -180…180). When the plan is over, or on `cameraTravelStop`, it gives back the view the pilot had. When the pilot picks another view, it just stops. The subscription exists only while a plan plays.
+Camera travelling plans ([ADR-0024](../adr/0024-camera-travelling-plans.md)) are flown by the transport itself. On a `cameraTravel` action it subscribes to the aircraft pose on every simulator frame (`travel-simvars.ts`), runs the domain plan (`createTravelRun`) and places the camera with the session's `setCamera6dof` (`SimConnect_CameraSetRelative6DOF`, relative to the pilot's eyepoint, heading clamped to -180…180). Plans are timed by `SIMULATION TIME`, read with the pose. A view sequence (Interior) writes the simulator's own views in turn instead. `holdSec` sets the length of each shot in plans of held shots (`withHold`). When the plan is over, or on `cameraTravelStop`, it gives back the view the pilot had. When the pilot picks another view, it just stops. The subscription exists only while a plan plays. After any camera mode change, the transport writes the view again 300 and 900 ms later, because the simulator completes the mode change after the view and then shows the mode's last view.
 
 `LoadMapping { variables, toAircraftLoad }` is read once per second, on change, apart from the per-frame cockpit read-back, because fuel and weights change every frame in flight. The A32NX profile v5 adds the boarding and refuelling targets to the cockpit variables and translates `loading.loadsheet` into the flyPad's own writes (`a32nx-loading.ts`, [ADR-0017](../adr/0017-weight-and-balance-loadsheet.md)).
 

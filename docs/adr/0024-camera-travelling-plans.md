@@ -42,9 +42,10 @@ Three decisions are hard to reverse:
 
 ### Plans are a fixed catalogue in the domain
 
-- `packages/domain/src/cockpit/camera-travel.ts` holds the plans and the pure path maths. There are 12 plans, ported from the director's shots:
+- `packages/domain/src/cockpit/camera-travel.ts` holds the plans and the pure path maths. There are 14 plans. Twelve moves were ported from the director's shots, and two plans of held shots came later:
   - on the ground: gate orbit, crane reveal, taxiway roadside, taxi follow;
-  - in flight: high orbit, wing view, head-on pass, air flyby, tail chase, side arc, gear and belly, low hang.
+  - in flight: high orbit, wing view, head-on pass, air flyby, tail chase, side arc, gear and belly, low hang, and **Fixed cuts** (seven still 6DOF shots around the aircraft, cutting from one to the next);
+  - anywhere: **Interior**, a sequence of the aircraft's own views (see below).
 - A plan is a list of segments, and each segment has a duration and an easing:
   - **orbit** around the aircraft;
   - **path**: a Catmull-Rom spline through keys in the aircraft frame;
@@ -52,6 +53,16 @@ Three decisions are hard to reverse:
 - `createTravelRun(plan).frame(elapsedSec, pose)` gives the camera position, pitch and heading for each frame. It keeps the camera at least 1.5 m above the ground under the aircraft.
 - **Every plan keeps the camera within 55 m of the aircraft** (`TRAVEL_MAX_DISTANCE_M`, checked by a test for every plan at its slowest and fastest speeds). Found live on the A32NX in MSFS 2020, with objects level of detail at 100: between 60 and 90 m the simulator draws the aircraft's coarser model, which has its gear doors open and a blurred livery. The flyby plans therefore move the camera relative to the aircraft, instead of waiting in the sky for it to fly in from a kilometre away, and a fixed camera ends its plan once the aircraft is further than 55 m.
 - Users cannot write plans. The shared contract lists the plan ids (`CAMERA_TRAVEL_PLANS`), and a domain test checks that the catalogue matches it.
+
+### View sequences and held shots
+
+- A plan can be a **view sequence** instead of segments: a list of the simulator's own views (`views`), each held for a time. **Interior** is one: the captain's seat, the copilot's seat, the passenger windows over the engine, over the wing, aft and forward, then the captain's seat again. On the A32NX these are pilot seats 1 and 4 and fixed cameras 13, 15, 17 and 0.
+  - The **fixed cameras** are MSFS's cameras placed on the aircraft by its author (CAMERA STATE 5, CAMERA VIEW TYPE 5): the passenger windows and shots of the fuselage, wing and tail. They are a camera view type of their own, `fixed`, which CAM › VIEWS also offers one by one under AIRCRAFT CAMERAS. The A32NX has 19.
+  - The transport writes each view in turn with the usual camera translation. It does not place a 6DOF camera. `camera.travel` is confirmed when the camera shows the first view of the sequence.
+  - A sequence plays whatever the aircraft is doing. The rules refuse it with `TRAVEL_PLAN_NOT_NOW` ("This aircraft does not have these views.") when the aircraft has fewer views than the sequence needs.
+  - A sequence ends without giving the view back when the camera shows a view the sequence did not write, after a 1.5 s grace. Found live: the simulator sometimes shows a nearby view for the one asked (seat 3 for seat 4). The view it settles on during the grace counts as the sequence's own.
+- **The pilot sets how long a shot is held.** Plans marked `holds` (Fixed cuts and Interior) take `camera.travel { plan, holdSec }`, from 2 to 30 s (`TRAVEL_HOLD_MIN_SEC`, `TRAVEL_HOLD_MAX_SEC`, default 6). `withHold(plan, holdSec)` sets every shot of such a plan to that length. Other plans ignore it. The rules refuse a hold out of range with `TRAVEL_HOLD_OUT_OF_RANGE`.
+  - The hold is a per-device setting ([ADR-0008](0008-react-query-zustand-split.md)), in PREFS › Cameras. The TRAVELLING panel shows it next to a link to that setting and sends it with the plan. The panel's plan lengths and countdown use it too.
 
 ### The SimConnect transport flies the camera
 
@@ -62,6 +73,8 @@ Three decisions are hard to reverse:
   - **when the pilot picks a view** in the app, or in the simulator (the camera stops reading `other`), the plan stops **without** giving the view back: the pilot chose that view.
   - **if the 6DOF camera does not show within 1.5 s** (a menu, the replay), the plan is dropped.
   - **when the session closes**, the plan is cleaned up.
+- Plans are timed by the **simulator clock** (`SIMULATION TIME`, read with the pose), not by the time frames arrive. Found live: at about 31 fps, frame arrival differed from the simulator clock by 2 ms on average and up to 14 ms, which shook the aircraft slightly in the picture.
+- After a camera mode change, the transport **writes the view again 300 ms and 900 ms later**. Found live: the mode change completes after the view written with it, then shows that mode's last or default view, so without the rewrite a sequence showed fixed camera 0 for 13, or seat 4 for seat 1. This applies to every view picked in another mode, not only to plans.
 - STOP and a picked view take effect **on the next frame**: the transport stops placing the camera and writes the view from inside that frame. Found live: a view written between two frames often lost to the 6DOF placement sent in the same frame, and the camera stayed in the 6DOF state. If no frame comes within 0.5 s, the view is written anyway.
 - The mock simulator shows the `other` mode while a plan plays and gives the pilot seat back when the plan's time is up or on STOP. Mock mode therefore exercises the panel without MSFS.
 
@@ -79,4 +92,5 @@ Three decisions are hard to reverse:
 - With MSFS's TAA anti-aliasing, textures blink while a plan moves the camera; with FXAA they do not (found live on MSFS 2020). The app cannot read or change that setting, so the panel and the tutorial tell the pilot.
 - The camera ignores terrain and buildings apart from the ground under the aircraft. Plans keep their distance (the gear and belly shot stays at least 12 m from the fuselage centreline).
 - Adding a plan takes a catalogue entry in the domain and its id in the shared contract; the tests catch a mismatch.
+- A view sequence depends on the aircraft's own views. Interior is written for the A32NX's seats and fixed cameras; another aircraft's views may show something else, or the plan is refused when it has fewer views.
 - The eyepoint is a profile option. An aircraft with a very different cockpit position can pass its own eyepoint to `withCamera`.

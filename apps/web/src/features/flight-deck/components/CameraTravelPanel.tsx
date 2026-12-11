@@ -1,21 +1,35 @@
-import { Button } from '@fluentui/react-components';
+import { Button, makeStyles, tokens } from '@fluentui/react-components';
 import { Stop20Regular } from '@fluentui/react-icons';
 import {
   CAMERA_TRAVEL_PLAN_LIST,
   travelPlanDurationSec,
   travelPlanMismatch,
   travelViewsMissing,
+  withHold,
   type CameraTravelPlan,
-  type CameraTravelPlanId,
 } from '@remote-cockpit/domain';
+import { Link } from 'react-router';
+import { aviationVars, touchTarget } from '@remote-cockpit/ui';
 import { useAircraftState } from '../../../shared/api/use-telemetry-queries';
 import { useNow } from '../../../shared/hooks/use-now';
 import { useCommandLog } from '../hooks/use-cockpit';
 import type { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import { runningTravel, type CameraDto } from '../models/camera';
+import { useCameraTravelStore } from '../state/camera-travel-store';
 import { CommandStatus } from './CommandStatus';
 import { ControlPanel } from './ControlPanel';
 import { useControlStyles } from './control-styles';
+
+const useStyles = makeStyles({
+  // The way to PREFS › Cameras, where the hold time of held shots is set.
+  link: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    minHeight: touchTarget.minimum,
+    color: tokens.colorBrandForegroundLink,
+    ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '2px' },
+  },
+});
 
 const GROUPS: readonly { readonly group: CameraTravelPlan['group']; readonly title: string }[] = [
   { group: 'ground', title: 'GROUND' },
@@ -36,14 +50,21 @@ export interface CameraTravelPanelProps {
  */
 export function CameraTravelPanel({ camera, commands }: CameraTravelPanelProps) {
   const control = useControlStyles();
+  const styles = useStyles();
   const position = useAircraftState().data?.position;
   const now = useNow(500);
   const running = runningTravel(useCommandLog().data, camera, now);
   const aircraft = position
     ? { onGround: position.onGround, groundSpeed: position.groundSpeed }
     : null;
-  const play = (plan: CameraTravelPlanId) => {
-    commands.send({ type: 'camera.travel', plan });
+  const holdSec = useCameraTravelStore((state) => state.holdSec);
+  // Plans of held shots go with this device's hold time (PREFS › Cameras).
+  const play = (p: CameraTravelPlan) => {
+    commands.send(
+      p.holds
+        ? { type: 'camera.travel', plan: p.id, holdSec }
+        : { type: 'camera.travel', plan: p.id },
+    );
   };
 
   return (
@@ -67,10 +88,10 @@ export function CameraTravelPanel({ camera, commands }: CameraTravelPanelProps) 
                       title={why ?? p.description}
                       aria-pressed={playing}
                       onClick={() => {
-                        play(p.id);
+                        play(p);
                       }}
                     >
-                      {`${p.label} · ${String(travelPlanDurationSec(p))} s`}
+                      {`${p.label} · ${String(travelPlanDurationSec(withHold(p, holdSec)))} s`}
                     </Button>
                   );
                 })}
@@ -91,6 +112,12 @@ export function CameraTravelPanel({ camera, commands }: CameraTravelPanelProps) 
               {running ? `PLAYING ${running.plan.label} · ${String(running.remainingSec)} s` : ''}
             </span>
           </div>
+          <span className={control.legend}>
+            Fixed cuts and Interior hold each shot {String(holdSec)} s ·{' '}
+            <Link className={styles.link} to="/settings/preferences#cameras">
+              Change in settings
+            </Link>
+          </span>
           <span className={control.legend}>
             Textures blinking during a move? Set MSFS anti-aliasing to FXAA instead of TAA.
           </span>

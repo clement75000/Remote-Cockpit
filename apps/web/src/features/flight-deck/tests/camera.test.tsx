@@ -24,6 +24,7 @@ import {
   viewIndices,
 } from '../models/camera';
 import { useCameraShortcutsStore } from '../state/camera-shortcuts-store';
+import { useCameraTravelStore } from '../state/camera-travel-store';
 import { CameraSettings } from '../components/CameraSettings';
 import { AUTOFLIGHT, IDENTITY, SYSTEMS, execution, log, position } from './fixtures';
 
@@ -95,6 +96,7 @@ function renderPage(
 beforeEach(() => {
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
   useCameraShortcutsStore.setState({ follow: false, previous: null, local: {} });
+  useCameraTravelStore.setState({ holdSec: 6 });
   serverViews = {};
   fetchMock = vi.fn<Fetch>((url, init) => {
     if (url === '/api/v1/commands' && init?.method === 'POST')
@@ -225,6 +227,20 @@ describe('Cameras › VIEWS › TRAVELLING', () => {
     });
   });
 
+  it('holds each shot as long as this device says, and links to that setting', async () => {
+    useCameraTravelStore.setState({ holdSec: 10 });
+    renderPage('/camera/views');
+    expect(screen.getByRole('button', { name: 'Gate orbit · 24 s' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Interior · 70 s' }));
+    await waitFor(() => {
+      expect(posted()).toEqual([{ type: 'camera.travel', plan: 'interiorCuts', holdSec: 10 }]);
+    });
+    expect(screen.getByText(/hold each shot 10 s/)).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Change in settings' }).getAttribute('href')).toBe(
+      '/settings/preferences#cameras',
+    );
+  });
+
   it('offers the flight plans in flight', () => {
     renderPage('/camera/views', {
       state: position({ onGround: false, groundSpeed: 250 }),
@@ -275,6 +291,17 @@ describe('Cameras › VIEWS › TRAVELLING', () => {
     );
     expect(runningTravel(interior, seat, 11_000)?.remainingSec).toBe(32);
     expect(runningTravel(interior, seat, 44_000)).toBeNull();
+    // Played with a 10 s hold, the sequence lasts 70 s.
+    const held = log(
+      execution({
+        command: { type: 'camera.travel', plan: 'interiorCuts', holdSec: 10 },
+        target: 'camera.travel',
+        status: 'confirmed',
+        settledAt: 1_000,
+      }),
+    );
+    expect(runningTravel(held, seat, 11_000)?.remainingSec).toBe(60);
+    expect(runningTravel(held, seat, 72_000)).toBeNull();
     expect(runningTravel(interior, camera, 11_000)).toBeNull();
     expect(
       runningTravel(
@@ -379,5 +406,21 @@ describe('Settings › Cameras', () => {
     expect(useCameraShortcutsStore.getState().follow).toBe(true);
     fireEvent.click(follow);
     expect(useCameraShortcutsStore.getState().follow).toBe(false);
+  });
+
+  it('sets how long Fixed cuts and Interior hold each shot, within 2 to 30 s', () => {
+    render(
+      <AppProviders queryClient={new QueryClient()}>
+        <CameraSettings />
+      </AppProviders>,
+    );
+    const hold = screen.getByRole('slider', { name: /hold each shot 6 s/ });
+    fireEvent.change(hold, { target: { value: '12' } });
+    expect(useCameraTravelStore.getState().holdSec).toBe(12);
+    expect(screen.getByRole('slider', { name: /hold each shot 12 s/ })).toBeDefined();
+    useCameraTravelStore.getState().setHoldSec(90);
+    expect(useCameraTravelStore.getState().holdSec).toBe(30);
+    useCameraTravelStore.getState().setHoldSec(0.4);
+    expect(useCameraTravelStore.getState().holdSec).toBe(2);
   });
 });

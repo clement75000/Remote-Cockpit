@@ -84,6 +84,23 @@ export interface CameraTravelPlan {
   readonly segments: readonly TravelSegment[];
   /** A sequence of the simulator's own views, instead of 6DOF moves. */
   readonly views?: readonly TravelViewShot[];
+  /** Held shots: each segment or view lasts the pilot's hold time (`withHold`). */
+  readonly holds?: boolean;
+}
+
+/** The pilot's hold time for plans of held shots, in seconds. */
+export const TRAVEL_HOLD_MIN_SEC = 2;
+export const TRAVEL_HOLD_MAX_SEC = 30;
+export const TRAVEL_HOLD_DEFAULT_SEC = 6;
+
+/** The plan with each shot held `holdSec`, when it is a plan of held shots; as it is otherwise. */
+export function withHold(p: CameraTravelPlan, holdSec: number | undefined): CameraTravelPlan {
+  if (!p.holds || holdSec === undefined) return p;
+  return {
+    ...p,
+    segments: p.segments.map((s) => ({ ...s, durationSec: holdSec })),
+    ...(p.views ? { views: p.views.map((v) => ({ ...v, durationSec: holdSec })) } : {}),
+  };
 }
 
 const plan = (p: CameraTravelPlan): CameraTravelPlan => p;
@@ -308,7 +325,8 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
   plan({
     id: 'fixedCuts',
     label: 'Fixed cuts',
-    description: 'Seven still cameras around the aircraft, cutting from one to the next every 6 s.',
+    description: 'Seven still cameras around the aircraft, cutting from one to the next.',
+    holds: true,
     group: 'air',
     when: { onGround: false },
     segments: [
@@ -388,7 +406,8 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
     id: 'interiorCuts',
     label: 'Interior',
     description:
-      'The cockpit seats, then the passenger windows over the engine, the wing and aft, 6 s each.',
+      'The cockpit seats, then the passenger windows over the engine, the wing, aft and forward.',
+    holds: true,
     group: 'interior',
     when: {},
     segments: [],

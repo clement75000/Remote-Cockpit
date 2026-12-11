@@ -14,6 +14,8 @@ import type { AircraftCommand, AutoflightButton } from './commands';
 import { MAX_CAMERA_VIEW_INDEX } from './camera';
 import {
   CAMERA_TRAVEL_PLAN_BY_ID,
+  TRAVEL_HOLD_MAX_SEC,
+  TRAVEL_HOLD_MIN_SEC,
   isSequenceView,
   travelPlanMismatch,
   travelViewsMissing,
@@ -55,6 +57,7 @@ export type RejectionCode =
   | 'REVERSE_BOTH_LEVERS'
   | 'LOAD_OUT_OF_RANGE'
   | 'CAMERA_VIEW_OUT_OF_RANGE'
+  | 'TRAVEL_HOLD_OUT_OF_RANGE'
   | 'UNKNOWN_TRAVEL_PLAN'
   | 'TRAVEL_PLAN_NOT_NOW'
   | 'NO_TRAVEL_RUNNING'
@@ -213,9 +216,15 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
         ? null
         : reject('CAMERA_VIEW_OUT_OF_RANGE', 'A camera view is a whole number from 0.');
     case 'camera.travel':
-      return Object.hasOwn(CAMERA_TRAVEL_PLAN_BY_ID, command.plan)
+      if (!Object.hasOwn(CAMERA_TRAVEL_PLAN_BY_ID, command.plan))
+        return reject('UNKNOWN_TRAVEL_PLAN', 'There is no such travelling plan.');
+      return command.holdSec === undefined ||
+        (command.holdSec >= TRAVEL_HOLD_MIN_SEC && command.holdSec <= TRAVEL_HOLD_MAX_SEC)
         ? null
-        : reject('UNKNOWN_TRAVEL_PLAN', 'There is no such travelling plan.');
+        : reject(
+            'TRAVEL_HOLD_OUT_OF_RANGE',
+            `A shot holds ${String(TRAVEL_HOLD_MIN_SEC)} to ${String(TRAVEL_HOLD_MAX_SEC)} s.`,
+          );
     case 'camera.setMode':
     case 'camera.reset':
     case 'camera.stopTravel':

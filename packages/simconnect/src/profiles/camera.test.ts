@@ -214,6 +214,9 @@ describe('camera travelling plans through the transport', () => {
         eyepoint: [0, 3, 10],
       })[0],
     ).toMatchObject({ eyepoint: [0, 3, 10] });
+    expect(
+      translateCameraCommand({ type: 'camera.travel', plan: 'fixedCuts', holdSec: 10 }, cockpit)[0],
+    ).toMatchObject({ kind: 'cameraTravel', plan: 'fixedCuts', holdSec: 10 });
     expect(translateCameraCommand({ type: 'camera.stopTravel' }, cockpit)).toEqual([
       { kind: 'cameraTravelStop' },
     ]);
@@ -308,6 +311,27 @@ describe('camera travelling plans through the transport', () => {
       seat(2),
     ]);
     expect(session.camera6dof).toEqual([]);
+  });
+
+  it('holds each view of a sequence for the time the pilot set', async () => {
+    const { transport, session, camera, clock } = await setup();
+    const at = (wallMs: number, simSec: number) => {
+      clock.advance(wallMs);
+      session.push('PLANE ALT ABOVE GROUND', [...pose, simSec]);
+    };
+    await transport.execute({ type: 'camera.travel', plan: 'interiorCuts', holdSec: 10 });
+    at(0, 100);
+    camera([2, 1, 1, 5, 8, 6, 7, 19]);
+    at(6_000, 106); // a 6 s hold would cut here
+    expect(session.actions).toHaveLength(1);
+    at(4_000, 110);
+    expect(session.actions.at(-1)).toEqual({
+      kind: 'writeTogether',
+      writes: [
+        { name: 'CAMERA VIEW TYPE AND INDEX:0', value: 1 },
+        { name: 'CAMERA VIEW TYPE AND INDEX:1', value: 4 },
+      ],
+    });
   });
 
   it('ends a view sequence without giving the view back when the pilot picks another', async () => {

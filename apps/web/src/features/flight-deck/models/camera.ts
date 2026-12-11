@@ -3,6 +3,7 @@ import {
   CAMERA_TRAVEL_PLAN_BY_ID,
   CAMERA_VIEW_TYPES,
   travelPlanDurationSec,
+  withHold,
   type AircraftCommand,
   type CameraTravelPlan,
   type CameraMode,
@@ -173,7 +174,7 @@ export function runningTravel(
   if (!log) return null;
   const last = log.recent.find((c) => c.target === 'camera.travel');
   if (last?.command.type !== 'camera.travel' || last.status !== 'confirmed') return null;
-  const plan = CAMERA_TRAVEL_PLAN_BY_ID[last.command.plan];
+  const plan = withHold(CAMERA_TRAVEL_PLAN_BY_ID[last.command.plan], last.command.holdSec);
   // A move shows the 6DOF camera ('other'); a view sequence one of its own views.
   const showing = plan.views
     ? plan.views.some(

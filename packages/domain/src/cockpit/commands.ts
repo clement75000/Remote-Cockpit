@@ -205,7 +205,12 @@ export type AircraftCommand =
   /** Recentres the active camera (`CAMERA REQUEST ACTION` 1). */
   | { readonly type: 'camera.reset' }
   /** Plays a travelling plan with the 6DOF camera, then gives the pilot's view back (ADR-0024). */
-  | { readonly type: 'camera.travel'; readonly plan: CameraTravelPlanId }
+  | {
+      readonly type: 'camera.travel';
+      readonly plan: CameraTravelPlanId;
+      /** Seconds each shot lasts, for a plan of held shots (`holds`); the plan's own otherwise. */
+      readonly holdSec?: number;
+    }
   /** Ends the running travelling plan and gives the pilot's view back. */
   | { readonly type: 'camera.stopTravel' }
   /**
