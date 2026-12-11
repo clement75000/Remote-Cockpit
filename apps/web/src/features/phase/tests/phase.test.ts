@@ -181,6 +181,26 @@ describe('phase profiles', () => {
     }
   });
 
+  it('gives every phase four strip keys to distinct pages, never the checklist or radios', () => {
+    for (const phase of OPERATIONAL_PHASES) {
+      const { quickKeys } = PHASE_PROFILES[phase];
+      const pages = quickKeys.map((id) => SHORTCUT_TARGETS[id].to);
+      expect(new Set(pages).size, phase).toBe(4);
+      // The checklist (clipboard) and the radios (COM1) already have their key in the strip.
+      expect(quickKeys, phase).not.toContain('checklist');
+      expect(quickKeys, phase).not.toContain('radio');
+    }
+  });
+
+  it('puts the pedestal one tap away when the gear, flaps and thrust are worked', () => {
+    for (const phase of ['takeoff', 'approach', 'landing'] as const) {
+      expect(PHASE_PROFILES[phase].quickKeys, phase).toContain('controls');
+      expect(PHASE_PROFILES[phase].shortcuts, phase).toContain('controls');
+    }
+    expect(PHASE_PROFILES.pushback.quickKeys).toContain('services');
+    expect(PHASE_PROFILES.pushback.shortcuts).toContain('services');
+  });
+
   it('keeps takeoff and landing sterile: no suggestions', () => {
     expect(pendingSuggestions(PHASE_PROFILES.takeoff, state())).toEqual([]);
     expect(pendingSuggestions(PHASE_PROFILES.landing, state())).toEqual([]);

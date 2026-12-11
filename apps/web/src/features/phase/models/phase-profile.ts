@@ -1,4 +1,5 @@
 import type { AutoflightDto, SystemsDto } from '@remote-cockpit/shared';
+import type { IconName } from '../../../shared/icons';
 import type { OperationalPhase } from './operational-phase';
 
 /**
@@ -9,26 +10,48 @@ import type { OperationalPhase } from './operational-phase';
 
 /** Pages a shortcut or a suggestion can open (stable URLs, docs §3.3). */
 export const SHORTCUT_TARGETS = {
-  fcu: { label: 'FCU', to: '/flight/fcu' },
-  efis: { label: 'EFIS', to: '/flight/efis' },
-  radio: { label: 'RADIO', to: '/flight/radio' },
-  plan: { label: 'F-PLN', to: '/flight/plan' },
-  vnav: { label: 'VNAV', to: '/flight/vnav' },
-  map: { label: 'MAP', to: '/flight/map' },
-  overhead: { label: 'OVHD', to: '/overhead/elec-air' },
-  engines: { label: 'ENG', to: '/aircraft/controls' },
-  controls: { label: 'F/CTL', to: '/aircraft/controls' },
-  brakes: { label: 'BRAKES', to: '/aircraft/controls' },
-  lighting: { label: 'LIGHTS', to: '/overhead/press-lt' },
-  taxi: { label: 'TAXI', to: '/airport/taxi' },
-  services: { label: 'SERVICES', to: '/airport/services' },
-  checklist: { label: 'CHECKLIST', to: '/ops/checklists' },
-  perf: { label: 'PERF', to: '/ops/performance' },
-  wb: { label: 'W&B', to: '/ops/weight-balance' },
-  weather: { label: 'WX', to: '/ops/weather' },
-  atis: { label: 'ATIS', to: '/online/atis' },
+  fcu: { label: 'FCU', to: '/flight/fcu', name: 'Flight control unit' },
+  efis: { label: 'EFIS', to: '/flight/efis', name: 'EFIS control panel' },
+  radio: { label: 'RADIO', to: '/flight/radio', name: 'Radios' },
+  plan: { label: 'F-PLN', to: '/flight/plan', name: 'Flight plan' },
+  vnav: { label: 'VNAV', to: '/flight/vnav', name: 'Vertical profile' },
+  map: { label: 'MAP', to: '/flight/map', name: 'Moving map' },
+  overhead: { label: 'OVHD', to: '/overhead/elec-air', name: 'Overhead ELEC/AIR' },
+  engines: { label: 'ENG', to: '/aircraft/controls', name: 'Engines' },
+  controls: { label: 'F/CTL', to: '/aircraft/controls', name: 'Flight controls' },
+  brakes: { label: 'BRAKES', to: '/aircraft/controls', name: 'Brakes' },
+  lighting: { label: 'LIGHTS', to: '/overhead/press-lt', name: 'Overhead lights' },
+  taxi: { label: 'TAXI', to: '/airport/taxi', name: 'Taxi map' },
+  services: { label: 'SERVICES', to: '/airport/services', name: 'Ground services' },
+  checklist: { label: 'CHECKLIST', to: '/ops/checklists', name: 'Checklists' },
+  perf: { label: 'PERF', to: '/ops/performance', name: 'Performance' },
+  wb: { label: 'W&B', to: '/ops/weight-balance', name: 'Weight and balance' },
+  weather: { label: 'WX', to: '/ops/weather', name: 'Weather' },
+  atis: { label: 'ATIS', to: '/online/atis', name: 'ATIS' },
 } as const;
 export type ShortcutId = keyof typeof SHORTCUT_TARGETS;
+
+/** The icon of each shortcut target: the same as on its page key and cards. */
+export const SHORTCUT_ICONS: Readonly<Record<ShortcutId, IconName>> = {
+  fcu: 'fcu',
+  efis: 'efis',
+  radio: 'radio',
+  plan: 'flightPlan',
+  vnav: 'vnav',
+  map: 'map',
+  overhead: 'overhead',
+  engines: 'engines',
+  controls: 'flightControls',
+  brakes: 'brakes',
+  lighting: 'lighting',
+  taxi: 'taxi',
+  services: 'services',
+  checklist: 'checklist',
+  perf: 'performance',
+  wb: 'weightBalance',
+  weather: 'weather',
+  atis: 'atis',
+};
 
 export type HeroWidget = 'power' | 'loadsheet' | 'engines' | 'taxi' | 'autoflight' | 'progress';
 
@@ -50,6 +73,11 @@ export interface Suggestion {
 export interface PhaseProfile {
   readonly hero: HeroWidget;
   readonly shortcuts: readonly [ShortcutId, ShortcutId, ShortcutId, ShortcutId];
+  /**
+   * The status strip's four one-tap keys in this phase: the pages the phase's flows work on. The
+   * checklist and the radios have their own keys in the strip (clipboard, COM1): never here.
+   */
+  readonly quickKeys: readonly [ShortcutId, ShortcutId, ShortcutId, ShortcutId];
   readonly suggestions: readonly Suggestion[];
   /** Takeoff and landing: no suggestions, no secondary widgets (fewer things on screen). */
   readonly sterile: boolean;
@@ -62,6 +90,7 @@ export const PHASE_PROFILES = {
   coldDark: {
     hero: 'power',
     shortcuts: ['overhead', 'plan', 'wb', 'services'],
+    quickKeys: ['overhead', 'lighting', 'services', 'plan'],
     sterile: false,
     suggestions: [
       {
@@ -82,6 +111,7 @@ export const PHASE_PROFILES = {
   turnaround: {
     hero: 'loadsheet',
     shortcuts: ['wb', 'perf', 'services', 'checklist'],
+    quickKeys: ['services', 'wb', 'perf', 'overhead'],
     sterile: false,
     suggestions: [
       { id: 'plan', text: 'Load the flight plan', target: 'plan', done: (s) => s.hasFlightPlan },
@@ -98,7 +128,8 @@ export const PHASE_PROFILES = {
   },
   pushback: {
     hero: 'engines',
-    shortcuts: ['engines', 'taxi', 'checklist', 'radio'],
+    shortcuts: ['services', 'engines', 'overhead', 'checklist'],
+    quickKeys: ['services', 'engines', 'overhead', 'lighting'],
     sterile: false,
     suggestions: [
       {
@@ -129,7 +160,8 @@ export const PHASE_PROFILES = {
   },
   taxiOut: {
     hero: 'taxi',
-    shortcuts: ['taxi', 'checklist', 'radio', 'fcu'],
+    shortcuts: ['taxi', 'lighting', 'controls', 'checklist'],
+    quickKeys: ['taxi', 'lighting', 'controls', 'efis'],
     sterile: false,
     suggestions: [
       { id: 'clearance', text: 'Enter the taxi clearance', target: 'taxi', done: null },
@@ -149,13 +181,15 @@ export const PHASE_PROFILES = {
   },
   takeoff: {
     hero: 'autoflight',
-    shortcuts: ['fcu', 'radio', 'checklist', 'map'],
+    shortcuts: ['controls', 'fcu', 'lighting', 'checklist'],
+    quickKeys: ['controls', 'fcu', 'lighting', 'efis'],
     sterile: true,
     suggestions: [],
   },
   climb: {
     hero: 'autoflight',
     shortcuts: ['fcu', 'map', 'plan', 'radio'],
+    quickKeys: ['fcu', 'map', 'lighting', 'efis'],
     sterile: false,
     suggestions: [
       { id: 'alt', text: 'Set the cleared altitude', target: 'fcu', done: null },
@@ -170,6 +204,7 @@ export const PHASE_PROFILES = {
   cruise: {
     hero: 'progress',
     shortcuts: ['fcu', 'plan', 'weather', 'atis'],
+    quickKeys: ['fcu', 'map', 'plan', 'efis'],
     sterile: false,
     suggestions: [
       { id: 'atis', text: 'Get the destination ATIS', target: 'atis', done: null },
@@ -180,6 +215,7 @@ export const PHASE_PROFILES = {
   descent: {
     hero: 'progress',
     shortcuts: ['fcu', 'vnav', 'plan', 'radio'],
+    quickKeys: ['fcu', 'vnav', 'controls', 'lighting'],
     sterile: false,
     suggestions: [
       { id: 'profile', text: 'Check the descent profile', target: 'vnav', done: null },
@@ -193,7 +229,8 @@ export const PHASE_PROFILES = {
   },
   approach: {
     hero: 'autoflight',
-    shortcuts: ['fcu', 'radio', 'checklist', 'map'],
+    shortcuts: ['fcu', 'controls', 'lighting', 'checklist'],
+    quickKeys: ['fcu', 'controls', 'lighting', 'efis'],
     sterile: false,
     suggestions: [
       {
@@ -212,13 +249,15 @@ export const PHASE_PROFILES = {
   },
   landing: {
     hero: 'autoflight',
-    shortcuts: ['fcu', 'checklist', 'taxi', 'radio'],
+    shortcuts: ['controls', 'fcu', 'taxi', 'checklist'],
+    quickKeys: ['controls', 'fcu', 'lighting', 'taxi'],
     sterile: true,
     suggestions: [],
   },
   taxiIn: {
     hero: 'taxi',
-    shortcuts: ['taxi', 'checklist', 'controls', 'engines'],
+    shortcuts: ['taxi', 'lighting', 'controls', 'checklist'],
+    quickKeys: ['taxi', 'lighting', 'controls', 'efis'],
     sterile: false,
     suggestions: [
       {
@@ -238,6 +277,7 @@ export const PHASE_PROFILES = {
   parking: {
     hero: 'power',
     shortcuts: ['services', 'checklist', 'engines', 'overhead'],
+    quickKeys: ['controls', 'lighting', 'overhead', 'services'],
     sterile: false,
     suggestions: [
       {
@@ -256,6 +296,14 @@ export const PHASE_PROFILES = {
     ],
   },
 } as const satisfies Record<OperationalPhase, PhaseProfile>;
+
+/** The strip's keys before the phase is known (no aircraft yet): the glareshield and the maps. */
+export const DEFAULT_QUICK_KEYS = [
+  'fcu',
+  'map',
+  'efis',
+  'taxi',
+] as const satisfies readonly ShortcutId[];
 
 /** The suggestions still to do, at most `limit`. */
 export function pendingSuggestions(
