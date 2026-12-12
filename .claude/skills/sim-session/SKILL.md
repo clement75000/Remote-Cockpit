@@ -1,6 +1,6 @@
 ---
 name: sim-session
-description: Record the user flying MSFS (FlyByWire A32NX) while they use the Remote Cockpit app — game full screen with its sound, the app window filmed for a picture-in-picture, every app input and command logged with flight milestones — as raw footage for the media-studio skill and as evidence for flight-debug. The session only records; it never operates the aircraft, the app or the sim camera. Use when the user asks to record, film or capture a flight, a session or a demo of the app in the sim, to record themselves flying with the app, or reuses "the sim session workflow".
+description: Record the user flying MSFS (FlyByWire A32NX) while they use the Remote Cockpit app — game full screen with its sound, the app window filmed for a picture-in-picture, every app input and command logged with flight milestones, and the camera shots the pilot sets up from the CAM page logged as best takes to keep in the cut — as raw footage for the media-studio skill and as evidence for flight-debug. The session only records; it never operates the aircraft, the app or the sim camera. Use when the user asks to record, film or capture a flight, a session or a demo of the app in the sim, to record themselves flying with the app, or reuses "the sim session workflow".
 argument-hint: '[record | pair | stop]'
 ---
 
@@ -19,7 +19,8 @@ node run-step.mjs steps/90-watch.mjs --record --name 91-watch-departure   # a ta
 ```
 
 Session folder (default `.data/sim-sessions/<local date>/`, gitignored): `session.json`,
-`video/<take>/{game.mkv, game.wav, app.mkv}`, `logs/<take>.log` and `logs/<take>.inputs.jsonl`,
+`video/<take>/{game.mkv, game.wav, app.mkv}`, `logs/<take>.log`, `logs/<take>.inputs.jsonl` and
+`logs/<take>.shots.jsonl` (best takes),
 `marks.jsonl` (start times for alignment), `shots/`, `STOP`. The browser profile (pairing) is
 shared in `.data/sim-sessions/browser-profile/`.
 
@@ -62,12 +63,28 @@ while they fly:
 - logs each command's outcome from the server's command log (`confirmed` + round trip, or
   `WARNING … failed|rejected` + code), from any device, so a real tablet's commands appear too
   (only the window's own screen is filmed);
-- logs milestones: parking brake, tug, engines running, airborne, AP1, stale data.
+- logs milestones: parking brake, tug, engines running, airborne, AP1, stale data;
+- logs the **best takes** for media-studio (`camera-shots.mjs` → `logs/<take>.shots.jsonl`): each
+  confirmed camera command (from any device) opens a shot `{take, t0, t1, keep, kind, what, plan?,
+from, onGround, ias, alt, ended}` that lasts until the camera changes again.
+  - `keep: "must"`: a travelling plan from CAM › VIEWS › TRAVELLING (gate orbit, flyby…). It ends
+    when the plan's length is up (read from the catalogue in
+    `packages/domain/src/cockpit/camera-travel.ts`; held-shot plans count the pilot's hold time),
+    when the server gives the camera back, or at the next camera command. media-studio must keep
+    it whole. A plan stopped or replaced before 75 % of its length is a `pick` (`cutShort`): the
+    pilot didn't want it.
+  - `keep: "pick"`: a view or mode the pilot chose on the CAM page, or from another device (its
+    page is unknown). It ends when the camera shows something else.
+  - `keep: "follow"`: a view a deck card switched to (a camera shortcut, or Follow on a control).
+    It is in the file but not reported.
+
+  Log lines: `camera ★ MUST Gate orbit 812.4–836.4 s (24 s, plan over)`, `camera pick DRONE …`,
+  and a `best takes:` summary when the watch ends.
 
 Before starting: the user confirms the aircraft is loaded and where MSFS is; tell them where the
 app window opens. Run the take with `run_in_background` and a Monitor on the log, filtered to
-`milestone|WARNING|STEP FAILED|failed|rejected|http-error|done` (not every request: too noisy).
-Relay milestones in one line each; relay a failure at once with what the pilot can do. A Monitor
+`milestone|WARNING|STEP FAILED|failed|rejected|http-error|camera ★|best takes|done` (not every
+request: too noisy). Relay milestones and each `camera ★` best take in one line each; relay a failure at once with what the pilot can do. A Monitor
 expires after 30 min: re-arm it while the take runs.
 
 `--name` names the take (`video/<name>/`, `logs/<name>.log`, `marks.jsonl`): keep names sorting in
@@ -111,6 +128,8 @@ match kills your own shell. After STOP, wait for `done` in the log.
 ## After a take
 
 Report from the log: the `smoothness` line (freezes and when), the `sound` line (gaps, overflows), inputs that sent nothing, commands that failed or never settled, HTTP errors,
-stale data, odd milestones (AP1 on the ground…) — with the time in the take. Root causes:
+stale data, odd milestones (AP1 on the ground…) — with the time in the take. Then the **best takes**
+for media-studio: each `must` shot (what, take, start–end) and the picks, and any freeze or sound
+gap that falls inside one (the editor may need another take of that shot). Root causes:
 `flight-debug`. Then, if the user wants a video or a post: **media-studio** (`compose.mjs` first,
 never while a take records).

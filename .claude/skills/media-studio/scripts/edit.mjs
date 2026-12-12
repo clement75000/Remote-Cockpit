@@ -33,8 +33,12 @@
 //     logs/<seg>.log and logs/<seg>.inputs.jsonl — slides in 2.5 s before and out 4 s after; gaps
 //     under 12 s stay visible, and windows near a cut join across it, so it never blinks.
 //     "pip": "on" keeps it (e.g. taxi with the app following on the map), "off" hides it.
+//   - Best takes (sim-session logs/<seg>.shots.jsonl, "keep": "must": the travelling plans the
+//     pilot played from CAM › VIEWS) stay in the cut whole, in real time, with the inset off (auto):
+//     a cut that drops or speeds one up is refused, unless the EDL lists it in
+//     "dropShots": ["<seg>@<t0>"] (the user agreed to lose it).
 // --plan prints the cut (durations, phases, PiP windows) without encoding.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { BRAND, FFMPEG, esc, run } from './ff.mjs';
@@ -73,10 +77,13 @@ if (existsSync(join(session, 'marks.jsonl')))
 // Log times count from the step's start (startMs); the segment from the game's first frame.
 const USE = /^(pressed |checklist |tap › |input › |key |page |click .* blocked|CHECK click)/;
 const useCache = new Map();
+const shiftOf = (seg) => {
+  const m = marks.get(seg);
+  return m?.startMs && m?.gameStartMs ? (m.startMs - m.gameStartMs) / 1000 : 0;
+};
 function appUse(seg) {
   if (useCache.has(seg)) return useCache.get(seg);
-  const m = marks.get(seg);
-  const shift = m?.startMs && m?.gameStartMs ? (m.startMs - m.gameStartMs) / 1000 : 0;
+  const shift = shiftOf(seg);
   const times = [];
   const logFile = join(session, 'logs', `${seg}.log`);
   if (existsSync(logFile))
@@ -97,6 +104,23 @@ function appUse(seg) {
   useCache.set(seg, times);
   return times;
 }
+
+// --- Best takes: the shots the pilot set up from CAM › VIEWS, in segment seconds -----------------
+const bestTakes = [];
+const logsDir = join(session, 'logs');
+if (existsSync(logsDir))
+  for (const f of readdirSync(logsDir).filter((n) => n.endsWith('.shots.jsonl'))) {
+    const seg = f.replace(/\.shots\.jsonl$/, '');
+    for (const line of readFileSync(join(logsDir, f), 'utf8').split('\n').filter(Boolean))
+      try {
+        const s = JSON.parse(line);
+        if (s.keep === 'must')
+          bestTakes.push({ ...s, seg, a: s.t0 + shiftOf(seg), b: s.t1 + shiftOf(seg) });
+      } catch {
+        /* a torn line */
+      }
+  }
+const takeId = (s) => `${s.seg}@${s.t0}`;
 
 // --- Plan: phases, speeds, fades, PiP windows ----------------------------------------------------
 const isTaxi = (c, phase) => c.taxi === true || /taxi/i.test(phase ?? '');
@@ -172,7 +196,21 @@ for (const p of plan) {
       if (last && w[0] - last[1] < PIP.merge) last[1] = Math.max(last[1], w[1]);
       else merged.push([...w]);
     }
-    p.windows = merged;
+    // The inset slides out over a best take: the pilot set that shot up for the film.
+    const holes = bestTakes
+      .filter((s) => s.seg === p.seg)
+      .map((s) => [(s.a - p.in) / p.speed, (s.b - p.in) / p.speed]);
+    p.windows = merged.flatMap((w) =>
+      holes.reduce(
+        (parts, [ha, hb]) =>
+          parts.flatMap(([a, b]) =>
+            hb <= a || ha >= b
+              ? [[a, b]]
+              : [...(ha > a ? [[a, ha]] : []), ...(hb < b ? [[hb, b]] : [])],
+          ),
+        [w],
+      ),
+    );
   }
 }
 // No slide out-and-in around a cut: a window near the clip's edge runs to it, and if the inset is
@@ -352,6 +390,36 @@ for (const p of plan) {
 const chaptersFile = join(dirname(out), `${basename(out, '.mp4')}.chapters.txt`);
 writeFileSync(chaptersFile, `${chapters.join('\n')}\n`);
 console.log(`chapters → ${chaptersFile}`);
+
+// Every best take whole and in real time, or listed in dropShots.
+const dropped = new Set(edl.dropShots ?? []);
+const missing = [];
+for (const s of bestTakes) {
+  const len = s.b - s.a;
+  let kept = 0;
+  let fast = false;
+  for (const p of plan.filter((c) => c.seg === s.seg)) {
+    const overlap = Math.min(p.out, s.b) - Math.max(p.in, s.a);
+    if (overlap <= 0) continue;
+    if (p.speed !== 1) fast = true;
+    else kept += overlap;
+  }
+  const whole = kept >= len - 1 && !fast;
+  const where = `${s.seg} ${s.a.toFixed(1)}-${s.b.toFixed(1)}`;
+  if (whole) console.log(`best take ★ ${s.what} (${where}): kept`);
+  else if (dropped.has(takeId(s)))
+    console.log(`best take ★ ${s.what} (${where}): dropped (dropShots)`);
+  else
+    missing.push(
+      `${s.what} (${where}, dropShots id "${takeId(s)}"): ${fast ? 'sped up' : `${Math.round((100 * kept) / len)} % in the cut`}`,
+    );
+}
+if (missing.length)
+  throw new Error(
+    `best takes the pilot set up from CAM › VIEWS must be in the cut, whole and in real time:\n  ` +
+      `${missing.join('\n  ')}\nAdd a clip covering each one, or list its id in edl.dropShots if the ` +
+      'user agrees to lose it.',
+  );
 if (planOnly) process.exit(0);
 
 // --- Encode ----------------------------------------------------------------------------------------

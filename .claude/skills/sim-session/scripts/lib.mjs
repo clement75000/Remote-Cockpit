@@ -58,6 +58,8 @@ export function helpers(ctx) {
       tug: g?.tug ?? null,
       enginesRunning: ['engine1', 'engine2'].filter((e) => eng?.[e]?.state === 'running').length,
       ap1: af.json?.ap1 ?? false,
+      /** What the sim camera shows: { mode, view } (`null` when not read). */
+      camera: sys.json?.camera ?? null,
     };
   };
 
