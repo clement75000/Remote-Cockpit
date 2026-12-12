@@ -177,8 +177,12 @@ written literally (`%` and `\` are escaped for drawtext).
 
 **Highlight cut** (Reddit, Discord, X, Shorts): a second EDL, `edl-highlight.json` →
 `--out highlight.mp4`, 60–120 s: intro (5 s), 4–6 moments where the app visibly does something
-(inset on), the takeoff, outro (5 s). Same rules, best takes included: when the must shots don't
-all fit in 120 s, ask the user which go in `dropShots` rather than trimming them.
+(inset on), the takeoff, outro (5 s). **Plenty of camera takes**: each phase gets ~5 s of one of
+the travelling plans the pilot played (crane reveal, gate orbit, taxi follow, high arc on the
+runway, air flyby, head-on pass…), cut next to that phase's app moment with the inset off. Pick
+the best 5 s of each plan on a 1 fps sheet. These are excerpts, so the plans stay in `dropShots`;
+shorten the app moments (8 s is enough) to make room rather than going past 120 s. A near-silent
+excerpt (crane, orbit) gets a `bed`.
 
 **Vertical short** (YouTube Shorts, TikTok, Reels): `short.json` → `short.mjs` → `short.mp4`,
 1080×1920, 45–75 s, hard cuts, game sound. One clip per step, chronological:
