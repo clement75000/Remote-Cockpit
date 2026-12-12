@@ -43,6 +43,11 @@ export type TravelSegment = SegmentBase &
         /** A smooth spline (Catmull-Rom) through points that move with the aircraft. */
         readonly kind: 'path';
         readonly keys: readonly Vec3[];
+        /**
+         * The heights of the keys and the target are taken from the ground under the aircraft, not
+         * from its reference point: a person standing beside it (walk-around).
+         */
+        readonly fromGround?: boolean;
       }
     | {
         /**
@@ -105,8 +110,144 @@ export function withHold(p: CameraTravelPlan, holdSec: number | undefined): Came
 
 const plan = (p: CameraTravelPlan): CameraTravelPlan => p;
 
+/** A person's eye above the ground, for the walk-around. */
+const EYE_M = 1.7;
+
+/**
+ * One leg of the walk-around: walks through `points` (x, z on the ground, each leg starting where
+ * the last ended) at eye height, looking at `look` (x, height above the ground, z).
+ */
+const walk = (
+  durationSec: number,
+  points: readonly (readonly [x: number, z: number])[],
+  look: Vec3,
+): TravelSegment => ({
+  kind: 'path',
+  durationSec,
+  fromGround: true,
+  keys: points.map(([x, z]) => [x, EYE_M, z]),
+  target: look,
+});
+
 /** The catalogue, in the order the pilot sees it. */
 export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
+  // Not measured live yet: A320 drawings, nose tip about 17.5 m ahead of the reference point, tail
+  // cone 20 m behind, engine intakes 5.7 m out and 3 m ahead, main gear 3.8 m out, wing tips 18 m.
+  plan({
+    id: 'walkAround',
+    label: 'Walk-around',
+    description:
+      'The pre-flight check on foot: nose, left engine, wing and gear, tail, then the right side back to the nose.',
+    group: 'ground',
+    when: { onGround: true, maxGroundSpeed: 2 },
+    segments: [
+      walk(
+        6,
+        [
+          [-4, 27],
+          [-2.5, 21],
+        ],
+        [0, 2.8, 17],
+      ), // the nose and radome
+      walk(
+        6,
+        [
+          [-2.5, 21],
+          [-3, 14],
+        ],
+        [0, 0.8, 11],
+      ), // the nose gear
+      walk(
+        7,
+        [
+          [-3, 14],
+          [-6, 9],
+        ],
+        [-5.7, 1.6, 3],
+      ), // the left engine intake
+      walk(
+        8,
+        [
+          [-6, 9],
+          [-12, 5],
+          [-19, 0],
+        ],
+        [-17, 4, -6],
+      ), // the leading edge to the wing tip
+      walk(
+        8,
+        [
+          [-19, 0],
+          [-20, -9],
+          [-10, -8],
+        ],
+        [-6, 3.5, -5],
+      ), // round the tip, the trailing edge
+      walk(
+        5,
+        [
+          [-10, -8],
+          [-6, -3],
+        ],
+        [-3.8, 1, -1.5],
+      ), // the left main gear
+      walk(
+        8,
+        [
+          [-6, -3],
+          [-6, -14],
+          [-3, -24],
+        ],
+        [0, 5, -19],
+      ), // the aft fuselage to the tail
+      walk(
+        6,
+        [
+          [-3, -24],
+          [0, -26],
+          [3, -24],
+        ],
+        [0, 3, -20],
+      ), // the tail cone and APU
+      walk(
+        8,
+        [
+          [3, -24],
+          [6, -14],
+          [6, -3],
+        ],
+        [3.8, 1, -1.5],
+      ), // the right side to its main gear
+      walk(
+        8,
+        [
+          [6, -3],
+          [10, -8],
+          [20, -9],
+          [19, 0],
+        ],
+        [17, 4, -6],
+      ), // the trailing edge to the tip
+      walk(
+        8,
+        [
+          [19, 0],
+          [12, 5],
+          [6, 9],
+        ],
+        [5.7, 1.6, 3],
+      ), // the leading edge to the right engine
+      walk(
+        7,
+        [
+          [6, 9],
+          [3, 14],
+          [3, 24],
+        ],
+        [0, 2.8, 17],
+      ), // the forward fuselage, back to the nose
+    ],
+  }),
   plan({
     id: 'gateOrbit',
     label: 'Gate orbit',
@@ -175,6 +316,84 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
           [0, 5, -48],
         ],
         target: [0, 1, 6],
+      },
+    ],
+  }),
+  // Not measured live yet, unlike the plans above: the aircraft's nose gear about 11 m ahead of
+  // the reference point, the left engine's intake about 5.7 m left and 3 m ahead (A320 drawings).
+  plan({
+    id: 'noseGear',
+    label: 'Nose gear',
+    description: 'Low beside the nose wheel, sliding from ahead of the nose back along it.',
+    group: 'ground',
+    when: { onGround: true, maxGroundSpeed: 30 },
+    segments: [
+      {
+        kind: 'path',
+        durationSec: 12,
+        keys: [
+          [-7, -1, 20],
+          [-6, -1.5, 15],
+          [-7, -1, 9],
+        ],
+        target: [0, -2, 11],
+      },
+    ],
+  }),
+  plan({
+    id: 'engineCloseUp',
+    label: 'Engine',
+    description: 'In front of the left engine, slowly drawing back to show it with the wing.',
+    group: 'ground',
+    when: { onGround: true, maxGroundSpeed: 2 },
+    segments: [
+      {
+        kind: 'path',
+        durationSec: 12,
+        keys: [
+          [-4, -0.5, 13],
+          [-7, 0, 14],
+          [-11, 1, 12],
+        ],
+        target: [-5.7, -1.2, 3],
+      },
+    ],
+  }),
+  plan({
+    id: 'apronHighArc',
+    label: 'High arc',
+    description: 'High over the apron, 38 m out and 30 m up, arcing round the nose.',
+    group: 'ground',
+    when: { onGround: true, maxGroundSpeed: 2 },
+    segments: [
+      {
+        kind: 'orbit',
+        durationSec: 18,
+        radius: 38,
+        height: 30,
+        fromDeg: -70,
+        toDeg: 70,
+        target: [0, 0, 0],
+      },
+    ],
+  }),
+  plan({
+    id: 'takeoffChase',
+    label: 'Take-off',
+    description: 'Low behind the left wing on the take-off roll, closing in to the engine.',
+    group: 'ground',
+    when: { onGround: true, minGroundSpeed: 30 },
+    segments: [
+      {
+        kind: 'path',
+        durationSec: 14,
+        keys: [
+          [-26, 1, -30],
+          [-20, 1, -18],
+          [-16, 1.5, -6],
+        ],
+        target: [0, 1, 10],
+        ease: 'linear',
       },
     ],
   }),
@@ -478,9 +697,9 @@ export function travelPlanMismatch(
   if (onGround === true && !aircraft.onGround) return 'Only on the ground.';
   if (onGround === false && aircraft.onGround) return 'Only in flight.';
   if (minGroundSpeed !== undefined && aircraft.groundSpeed < minGroundSpeed)
-    return `Only when moving (above ${String(minGroundSpeed)} kt).`;
+    return `Above ${String(minGroundSpeed)} kt only.`;
   if (maxGroundSpeed !== undefined && aircraft.groundSpeed > maxGroundSpeed)
-    return onGround && maxGroundSpeed <= 2 ? 'Only when stopped.' : 'Only at taxi speed.';
+    return onGround && maxGroundSpeed <= 2 ? 'Stopped only.' : 'Taxi speed only.';
   return null;
 }
 
@@ -647,11 +866,12 @@ export function createTravelRun(p: CameraTravelPlan): TravelRun {
       );
       const raw = segmentPosition(segment, u, pose, anchors.get(index) ?? null);
       if (segment.kind === 'fixed' && Math.hypot(...raw) > TRAVEL_MAX_DISTANCE_M) return null;
+      const ground = segment.kind === 'path' && segment.fromGround ? -pose.altitudeAboveGround : 0;
       const floor = -pose.altitudeAboveGround + TRAVEL_MIN_ABOVE_GROUND_M;
-      const position: Vec3 = [raw[0], Math.max(raw[1], floor), raw[2]];
+      const position: Vec3 = [raw[0], Math.max(raw[1] + ground, floor), raw[2]];
       const t = segment.target ?? [0, 0, 0];
       const lead = (segment.leadSec ?? 0) * pose.groundSpeed * KT;
-      return { position, ...lookAt(position, [t[0], t[1], t[2] + lead]) };
+      return { position, ...lookAt(position, [t[0], t[1] + ground, t[2] + lead]) };
     },
   };
 }

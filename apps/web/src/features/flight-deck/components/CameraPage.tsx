@@ -1,4 +1,5 @@
 import { makeStyles, tokens } from '@fluentui/react-components';
+import { CardDensityContext } from '../../../shared/components/Card';
 import { useNow } from '../../../shared/hooks/use-now';
 import { useCamera, useCameraJump } from '../hooks/use-camera';
 import { useCommandLog, useSystems } from '../hooks/use-cockpit';
@@ -70,32 +71,36 @@ export function CameraPage() {
   };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.grid}>
-        <CameraNowPanel
-          camera={camera}
-          commands={commands}
-          back={back && previous ? { target: previous, go: back } : null}
-          running={running}
-        />
-        <ControlPanel title="MODE" id="camera-mode-title" icon="cameraMode" camera={false} top>
-          <div className={styles.modeKeys}>
-            <SwitchControl
-              label="MODE"
-              accessibleLabel="Camera mode"
-              hideLabel
-              options={CAMERA_MODE_OPTIONS}
-              value={isSelectableMode(camera.mode) ? camera.mode : null}
-              lifecycle={viewLifecycle}
-              onSelect={(mode) => {
-                jump({ kind: 'mode', mode });
-              }}
-            />
-          </div>
-        </ControlPanel>
-        <CameraViewsPanel camera={camera} lifecycle={viewLifecycle} onSelect={select} />
-        <CameraTravelPanel camera={camera} commands={commands} running={running} />
+    // Compact cards, as on OVHD and F/CTL: with nineteen travelling plans the page still fits an
+    // iPad, landscape and portrait.
+    <CardDensityContext.Provider value="compact">
+      <div className={styles.page}>
+        <div className={styles.grid}>
+          <CameraNowPanel
+            camera={camera}
+            commands={commands}
+            back={back && previous ? { target: previous, go: back } : null}
+            running={running}
+          />
+          <ControlPanel title="MODE" id="camera-mode-title" icon="cameraMode" camera={false} top>
+            <div className={styles.modeKeys}>
+              <SwitchControl
+                label="MODE"
+                accessibleLabel="Camera mode"
+                hideLabel
+                options={CAMERA_MODE_OPTIONS}
+                value={isSelectableMode(camera.mode) ? camera.mode : null}
+                lifecycle={viewLifecycle}
+                onSelect={(mode) => {
+                  jump({ kind: 'mode', mode });
+                }}
+              />
+            </div>
+          </ControlPanel>
+          <CameraViewsPanel camera={camera} lifecycle={viewLifecycle} onSelect={select} />
+          <CameraTravelPanel camera={camera} commands={commands} running={running} />
+        </div>
       </div>
-    </div>
+    </CardDensityContext.Provider>
   );
 }

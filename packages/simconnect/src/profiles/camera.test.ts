@@ -313,6 +313,45 @@ describe('camera travelling plans through the transport', () => {
     expect(session.camera6dof).toEqual([]);
   });
 
+  it('asks again for a view the simulator dropped while it changed mode', async () => {
+    const { transport, session, camera, clock } = await setup();
+    const at = (wallMs: number, simSec: number) => {
+      clock.advance(wallMs);
+      session.push('PLANE ALT ABOVE GROUND', [...pose, simSec]);
+    };
+    const window13 = {
+      kind: 'writeTogether',
+      writes: [
+        { name: 'CAMERA VIEW TYPE AND INDEX:0', value: 5 },
+        { name: 'CAMERA VIEW TYPE AND INDEX:1', value: 13 },
+      ],
+    };
+    await transport.execute({ type: 'camera.travel', plan: 'interiorCuts' });
+    at(0, 100);
+    camera([2, 1, 1, 5, 8, 6, 7, 19]);
+    at(6_000, 106);
+    camera([2, 1, 4, 5, 8, 6, 7, 19]);
+    at(6_000, 112); // cockpit → fixed cameras: state, then passenger window 13
+    expect(session.actions).toHaveLength(4);
+    at(100, 112.1); // still the cockpit: the switch is under way, nothing asked again
+    expect(session.actions).toHaveLength(4);
+    // The fixed cameras show, but on the simulator's own camera 0, not 13.
+    camera([5, 5, 0, 5, 8, 6, 7, 19]);
+    at(300, 112.4);
+    expect(session.actions.slice(4)).toEqual([window13]);
+    at(100, 112.5); // not every frame
+    expect(session.actions).toHaveLength(5);
+    camera([5, 5, 13, 5, 8, 6, 7, 19]);
+    at(400, 112.9);
+    at(2_000, 114.9); // shown and settled: the shot holds
+    expect(session.actions).toHaveLength(5);
+    at(3_200, 118.1); // its full 6 s, then the window over the wing
+    expect(session.actions.at(-1)).toEqual({
+      ...window13,
+      writes: [window13.writes[0], { name: 'CAMERA VIEW TYPE AND INDEX:1', value: 15 }],
+    });
+  });
+
   it('holds each view of a sequence for the time the pilot set', async () => {
     const { transport, session, camera, clock } = await setup();
     const at = (wallMs: number, simSec: number) => {

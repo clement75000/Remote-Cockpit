@@ -57,7 +57,8 @@ describe('camera travelling plans: catalogue', () => {
     for (const p of CAMERA_TRAVEL_PLAN_LIST) {
       expect(CAMERA_TRAVEL_PLAN_BY_ID[p.id]).toBe(p);
       expect(travelPlanDurationSec(p)).toBeGreaterThan(5);
-      expect(travelPlanDurationSec(p)).toBeLessThanOrEqual(45);
+      // The walk-around goes all the way round the aircraft at a walk; the moves are short.
+      expect(travelPlanDurationSec(p)).toBeLessThanOrEqual(p.id === 'walkAround' ? 90 : 45);
       for (const s of p.segments) if (s.kind === 'path') expect(s.keys.length).toBeGreaterThan(1);
     }
   });
@@ -72,20 +73,75 @@ describe('camera travelling plans: catalogue', () => {
     const { gateOrbit, taxiRoadside, highOrbit } = CAMERA_TRAVEL_PLAN_BY_ID;
     expect(travelPlanMismatch(gateOrbit, { onGround: true, groundSpeed: 0 })).toBeNull();
     expect(travelPlanMismatch(gateOrbit, { onGround: true, groundSpeed: 12 })).toBe(
-      'Only when stopped.',
+      'Stopped only.',
     );
     expect(travelPlanMismatch(gateOrbit, { onGround: false, groundSpeed: 200 })).toBe(
       'Only on the ground.',
     );
     expect(travelPlanMismatch(taxiRoadside, { onGround: true, groundSpeed: 2 })).toMatch(
-      /Only when moving/,
+      /Above 6 kt only/,
     );
     expect(travelPlanMismatch(taxiRoadside, { onGround: true, groundSpeed: 140 })).toBe(
-      'Only at taxi speed.',
+      'Taxi speed only.',
     );
     expect(travelPlanMismatch(highOrbit, { onGround: true, groundSpeed: 0 })).toBe(
       'Only in flight.',
     );
+  });
+
+  it('has ground plans parked, at taxi speed and on the take-off roll', () => {
+    const fits = (groundSpeed: number) =>
+      CAMERA_TRAVEL_PLAN_LIST.filter(
+        (p) =>
+          p.group === 'ground' && travelPlanMismatch(p, { onGround: true, groundSpeed }) === null,
+      ).map((p) => p.id);
+    expect(fits(0)).toEqual([
+      'walkAround',
+      'gateOrbit',
+      'craneReveal',
+      'noseGear',
+      'engineCloseUp',
+      'apronHighArc',
+    ]);
+    expect(fits(15)).toEqual(['taxiRoadside', 'taxiFollow', 'noseGear']);
+    expect(fits(120)).toEqual(['taxiFollow', 'takeoffChase']);
+    expect(
+      travelPlanMismatch(CAMERA_TRAVEL_PLAN_BY_ID.takeoffChase, {
+        onGround: true,
+        groundSpeed: 15,
+      }),
+    ).toBe('Above 30 kt only.');
+  });
+
+  it('walks round the aircraft at eye height, clear of the fuselage and the engines', () => {
+    const run = createTravelRun(CAMERA_TRAVEL_PLAN_BY_ID.walkAround);
+    for (const agl of [2.5, 4]) {
+      for (let t = 0; t < run.durationSec; t += 0.1) {
+        const camera = run.frame(t, pose({ altitudeAboveGround: agl }));
+        const at = `${String(agl)} m, ${t.toFixed(1)} s`;
+        if (!camera) throw new Error(`no camera at ${at}`);
+        const [x, y, z] = camera.position;
+        expect(y + agl, at).toBeCloseTo(1.7);
+        if (z > -20 && z < 17.5) expect(Math.abs(x), at).toBeGreaterThan(2.2);
+        // The nacelles: 5.7 m out, from the intake 3 m ahead back to 1.5 m behind.
+        if (z > -1.5 && z < 3.5) expect(Math.abs(Math.abs(x) - 5.7), at).toBeGreaterThan(1.8);
+      }
+    }
+    // It ends at the nose, where it started, looking at it.
+    const last = run.frame(run.durationSec - 0.05, pose({ altitudeAboveGround: 3 }));
+    expect(last?.position[2]).toBeGreaterThan(20);
+  });
+
+  it('keeps the ground close-ups clear of the aircraft', () => {
+    // Fuselage about 2 m in radius on the centreline; the engine intake 5.7 m left, 3 m ahead.
+    for (const id of ['noseGear', 'engineCloseUp', 'takeoffChase'] as const) {
+      const run = createTravelRun(CAMERA_TRAVEL_PLAN_BY_ID[id]);
+      for (let t = 0; t < run.durationSec; t += 0.1) {
+        const [x, , z] = run.frame(t, pose({ altitudeAboveGround: 3 }))?.position ?? [0, 0, 0];
+        expect(Math.abs(x), `${id} at ${t.toFixed(1)} s`).toBeGreaterThan(3);
+        expect(Math.hypot(x + 5.7, z - 3), `${id} at ${t.toFixed(1)} s`).toBeGreaterThan(5);
+      }
+    }
   });
 });
 

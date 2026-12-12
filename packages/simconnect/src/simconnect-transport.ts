@@ -9,6 +9,7 @@ import type {
 } from '@remote-cockpit/application';
 import {
   CAMERA_TRAVEL_PLAN_BY_ID,
+  cameraViewMode,
   createTravelRun,
   isSelectableCameraMode,
   isViewSequence,
@@ -43,6 +44,8 @@ import { TRAVEL_POSE_SIMVARS, toTravelPose, travelSimTime } from './travel-simva
  * a menu or refused the frames): it ends without touching the view.
  */
 const TRAVEL_START_GRACE_MS = 1_500;
+/** How often a view sequence asks again for a view the simulator has not shown yet. */
+const VIEW_REASSERT_MS = 300;
 
 interface RunningTravel {
   /** The view to give back: the pilot's, from before the first of chained travels. */
@@ -258,6 +261,7 @@ export class SimConnectTransport implements StateTransport {
     let simStart: number | null = null;
     let shown = -1;
     let writtenAt = 0;
+    let assertedAt = 0;
     // The view the simulator settled on after the last write: it may differ from the one asked
     // (found live: the A32NX has no seat 5 and shows seat 4).
     let settled: CameraView | null = null;
@@ -280,6 +284,27 @@ export class SimConnectTransport implements StateTransport {
           return;
         }
         const camera = this.cockpit?.camera ?? null;
+        const target = plan.views?.[shown]?.view;
+        if (
+          target &&
+          at.index === shown &&
+          now - writtenAt <= TRAVEL_START_GRACE_MS &&
+          now - assertedAt >= VIEW_REASSERT_MS &&
+          camera?.mode === cameraViewMode(target.type) &&
+          !sameCameraView(camera.view, target)
+        ) {
+          // Entering a new mode (seat → passenger window), the simulator finishes the switch after
+          // taking the view and falls back to its own camera of that mode: the shot was cut at
+          // once (found live). Asked again until it shows, within the grace.
+          assertedAt = now;
+          this.perform(
+            session,
+            translateCameraCommand(
+              { type: 'camera.selectView', view: target.type, index: target.index },
+              camera,
+            ),
+          );
+        }
         if (shown >= 0 && now - writtenAt > TRAVEL_START_GRACE_MS) {
           const view = camera?.view ?? null;
           settled ??= view;
@@ -292,6 +317,7 @@ export class SimConnectTransport implements StateTransport {
         shown = at.index;
         settled = null;
         writtenAt = now;
+        assertedAt = now;
         this.perform(
           session,
           translateCameraCommand(

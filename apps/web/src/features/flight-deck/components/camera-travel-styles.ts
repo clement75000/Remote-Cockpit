@@ -8,8 +8,8 @@ const GAP_PX = 8;
 /**
  * Narrowest panel for each column count, from three up (two below). Keys stay 156 px or wider
  * ("Taxiway roadside · 14 s" on two lines), and the steps are picked for the tablets: four
- * columns on an iPad portrait (GROUND on one row), five on landscape (GROUND and ANY TIME
- * sharing one), keys about 200 px wide there so a reason fits under the name.
+ * columns on an iPad portrait (GROUND's eight plans on two rows), five on landscape, keys about
+ * 200 px wide there so a reason fits under the name.
  */
 const COLUMNS_FROM_PX: readonly (readonly [cols: number, px: number])[] = [
   [3, 500],
@@ -40,11 +40,20 @@ const COLUMN_RULES = Object.fromEntries(
 
 const TILE = 'var(--rc-travel-tile)';
 
+/**
+ * From five columns (a tablet landscape) each group's legend stands left of its keys instead of on
+ * a row above them: three rows of height won back, so the page fits an iPad landscape.
+ */
+const LEGEND_BESIDE = '@container (min-width: 840px)';
+const LEGEND_WIDTH = '7.5rem';
+/** The legend column and its gap, taken from the keys' width (0 while the legend sits above). */
+const LEGEND_SPACE = 'var(--rc-travel-legend)';
+
 export const useTravelStyles = makeStyles({
   /** Measured by the column rules. */
   body: { width: '100%', containerType: 'inline-size' },
   /**
-   * The groups side by side when they fit (GROUND and ANY TIME), else one under the other. Every
+   * The groups side by side when they fit (short ones on a wide panel), else one under the other. Every
    * group is a whole number of keys wide, so the keys of all groups share one column grid.
    */
   groups: {
@@ -53,8 +62,14 @@ export const useTravelStyles = makeStyles({
     columnGap: `${String(GAP_PX)}px`,
     rowGap: tokens.spacingVerticalM,
     '--rc-travel-cols': '2',
-    '--rc-travel-tile': `calc((100cqi - (var(--rc-travel-cols) - 1) * ${String(GAP_PX)}px) / var(--rc-travel-cols))`,
+    '--rc-travel-legend': '0px',
+    '--rc-travel-tile': `calc((100cqi - ${LEGEND_SPACE} - (var(--rc-travel-cols) - 1) * ${String(GAP_PX)}px) / var(--rc-travel-cols))`,
     ...COLUMN_RULES,
+    // Legends beside the keys: one gap between groups, the keys' own.
+    [LEGEND_BESIDE]: {
+      '--rc-travel-legend': `calc(${LEGEND_WIDTH} + ${String(GAP_PX)}px)`,
+      rowGap: `${String(GAP_PX)}px`,
+    },
   },
   /** `--rc-travel-keys` keys wide (the half pixel keeps two groups on a row they exactly fill). */
   group: {
@@ -63,13 +78,24 @@ export const useTravelStyles = makeStyles({
     // The legend sits on its keys: closer than one key to the next.
     gap: tokens.spacingVerticalXS,
     minWidth: 0,
-    width: `min(100%, calc(var(--rc-travel-keys) * ${TILE} + (var(--rc-travel-keys) - 1) * ${String(GAP_PX)}px - 0.5px))`,
+    width: `min(100%, calc(${LEGEND_SPACE} + var(--rc-travel-keys) * ${TILE} + (var(--rc-travel-keys) - 1) * ${String(GAP_PX)}px - 0.5px))`,
+    [LEGEND_BESIDE]: { flexDirection: 'row', gap: `${String(GAP_PX)}px` },
   },
   legend: {
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'baseline',
     columnGap: tokens.spacingHorizontalM,
+    // Beside the keys: the legend over its shared reason, level with the first row of keys.
+    [LEGEND_BESIDE]: {
+      flexDirection: 'column',
+      alignItems: 'flex-start',
+      justifyContent: 'center',
+      flexShrink: 0,
+      width: LEGEND_WIDTH,
+      minHeight: touchTarget.standard,
+      alignSelf: 'flex-start',
+    },
   },
   legendText: {
     fontFamily: tokens.fontFamilyMonospace,
@@ -89,10 +115,13 @@ export const useTravelStyles = makeStyles({
     // 1fr soaks up sub-pixel rounding, so a row never drops its last key.
     gridTemplateColumns: `repeat(auto-fill, minmax(calc(${TILE} - 1px), 1fr))`,
     gap: `${String(GAP_PX)}px`,
+    flexGrow: 1,
+    minWidth: 0,
   },
   tile: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXXS, minWidth: 0 },
+  // A camera move is not a flight control: the standard key height (two lines fit).
   key: {
-    minHeight: touchTarget.flightControl,
+    minHeight: touchTarget.standard,
     flexDirection: 'column',
     alignItems: 'flex-start',
     justifyContent: 'center',
