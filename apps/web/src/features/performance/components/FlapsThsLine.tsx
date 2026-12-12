@@ -1,5 +1,6 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
+import type { ReactNode } from 'react';
 import type { FlapsThs } from '../models/flaps-ths';
 import { usePerformanceStyles } from './styles';
 
@@ -29,10 +30,12 @@ export interface FlapsThsLineProps {
   readonly flapsThs: FlapsThs;
   /** The speed strip's size, without the note. */
   readonly compact?: boolean;
+  /** Beside the value, e.g. the SET FLAPS/THS button. */
+  readonly action?: ReactNode;
 }
 
 /** The MCDU PERF TAKE OFF FLAPS/THS entry, e.g. "1/UP0.8", and the CG it was read for. */
-export function FlapsThsLine({ flapsThs, compact = false }: FlapsThsLineProps) {
+export function FlapsThsLine({ flapsThs, compact = false, action }: FlapsThsLineProps) {
   const styles = useStyles();
   const perf = usePerformanceStyles();
   return (
@@ -43,6 +46,7 @@ export function FlapsThsLine({ flapsThs, compact = false }: FlapsThsLineProps) {
           {flapsThs.value}
         </dd>
       </dl>
+      {action}
       {!compact && <p className={mergeClasses(perf.muted, styles.note)}>{flapsThs.note}</p>}
     </div>
   );

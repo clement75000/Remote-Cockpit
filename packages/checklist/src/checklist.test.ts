@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FLIGHT_PHASES,
+  feet,
   flightPhaseOrder,
   timestamp,
   type CockpitState,
@@ -18,7 +19,9 @@ import {
   evaluatePredicate,
   findChecklist,
   itemStatus,
+  atLeast,
   newChecklistSession,
+  not,
   oneOf,
   predicatePaths,
   readPath,
@@ -173,6 +176,55 @@ describe('A320 normal checklists', () => {
     expect(evaluatePredicate(sensor, withTcas('taRa'))).toBe(true);
   });
 
+  it('senses FCU ALTITUDE once the window leaves the cold & dark 100 ft', () => {
+    const sensor = checklist('cockpit-preparation').items.find(
+      (item) => item.id === 'fcu-altitude',
+    )?.sensor;
+    if (!sensor) throw new Error('the FCU ALTITUDE item has no sensor');
+    const withAltitude = (selectedAltitude: number) =>
+      sensing((cockpit) => ({
+        ...cockpit,
+        autoflight: { ...cockpit.autoflight, selectedAltitude: feet(selectedAltitude) },
+      }));
+    expect(evaluatePredicate(sensor, withAltitude(100))).toBe(false);
+    expect(evaluatePredicate(sensor, withAltitude(900))).toBe(false);
+    expect(evaluatePredicate(sensor, withAltitude(1000))).toBe(true);
+    expect(evaluatePredicate(sensor, withAltitude(5000))).toBe(true);
+  });
+
+  it('senses TRANSPONDER CODE once the code is no longer a default one', () => {
+    const sensor = checklist('before-start').items.find(
+      (item) => item.id === 'transponder',
+    )?.sensor;
+    if (!sensor) throw new Error('the TRANSPONDER item has no sensor');
+    const withCode = (transponderCode: string) =>
+      sensing((cockpit) => ({ ...cockpit, radios: { ...cockpit.radios, transponderCode } }));
+    for (const code of ['2000', '1200', '7000']) {
+      expect(evaluatePredicate(sensor, withCode(code)), code).toBe(false);
+    }
+    expect(evaluatePredicate(sensor, withCode('4721'))).toBe(true);
+  });
+
+  it('senses LDG ELEVATION from the knob on AUTO', () => {
+    const sensor = checklist('descent').items.find(
+      (item) => item.id === 'landing-elevation',
+    )?.sensor;
+    if (!sensor) throw new Error('the LDG ELEVATION item has no sensor');
+    const withElevation = (landingElevation: number | null) =>
+      sensing((cockpit) => ({
+        ...cockpit,
+        overhead: {
+          ...cockpit.overhead,
+          cabinPressure: {
+            ...cockpit.overhead.cabinPressure,
+            landingElevation: landingElevation === null ? null : feet(landingElevation),
+          },
+        },
+      }));
+    expect(evaluatePredicate(sensor, withElevation(null))).toBe(true);
+    expect(evaluatePredicate(sensor, withElevation(1500))).toBe(false);
+  });
+
   it('senses WEATHER RADAR & PWS: ticked only with the radar SYS and PWS both off', () => {
     const sensor = checklist('after-landing').items.find((item) => item.id === 'radar')?.sensor;
     if (!sensor) throw new Error('the radar item has no sensor');
@@ -276,6 +328,22 @@ describe('state predicates', () => {
     expect(evaluatePredicate(equals('cockpit.hydraulics.green', true), state)).toBeNull();
     expect(evaluatePredicate(oneOf('cockpit.hydraulics.green', [true]), state)).toBeNull();
     expect(evaluatePredicate(between('cockpit.lighting.beacon', 0, 1), state)).toBeNull();
+  });
+
+  it('negates with not, unknown staying unknown', () => {
+    const yes = equals('cockpit.lighting.beacon', 'off');
+    const unknown = equals('cockpit.hydraulics.green', true);
+    expect(evaluatePredicate(not(yes), state)).toBe(false);
+    expect(evaluatePredicate(not(not(yes)), state)).toBe(true);
+    expect(evaluatePredicate(not(unknown), state)).toBeNull();
+    expect(predicatePaths(not(yes))).toEqual(['cockpit.lighting.beacon']);
+  });
+
+  it('bounds from below only with atLeast', () => {
+    const above = atLeast('cockpit.autoflight.selectedAltitude', 50);
+    const tooHigh = atLeast('cockpit.autoflight.selectedAltitude', 50_000);
+    expect(evaluatePredicate(above, state)).toBe(true);
+    expect(evaluatePredicate(tooHigh, state)).toBe(false);
   });
 
   it('combines with all and any, unknown parts included', () => {

@@ -8,6 +8,8 @@ export {
   type OperationalPhase,
 } from './models/operational-phase';
 export {
+  DEFAULT_QUICK_KEYS,
+  SHORTCUT_ICONS,
   SHORTCUT_TARGETS,
   pendingSuggestions,
   type PhaseProfile,

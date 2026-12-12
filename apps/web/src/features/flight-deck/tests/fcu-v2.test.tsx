@@ -17,6 +17,14 @@ import {
   splitSteps,
   stepCommand,
 } from '../models/fcu';
+import {
+  FAST_TURN_GAIN,
+  TURN_PX_PER_DETENT,
+  accumulateTurn,
+  detentStep,
+  turnDetents,
+  turnText,
+} from '../models/knob-turn';
 import { AUTOFLIGHT, IDENTITY, SYSTEMS, log, position } from './fixtures';
 
 const views = fcuWindows(AUTOFLIGHT, position({ groundSpeed: 0 }).position);
@@ -59,6 +67,25 @@ describe('FCU v2 models', () => {
     expect(key('Enter')).toEqual({ kind: 'push' });
     expect(key('Enter', true)).toEqual({ kind: 'pull' });
     expect(key('a')).toBeNull();
+  });
+
+  it('turns a knob by its coarse step per detent of vertical travel, up clockwise', () => {
+    if (!altitude || !heading) throw new Error('no ALT or HDG window');
+    expect(detentStep(altitude)).toBe(1000);
+    expect(detentStep(heading)).toBe(10);
+    // Slow moves: one detent per TURN_PX_PER_DETENT px, up adds, down takes away.
+    const slow = (dy: number) => accumulateTurn(0, dy, 1_000);
+    expect(turnDetents(slow(-TURN_PX_PER_DETENT * 3))).toBe(3);
+    expect(turnDetents(slow(TURN_PX_PER_DETENT * 2))).toBe(-2);
+    // Less than a detent turns nothing.
+    expect(turnDetents(slow(-(TURN_PX_PER_DETENT - 1)))).toBe(0);
+    // A fast spin counts FAST_TURN_GAIN times its travel.
+    expect(turnDetents(accumulateTurn(0, -TURN_PX_PER_DETENT, 1))).toBe(FAST_TURN_GAIN);
+    expect(turnText(altitude, 30)).toBe('+30000');
+    expect(turnText(heading, -3)).toBe('−30');
+    expect(turnText({ steps: [{ label: '+.05', accessibleLabel: '', delta: 0.05 }] }, 2)).toBe(
+      '+0.10',
+    );
   });
 
   it('says ARMED or ACTIVE on A/THR only', () => {
@@ -154,6 +181,47 @@ describe('FCU v2 page', () => {
         { type: 'fcu.setAltitude', altitude: 5300 },
       ]);
     });
+  });
+
+  it('turns a knob with a finger up its window: one command when the finger lifts', async () => {
+    renderFcu();
+    const alt = screen.getByRole('spinbutton', { name: 'Selected altitude: 5000 feet' });
+    const well = alt.parentElement;
+    if (!well) throw new Error('no ALT window');
+    fireEvent.pointerDown(well, { button: 0, pointerId: 7, clientX: 100, clientY: 100 });
+    // A horizontal swipe turns nothing.
+    fireEvent.pointerMove(well, { pointerId: 7, clientX: 200, clientY: 100 });
+    expect(screen.queryByText(/^TURN /)).toBeNull();
+    for (const y of [90, 80, 70, 60, 50, 40]) {
+      fireEvent.pointerMove(well, { pointerId: 7, clientX: 200, clientY: y });
+    }
+    expect(screen.getByText(/^TURN \+\d+000$/)).toBeDefined();
+    expect(commandsPosted()).toEqual([]);
+    fireEvent.pointerUp(well, { pointerId: 7, clientX: 200, clientY: 40 });
+    await waitFor(() => {
+      expect(commandsPosted()).toHaveLength(1);
+    });
+    const [command] = commandsPosted();
+    expect(command).toMatchObject({ type: 'fcu.setAltitude' });
+    const turned =
+      typeof command === 'object' && command !== null && 'altitude' in command
+        ? Number(command.altitude)
+        : Number.NaN;
+    expect(turned).toBeGreaterThan(5000);
+    expect(turned % 1000).toBe(0);
+  });
+
+  it('turns nothing for a touch that does not travel a detent', () => {
+    renderFcu();
+    const alt = screen.getByRole('spinbutton', { name: 'Selected altitude: 5000 feet' });
+    const well = alt.parentElement;
+    if (!well) throw new Error('no ALT window');
+    fireEvent.pointerDown(well, { button: 0, pointerId: 3, clientX: 100, clientY: 100 });
+    fireEvent.pointerUp(well, { pointerId: 3, clientX: 100, clientY: 100 });
+    fireEvent.pointerDown(well, { button: 0, pointerId: 4, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(well, { pointerId: 4, clientX: 100, clientY: 40 });
+    fireEvent.pointerCancel(well, { pointerId: 4 });
+    expect(commandsPosted()).toEqual([]);
   });
 
   it('on a phone, keeps the four windows in a strip and the tapped one on the big knob', async () => {

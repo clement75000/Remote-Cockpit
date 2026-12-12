@@ -51,7 +51,7 @@ export const STATIONS: NetworkStationsDto = {
           frequency: '127.125',
           kind: 'departure',
           code: 'K',
-          lines: ['CHARLES DE GAULLE DEPARTURE INFORMATION K'],
+          lines: ['CHARLES DE GAULLE DEPARTURE INFORMATION K', 'DEP RWY 26R 27L'],
           logonAt: NOW - 600_000,
         },
       ],

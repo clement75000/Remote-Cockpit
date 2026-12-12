@@ -111,21 +111,21 @@ Every screen has the same frame: a **status strip** at the top, the **section ke
 
 Everything in the strip is a button that opens the related page.
 
-| Element                                | Shows                                                    | Tap to open                     |
-| -------------------------------------- | -------------------------------------------------------- | ------------------------------- |
-| Menu key                               | —                                                        | Shows or hides the section keys |
-| Connection light                       | Simulator link state (connected, degraded, disconnected) | Settings › DIAG                 |
-| Aircraft                               | The aircraft detected                                    | —                               |
-| Phase key                              | Current flight phase (preflight → parked)                | The phase timeline and NEXT     |
-| Alert counter                          | Active alerts (a bell when none)                         | The alert list                  |
-| Quick keys **FCU · MAP · EFIS · TAXI** | —                                                        | Those pages, from anywhere      |
-| COM1                                   | Active and standby COM1 frequencies                      | Flight › RADIO                  |
-| VATSIM                                 | Your callsign when your CID is online                    | Online › PILOT                  |
-| Next checklist (clipboard)             | The checklist that is due                                | That checklist                  |
-| UTC clock                              | Zulu time                                                | —                               |
-| Moon key                               | Night theme on/off                                       | —                               |
-| Full-screen key (Alt+F)                | Full screen on/off, where the browser allows it          | —                               |
-| Gear key                               | —                                                        | Settings                        |
+| Element                    | Shows                                                    | Tap to open                     |
+| -------------------------- | -------------------------------------------------------- | ------------------------------- |
+| Menu key                   | —                                                        | Shows or hides the section keys |
+| Connection light           | Simulator link state (connected, degraded, disconnected) | Settings › DIAG                 |
+| Aircraft                   | The aircraft detected                                    | —                               |
+| Phase key                  | Current flight phase (preflight → parked)                | The phase timeline and NEXT     |
+| Alert counter              | Active alerts (a bell when none)                         | The alert list                  |
+| Four quick keys            | The pages of the current phase (see §6)                  | Those pages, from anywhere      |
+| COM1                       | Active and standby COM1 frequencies                      | Flight › RADIO                  |
+| VATSIM                     | Your callsign when your CID is online                    | Online › PILOT                  |
+| Next checklist (clipboard) | The checklist that is due                                | That checklist                  |
+| UTC clock                  | Zulu time                                                | —                               |
+| Moon key                   | Night theme on/off                                       | —                               |
+| Full-screen key (Alt+F)    | Full screen on/off, where the browser allows it          | —                               |
+| Gear key                   | —                                                        | Settings                        |
 
 ### The sections
 
@@ -173,17 +173,22 @@ Some actions are **guarded** and open a confirmation dialog. Cancel has the focu
 
 This walkthrough flies the A32NX from cold & dark to the stand. At every step, **HOME** shows four shortcut keys chosen for the current phase, plus **RESUME** to go back to the page you were on.
 
-| Phase                                           | Home shortcuts                    |
-| ----------------------------------------------- | --------------------------------- |
-| Cold & dark                                     | OVHD · F-PLN · W&B · SERVICES     |
-| Turnaround                                      | W&B · PERF · SERVICES · CHECKLIST |
-| Pushback                                        | ENG · TAXI · CHECKLIST · RADIO    |
-| Taxi out                                        | TAXI · CHECKLIST · RADIO · FCU    |
-| Takeoff (sterile: NEXT and ALERTS cards hidden) | FCU · RADIO · CHECKLIST · MAP     |
-| Climb                                           | FCU · MAP · F-PLN · RADIO         |
-| Cruise                                          | FCU · F-PLN · WX · ATIS           |
-| Descent                                         | FCU · VNAV · F-PLN · RADIO        |
-| Approach                                        | FCU · RADIO · CHECKLIST · MAP     |
+| Phase                                           | Home shortcuts                    | Status strip keys                |
+| ----------------------------------------------- | --------------------------------- | -------------------------------- |
+| Cold & dark                                     | OVHD · F-PLN · W&B · SERVICES     | OVHD · LIGHTS · SERVICES · F-PLN |
+| Turnaround                                      | W&B · PERF · SERVICES · CHECKLIST | SERVICES · W&B · PERF · OVHD     |
+| Pushback                                        | SERVICES · ENG · OVHD · CHECKLIST | SERVICES · ENG · LIGHTS · TAXI   |
+| Taxi out                                        | TAXI · LIGHTS · F/CTL · CHECKLIST | TAXI · LIGHTS · F/CTL · EFIS     |
+| Takeoff (sterile: NEXT and ALERTS cards hidden) | F/CTL · FCU · LIGHTS · CHECKLIST  | F/CTL · FCU · LIGHTS · EFIS      |
+| Climb                                           | FCU · MAP · F-PLN · RADIO         | FCU · MAP · LIGHTS · EFIS        |
+| Cruise                                          | FCU · F-PLN · WX · ATIS           | FCU · MAP · F-PLN · EFIS         |
+| Descent                                         | FCU · VNAV · F-PLN · RADIO        | FCU · VNAV · F/CTL · LIGHTS      |
+| Approach                                        | FCU · F/CTL · LIGHTS · CHECKLIST  | FCU · F/CTL · LIGHTS · EFIS      |
+| Landing                                         | F/CTL · FCU · TAXI · CHECKLIST    | F/CTL · FCU · LIGHTS · TAXI      |
+| Taxi in                                         | TAXI · LIGHTS · F/CTL · CHECKLIST | TAXI · LIGHTS · F/CTL · EFIS     |
+| Parking                                         | SERVICES · CHECKLIST · ENG · OVHD | F/CTL · LIGHTS · OVHD · SERVICES |
+
+The four keys in the status strip follow the phase too: they open the pages the phase's flows work on, one tap from any page. Before an aircraft is detected they are FCU · MAP · EFIS · TAXI.
 
 ### Before the flight
 
@@ -221,7 +226,7 @@ The situation at a glance: an aircraft state card (IAS, ALT with ▲/▼ trend, 
 
 ### FLT — Flight
 
-- **FCU**: the autopilot panel. SPD/MACH, HDG/TRK, ALT, V/S/FPA knobs and windows, AP1, AP2, A/THR, LOC, APPR, EXPED.
+- **FCU**: the autopilot panel. SPD/MACH, HDG/TRK, ALT, V/S/FPA knobs and windows, AP1, AP2, A/THR, LOC, APPR, EXPED. To turn a knob, drag your finger up or down its window: up turns it clockwise, and a fast flick turns it faster. The window shows **TURN +12000** while you drag, and the new value is sent once you lift your finger. One detent is a coarse step (±10 kt, ±10°, ±1000 ft, ±500 ft/min). The ± keys stay for the fine steps.
 - **EFIS**: captain and F/O EFIS. Baro (STD/QNH, hPa/inHg), LS, ND mode (LS, VOR, NAV, ARC, PLAN) and range, ND filters (CSTR, WPT, VOR.D, NDB), TERR ON ND, weather radar, the ECAM control panel, display brightness and panel lighting.
 - **RADIO**: COM and NAV frequencies with a transfer key, the ATC transponder (code, STBY/AUTO/ON) and TCAS (STBY, TA, TA/RA; THRT/ALL/ABV/BLW).
 - **F-PLN**: load a plan (**Load latest OFP**, **Open .pln file**) and read the legs in MCDU style. Every device shows the same active leg. The page says where the plan came from: SimBrief, `.pln`, or the aircraft FMS followed live.
@@ -269,7 +274,9 @@ These pages only read public VATSIM data, while you have them open; the app neve
 
 ### CAM — Cameras › VIEWS
 
-Switch the MSFS camera: cockpit seats, instrument views, quickviews and external views, plus **RESET VIEW** and **RETURN** (back to the previous view).
+Switch the MSFS camera: cockpit seats, instrument views, quickviews, external views and **AIRCRAFT CAMERAS** (the aircraft's fixed cameras: passenger windows, and shots of the fuselage, wing and tail; CAM 1 to CAM 19 on the A32NX), plus **RESET VIEW** and **RETURN** (back to the previous view).
+
+**TRAVELLING** plays a cinematic camera move around the aircraft: one press, and the camera flies on its own, then brings back your view. Ground plans (a walk-around of the aircraft before the flight, gate orbit, crane reveal, a high arc, nose gear and engine close-ups when parked; taxiway roadside and taxi follow when taxiing; a take-off chase on the roll) and flight plans (orbits, flybys, a tail chase, a look at the gear on approach) are greyed out when they don't fit what the aircraft is doing; the reason is written under the key. **About moves** writes what each move does under its key. **Fixed cuts** (in flight) cuts between seven still cameras around the aircraft, and **Seats & windows** (any time) goes from the cockpit seats to the passenger windows over the engine, the wing, aft and forward. Both hold each shot 6 s; change it with the **Hold 6 s** key in the TRAVELLING header, or in **PREFS › Cameras** (2 to 30 s). **STOP** ends a move at once and brings back your view. Picking any other view, in the app or in MSFS, also ends it, and you keep that view. Use it to film your flights: start the screen recorder, then press a plan when you have a moment. If textures blink during a move, set anti-aliasing to **FXAA** in MSFS (Options › Graphics): TAA does not cope with a camera moved this way.
 
 Each cockpit card also has a camera button. **SAVE CURRENT VIEW** stores what MSFS shows now, and **ADD A VIEW** picks any view by name. A card holds up to six views, and the first two appear as one-tap chips. Saved views are kept per aircraft and shared by all your devices. Turn on **Follow** in settings to jump to a card's view whenever you press one of its controls. (MSFS custom cameras Alt+0–9 cannot be loaded.)
 
@@ -277,15 +284,15 @@ Each cockpit card also has a camera button. **SAVE CURRENT VIEW** stores what MS
 
 Open Settings from the gear key at the right of the status strip. Preferences are saved per device.
 
-| Page                                  | What you set                                                                     |
-| ------------------------------------- | -------------------------------------------------------------------------------- |
-| **PREFS › Appearance**                | Theme preset or a custom accent colour (light or dark)                           |
-| **PREFS › Display and accessibility** | Touch target size, large text, second pane, screen awake, haptics, confirmations |
-| **PREFS › Pilot identity**            | SimBrief username or pilot ID; VATSIM CID                                        |
-| **PREFS › Cameras**                   | Follow: show a card's saved view when you press its controls                     |
-| **LINK**                              | Simulator link state; this device; unpair this device                            |
-| **DIAG**                              | Live aircraft status and how long commands take to confirm                       |
-| **ABOUT**                             | Version, credits, licence and the Ko-fi support link                             |
+| Page                                  | What you set                                                                                                         |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **PREFS › Appearance**                | Theme preset or a custom accent colour (light or dark)                                                               |
+| **PREFS › Display and accessibility** | Touch target size, large text, second pane, screen awake, haptics, confirmations                                     |
+| **PREFS › Pilot identity**            | SimBrief username or pilot ID; VATSIM CID                                                                            |
+| **PREFS › Cameras**                   | Follow: show a card's saved view when you press its controls; how long Fixed cuts and Seats & windows hold each shot |
+| **LINK**                              | Simulator link state; this device; unpair this device                                                                |
+| **DIAG**                              | Live aircraft status and how long commands take to confirm                                                           |
+| **ABOUT**                             | Version, credits, licence and the Ko-fi support link                                                                 |
 
 **Themes.** Dark (default), Day, Night (amber accent, red-shifted greys for dark cockpits), Glass cockpit (cyan on blue-black) and High contrast. Custom colours are adjusted automatically to stay readable, and the page tells you what it changed. The moon key in the status strip toggles Night in one tap. Warning, caution and status colours keep their meaning in every theme.
 

@@ -277,7 +277,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
   camera: {
     mode: 'cockpit',
     view: { type: 'pilot', index: 2 },
-    viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+    viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 0 },
   },
   ...overrides,
 });
@@ -1234,7 +1234,7 @@ describe('camera commands', () => {
     camera: {
       mode: 'external',
       view: { type: 'externalQuickview', index: 3 },
-      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+      viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 0 },
     },
   });
 
@@ -1283,6 +1283,76 @@ describe('camera commands', () => {
       'CAMERA_NOT_AVAILABLE',
     );
     expect(operationalRejection({ type: 'camera.setMode', mode: 'drone' }, onGround())).toBeNull();
+  });
+});
+
+describe('camera travelling plans', () => {
+  const sixDof = {
+    mode: 'other',
+    view: null,
+    viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 19 },
+  } as const;
+  const playing = cockpit({ camera: sixDof });
+  const orbit: AircraftCommand = { type: 'camera.travel', plan: 'gateOrbit' };
+  const stop: AircraftCommand = { type: 'camera.stopTravel' };
+
+  it('share one target, need the camera capability and are never guarded', () => {
+    expect(validateCommand(orbit)).toBeNull();
+    expect(validateCommand({ type: 'camera.travel', plan: 'nope' } as never)?.code).toBe(
+      'UNKNOWN_TRAVEL_PLAN',
+    );
+    for (const holdSec of [2, 30])
+      expect(validateCommand({ type: 'camera.travel', plan: 'fixedCuts', holdSec })).toBeNull();
+    for (const holdSec of [1, 31, Number.NaN])
+      expect(validateCommand({ type: 'camera.travel', plan: 'fixedCuts', holdSec })?.code).toBe(
+        'TRAVEL_HOLD_OUT_OF_RANGE',
+      );
+    expect(commandTarget(orbit)).toBe('camera.travel');
+    expect(commandTarget(stop)).toBe('camera.travel');
+    expect(requiredCapability(orbit)).toBe('camera');
+    expect(commandGuard(orbit, onGround())).toBeNull();
+    expect(readbackHint(stop)).toMatch(/menu/);
+  });
+
+  it('read back as the 6DOF camera while playing, and as any other mode once stopped', () => {
+    expect(expectedReadback(orbit, cockpit())(playing)).toBe(true);
+    expect(expectedReadback(orbit, cockpit())(cockpit())).toBe(false);
+    expect(expectedReadback(stop, playing)(cockpit())).toBe(true);
+    expect(expectedReadback(stop, playing)(playing)).toBe(false);
+    expect(expectedReadback(stop, playing)(cockpit({ camera: null }))).toBe(false);
+  });
+
+  it('refuse a plan that does not fit what the aircraft is doing, and a stop with nothing playing', () => {
+    expect(operationalRejection(orbit, onGround())).toBeNull();
+    const flying = onGround({ onGround: false, groundSpeed: knots(250) });
+    expect(operationalRejection(orbit, flying)).toMatchObject({
+      code: 'TRAVEL_PLAN_NOT_NOW',
+      detail: 'Only on the ground.',
+    });
+    expect(operationalRejection({ type: 'camera.travel', plan: 'highOrbit' }, flying)).toBeNull();
+    expect(
+      operationalRejection(orbit, onGround({ cockpit: cockpit({ camera: null }) }))?.code,
+    ).toBe('CAMERA_NOT_AVAILABLE');
+    const instrument = cockpit({
+      camera: { ...sixDof, mode: 'cockpit', view: { type: 'instrument', index: 3 } },
+    });
+    expect(operationalRejection(stop, onGround({ cockpit: instrument }))?.code).toBe(
+      'NO_TRAVEL_RUNNING',
+    );
+    expect(operationalRejection(stop, onGround({ cockpit: playing }))).toBeNull();
+    const captain = cockpit({
+      camera: { ...sixDof, mode: 'cockpit', view: { type: 'pilot', index: 1 } },
+    });
+    // A view sequence may be playing while one of its views shows (the captain's seat included).
+    expect(operationalRejection(stop, onGround({ cockpit: captain }))).toBeNull();
+    const window = cockpit({
+      camera: { ...sixDof, mode: 'fixed', view: { type: 'fixed', index: 13 } },
+    });
+    expect(operationalRejection(stop, onGround({ cockpit: window }))).toBeNull();
+    // A sequence is read back on its first view.
+    const interior: AircraftCommand = { type: 'camera.travel', plan: 'interiorCuts' };
+    expect(expectedReadback(interior, onGround().cockpit)(captain)).toBe(true);
+    expect(expectedReadback(interior, onGround().cockpit)(window)).toBe(false);
   });
 });
 

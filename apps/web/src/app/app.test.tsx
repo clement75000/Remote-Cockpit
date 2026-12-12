@@ -317,6 +317,12 @@ describe('Aircraft status panel', () => {
 });
 
 describe('Settings › Appearance', () => {
+  it('opens the section a link names, such as Cameras from CAM › VIEWS', async () => {
+    renderApp('/settings/preferences#cameras');
+    expect(await screen.findByRole('slider', { name: /hold each shot/ })).toBeDefined();
+    expect(screen.queryByRole('radio', { name: /High contrast/ })).toBeNull();
+  });
+
   it('opens from the status strip and applies a preset everywhere', async () => {
     const router = renderApp('/flight/fcu');
     fireEvent.click(screen.getByRole('link', { name: 'Settings' }));

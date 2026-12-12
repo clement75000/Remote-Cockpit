@@ -7,19 +7,17 @@ import { GuardDialog } from './GuardDialog';
 import { PushbackPanel } from './PushbackPanel';
 
 const useStyles = makeStyles({
-  /**
-   * AIRCRAFT beside PUSHBACK, one height, from tablet portrait; stacked on phones. Two cards only:
-   * past 80rem the pair stays centred rather than spreading the drawing and sliders over the screen.
-   */
   /** The pair lays out on its own width, not the screen's. */
   frame: { containerType: 'inline-size', minWidth: 0 },
+  /**
+   * AIRCRAFT beside PUSHBACK, one height, from tablet portrait; stacked on phones. The pair fills
+   * the page's whole width; the drawing keeps its own cap and stays centred in its card.
+   */
   page: {
     display: 'grid',
     gap: tokens.spacingHorizontalL,
     gridTemplateColumns: 'minmax(0, 1fr)',
     alignItems: 'stretch',
-    maxWidth: '80rem',
-    marginInline: 'auto',
     // AIRCRAFT takes the larger share: the drawing spreads its chips over the width it gets;
     // PUSHBACK keeps 280 px, enough for its keys and sliders.
     '@container (min-width: 600px)': { gridTemplateColumns: 'minmax(0, 3fr) minmax(280px, 2fr)' },

@@ -1,9 +1,11 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
+import { PANEL_SEAM } from '@remote-cockpit/ui';
 import { useCardCameraFollow } from '../hooks/use-camera';
 import { FitHeight } from '../../../shared/components/FitHeight';
 import { useCapability, useSystems } from '../hooks/use-cockpit';
 import { useFlightDeckCommands } from '../hooks/use-flight-deck-commands';
 import type { OverheadTab } from '../models/overhead-tabs';
+import { domeLight } from '../models/panels';
 import { CameraShortcut } from './CameraShortcut';
 import { CardCameraContext } from './card-camera-context';
 import { ControlsUnavailable } from './ControlsUnavailable';
@@ -13,11 +15,11 @@ import { useControlStyles } from './control-styles';
 import {
   CardDensityContext,
   InPanelMaterial,
+  PanelFrame,
   PanelMaterial,
 } from '../../../shared/components/Card';
 
 const useStyles = makeStyles({
-  group: { position: 'relative' },
   /**
    * On the top-right card's corner, above a side legend's printed line (OVHD cards carry no camera
    * keys of their own): its own row cost 48 px, the difference between fitting a 700 px screen or not.
@@ -26,8 +28,9 @@ const useStyles = makeStyles({
   camera: {
     position: 'absolute',
     zIndex: 1,
-    top: `calc(${tokens.spacingVerticalM} + ${tokens.strokeWidthThin})`,
-    right: `calc(${tokens.spacingHorizontalM} + ${tokens.strokeWidthThin})`,
+    // Inside the frame's seam, then where it sat on the card.
+    top: `calc(${PANEL_SEAM} + ${tokens.spacingVerticalM} + ${tokens.strokeWidthThin})`,
+    right: `calc(${PANEL_SEAM} + ${tokens.spacingHorizontalM} + ${tokens.strokeWidthThin})`,
     display: 'flex',
   },
   /**
@@ -73,10 +76,15 @@ export function OverheadPage({ group }: OverheadPageProps) {
   return (
     <FitHeight>
       <CardDensityContext.Provider value="compact">
-        {/* Every OVHD card in the overhead's paint, lettering and fasteners. */}
-        <PanelMaterial texture="a320" integral={systems.panelLights.ovhdInteg}>
-          <div
-            className={mergeClasses(control.overheadGroup, control.compactCards, styles.group)}
+        {/* Every OVHD card in the overhead's paint, lettering and fasteners, set in its frame
+            and lit as one: by day, or by the DOME light at night. */}
+        <PanelMaterial
+          texture="a320"
+          integral={systems.panelLights.ovhdInteg}
+          dome={domeLight(systems.lighting.dome)}
+        >
+          <PanelFrame
+            className={mergeClasses(control.overheadGroup, control.compactCards)}
             onClickCapture={follow}
           >
             {inAdirs ? null : (
@@ -99,7 +107,7 @@ export function OverheadPage({ group }: OverheadPageProps) {
               />
             </CardCameraContext.Provider>
             <GuardDialog commands={commands} />
-          </div>
+          </PanelFrame>
         </PanelMaterial>
       </CardDensityContext.Provider>
     </FitHeight>

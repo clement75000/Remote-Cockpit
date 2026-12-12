@@ -1,20 +1,34 @@
 import { makeStyles, shorthands, tokens } from '@fluentui/react-components';
 import { NavLink } from 'react-router';
 import { aviationVars, touchTarget } from '@remote-cockpit/ui';
+import {
+  DEFAULT_QUICK_KEYS,
+  SHORTCUT_ICONS,
+  SHORTCUT_TARGETS,
+  usePhaseContext,
+  type PhaseProfile,
+} from '../../features/phase';
 import { ICONS, type IconName } from '../../shared/icons';
 
-/** One-tap keys in the status strip, on every page. Add an entry to add a key. */
-export const QUICK_KEYS: readonly {
+/** A one-tap key of the status strip. */
+export interface QuickKey {
   readonly to: string;
   readonly label: string;
   readonly name: string;
   readonly icon: IconName;
-}[] = [
-  { to: '/flight/fcu', label: 'FCU', name: 'Flight control unit', icon: 'fcu' },
-  { to: '/flight/map', label: 'MAP', name: 'Moving map', icon: 'map' },
-  { to: '/flight/efis', label: 'EFIS', name: 'EFIS control panel', icon: 'efis' },
-  { to: '/airport/taxi', label: 'TAXI', name: 'Taxi map', icon: 'taxi' },
-];
+}
+
+/**
+ * The strip's four keys: the pages the current phase works on (docs/architecture/17 §5.2), so the
+ * page a flow needs next is one tap away from anywhere. Before the phase is known: FCU, MAP,
+ * EFIS, TAXI. A phase change swaps what a key opens, never the number of keys.
+ */
+export function quickKeys(profile: PhaseProfile | null): readonly QuickKey[] {
+  return (profile?.quickKeys ?? DEFAULT_QUICK_KEYS).map((id) => ({
+    ...SHORTCUT_TARGETS[id],
+    icon: SHORTCUT_ICONS[id],
+  }));
+}
 
 const useStyles = makeStyles({
   row: { display: 'flex', gap: tokens.spacingHorizontalXS },
@@ -60,12 +74,13 @@ const useStyles = makeStyles({
   },
 });
 
-/** Status strip › quick keys: FCU, moving map, EFIS and taxi map, one tap from anywhere. */
+/** Status strip › quick keys: the phase's working pages, one tap from anywhere. */
 export function QuickKeys() {
   const styles = useStyles();
+  const { profile } = usePhaseContext();
   return (
     <nav className={styles.row} aria-label="Quick access">
-      {QUICK_KEYS.map(({ to, label, name, icon }) => {
+      {quickKeys(profile).map(({ to, label, name, icon }) => {
         const Icon = ICONS[icon];
         return (
           <NavLink key={to} to={to} className={styles.key} aria-label={name} title={name}>

@@ -2,6 +2,7 @@ import { assertNever } from '@remote-cockpit/shared';
 import type { CockpitState } from './cockpit-state';
 import type { AircraftCommand, AutoflightButton } from './commands';
 import { cameraViewMode, sameCameraView } from './camera';
+import { CAMERA_TRAVEL_PLAN_BY_ID } from './camera-travel';
 import { TUG_FACTOR_TOLERANCE } from './pushback';
 
 /** True once the aircraft shows the state a command asked for. */
@@ -161,6 +162,8 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'camera.setMode':
     case 'camera.selectView':
     case 'camera.reset':
+    case 'camera.travel':
+    case 'camera.stopTravel':
       return 'Cameras do not switch while a menu, the pause screen or the replay is shown.';
     case 'transponder.ident':
       return 'IDENT needs the selected transponder system powered.';
@@ -404,6 +407,15 @@ export function expectedReadback(
     case 'camera.reset':
       // Recentring changes nothing the state shows: done once the simulator took it.
       return () => true;
+    case 'camera.travel': {
+      // A view sequence starts on its first view; a move's 6DOF camera reads as no selectable mode.
+      const first = CAMERA_TRAVEL_PLAN_BY_ID[command.plan].views?.[0]?.view ?? null;
+      return first
+        ? ({ camera }) => camera !== null && sameCameraView(camera.view, first)
+        : ({ camera }) => camera?.mode === 'other';
+    }
+    case 'camera.stopTravel':
+      return ({ camera }) => camera !== null && camera.mode !== 'other';
     case 'groundService.toggle':
       // A request: the vehicle takes tens of seconds to come or go, and the simulator does not
       // report the jet bridge or the trucks. Done once the simulator took it.

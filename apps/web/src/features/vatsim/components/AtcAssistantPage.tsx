@@ -7,15 +7,20 @@ import {
   mergeClasses,
   tokens,
 } from '@fluentui/react-components';
-import { StatusLight, touchTarget } from '@remote-cockpit/ui';
-import { useAutoflight } from '../../flight-deck';
-import { useCom1Tuning } from '../hooks/use-com1-tuning';
+import { touchTarget } from '@remote-cockpit/ui';
 import { useOwnNetworkSession } from '../../../shared/api/use-network-queries';
-import { clearanceChecks, type AtcAssignment, type Clearance } from '../models/clearance';
+import { useClearanceChecks } from '../hooks/use-clearance-checks';
+import {
+  filedDeparture,
+  type AtcAssignment,
+  type Clearance,
+  type FiledDeparture,
+} from '../models/clearance';
 import { sessionSummary } from '../models/network-view';
 import { useClearanceStore } from '../state/clearance-store';
 import { useOnlineStyles } from './online-styles';
 import { Card } from '../../../shared/components/Card';
+import { ClearanceChecksCard } from './ClearanceChecksCard';
 
 const useStyles = makeStyles({
   /** The page's own width decides the layout (container query), not the screen's. */
@@ -51,8 +56,6 @@ const useStyles = makeStyles({
   action: { minHeight: touchTarget.standard },
   // Clear wipes the copied clearance: kept apart from the routine key.
   clear: { minHeight: touchTarget.standard, marginInlineStart: 'auto' },
-  /** The checks are the page's answer: the largest text on it. */
-  check: { fontSize: tokens.fontSizeBase400, lineHeight: tokens.lineHeightBase400 },
 });
 
 const FIELDS: readonly {
@@ -70,10 +73,24 @@ const FIELDS: readonly {
   { key: 'taxi', label: 'Taxi', placeholder: 'Taxi via A B hold short 27L', wide: true },
 ];
 
-const fromAtc = (field: keyof Clearance, clearance: Clearance, assigned: AtcAssignment) =>
-  (field === 'squawk' || field === 'clearedTo') &&
-  assigned[field] !== null &&
-  clearance[field] === assigned[field];
+/**
+ * Where a field's value came from, when the network gave it: ATC's assignment, or the filed
+ * plan (only what was filed: ATC may clear another runway or SID, so it is to be confirmed).
+ */
+function fieldSource(
+  field: keyof Clearance,
+  clearance: Clearance,
+  assigned: AtcAssignment,
+  filed: FiledDeparture,
+): string | null {
+  const value = clearance[field];
+  if (value === '') return null;
+  if ((field === 'squawk' || field === 'clearedTo') && assigned[field] === value)
+    return 'Assigned by ATC';
+  if ((field === 'sid' || field === 'runway') && filed[field] === value)
+    return 'From filed plan, confirm with ATC';
+  return null;
+}
 
 /**
  * Online › ATC assistant (FR-NET-06): the clearance as the pilot copied it, checked against the
@@ -86,23 +103,19 @@ export function AtcAssistantPage() {
   const setField = useClearanceStore((state) => state.setField);
   const clear = useClearanceStore((state) => state.clear);
   const assigned = useClearanceStore((state) => state.lastAssignment);
-  const tuning = useCom1Tuning();
-  const fcuAltitude = useAutoflight().data?.selectedAltitude ?? null;
   const member = useOwnNetworkSession().data ?? null;
   const filed = member ? sessionSummary(member).flightPlan : null;
-  const checks = clearanceChecks(clearance, {
-    transponder: tuning.transponder,
-    fcuAltitudeFt: fcuAltitude,
-    com1: tuning.com1,
-  });
+  const departure = filedDeparture(filed?.route ?? '');
+  const checks = useClearanceChecks(clearance);
 
   return (
     // No FitHeight zoom: at 70 % it took the text under the 13 px floor. The layout fits a tablet
     // as it is; a phone scrolls the page region.
     <div className={mergeClasses(styles.page, local.frame)}>
       <Body1>
-        Copy the clearance as ATC gives it; the squawk and destination fill in when ATC assigns them
-        on VATSIM. The aircraft settings are checked against it.
+        Copy the clearance as ATC gives it. The squawk and destination fill in when ATC assigns them
+        on VATSIM; the runway and SID come from your filed route until you type what ATC cleared.
+        The aircraft and the departure ATIS are checked against it.
       </Body1>
       <div className={local.columns}>
         <Card id="clearance-title" icon="clearance" title="Clearance" titleStyle="sentence">
@@ -117,7 +130,7 @@ export function AtcAssistantPage() {
                 key={field.key}
                 label={field.label}
                 className={field.wide ? mergeClasses(local.field, local.wide) : local.field}
-                hint={fromAtc(field.key, clearance, assigned) ? 'Assigned by ATC' : null}
+                hint={fieldSource(field.key, clearance, assigned, departure)}
               >
                 <Input
                   className={local.input}
@@ -140,7 +153,10 @@ export function AtcAssistantPage() {
               <Button
                 className={local.action}
                 onClick={() => {
+                  const { sid, runway } = departure;
                   if (filed.arrival) setField('clearedTo', filed.arrival);
+                  if (runway) setField('runway', runway);
+                  if (sid) setField('sid', sid);
                   if (filed.assignedSquawk) setField('squawk', filed.assignedSquawk);
                 }}
               >
@@ -152,43 +168,7 @@ export function AtcAssistantPage() {
             </Button>
           </div>
         </Card>
-        <Card
-          id="clearance-checks-title"
-          label="Clearance checks"
-          icon="fcu"
-          title="Aircraft against clearance"
-          titleStyle="sentence"
-        >
-          {checks.length === 0 ? (
-            <Body1 className={styles.muted}>
-              Enter a squawk, an initial climb or a departure frequency to check them.
-            </Body1>
-          ) : (
-            <ul className={styles.list}>
-              {checks.map((check) => (
-                <li key={check.id}>
-                  <StatusLight
-                    tone={
-                      check.status === 'ok'
-                        ? 'normal'
-                        : check.status === 'mismatch'
-                          ? 'caution'
-                          : 'neutral'
-                    }
-                    label={`${check.label}: ${check.expected}${
-                      check.status === 'ok'
-                        ? ' set'
-                        : check.status === 'mismatch'
-                          ? `, aircraft shows ${check.actual ?? '—'}`
-                          : ', aircraft not read back'
-                    }`}
-                    labelClassName={local.check}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        <ClearanceChecksCard checks={checks} />
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { MemoryRouter, Routes } from 'react-router';
 import type { AirportDto, FlightPlanDto, MetarDto, MetarResponse } from '@remote-cockpit/shared';
@@ -201,7 +201,7 @@ function renderAt(
   queryClient.setQueryData(queryKeys.aircraftIdentity(), {
     typeId: 'FBW_A32NX',
     title: 'FlyByWire A320neo (LEAP) [MOCK]',
-    capabilities: [],
+    capabilities: ['flightControls'],
   });
   queryClient.setQueryData(
     queryKeys.aircraftLoad(),
@@ -335,9 +335,30 @@ describe('Operations › Performance', () => {
     expect(within(card).getByText('2/UP1.6')).toBeDefined();
   });
 
-  it('leaves the THS blank without a CG', () => {
+  it('sets the FLAPS lever and the pitch trim to FLAPS/THS', async () => {
+    renderAt('/ops/performance/takeoff', { aircraftCg: 25 });
+    fireEvent.click(screen.getByRole('button', { name: 'SET FLAPS/THS' }));
+    const posted = () =>
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([url, init]) => url === '/api/v1/commands' && init?.method === 'POST')
+        .map(([, init]) =>
+          typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : null,
+        );
+    await waitFor(() => {
+      expect(posted()).toHaveLength(2);
+    });
+    const sent = posted();
+    expect(sent).toEqual([
+      expect.objectContaining({ command: { type: 'flaps.set', position: '1' } }),
+      expect.objectContaining({ command: { type: 'trim.pitch', angle: 1.6 } }),
+    ]);
+  });
+
+  it('leaves the THS blank without a CG, and nothing to set', () => {
     renderAt('/ops/performance/takeoff');
     expect(screen.getAllByText('1/---').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'SET FLAPS/THS' })).toHaveProperty('disabled', true);
   });
 
   it('prefills the takeoff from the flight', () => {

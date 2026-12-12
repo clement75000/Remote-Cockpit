@@ -7,8 +7,9 @@
 //
 // spec: { "out": "publish/thumbnail.png",          // relative to the spec's folder
 //         "size": "1280x720",                     // 1280x720 YouTube · 1200x630 link card · 1080x1080 square
-//         "background": { "file": "video/92/game.mkv", "at": 1272 },   // video + time, or an image
-//         "headline": ["LFPG → CRUISE", "FULL DEPARTURE"],
+//         "background": { "file": "video/92/game.mkv", "at": 1272,     // video + time, or an image
+//                         "crop": [0, 0.1, 0.8, 0.9] },              // optional window (zoom, pan)
+//         "headline": ["LFPG → LFLL", "FULL FLIGHT"],      // route or place, never a phase
 //         "sub": "REMOTE COCKPIT · MSFS · FLYBYWIRE A32NX",
 //         "inset": { "file": "video/92/app.mkv", "at": 900, "crop": [0.43, 0.32, 0.87, 0.78] },  // x0,y0,x1,y1 fractions
 //         "logo": true }
@@ -51,10 +52,16 @@ const subCap = Math.round(0.71 * subFs);
 const lineY = (i) => m + i * (cap + gap);
 const subY = lineY(lines.length - 1) + cap + gap;
 const textBottom = spec.sub ? subY + subCap : lineY(lines.length - 1) + cap;
+// "background": { …, "crop": [x0, y0, x1, y1] } (fractions): the window of the shot to use, to
+// zoom in and move the aircraft centre-right, clear of the headline and the inset.
+const bgc = spec.background.crop;
+const bgCrop = bgc
+  ? `crop=iw*${bgc[2] - bgc[0]}:ih*${bgc[3] - bgc[1]}:iw*${bgc[0]}:ih*${bgc[1]},`
+  : '';
 let graph =
   // setpts: a seek into a screencast (variable frame rate) can land after t=0, and overlay would
   // then write the background alone; both inputs start at 0.
-  `[0:v]setpts=PTS-STARTPTS,scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1[bg];` +
+  `[0:v]setpts=PTS-STARTPTS,${bgCrop}scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1[bg];` +
   `gradients=s=${W}x${H}:c0=0x000000C0:c1=0x00000000:x0=0:y0=0:x1=${Math.round(W * 0.6)}:y1=0:d=1,format=rgba[grad];` +
   `[bg][grad]overlay=0:0[l0]`;
 let last = 'l0';

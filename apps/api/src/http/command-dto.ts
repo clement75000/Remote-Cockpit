@@ -145,9 +145,16 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
     case 'camera.setMode':
     case 'camera.selectView':
     case 'camera.reset':
+    case 'camera.stopTravel':
     case 'ecam.press':
     case 'master.press':
       return dto; // no physical quantities
+    case 'camera.travel':
+      return {
+        type: dto.type,
+        plan: dto.plan,
+        ...(dto.holdSec === undefined ? {} : { holdSec: dto.holdSec }),
+      };
     default:
       return assertNever(dto);
   }

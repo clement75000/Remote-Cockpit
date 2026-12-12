@@ -89,6 +89,24 @@ export class FakeSimConnectSession implements SimConnectSession {
     | { readonly kind: 'code'; readonly code: string }
   )[] = [];
 
+  /** Every 6DOF camera placement, in order. */
+  readonly camera6dof: {
+    readonly position: readonly [number, number, number];
+    readonly pitch: number;
+    readonly heading: number;
+  }[] = [];
+
+  setCamera6dof(
+    x: number,
+    y: number,
+    z: number,
+    pitch: number,
+    _bank: number,
+    heading: number,
+  ): void {
+    this.camera6dof.push({ position: [x, y, z], pitch, heading });
+  }
+
   executeCalculatorCode(code: string): void {
     this.actions.push({ kind: 'code', code });
   }

@@ -345,6 +345,26 @@ class NodeSimConnectSession implements SimConnectSession {
   /** Set once the MobiFlight command area is mapped on this connection. */
   private mobiFlightMapped = false;
 
+  setCamera6dof(
+    x: number,
+    y: number,
+    z: number,
+    pitch: number,
+    bank: number,
+    heading: number,
+  ): void {
+    if (this.closed) return;
+    const clamp = (v: number, limit: number) => Math.min(limit, Math.max(-limit, v));
+    this.handle.cameraSetRelative6DOF(
+      x,
+      y,
+      z,
+      clamp(pitch, 89),
+      clamp(bank, 179),
+      clamp(heading, 179.99),
+    );
+  }
+
   executeCalculatorCode(code: string): void {
     if (this.closed) return;
     if (!this.mobiFlightMapped) {

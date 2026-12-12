@@ -91,7 +91,7 @@ It also brings forward the METAR part of FR-OPS-10, live METARs. The pilot asked
 ### Visual only
 
 - **COM1 STBY.** The key sets a station's frequency in COM1 standby through the existing read-back command (`radio.setStandby`, ADR-0007). The pilot still swaps the frequency and calls ATC.
-- **ATC assistant.** It compares the clearance the pilot copied (squawk, initial climb, departure frequency) with the transponder, the FCU altitude and COM1. It never sends anything (FR-NET-07).
+- **ATC assistant.** It compares the clearance the pilot copied (runway, SID, squawk, initial climb, departure frequency) with the departure loaded in the FMS, the transponder, the FCU altitude and COM1, and the cleared runway with the departure runways the departure airport's ATIS announces. It never sends anything (FR-NET-07). The public feed carries no runway or SID that ATC assigned (controllers keep those in their own clients), so the runway and SID are pre-filled from the start of the filed route (`SID/RWY`), marked _From filed plan, confirm with ATC_, and refilled when ATC amends the route; what the pilot types always wins. The ATIS runways are read from free text, best effort.
 
 ## Consequences
 

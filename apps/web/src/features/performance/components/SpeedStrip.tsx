@@ -3,11 +3,11 @@ import { aviationVars } from '@remote-cockpit/ui';
 import type { FlapsThs } from '../models/flaps-ths';
 import { FlapsThsLine } from './FlapsThsLine';
 import type { ReadoutItem } from './Readouts';
-import { usePerformanceStyles } from './styles';
+import { TWO_COLUMNS, usePerformanceStyles } from './styles';
 
 const useStyles = makeStyles({
   /**
-   * One column only (phones, narrow windows): pinned to the top of the page's scroll region, so the
+   * One column only (phones, narrow or short windows): pinned to the top of the page's scroll region, so the
    * speeds follow every entry. Beside the entries the result card shows them instead.
    */
   strip: {
@@ -22,7 +22,7 @@ const useStyles = makeStyles({
     border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke1}`,
     backgroundColor: tokens.colorNeutralBackground2,
     boxShadow: tokens.shadow8,
-    '@container perf-page (min-width: 660px)': { display: 'none' },
+    [TWO_COLUMNS]: { display: 'none' },
   },
   readouts: {
     display: 'grid',

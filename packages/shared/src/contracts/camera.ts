@@ -9,7 +9,7 @@ export const MAX_CAMERA_CARDS = 200;
 export const cameraTargetKeySchema = z
   .string()
   .regex(
-    /^(?:(?:pilot|instrument|quickview|externalQuickview):\d{1,2}|mode:(?:cockpit|external|drone|fixed|environment|showcase))$/,
+    /^(?:(?:pilot|instrument|quickview|externalQuickview|fixed):\d{1,2}|mode:(?:cockpit|external|drone|fixed|environment|showcase))$/,
   );
 /** The heading id of a flight deck card (`ext-lt-strobe-title`, `fcu-page`). */
 export const cameraCardIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);

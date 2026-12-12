@@ -14,6 +14,11 @@ export const panelLegend = (
 });
 
 /** Shared look of the Flight Deck pages: panels and large, glove-friendly buttons. */
+/**
+ * The gap between two OVHD panels: the frame's seam (`PanelFrame`), else the usual card gap.
+ */
+const SEAM = `var(--rc-panel-seam, ${tokens.spacingHorizontalM})`;
+
 export const useControlStyles = makeStyles({
   page: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalL },
   panels: {
@@ -96,8 +101,8 @@ export const useControlStyles = makeStyles({
   },
   /** Overhead: slightly tighter columns (the cards themselves: compact density, `CardDensityContext`). */
   compactCards: {
-    gap: tokens.spacingHorizontalM,
-    '& > div': { gap: tokens.spacingVerticalM },
+    gap: SEAM,
+    '& > div': { gap: SEAM },
   },
   /**
    * One OVHD page: its cards side by side while each keeps 30rem (ADIRS's three 10rem dials), else
@@ -121,7 +126,7 @@ export const useControlStyles = makeStyles({
     gridColumn: '1 / -1',
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 1fr)',
-    gap: tokens.spacingHorizontalM,
+    gap: SEAM,
     alignItems: 'start',
     '@container (min-width: 125rem)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
   },
@@ -133,7 +138,7 @@ export const useControlStyles = makeStyles({
     gridColumn: '1 / -1',
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 1fr)',
-    gap: tokens.spacingHorizontalM,
+    gap: SEAM,
     alignItems: 'start',
     minWidth: 0,
     // By the group's width, not the viewport's: FitHeight's zoom widens the group, so a laptop
@@ -167,7 +172,7 @@ export const useControlStyles = makeStyles({
   pressLtColumns: {
     display: 'flex',
     flexDirection: 'column',
-    gap: tokens.spacingHorizontalM,
+    gap: SEAM,
     flexGrow: 1,
     '@container (min-width: 50rem)': {
       display: 'grid',
@@ -203,7 +208,7 @@ export const useControlStyles = makeStyles({
     gridColumn: '1 / -1',
     display: 'grid',
     gridTemplateColumns: 'minmax(0, 1fr)',
-    gap: tokens.spacingHorizontalM,
+    gap: SEAM,
     alignItems: 'start',
     minWidth: 0,
     // By the group's width, not the viewport's (was 1100px): FitHeight's zoom widens the group,
@@ -221,7 +226,7 @@ export const useControlStyles = makeStyles({
   groupStack: {
     display: 'flex',
     flexDirection: 'column',
-    gap: tokens.spacingVerticalM,
+    gap: SEAM,
     minWidth: 0,
   },
   /** A `groupStack` whose last card takes the spare height, ending level with the card beside it. */

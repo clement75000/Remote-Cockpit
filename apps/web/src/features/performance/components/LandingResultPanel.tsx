@@ -11,7 +11,7 @@ import {
   inputsLine,
   type Computation,
 } from '../models/performance-view';
-import { Facts, PrimaryReadouts, Warnings } from './Readouts';
+import { Facts, PrimaryReadouts, StatusLine, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
 import { landingReadouts, landingStatus } from '../models/result-summary';
 import { Card } from '../../../shared/components/Card';
@@ -48,7 +48,8 @@ export function LandingResultPanel({ computation, draft }: LandingResultPanelPro
           LANDING · CONF {draft.conf} · {BRAKING_LABELS[draft.braking]}
         </>
       }
-      density="comfortable"
+      density="regular"
+      titleWraps
       actions={
         <>
           <UnitSwitch kind="mass" />
@@ -56,11 +57,23 @@ export function LandingResultPanel({ computation, draft }: LandingResultPanelPro
         </>
       }
     >
-      <p className={perf.simOnly} role="note">
-        SIMULATION USE ONLY · ADVISORY
-      </p>
-      {computation.kind === 'invalid' && <p className={perf.caution}>{computation.message}</p>}
-      {computation.kind === 'noData' && <p>No landing performance data for this aircraft.</p>}
+      <StatusLine>
+        {computation.kind === 'invalid' && <p className={perf.caution}>{computation.message}</p>}
+        {computation.kind === 'noData' && <p>No landing performance data for this aircraft.</p>}
+        {computation.kind === 'result' && (
+          <p
+            role="status"
+            aria-label={`Landing ${computation.result.possible ? 'within' : 'beyond'} the runway`}
+            className={mergeClasses(
+              perf.mono,
+              computation.result.possible ? perf.ok : perf.exceeded,
+            )}
+          >
+            {computation.result.possible ? '✓ ' : '✕ '}
+            {landingStatus(computation.result)}
+          </p>
+        )}
+      </StatusLine>
       {computation.kind === 'result' && <LandingResult result={computation.result} />}
       <p className={perf.muted}>Computed for: {inputsLine(draft, lengthUnit)}</p>
     </Card>
@@ -74,13 +87,6 @@ function LandingResult({ result }: { readonly result: LandingResultDto }) {
   const { selected } = result;
   return (
     <>
-      <p
-        role="status"
-        aria-label={`Landing ${result.possible ? 'within' : 'beyond'} the runway`}
-        className={mergeClasses(perf.mono, result.possible ? perf.ok : perf.exceeded)}
-      >
-        {landingStatus(result)}
-      </p>
       <PrimaryReadouts items={landingReadouts(result, unit)} />
       <Facts
         items={[

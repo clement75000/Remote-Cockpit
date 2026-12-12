@@ -12,6 +12,14 @@ import {
 } from './cockpit-state';
 import type { AircraftCommand, AutoflightButton } from './commands';
 import { MAX_CAMERA_VIEW_INDEX } from './camera';
+import {
+  CAMERA_TRAVEL_PLAN_BY_ID,
+  TRAVEL_HOLD_MAX_SEC,
+  TRAVEL_HOLD_MIN_SEC,
+  isSequenceView,
+  travelPlanMismatch,
+  travelViewsMissing,
+} from './camera-travel';
 import { validTugFactor } from './pushback';
 
 /** Why a command was refused before reaching the aircraft. */
@@ -49,6 +57,10 @@ export type RejectionCode =
   | 'REVERSE_BOTH_LEVERS'
   | 'LOAD_OUT_OF_RANGE'
   | 'CAMERA_VIEW_OUT_OF_RANGE'
+  | 'TRAVEL_HOLD_OUT_OF_RANGE'
+  | 'UNKNOWN_TRAVEL_PLAN'
+  | 'TRAVEL_PLAN_NOT_NOW'
+  | 'NO_TRAVEL_RUNNING'
   | 'CAMERA_NOT_AVAILABLE'
   | 'GUARD_CONFIRMATION_REQUIRED'
   | 'NOT_CONNECTED'
@@ -203,8 +215,19 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
         command.index <= MAX_CAMERA_VIEW_INDEX
         ? null
         : reject('CAMERA_VIEW_OUT_OF_RANGE', 'A camera view is a whole number from 0.');
+    case 'camera.travel':
+      if (!Object.hasOwn(CAMERA_TRAVEL_PLAN_BY_ID, command.plan))
+        return reject('UNKNOWN_TRAVEL_PLAN', 'There is no such travelling plan.');
+      return command.holdSec === undefined ||
+        (command.holdSec >= TRAVEL_HOLD_MIN_SEC && command.holdSec <= TRAVEL_HOLD_MAX_SEC)
+        ? null
+        : reject(
+            'TRAVEL_HOLD_OUT_OF_RANGE',
+            `A shot holds ${String(TRAVEL_HOLD_MIN_SEC)} to ${String(TRAVEL_HOLD_MAX_SEC)} s.`,
+          );
     case 'camera.setMode':
     case 'camera.reset':
+    case 'camera.stopTravel':
     case 'ecam.press':
     case 'master.press':
     case 'groundService.toggle':
@@ -412,6 +435,23 @@ export function operationalRejection(
             'CAMERA_NOT_AVAILABLE',
             'No aircraft in the simulator: load a flight before using the cameras.',
           );
+    case 'camera.travel': {
+      if (!cockpit.camera)
+        return reject(
+          'CAMERA_NOT_AVAILABLE',
+          'No aircraft in the simulator: load a flight before using the cameras.',
+        );
+      const plan = CAMERA_TRAVEL_PLAN_BY_ID[command.plan];
+      const mismatch =
+        travelPlanMismatch(plan, context) ?? travelViewsMissing(plan, cockpit.camera);
+      return mismatch ? reject('TRAVEL_PLAN_NOT_NOW', mismatch) : null;
+    }
+    case 'camera.stopTravel':
+      // A move shows as the 6DOF camera ('other'), a view sequence as one of its views; anything
+      // else has nothing to stop.
+      return cockpit.camera?.mode === 'other' || isSequenceView(cockpit.camera?.view ?? null)
+        ? null
+        : reject('NO_TRAVEL_RUNNING', 'No travelling plan is playing.');
     case 'loading.loadsheet':
       return context.onGround && context.groundSpeed < STOPPED_BELOW_KT
         ? null
@@ -727,6 +767,8 @@ export function commandGuard(
     case 'camera.setMode':
     case 'camera.selectView':
     case 'camera.reset':
+    case 'camera.travel':
+    case 'camera.stopTravel':
     case 'ecam.press':
     case 'master.press':
     case 'panelLight.brightness':

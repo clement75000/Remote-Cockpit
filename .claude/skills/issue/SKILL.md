@@ -23,9 +23,22 @@ then extracted).
 
 ## 1. Select the issues
 
-An issue stays open after its fix is merged into `dev`, until the release merge into `main` closes
-it (step 7). So first `git fetch origin`, and for every candidate issue check whether **its fix is
-already on `dev`**:
+An issue stays open after its fix is merged into `dev`. GitHub does **not** close it when the
+release merge brings the fix into `main`, even though the fix commit says `Fixes #<N>` (seen with
+release #121). This skill closes it. So first `git fetch origin`, then:
+
+**Close released issues.** For every open issue labelled `fixed-on-dev`
+(`gh issue list --state open --label fixed-on-dev --limit 200 --json number`), find its fix PRs:
+PRs merged into `dev` whose body says `Fixes`/`Closes`/`Resolves #<N>`, or that contain a commit
+saying so (`gh pr view <PR> --json commits`). `Refs #<N>` doesn't count, and `#9` must not match
+`#90`. If **every** fix PR's merge commit is on `main`
+(`git merge-base --is-ancestor <mergeCommit> origin/main`), remove the label and close the issue:
+`gh issue close <N> --reason completed --comment "Fixed by #<PR>, now released to main in #<release PR>."`
+(the release PR is the merged PR with base `main` that contains the merge commit). Otherwise leave
+it alone. Do this in every mode except `report`, even when `$ARGUMENTS` names one issue, and list
+what was closed in the report (step 9).
+
+Then, for every candidate issue, check whether **its fix is already on `dev`**:
 
 - a commit on `origin/dev` closes it:
   `git log origin/dev -i -E --grep "(close[sd]?|fix(e[sd])?|resolve[sd]?):? +#<N>([^0-9]|$)"`
@@ -209,8 +222,8 @@ findings, for the user to decide.
 
 - Conventional Commits with a scope (`fix(navigation): …`, `feat(flight-deck): …`); the body says
   what was wrong and why. Closing the issue rides on the commit message: the commit that completes
-  the fix has a line `Fixes #<N>` just before the attribution line, so GitHub closes the issue when
-  that commit reaches `main` in a release (PRs merge into `dev`, where closing keywords only link).
+  the fix has a line `Fixes #<N>` just before the attribution line. It links the issue; the closing
+  itself is done by step 1 of a later run, once the fix is on `main` (GitHub doesn't close it).
   Earlier, partial commits say `Refs #<N>`. An in-app report split across several issues → one
   `Fixes #<N>` line per issue fixed. End the message with the attribution line from the session's
   system reminder (e.g. `Co-Authored-By: Claude …`). Several logical steps → several commits. Let the pre-commit hook run; never `--no-verify`. If the hook changes files, add them and
@@ -225,8 +238,8 @@ findings, for the user to decide.
   - **Checklist** ticked truthfully.
   - End with the PR attribution line from the system reminder.
 - Comment on the issue: "Fix in #<PR>. It will be in the next release; this issue closes when the fix
-  reaches `main`." Don't close the issue yourself and never merge the PR. If the PR is ever
-  squash-merged, the squash message must keep the `Fixes #<N>` line, or the issue stays open.
+  reaches `main`." Don't close the issue now (step 1 of a later run does, after the release) and
+  never merge the PR. Keep `Fixes #<N>` in the PR body: step 1 finds the fix PRs through it.
 - Blocked (red checks that can't be fixed in scope) → push the branch, comment on the issue what is
   blocking, no PR.
 
@@ -243,7 +256,7 @@ Start with one line: how many issues were processed, how many PRs opened. Then:
 | #   | Title | Kind | Outcome | Root cause (confirmed/suspected) | Verified by | Review rounds | Re-test in sim |
 | --- | ----- | ---- | ------- | -------------------------------- | ----------- | ------------- | -------------- |
 
-Outcome is one of: PR #… · asked reporter · closed duplicate of #… · closed won't fix · needs design
+Outcome is one of: PR #… · closed, released in #… (step 1) · asked reporter · closed duplicate of #… · closed won't fix · needs design
 decision · review not satisfied · blocked · skipped (why). Below the table, list what needs the user:
 design decisions, unresolved review findings, and anything only the real aircraft can confirm.
 
@@ -275,7 +288,9 @@ or closes) and never touches the code.
    - _Fixed on dev, waiting for release_ — labelled `fixed-on-dev`, or a commit on `dev` or a PR
      merged into `dev` says `Fixes`/`Closes`/`Resolves #N` (check with the API: commits of branch
      `dev`, and merged PRs with base `dev`; match `#N` exactly, not `#N0`). Give the PR number. Next
-     step: "ships with the next release into `main`". The report only reads: it never adds the label.
+     step: "ships with the next release into `main`". If every fix PR is already on `main`, say
+     "released in #<release PR>, still open" instead, with next step "`/issue` closes it". The
+     report only reads: it never adds the label and never closes the issue.
 4. **Email** it with the Gmail connector to the address the user chose (the daily cloud scheduled
    task's prompt holds it; by hand, ask if it isn't known). Never put that address in the
    repository. Send it even when there are no open issues or PRs — then say so in one line in place

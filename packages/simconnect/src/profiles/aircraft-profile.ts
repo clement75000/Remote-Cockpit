@@ -3,8 +3,11 @@ import type {
   AircraftCommand,
   AircraftLoad,
   AircraftTypeId,
+  CameraState,
+  CameraTravelPlanId,
   CockpitState,
   Timestamp,
+  Vec3,
 } from '@remote-cockpit/domain';
 import type { SimVarDefinition, SimVarValue } from '../session';
 
@@ -74,7 +77,22 @@ export type SimAction =
       readonly everyMs: number;
       readonly timeoutMs: number;
       readonly done: (state: CockpitState) => boolean;
-    };
+    }
+  /**
+   * Plays a camera travelling plan with the 6DOF camera, one placement per simulator frame
+   * (ADR-0024). `eyepoint` is the pilot's eye in the aircraft frame (6DOF positions are relative
+   * to it); `restore` is the view to give back at the end. A newer travel replaces the running one.
+   */
+  | {
+      readonly kind: 'cameraTravel';
+      readonly plan: CameraTravelPlanId;
+      readonly eyepoint: Vec3;
+      readonly restore: CameraState | null;
+      /** Seconds each shot lasts, for a plan of held shots. */
+      readonly holdSec?: number;
+    }
+  /** Ends the running travel and gives the view back. */
+  | { readonly kind: 'cameraTravelStop' };
 
 /** How a profile reads the flight deck and translates commands (ADR-0007). */
 export interface CockpitMapping {

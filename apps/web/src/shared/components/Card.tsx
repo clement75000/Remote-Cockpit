@@ -4,15 +4,20 @@ import { Link } from 'react-router';
 import {
   aviationVars,
   cardTextures,
+  edgeFastenerStyles,
+  fastenerVars,
   FASTENER_INSET,
   FASTENER_SIZE,
+  panelFrame,
   panelMaterialVars,
   touchTarget,
   type CardTexture,
+  type DomeLight,
   type PanelLighting,
   type PanelVars,
 } from '@remote-cockpit/ui';
 import { useResolvedTheme } from '../theme/use-theme';
+import { usePanelFlood } from '../hooks/use-panel-flood';
 import type { IconName } from '../icons';
 import { IconHeading } from './IconHeading';
 
@@ -21,6 +26,12 @@ import { IconHeading } from './IconHeading';
  * the fastener's inset plus its radius, less half the line, from the padding edge.
  */
 const LINE_ON_FASTENERS = `calc(${FASTENER_INSET} + ${FASTENER_SIZE} / 2 - ${tokens.strokeWidthThick} / 2 - ${tokens.spacingHorizontalM})`;
+
+/**
+ * Padding that ends a panel's controls clear of its corner fasteners, with a little bare paint
+ * between: the sides' 12 px alone let a button in a corner touch its fastener diagonally.
+ */
+const CLEAR_OF_FASTENERS = `calc(${FASTENER_INSET} + ${FASTENER_SIZE} + 2px)`;
 
 /** Phone portrait: a side legend becomes the card's top line. */
 const PHONE = '@media (max-width: 599px)';
@@ -48,8 +59,26 @@ const useStyles = makeStyles({
   /** A cockpit panel's material under its controls (decoration; off when the OS forces colours). */
   a320: {
     ...cardTextures.a320,
+    // Panels are near-square sheet metal, not rounded web cards.
+    borderRadius: tokens.borderRadiusSmall,
+    // Controls end above the bottom corners' fasteners (OXYGEN's CREW SUPPLY, CALLS' MECH).
+    paddingBottom: CLEAR_OF_FASTENERS,
+    // A long panel's frame adds fasteners along its top and bottom edges.
+    ...edgeFastenerStyles,
     // Faces carry their own lettering and lit glow; the engraving is for the paint only.
     '& button': { textShadow: 'none' },
+    '@media (forced-colors: active)': { backgroundImage: 'none', boxShadow: 'none' },
+  },
+  /** A panel with no header (the FCU's glareshield): its top controls clear the fasteners too. */
+  headless: { paddingTop: CLEAR_OF_FASTENERS },
+  /**
+   * The overhead's frame: the dark seams the panels sit in, and the one light over all of them
+   * (decoration; plain when the OS forces colours). Positioned: the panels' offset parent.
+   */
+  frame: {
+    ...panelFrame,
+    position: 'relative',
+    borderRadius: tokens.borderRadiusSmall,
     '@media (forced-colors: active)': { backgroundImage: 'none', boxShadow: 'none' },
   },
   /** Panels of cockpit controls: more air between the legend and the switches. */
@@ -67,6 +96,11 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
     minWidth: 0,
   },
+  /**
+   * A long title in a narrow card wraps onto a second line instead of pushing the actions (unit
+   * switches) onto a row of their own: the card keeps a line of height.
+   */
+  titleWraps: { flex: '1 1 8rem', minWidth: 0 },
   /** On a textured card the legend steps right, clear of the top-left fastener beside its icon. */
   headerTextured: { paddingInlineStart: tokens.spacingHorizontalS },
   actions: {
@@ -193,30 +227,33 @@ export function usePanelMaterial(texture: CardTexture | null): PanelVars | undef
   const built = useResolvedTheme();
   const lighting = useContext(PanelLightingContext);
   const integral = lighting?.integral ?? null;
+  const dome = lighting?.dome ?? null;
   return useMemo(
-    () => (texture === null ? undefined : panelMaterialVars(built, texture, { integral })),
-    [built, texture, integral],
+    () => (texture === null ? undefined : panelMaterialVars(built, texture, { integral, dome })),
+    [built, texture, integral, dome],
   );
 }
 
 /**
  * Puts every card under it in a cockpit panel's material, its lettering lit by the aircraft's
- * integral lighting knob for those panels (0–100 %, `null` when unknown).
+ * integral lighting knob for those panels (0–100 %, `null` when unknown) and, in a `PanelFrame`,
+ * its paint by the DOME light.
  */
 export function PanelMaterial({
   texture,
   integral,
+  dome = null,
   children,
 }: {
   readonly texture: CardTexture;
   readonly integral: number | null | undefined;
+  readonly dome?: DomeLight | null;
   readonly children: ReactNode;
 }) {
+  const lighting = useMemo(() => ({ integral: integral ?? null, dome }), [integral, dome]);
   return (
     <CardTextureContext.Provider value={texture}>
-      <PanelLightingContext.Provider value={{ integral: integral ?? null }}>
-        {children}
-      </PanelLightingContext.Provider>
+      <PanelLightingContext.Provider value={lighting}>{children}</PanelLightingContext.Provider>
     </CardTextureContext.Provider>
   );
 }
@@ -232,6 +269,34 @@ export function InPanelMaterial({
   const material = usePanelMaterial(useContext(CardTextureContext));
   return (
     <div className={className} style={material}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The frame a page's panels sit in, as the overhead's modules sit in its structure: dark seams
+ * between them and one light across all of them, by day or by the DOME light at night.
+ */
+export function PanelFrame({
+  className,
+  children,
+  onClickCapture,
+}: {
+  readonly className?: string;
+  readonly children: ReactNode;
+  readonly onClickCapture?: MouseEventHandler<HTMLElement> | undefined;
+}) {
+  const styles = useStyles();
+  const ref = usePanelFlood<HTMLDivElement>();
+  const material = usePanelMaterial(useContext(CardTextureContext));
+  return (
+    <div
+      ref={ref}
+      className={mergeClasses(material !== undefined && styles.frame, className)}
+      style={material}
+      onClickCapture={onClickCapture}
+    >
       {children}
     </div>
   );
@@ -255,8 +320,14 @@ export function PanelSurface({
   const material = usePanelMaterial(texture);
   return (
     <div
-      className={mergeClasses(styles.card, texture !== null && styles[texture], className)}
+      className={mergeClasses(
+        styles.card,
+        texture !== null && styles[texture],
+        texture !== null && styles.headless,
+        className,
+      )}
       style={material}
+      data-rc-panel={texture === null ? undefined : ''}
       onClickCapture={onClickCapture}
     >
       {children}
@@ -286,6 +357,8 @@ export interface CardProps {
   readonly label?: string | undefined;
   /** Shown on the right of the title: unit switches, a link to the page, a status chip. */
   readonly actions?: ReactNode;
+  /** The title wraps before the actions leave its line (narrow cards with long titles). */
+  readonly titleWraps?: boolean;
   /** `stale`: the data stopped updating; the card says so on its edge and in its header. */
   readonly status?: 'stale' | null;
   /** `comfortable`: panels of cockpit controls; `compact`: dense pages. */
@@ -312,6 +385,7 @@ export function Card({
   tags,
   label,
   actions,
+  titleWraps = false,
   status,
   density: densityProp = 'regular',
   texture: textureProp,
@@ -325,6 +399,11 @@ export function Card({
   const pageTexture = useContext(CardTextureContext);
   const texture = textureProp ?? pageTexture;
   const material = usePanelMaterial(texture);
+  // Each panel's fasteners locked at their own angles, the same every render.
+  const style = useMemo(
+    () => (material === undefined ? undefined : { ...material, ...fastenerVars(id) }),
+    [material, id],
+  );
   const stale = status === 'stale';
   const side = titlePlacement === 'side';
   const extras = (
@@ -350,7 +429,8 @@ export function Card({
         className,
       )}
       {...(label === undefined ? { 'aria-labelledby': id } : { 'aria-label': label })}
-      style={material}
+      style={style}
+      data-rc-panel={texture === null ? undefined : ''}
       onClickCapture={onClickCapture}
     >
       {side ? (
@@ -373,7 +453,12 @@ export function Card({
       ) : (
         <>
           <div className={mergeClasses(styles.header, texture !== null && styles.headerTextured)}>
-            <IconHeading icon={icon} id={id} as={headingLevel} className={styles[titleStyle]}>
+            <IconHeading
+              icon={icon}
+              id={id}
+              as={headingLevel}
+              className={mergeClasses(styles[titleStyle], titleWraps && styles.titleWraps)}
+            >
               {title}
             </IconHeading>
             {extras}

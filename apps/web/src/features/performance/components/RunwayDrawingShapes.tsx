@@ -3,17 +3,23 @@ import type { DiagramArea, DiagramMarker } from '../models/runway-diagram';
 
 /** Drawing units: the runway runs up from `start` (its beginning) to `end`. */
 export const GEOMETRY = {
-  width: 236,
+  width: 290,
   height: 300,
   start: 262,
   end: 14,
-  runwayX: 64,
+  runwayX: 76,
   runwayWidth: 28,
   /** Labels to the left of the runway end here. */
-  labelX: 57,
-  barX: 114,
-  barPitch: 30,
+  labelX: 69,
+  barX: 126,
+  barPitch: 40,
   barWidth: 12,
+  /**
+   * Label size in drawing units: drawn at least as wide as the viewBox (RunwayDrawing), so never
+   * under the 13 px floor (docs/architecture/17 §6.3). Room left for "LIFTOFF", four-letter column
+   * names abreast and a seven-character margin beside the last column.
+   */
+  fontSize: 13,
 } as const;
 const G = GEOMETRY;
 /** Height of the aircraft symbol. */
@@ -47,7 +53,7 @@ const useStyles = makeStyles({
   mark: { fill: tokens.colorNeutralForeground1 },
   label: {
     fontFamily: tokens.fontFamilyMonospace,
-    fontSize: '9.5px',
+    fontSize: `${String(GEOMETRY.fontSize)}px`,
     fontWeight: tokens.fontWeightSemibold,
     fill: tokens.colorNeutralForeground2,
   },

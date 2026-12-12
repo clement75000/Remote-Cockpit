@@ -60,7 +60,7 @@ export function RunwayMarginDiagram({ diagram, place }: RunwayMarginDiagramProps
           {place ? ` · ${place}` : ''}
         </>
       }
-      density="comfortable"
+      density="regular"
       actions={<UnitSwitch kind="length" />}
     >
       <div className={styles.headline}>

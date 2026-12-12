@@ -1,8 +1,10 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { StepKey } from '@remote-cockpit/ui';
 import type { FcuKnob } from '@remote-cockpit/domain';
+import { useKnobTurn } from '../hooks/use-knob-turn';
 import type { ControlLifecycle } from '../models/command-lifecycle';
 import { fcuSegmentText, type FcuWindowView } from '../models/fcu';
+import { detentStep, turnText } from '../models/knob-turn';
 import { lifecycleBorder } from './FcuWindow';
 import { useFcuStyles } from './fcu-styles';
 import { SegmentDisplay } from './SegmentDisplay';
@@ -44,6 +46,13 @@ export function FcuKnobPanel(props: FcuKnobPanelProps) {
   const styles = useStyles();
   const fcu = useFcuStyles();
   const view = props.views.find((candidate) => candidate.knob === props.selected);
+  const turn = useKnobTurn(
+    (detents) => {
+      if (view) props.onStep(view, detents * detentStep(view), false);
+    },
+    false,
+    props.haptics,
+  );
   return (
     <>
       <div className={styles.strip} role="group" aria-label="FCU windows">
@@ -79,9 +88,12 @@ export function FcuKnobPanel(props: FcuKnobPanelProps) {
           className={mergeClasses(fcu.window, lifecycleBorder(fcu, props.lifecycle(view)))}
         >
           <div className={styles.panelHead}>
+            {/* The window is the knob for a finger: a vertical drag on it turns the knob. */}
             <output
-              className={mergeClasses(fcu.well, styles.headWell)}
+              className={mergeClasses(fcu.well, styles.headWell, fcu.turnable)}
               aria-label={`${view.accessibleLabel}: ${view.accessibleValue}`}
+              title="Drag up or down to turn the knob"
+              {...turn.handlers}
             >
               <span className={fcu.legends}>{view.label}</span>
               <span className={mergeClasses(fcu.readout, fcu.readoutCompact)}>
@@ -89,7 +101,13 @@ export function FcuKnobPanel(props: FcuKnobPanelProps) {
                 {view.managed ? <span className={fcu.dot} aria-hidden="true" /> : null}
               </span>
             </output>
-            <span className={fcu.actual}>{view.actual ? `actual ${view.actual}` : ''}</span>
+            <span className={fcu.actual}>
+              {turn.detents !== 0
+                ? `TURN ${turnText(view, turn.detents)}`
+                : view.actual
+                  ? `actual ${view.actual}`
+                  : ''}
+            </span>
           </div>
           <div className={fcu.stepRow}>
             {view.steps.map((step) => (

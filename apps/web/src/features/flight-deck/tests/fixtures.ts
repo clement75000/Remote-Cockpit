@@ -275,7 +275,7 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
   camera: {
     mode: 'cockpit',
     view: { type: 'pilot', index: 2 },
-    viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8 },
+    viewCounts: { pilot: 5, instrument: 8, quickview: 8, externalQuickview: 8, fixed: 19 },
   },
 };
 

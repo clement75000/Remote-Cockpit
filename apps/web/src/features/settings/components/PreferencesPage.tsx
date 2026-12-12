@@ -9,7 +9,8 @@ import {
   makeStyles,
   tokens,
 } from '@fluentui/react-components';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { CameraSettings } from '../../flight-deck';
 import { IconTile } from '../../../shared/components/IconHeading';
 import type { IconName } from '../../../shared/icons';
@@ -57,7 +58,7 @@ function Section({
 }) {
   const styles = useStyles();
   return (
-    <AccordionItem value={value} className={styles.item}>
+    <AccordionItem value={value} className={styles.item} id={`preferences-${value}`}>
       <AccordionHeader
         as="h3"
         size="large"
@@ -77,13 +78,24 @@ export function PreferencesPage() {
   const selection = usePreferencesStore((state) => state.theme);
   const setTheme = usePreferencesStore((state) => state.setTheme);
   const built = useResolvedTheme();
+  // A link to `/settings/preferences#cameras` (CAM › VIEWS) opens that section and shows it.
+  const section = useLocation().hash.slice(1);
+  useEffect(() => {
+    const item = section ? document.getElementById(`preferences-${section}`) : null;
+    if (item && 'scrollIntoView' in item) item.scrollIntoView({ block: 'start' });
+  }, [section]);
 
   return (
     <section className={styles.root} aria-labelledby="settings-title">
       <Title2 as="h2" id="settings-title">
         Preferences
       </Title2>
-      <Accordion multiple collapsible className={styles.accordion}>
+      <Accordion
+        multiple
+        collapsible
+        defaultOpenItems={section ? [section] : []}
+        className={styles.accordion}
+      >
         <Section value="appearance" title="Appearance" icon="appearance">
           <Body1 as="p">
             Every theme is checked against WCAG AA contrast. Warning, caution and status colours

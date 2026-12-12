@@ -1,10 +1,11 @@
 import { mergeClasses } from '@fluentui/react-components';
+import type { ReactNode } from 'react';
 import type { TakeoffResultDto } from '@remote-cockpit/shared';
 import type { TakeoffDraft } from '../models/performance-draft';
 import { formatSigned, formatWind, inputsLine, type Computation } from '../models/performance-view';
 import type { FlapsThs } from '../models/flaps-ths';
 import { FlapsThsLine } from './FlapsThsLine';
-import { Facts, PrimaryReadouts, Warnings } from './Readouts';
+import { Facts, PrimaryReadouts, StatusLine, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
 import { takeoffReadouts, takeoffStatus } from '../models/result-summary';
 import { Card } from '../../../shared/components/Card';
@@ -17,10 +18,17 @@ export interface TakeoffResultPanelProps {
   readonly draft: TakeoffDraft;
   /** The MCDU FLAPS/THS entry for the selected flaps and the takeoff CG. */
   readonly flapsThs: FlapsThs;
+  /** Sets the FLAPS lever and the pitch trim in the aircraft. */
+  readonly flapsThsAction?: ReactNode;
 }
 
 /** FLEX, V-speeds and distances of the entries (FR-OPS-04/06). Presentational. */
-export function TakeoffResultPanel({ computation, draft, flapsThs }: TakeoffResultPanelProps) {
+export function TakeoffResultPanel({
+  computation,
+  draft,
+  flapsThs,
+  flapsThsAction,
+}: TakeoffResultPanelProps) {
   const perf = usePerformanceStyles();
   const lengthUnit = usePreferencesStore((state) => state.lengthUnit);
   return (
@@ -28,7 +36,8 @@ export function TakeoffResultPanel({ computation, draft, flapsThs }: TakeoffResu
       id="takeoff-result-title"
       icon="takeoff"
       title={<>TAKEOFF · CONF {draft.conf}</>}
-      density="comfortable"
+      density="regular"
+      titleWraps
       actions={
         <>
           <UnitSwitch kind="mass" />
@@ -36,30 +45,34 @@ export function TakeoffResultPanel({ computation, draft, flapsThs }: TakeoffResu
         </>
       }
     >
-      <p className={perf.simOnly} role="note">
-        SIMULATION USE ONLY · ADVISORY
-      </p>
-      {computation.kind === 'invalid' && <p className={perf.caution}>{computation.message}</p>}
-      {computation.kind === 'noData' && <p>No takeoff performance data for this aircraft.</p>}
+      <StatusLine>
+        {computation.kind === 'invalid' && <p className={perf.caution}>{computation.message}</p>}
+        {computation.kind === 'noData' && <p>No takeoff performance data for this aircraft.</p>}
+        {computation.kind === 'result' && (
+          <p
+            role="status"
+            aria-label={`Takeoff ${computation.result.possible ? 'possible' : 'not possible'}`}
+            className={mergeClasses(
+              perf.mono,
+              computation.result.possible ? perf.ok : perf.exceeded,
+            )}
+          >
+            {computation.result.possible ? '✓ ' : '✕ '}
+            {takeoffStatus(computation.result)}
+          </p>
+        )}
+      </StatusLine>
       {computation.kind === 'result' && <TakeoffResult result={computation.result} />}
-      <FlapsThsLine flapsThs={flapsThs} />
+      <FlapsThsLine flapsThs={flapsThs} action={flapsThsAction} />
       <p className={perf.muted}>Computed for: {inputsLine(draft, lengthUnit)}</p>
     </Card>
   );
 }
 
 function TakeoffResult({ result }: { readonly result: TakeoffResultDto }) {
-  const perf = usePerformanceStyles();
   const massUnit = usePreferencesStore((state) => state.massUnit);
   return (
     <>
-      <p
-        role="status"
-        aria-label={`Takeoff ${result.possible ? 'possible' : 'not possible'}`}
-        className={mergeClasses(perf.mono, result.possible ? perf.ok : perf.exceeded)}
-      >
-        {takeoffStatus(result)}
-      </p>
       <PrimaryReadouts items={takeoffReadouts(result)} />
       <Facts
         items={[

@@ -63,6 +63,12 @@ export const useFcuStyles = makeStyles({
     color: aviationVars.avDisplay,
     ':focus-visible': { outline: `3px solid ${aviationVars.avSelected}`, outlineOffset: '4px' },
   },
+  /** The window a finger turns the knob on: a vertical drag is the knob's, not the page's. */
+  turnable: {
+    touchAction: 'pan-x',
+    userSelect: 'none',
+    cursor: 'ns-resize',
+  },
   /** A single LCD whose digits size from its own width (the QNH window). */
   fluidWell: { containerType: 'inline-size' },
   /**
