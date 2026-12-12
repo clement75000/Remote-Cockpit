@@ -455,7 +455,7 @@ for (const p of plan) {
   );
 }
 console.log(
-  `total ${Math.floor(total / 60)} min ${Math.round(total % 60)} s, ${phases.length} phases`,
+  `total ${Math.floor(Math.round(total) / 60)} min ${Math.round(total) % 60} s, ${phases.length} phases`,
 );
 // YouTube chapters: the intro at 0:00, then each phase's first clip (needs ≥ 3, each ≥ 10 s).
 const chapters = [];

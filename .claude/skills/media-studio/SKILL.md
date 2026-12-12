@@ -78,6 +78,12 @@ Before writing an EDL, know the footage:
   appOffset = (appStartMs − gameStartMs) / 1000 from `marks.jsonl` (≈ −1.3 s, so app ≈ log time).
 - Not every step is in the log: MCDU typing in the sim leaves no taps. Find those on the sheets or
   frames of `game.mkv`, and check that each caption appears when its page is actually on screen.
+- **A stretch the user wants out** ("cut where the plane loses the GPS track"): find it in the
+  log first (autopilot mode changes, HDG pulled and pushed back to NAV, a leg the FMS flew wrong),
+  then confirm on `app.mkv` frames: the app's status bar shows the leg, heading and modes every
+  second. Cut from the last normal moment before it to the first one after it (aircraft back on
+  the route), inside the same phase with a hard cut, and name the stretch in a comment in the EDL
+  source; don't caption it in the video.
 - **No manual drone moves.** Outside the travelling plans, the pilot flies the drone or free
   camera by hand to set up the next shot (after a plan "gives the camera back", between plans, the
   `DRONE` picks in shots.jsonl): jerky pans, the drone HUD (compass top left, bar at the bottom).
@@ -173,12 +179,31 @@ final-v2.mp4` (if every clip already encoded, just re-run the concat of `edit/li
 if no other cut, e.g. the highlight, was rendered since: they share `edit/`).
 Never pipe the render through `tail`/`head`: an ffmpeg error vanishes. Log to a file and read its
 end (`… > render.log 2>&1; echo "exit $?" >> render.log`). Text in titles, captions and cards is
-written literally (`%` and `\` are escaped for drawtext).
+written literally (`%` and `\` are escaped for drawtext). The video titles' font (Bahnschrift) has
+no arrow: "ATHENS → CORFU" prints a box, so write "ATHENS – CORFU" in edit.mjs titles and
+captions (card.mjs and cover.mjs use Segoe UI, where "→" is fine).
+
+- **A failed join loses the clips.** If the final's join fails and another cut was rendered
+  since (the highlight, the short's parts live elsewhere), `edit/` holds that cut's clips: render
+  the final again in full, to `final-v2.mp4` if `final.mp4` is still open. Render cuts one after
+  another, each to its end, and check each log's `exit` line.
+- **Every re-render moves the chapters.** After any change to the final (a cut, a shot removed),
+  copy the new `<out>.chapters.txt` times into `youtube.md` and check the other copy files for the
+  old length; the copy names the file to upload when it is not `final.mp4`.
+- **Size is expected.** The cut is H.264 at constant quality (NVENC `-cq 21`), about 8–9 Mbps at
+  1080p30, so ~1.9 GB for 30 min: the right master for YouTube (which recommends ~8 Mbps and
+  re-encodes anyway). For Reddit (1 GB) post the highlight; for a lighter full copy, re-encode the
+  final in HEVC (`hevc_nvenc`, about half the size at the same look) rather than cutting quality
+  before YouTube does.
 
 **Highlight cut** (Reddit, Discord, X, Shorts): a second EDL, `edl-highlight.json` →
 `--out highlight.mp4`, 60–120 s: intro (5 s), 4–6 moments where the app visibly does something
-(inset on), the takeoff, outro (5 s). Same rules, best takes included: when the must shots don't
-all fit in 120 s, ask the user which go in `dropShots` rather than trimming them.
+(inset on), the takeoff, outro (5 s). **Plenty of camera takes**: each phase gets ~5 s of one of
+the travelling plans the pilot played (crane reveal, gate orbit, taxi follow, high arc on the
+runway, air flyby, head-on pass…), cut next to that phase's app moment with the inset off. Pick
+the best 5 s of each plan on a 1 fps sheet. These are excerpts, so the plans stay in `dropShots`;
+shorten the app moments (8 s is enough) to make room rather than going past 120 s. A near-silent
+excerpt (crane, orbit) gets a `bed`.
 
 **Vertical short** (YouTube Shorts, TikTok, Reels): `short.json` → `short.mjs` → `short.mp4`,
 1080×1920, 45–75 s, hard cuts, game sound. One clip per step, chronological:
@@ -200,31 +225,38 @@ all fit in 120 s, ask the user which go in `dropShots` rather than trimming them
   ON THE AIRPORT MAP", "GROUND SERVICES FROM THE TABLET"), the route for a pure exterior shot, or
   a branding line ("FREE FOR MSFS 2020 & 2024"). Layouts: `full` (exterior shot cropped to 9:16
   around `x`), `card` (an app crop, e.g. the taxi map, framed over the blurred cockpit), `split`
-  (cockpit at full width over the whole app page, like a frame of the short). Text stays in the
+  (cockpit at full width over the whole app page, like a frame of the short). **Frame the
+  aircraft whole**, under the text block, not cut by the edges: a 9:16 column is only 576 px of
+  the 1920, so a wide aircraft (side view, wings) needs `"zoom"` < 1 in `full` (the wider shot
+  sits sharp in a band centred at `"y"`, ~0.64, over the same column blurred; e.g. `"x": 0.63,
+"zoom": 0.42`), and `split` takes a `"crop"` window like the thumbnails. Pick the frame where
+  the whole aircraft is in the shot (no jet bridge or vehicle cutting it). Text stays in the
   centre band that YouTube's Shorts grid (~2:3, y 150–1770) and feeds (3:4, y 240–1680) crop to, logo included (at the top of the frame it is cut in half on YouTube); Read each PNG before handing over.
 
 ## 4. Publish kit (`<project>/publish/`)
 
 Make every piece; the user picks what to post. Follow `templates/publish.md` and `brand/brand.md`.
 
-| File                                        | How                                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `thumbnail-1…N.png` 1280×720 (N ≥ 4)        | `card.mjs`, specs `specs/thumbnail-N.json`: a set of distinct, designed thumbnails (below) |
-| `card-1200x630.png`                         | same spec, `"size": "1200x630"` (link previews, Discord, forums)                           |
-| `square-1080.png`                           | `"size": "1080x1080"` (X, Instagram, Reddit image post)                                    |
-| `stills/`                                   | `frames.mjs`: 3–6 frames for the flightsim.to gallery                                      |
-| `youtube.md`                                | title, description (download link, chapters, flight, thanks, credits, disclaimer), tags    |
-| `reddit.md`, `social.md`, `flightsim-to.md` | from the templates                                                                         |
-| `shorts.md`                                 | title, caption (credits, disclaimer, full links), tags and hashtags for `short.mp4`        |
-| `short-cover-1…4.png` 1080×1920             | `cover.mjs`, specs in `specs/short-cover-N.json`: four covers that showcase Remote Cockpit |
+| File                                        | How                                                                                                                                                            |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thumbnail-1…N.png` 1280×720 (N ≥ 4)        | `card.mjs`, specs `specs/thumbnail-N.json`: a set of distinct, designed thumbnails (below)                                                                     |
+| `card-1200x630.png`                         | same spec, `"size": "1200x630"` (link previews, Discord, forums)                                                                                               |
+| `square-1080.png`                           | `"size": "1080x1080"` (X, Instagram, Reddit image post)                                                                                                        |
+| `stills/`                                   | `frames.mjs`: 3–6 frames for the flightsim.to gallery                                                                                                          |
+| `youtube.md`                                | title, description (download link, chapters, flight, thanks, credits, disclaimer), tags                                                                        |
+| `reddit.md`, `social.md`, `flightsim-to.md` | from the templates                                                                                                                                             |
+| `shorts.md`                                 | title, caption (credits, disclaimer, full links), tags and hashtags for `short.mp4`                                                                            |
+| `highlight.md`                              | everything to post `highlight.mp4`: file facts and where it fits, a timeline, a YouTube title/description/chapters/tags, Reddit, X, Discord, LinkedIn/Facebook |
+| `highlight-thumbnail-1…N.png` (N ≥ 4)       | `card.mjs`, specs `specs/highlight-thumbnail-N.json`: the highlight's own set, other moments than the full flight's                                            |
+| `short-cover-1…4.png` 1080×1920             | `cover.mjs`, specs in `specs/short-cover-N.json`: four covers that showcase Remote Cockpit                                                                     |
 
 **Card layout** (`card.mjs` lays it out; don't fight it in the spec): one margin on all four
 sides (48 px at 1280); the headline, sub line and inset frame share the left edge; the logo's top
 is level with the headline's cap top, its right edge on the margin; the headline is sized to the
 room left of the logo (≤ 84 px: bigger runs into the aircraft); the inset sits bottom-left on the
 margin, ≤ 34 % of the width, under the text. What the spec controls is the picture: choose a
-background where the aircraft is centre-right, clear of the text and the inset, and crop the inset
-to what matters (`"crop"`).
+background where the aircraft is centre-right, clear of the text and the inset, frame it with the
+background's `"crop"` window, and crop the inset to what matters (the inset's `"crop"`).
 
 **Thumbnails: always a set of at least four, each one designed.** One thumbnail is never enough:
 the user picks (and can A/B test them on YouTube). Every one is a different concept, not the same
@@ -237,13 +269,29 @@ picture with other words:
 - **A different inset for each**, matched to the moment: the app page that was in use then (taxi
   map at Taxi, overhead or ground services at the gate, FCU or VNAV in climb or descent, the
   moving map in cruise), cropped tight to the part that reads at small size.
-- **A different headline for each**, still naming the flight or the phase ("LGAV → LGKR /
-  FULL FLIGHT", "ATHENS DEPARTURE / RUNWAY 21L", "CORFU ARRIVAL / RUNWAY 34").
+- **A different headline for each**, naming the route or a place, never a flight phase
+  ("LGAV → LGKR / FULL FLIGHT", "OVER ATHENS / ABOVE THE CLOUDS", "CORFU AHEAD / RUNWAY 34",
+  "ATHENS / GATE B7"; not "CLIMB", "CRUISE", "APPROACH", "PUSHBACK", "TAKEOFF").
 - **Designed, not just assembled**: pick frames by eye (sheets, then 5–10 candidate `frames.mjs`
   stills per concept) for light, colour and a sharp aircraft; prefer golden light, contrast
   against sky or sea, the aircraft big and centre-right with a clear diagonal or leading line;
   no motion blur, no camera mid-move, no HUD or sim UI. Reject a frame where the text side is
   busy or bright.
+- **Position the aircraft, don't settle for the raw frame.** The layout is fixed (text block top
+  left, inset bottom left, logo top right), so the aircraft goes centre-right: in the right
+  ~60 % of the frame, its nose and fuselage clear of the headline, sub line and inset (a wingtip
+  or fin edge behind the gradient is acceptable), not cut by the frame edge except a wingtip.
+  Frame it with `"background": { …, "crop": [x0, y0, x1, y1] }` (fractions of the shot; keep
+  x1 − x0 = y1 − y0 so it stays 16:9): a window that starts at the left edge and ends before the
+  right one moves the aircraft right and makes it bigger (e.g. `[0, 0.04, 0.84, 0.88]`); a small
+  aircraft gets a tighter window around it (`[0.03, 0.18, 0.73, 0.88]`). Zoom no tighter than
+  ~0.65 (the picture softens). Render, Read, adjust the window, repeat until every element
+  sits right. An inset that doesn't read at small size (a dense grid, a thin strip) gets another
+  app page.
+- **A different headline for the highlight set**: its thumbnails use other moments than the full
+  flight's ("ATHENS → CORFU / IN 2 MINUTES", "ATHENS / RUNWAY 21L"), so the two videos
+  look different side by side; files `highlight-thumbnail-N.png`, specs
+  `specs/highlight-thumbnail-N.json`.
 - **Check at the size people see it**: scale each PNG to 320×180 (ffmpeg `scale=320:-1`) and Read
   it: the headline must read, the aircraft must be recognisable, the inset must still say "app".
   Redo any that fail.
@@ -255,11 +303,13 @@ recommend as the main one. The link card and square reuse the recommended concep
 Copy rules (each one came from the user):
 
 - **The aim is to showcase Remote Cockpit**: name it first, say what the app did in the video.
-- **The thumbnail headline names the flight or the phase** ("LFPG → CRUISE / FULL DEPARTURE"),
-  never a claim about what the tablet does; the app is identified by its name in the sub line and
-  the logo.
+- **The thumbnail headline names the flight: the route, an airport, a gate, a runway, a place**
+  ("LFPG → LFLL / FULL FLIGHT", "ATHENS / GATE B7"). Never a flight phase (climb, cruise,
+  descent, approach, pushback, takeoff…) and never a claim about what the tablet does; the app is
+  identified by its name in the sub line and the logo.
 - **Always include** the download link (flightsim.to page above), thanks to the FlyByWire team and
-  to each livery author (with the livery's link: ask the user; never invent an author's name),
+  to each livery author (with the livery's link: ask the user; never invent an author's name; if
+  the user says to leave the livery out, it is mentioned nowhere: no credit, no airline tags),
   the credits for charts and flight planning, and the non-affiliation disclaimer. In **every**
   copy file, `flightsim-to.md` and `shorts.md` included (grep them for the author's name before
   handing over); write links in full, with no trailing punctuation.
