@@ -1,4 +1,4 @@
-import { Button, makeStyles, tokens } from '@fluentui/react-components';
+import { Button, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import {
   ArrowCounterclockwise20Regular,
   ArrowUndo20Regular,
@@ -37,8 +37,18 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground1,
   },
   playing: panelLegend(tokens.fontSizeBase300, '0.06em'),
-  actions: { display: 'flex', flexWrap: 'wrap', gap: touchTarget.gap },
-  action: { minHeight: touchTarget.standard },
+  actions: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: touchTarget.gap,
+    // Under the readout on a phone (the page grid is the container): the keys share the width.
+    '@container (max-width: 34rem)': { width: '100%' },
+    // RESET VIEW's command status wrapper grows like the other keys.
+    '& > *': { flexGrow: 1 },
+  },
+  action: { minHeight: touchTarget.standard, flexGrow: 1, userSelect: 'none' },
+  /** RESET VIEW fills its command status wrapper (which grows in `actions`). */
+  fill: { width: '100%' },
 });
 
 export interface CameraNowPanelProps {
@@ -88,7 +98,7 @@ export function CameraNowPanel({ camera, commands, back, running }: CameraNowPan
           </Button>
           <CommandStatus lifecycle={commands.lifecycle(['camera.reset'])} control="Camera reset">
             <Button
-              className={styles.action}
+              className={mergeClasses(styles.action, styles.fill)}
               icon={<ArrowCounterclockwise20Regular />}
               onClick={() => {
                 commands.send({ type: 'camera.reset' });

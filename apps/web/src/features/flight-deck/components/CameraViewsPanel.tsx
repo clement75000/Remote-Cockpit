@@ -68,7 +68,7 @@ export function CameraViewsPanel({ camera, lifecycle, onSelect }: CameraViewsPan
       ? targetKey({ kind: 'view', view: family.type, index: camera.view.index })
       : null;
   return (
-    <ControlPanel title="VIEWS" id="camera-views-title" icon="cameraQuickviews" camera={false}>
+    <ControlPanel title="VIEWS" id="camera-views-title" icon="cameraQuickviews" camera={false} top>
       <div className={styles.body}>
         <TabList
           className={styles.tabs}
