@@ -78,6 +78,12 @@ Before writing an EDL, know the footage:
   appOffset = (appStartMs − gameStartMs) / 1000 from `marks.jsonl` (≈ −1.3 s, so app ≈ log time).
 - Not every step is in the log: MCDU typing in the sim leaves no taps. Find those on the sheets or
   frames of `game.mkv`, and check that each caption appears when its page is actually on screen.
+- **A stretch the user wants out** ("cut where the plane loses the GPS track"): find it in the
+  log first (autopilot mode changes, HDG pulled and pushed back to NAV, a leg the FMS flew wrong),
+  then confirm on `app.mkv` frames: the app's status bar shows the leg, heading and modes every
+  second. Cut from the last normal moment before it to the first one after it (aircraft back on
+  the route), inside the same phase with a hard cut, and name the stretch in a comment in the EDL
+  source; don't caption it in the video.
 - **No manual drone moves.** Outside the travelling plans, the pilot flies the drone or free
   camera by hand to set up the next shot (after a plan "gives the camera back", between plans, the
   `DRONE` picks in shots.jsonl): jerky pans, the drone HUD (compass top left, bar at the bottom).
@@ -173,7 +179,22 @@ final-v2.mp4` (if every clip already encoded, just re-run the concat of `edit/li
 if no other cut, e.g. the highlight, was rendered since: they share `edit/`).
 Never pipe the render through `tail`/`head`: an ffmpeg error vanishes. Log to a file and read its
 end (`… > render.log 2>&1; echo "exit $?" >> render.log`). Text in titles, captions and cards is
-written literally (`%` and `\` are escaped for drawtext).
+written literally (`%` and `\` are escaped for drawtext). The video titles' font (Bahnschrift) has
+no arrow: "ATHENS → CORFU" prints a box, so write "ATHENS – CORFU" in edit.mjs titles and
+captions (card.mjs and cover.mjs use Segoe UI, where "→" is fine).
+
+- **A failed join loses the clips.** If the final's join fails and another cut was rendered
+  since (the highlight, the short's parts live elsewhere), `edit/` holds that cut's clips: render
+  the final again in full, to `final-v2.mp4` if `final.mp4` is still open. Render cuts one after
+  another, each to its end, and check each log's `exit` line.
+- **Every re-render moves the chapters.** After any change to the final (a cut, a shot removed),
+  copy the new `<out>.chapters.txt` times into `youtube.md` and check the other copy files for the
+  old length; the copy names the file to upload when it is not `final.mp4`.
+- **Size is expected.** The cut is H.264 at constant quality (NVENC `-cq 21`), about 8–9 Mbps at
+  1080p30, so ~1.9 GB for 30 min: the right master for YouTube (which recommends ~8 Mbps and
+  re-encodes anyway). For Reddit (1 GB) post the highlight; for a lighter full copy, re-encode the
+  final in HEVC (`hevc_nvenc`, about half the size at the same look) rather than cutting quality
+  before YouTube does.
 
 **Highlight cut** (Reddit, Discord, X, Shorts): a second EDL, `edl-highlight.json` →
 `--out highlight.mp4`, 60–120 s: intro (5 s), 4–6 moments where the app visibly does something
@@ -216,16 +237,18 @@ excerpt (crane, orbit) gets a `bed`.
 
 Make every piece; the user picks what to post. Follow `templates/publish.md` and `brand/brand.md`.
 
-| File                                        | How                                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `thumbnail-1…N.png` 1280×720 (N ≥ 4)        | `card.mjs`, specs `specs/thumbnail-N.json`: a set of distinct, designed thumbnails (below) |
-| `card-1200x630.png`                         | same spec, `"size": "1200x630"` (link previews, Discord, forums)                           |
-| `square-1080.png`                           | `"size": "1080x1080"` (X, Instagram, Reddit image post)                                    |
-| `stills/`                                   | `frames.mjs`: 3–6 frames for the flightsim.to gallery                                      |
-| `youtube.md`                                | title, description (download link, chapters, flight, thanks, credits, disclaimer), tags    |
-| `reddit.md`, `social.md`, `flightsim-to.md` | from the templates                                                                         |
-| `shorts.md`                                 | title, caption (credits, disclaimer, full links), tags and hashtags for `short.mp4`        |
-| `short-cover-1…4.png` 1080×1920             | `cover.mjs`, specs in `specs/short-cover-N.json`: four covers that showcase Remote Cockpit |
+| File                                        | How                                                                                                                                                            |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thumbnail-1…N.png` 1280×720 (N ≥ 4)        | `card.mjs`, specs `specs/thumbnail-N.json`: a set of distinct, designed thumbnails (below)                                                                     |
+| `card-1200x630.png`                         | same spec, `"size": "1200x630"` (link previews, Discord, forums)                                                                                               |
+| `square-1080.png`                           | `"size": "1080x1080"` (X, Instagram, Reddit image post)                                                                                                        |
+| `stills/`                                   | `frames.mjs`: 3–6 frames for the flightsim.to gallery                                                                                                          |
+| `youtube.md`                                | title, description (download link, chapters, flight, thanks, credits, disclaimer), tags                                                                        |
+| `reddit.md`, `social.md`, `flightsim-to.md` | from the templates                                                                                                                                             |
+| `shorts.md`                                 | title, caption (credits, disclaimer, full links), tags and hashtags for `short.mp4`                                                                            |
+| `highlight.md`                              | everything to post `highlight.mp4`: file facts and where it fits, a timeline, a YouTube title/description/chapters/tags, Reddit, X, Discord, LinkedIn/Facebook |
+| `highlight-thumbnail-1…N.png` (N ≥ 4)       | `card.mjs`, specs `specs/highlight-thumbnail-N.json`: the highlight's own set, other moments than the full flight's                                            |
+| `short-cover-1…4.png` 1080×1920             | `cover.mjs`, specs in `specs/short-cover-N.json`: four covers that showcase Remote Cockpit                                                                     |
 
 **Card layout** (`card.mjs` lays it out; don't fight it in the spec): one margin on all four
 sides (48 px at 1280); the headline, sub line and inset frame share the left edge; the logo's top
@@ -285,7 +308,8 @@ Copy rules (each one came from the user):
   descent, approach, pushback, takeoff…) and never a claim about what the tablet does; the app is
   identified by its name in the sub line and the logo.
 - **Always include** the download link (flightsim.to page above), thanks to the FlyByWire team and
-  to each livery author (with the livery's link: ask the user; never invent an author's name),
+  to each livery author (with the livery's link: ask the user; never invent an author's name; if
+  the user says to leave the livery out, it is mentioned nowhere: no credit, no airline tags),
   the credits for charts and flight planning, and the non-affiliation disclaimer. In **every**
   copy file, `flightsim-to.md` and `shorts.md` included (grep them for the author's name before
   handing over); write links in full, with no trailing punctuation.

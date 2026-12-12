@@ -57,6 +57,19 @@ Thumbnails: a set of at least four designed ones (`card.mjs`, 1280×720; see SKI
 FULL FLIGHT", "ATHENS / GATE B7"), never a flight phase and never a claim about what the tablet does; the app is identified by its name in
 the sub line and the logo.
 
+## highlight.md (the highlight cut, `highlight.mp4`)
+
+One file with everything to post the 60–120 s cut on its own:
+
+- File facts (resolution, length, size) and where it fits: Reddit (≤ 15 min, 1 GB), X (≤ 2:20,
+  512 MB), Discord with Nitro only (10 MB otherwise: post the link), LinkedIn, Facebook, a regular
+  YouTube video. It is landscape: Shorts, TikTok and Reels get `short.mp4`.
+- A timeline: `<highlight>.chapters.txt` with what the app does and which camera take follows.
+- YouTube: title (≤ 100), description with the full-flight link, the download link, chapters,
+  flight line, thanks, credits, disclaimer; tags; which `highlight-thumbnail-N.png` is the main one.
+- Reddit title + first comment, X post (≤ 280, links count 23), Discord/forum text,
+  LinkedIn/Facebook text: each with the download link, thanks and the disclaimer.
+
 ## reddit.md
 
 Reddit hosts videos up to 15 min and 1 GB: post the **highlight cut** (`highlight.mp4`, 60–120 s),
