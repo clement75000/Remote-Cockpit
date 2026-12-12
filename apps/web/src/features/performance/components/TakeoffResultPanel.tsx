@@ -5,7 +5,7 @@ import type { TakeoffDraft } from '../models/performance-draft';
 import { formatSigned, formatWind, inputsLine, type Computation } from '../models/performance-view';
 import type { FlapsThs } from '../models/flaps-ths';
 import { FlapsThsLine } from './FlapsThsLine';
-import { Facts, PrimaryReadouts, Warnings } from './Readouts';
+import { Facts, PrimaryReadouts, StatusLine, Warnings } from './Readouts';
 import { usePerformanceStyles } from './styles';
 import { takeoffReadouts, takeoffStatus } from '../models/result-summary';
 import { Card } from '../../../shared/components/Card';
@@ -36,7 +36,8 @@ export function TakeoffResultPanel({
       id="takeoff-result-title"
       icon="takeoff"
       title={<>TAKEOFF · CONF {draft.conf}</>}
-      density="comfortable"
+      density="regular"
+      titleWraps
       actions={
         <>
           <UnitSwitch kind="mass" />
@@ -44,11 +45,23 @@ export function TakeoffResultPanel({
         </>
       }
     >
-      <p className={perf.simOnly} role="note">
-        SIMULATION USE ONLY · ADVISORY
-      </p>
-      {computation.kind === 'invalid' && <p className={perf.caution}>{computation.message}</p>}
-      {computation.kind === 'noData' && <p>No takeoff performance data for this aircraft.</p>}
+      <StatusLine>
+        {computation.kind === 'invalid' && <p className={perf.caution}>{computation.message}</p>}
+        {computation.kind === 'noData' && <p>No takeoff performance data for this aircraft.</p>}
+        {computation.kind === 'result' && (
+          <p
+            role="status"
+            aria-label={`Takeoff ${computation.result.possible ? 'possible' : 'not possible'}`}
+            className={mergeClasses(
+              perf.mono,
+              computation.result.possible ? perf.ok : perf.exceeded,
+            )}
+          >
+            {computation.result.possible ? '✓ ' : '✕ '}
+            {takeoffStatus(computation.result)}
+          </p>
+        )}
+      </StatusLine>
       {computation.kind === 'result' && <TakeoffResult result={computation.result} />}
       <FlapsThsLine flapsThs={flapsThs} action={flapsThsAction} />
       <p className={perf.muted}>Computed for: {inputsLine(draft, lengthUnit)}</p>
@@ -57,17 +70,9 @@ export function TakeoffResultPanel({
 }
 
 function TakeoffResult({ result }: { readonly result: TakeoffResultDto }) {
-  const perf = usePerformanceStyles();
   const massUnit = usePreferencesStore((state) => state.massUnit);
   return (
     <>
-      <p
-        role="status"
-        aria-label={`Takeoff ${result.possible ? 'possible' : 'not possible'}`}
-        className={mergeClasses(perf.mono, result.possible ? perf.ok : perf.exceeded)}
-      >
-        {takeoffStatus(result)}
-      </p>
       <PrimaryReadouts items={takeoffReadouts(result)} />
       <Facts
         items={[
