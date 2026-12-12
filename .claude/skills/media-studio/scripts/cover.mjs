@@ -11,7 +11,9 @@
 //         "title": "REMOTE COCKPIT",                     // optional
 //         "tagline": "TABLET COMPANION FOR THE FLYBYWIRE A32NX",   // optional
 //         "layout": "full" | "card" | "split",
-//         "game": { "file": "segments/91-full-flight.game.mp4", "at": 668, "x": 0.5 },
+//         "game": { "file": "segments/91-full-flight.game.mp4", "at": 668, "x": 0.5,
+//                   "zoom": 0.6, "y": 0.66,          // full: a wider shot in a band (aircraft whole)
+//                   "crop": [x0, y0, x1, y1] },      // split: a 16:9 window of the shot (fractions)
 //         "app":  { "file": "video/91-full-flight/app.mkv", "at": 670.3, "crop": [466, 120, 578, 600] } }
 //
 // full:  the game cropped to a 9:16 column around x (0–1 of the width), darkened at the top.
@@ -60,6 +62,22 @@ const column = (x = 0.5) => {
   const cx = Math.max(0, Math.min(1920 - 576, Math.round(x * 1920 - 288)));
   return `setpts=PTS-STARTPTS,crop=576:1024:${cx}:56,scale=1080:1920:flags=lanczos,setsar=1,drawbox=x=0:y=0:w=iw:h=70:color=black:t=fill`;
 };
+// "zoom" < 1 (full layout): a wider window of the game (576/zoom px of the 1920), sharp, in a
+// band centred at "y" (0–1 of the height, default 0.66) over the same column blurred and dimmed,
+// its top and bottom edges feathered: an aircraft wider than the 9:16 column fits whole.
+const band = (x = 0.5, zoom = 1, y = 0.66) => {
+  const cw = Math.min(1920, Math.round(576 / zoom / 2) * 2);
+  const cx = Math.max(0, Math.min(1920 - cw, Math.round(x * 1920 - cw / 2)));
+  const h = Math.round((1024 * 1080) / cw / 2) * 2;
+  const top = Math.max(0, Math.min(1920 - h, Math.round(y * 1920 - h / 2)));
+  const f = 90;
+  return {
+    graph:
+      `setpts=PTS-STARTPTS,crop=${cw}:1024:${cx}:56,scale=1080:${h}:flags=lanczos,setsar=1,format=rgba,` +
+      `geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*min(1,min(Y,H-1-Y)/${f})'`,
+    top,
+  };
+};
 const grad =
   'gradients=s=1080x1920:c0=0x000000C8:c1=0x00000000:x0=0:y0=0:x1=0:y1=1150:d=1,format=rgba';
 const frame = (w) =>
@@ -72,7 +90,12 @@ const inputs = ['-ss', String(g.at), '-i', resolve(base, g.file)];
 let graph;
 switch (spec.layout ?? 'full') {
   case 'full':
-    graph = `[0:v]${column(g.x)}[bg];${grad}[gr];[bg][gr]overlay=0:0[pre]`;
+    if ((g.zoom ?? 1) < 1) {
+      const b = band(g.x, g.zoom, g.y);
+      graph =
+        `[0:v]split=2[s0][s1];[s0]${column(g.x)},boxblur=60:3,eq=brightness=-0.18[bl]` +
+        `;[s1]${b.graph}[sharp];[bl][sharp]overlay=0:${b.top}[b0];${grad}[gr];[b0][gr]overlay=0:0[pre]`;
+    } else graph = `[0:v]${column(g.x)}[bg];${grad}[gr];[bg][gr]overlay=0:0[pre]`;
     break;
   case 'card':
     inputs.push('-ss', String(a.at), '-i', resolve(base, a.file));
@@ -85,7 +108,7 @@ switch (spec.layout ?? 'full') {
     inputs.push('-ss', String(a.at), '-i', resolve(base, a.file));
     graph =
       `color=c=0x0C1013:s=1080x1920:d=1[base]` +
-      `;[0:v]setpts=PTS-STARTPTS,scale=1080:608:flags=lanczos,crop=1080:520,setsar=1[gm]` +
+      `;[0:v]setpts=PTS-STARTPTS,${g.crop ? `crop=iw*${g.crop[2] - g.crop[0]}:ih*${g.crop[3] - g.crop[1]}:iw*${g.crop[0]}:ih*${g.crop[1]},` : ''}scale=1080:608:flags=lanczos,crop=1080:520,setsar=1[gm]` +
       `;[1:v]setpts=PTS-STARTPTS,${appCrop(a.crop)}${frame(960)}[app]` +
       `;[base][gm]overlay=0:668:shortest=1[b1];[b1][app]overlay=(W-w)/2:1206[pre]`;
     break;

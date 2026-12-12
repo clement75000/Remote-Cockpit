@@ -204,7 +204,12 @@ excerpt (crane, orbit) gets a `bed`.
   ON THE AIRPORT MAP", "GROUND SERVICES FROM THE TABLET"), the route for a pure exterior shot, or
   a branding line ("FREE FOR MSFS 2020 & 2024"). Layouts: `full` (exterior shot cropped to 9:16
   around `x`), `card` (an app crop, e.g. the taxi map, framed over the blurred cockpit), `split`
-  (cockpit at full width over the whole app page, like a frame of the short). Text stays in the
+  (cockpit at full width over the whole app page, like a frame of the short). **Frame the
+  aircraft whole**, under the text block, not cut by the edges: a 9:16 column is only 576 px of
+  the 1920, so a wide aircraft (side view, wings) needs `"zoom"` < 1 in `full` (the wider shot
+  sits sharp in a band centred at `"y"`, ~0.64, over the same column blurred; e.g. `"x": 0.63,
+"zoom": 0.42`), and `split` takes a `"crop"` window like the thumbnails. Pick the frame where
+  the whole aircraft is in the shot (no jet bridge or vehicle cutting it). Text stays in the
   centre band that YouTube's Shorts grid (~2:3, y 150–1770) and feeds (3:4, y 240–1680) crop to, logo included (at the top of the frame it is cut in half on YouTube); Read each PNG before handing over.
 
 ## 4. Publish kit (`<project>/publish/`)
