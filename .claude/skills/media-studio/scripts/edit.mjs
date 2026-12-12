@@ -20,7 +20,10 @@
 //                         "pipAt": "br" | "bl" | "tr", "pipSize": 420,  // corner (default: automatic), width
 //                         "notes": [{ "at": 30, "text": "Engine 2 start", "for": 4 }],
 //                         "still": { "file": "assets/sid.png", "crop": "W:H:X:Y", "from": 1, "to": 14 },
-//                         "speed": 1 }] }                  // > 1 only in taxi (refused elsewhere)
+//                         "bed": "apron",                  // ambience bed mixed under (see "beds")
+//                         "speed": 1 }],                   // > 1 only in taxi (refused elsewhere)
+//             "beds": { "apron": { "seg", "in", "out", "gain": -12 } },  // steady ambience, looped
+//             "minShot": 1 }                               // shortest shot on screen, seconds
 //
 // Viewer-first rules, enforced here:
 //   - Real time. Only taxi may be fast-forwarded (a "×N" badge says so); elsewhere dead time is
@@ -37,11 +40,14 @@
 //     pilot played from CAM › VIEWS) stay in the cut whole, in real time, with the inset off (auto):
 //     a cut that drops or speeds one up is refused, unless the EDL lists it in
 //     "dropShots": ["<seg>@<t0>"] (the user agreed to lose it).
-// --plan prints the cut (durations, phases, PiP windows) without encoding.
+//   - No shot under a second: clips are split at the simulator's camera changes (scene detection,
+//     cached in segments/<seg>.game.mp4.cuts.json) and shots shorter than minShot are cut out.
+//   - No long silence: a clip with "bed" gets a looped ambience under its own sound, ducked by it.
+// --plan prints the cut (durations, phases, PiP windows, shots cut) without encoding.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { BRAND, FFMPEG, esc, run } from './ff.mjs';
+import { BRAND, FFMPEG, esc, keepShots, run, sceneCuts } from './ff.mjs';
 
 const session = resolve(process.argv[2]);
 const edl = JSON.parse(readFileSync(resolve(process.argv[3]), 'utf8'));
@@ -139,12 +145,86 @@ const bookend = (c, recap) => ({
   phase: undefined,
   speed: 1,
 });
-const allClips = [
+const listed = [
   bookend(edl.intro, ''),
   ...edl.clips,
   // The outro recaps the phases flown unless it says otherwise ("recap": false).
   bookend(edl.outro, edl.outro.recap === false ? '' : flown.join('  ›  ')),
 ];
+
+// --- No shot under a second ----------------------------------------------------------------------
+// A camera change just inside a clip's in or out point, or two changes close together, flashes a
+// shot the viewer cannot read. Each clip is split at the simulator's camera cuts (segments/
+// <seg>.game.mp4, scanned once) and every shot shorter than edl.minShot (1 s, on screen) is
+// dropped; an edge that runs straight into the next clip of the same segment is not a cut.
+const MIN_SHOT = edl.minShot ?? 1;
+const cutCache = new Map();
+const camCuts = (seg) => {
+  if (!cutCache.has(seg)) {
+    const g = segFile(seg, 'game');
+    cutCache.set(seg, sceneCuts(existsSync(g) ? g : segFile(seg)));
+  }
+  return cutCache.get(seg);
+};
+const shotLog = [];
+const allClips = [];
+let listedPhase;
+for (const [i, c] of listed.entries()) {
+  const phaseStarts = c.style !== 'center' && (c.phase ?? listedPhase) !== listedPhase;
+  if (c.style !== 'center') listedPhase = c.phase ?? listedPhase;
+  const near = (x, y) => Math.abs(x - y) < 0.05;
+  const prev = listed[i - 1];
+  const next = listed[i + 1];
+  const speed = c.speed ?? 1;
+  let { keep, dropped } = keepShots(camCuts(c.seg), c.in, c.out, {
+    speed,
+    min: MIN_SHOT,
+    openStart: prev?.seg === c.seg && near(prev.out, c.in),
+    openEnd: next?.seg === c.seg && near(next.in, c.out),
+  });
+  if (!keep.length) {
+    if (c.style === 'center')
+      throw new Error(`clip ${i}: every shot of the intro/outro is under ${MIN_SHOT} s`);
+    shotLog.push(`clip ${c.seg} ${c.in}-${c.out}: only shots under ${MIN_SHOT} s, left out`);
+    continue;
+  }
+  // Intro and outro stay one shot: the longest part.
+  if (c.style === 'center' && keep.length > 1)
+    keep = [keep.reduce((x, y) => (y.out - y.in > x.out - x.in ? y : x))];
+  for (const [a, b] of dropped)
+    shotLog.push(
+      `shot under ${MIN_SHOT} s cut: ${c.seg} ${a.toFixed(1)}-${b.toFixed(1)} (${(b - a).toFixed(1)} s)`,
+    );
+  const sa = c.still ? c.in + (c.still.from ?? 0.8) * speed : 0;
+  const sb = c.still
+    ? c.still.to !== undefined
+      ? c.in + c.still.to * speed
+      : c.out - 0.8 * speed
+    : 0;
+  // The lower third goes on the first part long enough to read it (4 s on screen), once.
+  const titled = Math.max(
+    0,
+    keep.findIndex((r) => (r.out - r.in) / speed >= 4),
+  );
+  for (const [j, r] of keep.entries()) {
+    const part = { ...c, in: r.in, out: r.out };
+    if (keep.length > 1 && c.style !== 'center') {
+      if (j === titled) part.title = c.title ?? (phaseStarts ? listedPhase : '');
+      else {
+        part.title = '';
+        delete part.sub;
+      }
+    }
+    if (c.notes) part.notes = c.notes.filter((n) => n.at >= r.in - 0.5 && n.at < r.out);
+    if (c.still) {
+      const from = Math.max(0, (sa - r.in) / speed);
+      const to = Math.min((r.out - r.in) / speed, (sb - r.in) / speed);
+      if (to - from >= 2) part.still = { ...c.still, from, to };
+      else delete part.still;
+    }
+    allClips.push(part);
+  }
+}
 let phase;
 const plan = allClips.map((c, i) => {
   if (!(c.out > c.in)) throw new Error(`clip ${i} (${c.seg}): out must be after in`);
@@ -390,6 +470,7 @@ for (const p of plan) {
 const chaptersFile = join(dirname(out), `${basename(out, '.mp4')}.chapters.txt`);
 writeFileSync(chaptersFile, `${chapters.join('\n')}\n`);
 console.log(`chapters → ${chaptersFile}`);
+for (const line of shotLog) console.log(line);
 
 // Every best take whole and in real time, or listed in dropShots.
 const dropped = new Set(edl.dropShots ?? []);
@@ -428,6 +509,53 @@ if (edl.ambient) run(['-i', segFile(edl.ambient), '-vn', '-ac', '2', '-ar', '480
 // A sim-session take without game.wav was recorded silent; an imported video keeps its own sound.
 const hasSound = (seg) =>
   !existsSync(join(session, 'video', seg)) || existsSync(join(session, 'video', seg, 'game.wav'));
+
+// --- Ambience beds -------------------------------------------------------------------------------
+// A walk-around, a crane shot or a high orbit can sit in near silence for half a minute. A bed
+// (edl.beds: { "<name>": { "seg", "in", "out" (segment s of steady, clean ambience), "gain" (dB) } },
+// and "bed": "<name>" | { "name", "gain" } on a clip) is looped seamlessly (2 s crossfades) and
+// mixed under the clip's own sound, ducked by it: it fills the gaps and steps back when the game
+// speaks. Its offset follows the cut's running time, so it flows on across hard cuts.
+const BED_XFADE = 2;
+const bedSpec = (p) => {
+  if (!p.bed) return undefined;
+  const name = typeof p.bed === 'string' ? p.bed : p.bed.name;
+  const def = edl.beds?.[name];
+  if (!def) throw new Error(`clip ${p.i}: no bed "${name}" in edl.beds`);
+  return {
+    name,
+    def,
+    gain: (typeof p.bed === 'object' ? p.bed.gain : undefined) ?? def.gain ?? -10,
+  };
+};
+const bedFiles = new Map();
+function bedFile(name, def) {
+  if (bedFiles.has(name)) return bedFiles.get(name);
+  const len = def.out - def.in;
+  if (len < 3 * BED_XFADE) throw new Error(`bed "${name}": at least ${3 * BED_XFADE} s of sound`);
+  const longest = Math.max(...plan.filter((p) => bedSpec(p)?.name === name).map((p) => p.dur));
+  const want = Math.max(300, longest + 60);
+  const n = Math.max(2, Math.ceil((want - BED_XFADE) / (len - BED_XFADE)));
+  const f = join(work, `bed-${name}.wav`);
+  let g = `[0:a]atrim=${def.in}:${def.out},asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo,asplit=${n}${Array.from({ length: n }, (_, j) => `[c${j}]`).join('')}`;
+  let last = 'c0';
+  for (let j = 1; j < n; j++) {
+    g += `;[${last}][c${j}]acrossfade=d=${BED_XFADE}:c1=qsin:c2=qsin[x${j}]`;
+    last = `x${j}`;
+  }
+  run([
+    '-i',
+    segFile(def.seg ?? edl.intro.seg, 'game'),
+    '-filter_complex',
+    g,
+    '-map',
+    `[${last}]`,
+    f,
+  ]);
+  const total = n * len - (n - 1) * BED_XFADE;
+  bedFiles.set(name, { f, total });
+  return bedFiles.get(name);
+}
 
 const atempo = (speed) => {
   const parts = [];
@@ -490,7 +618,10 @@ function progressStrip(p, k) {
 }
 
 const clips = [];
+let tOut = 0;
 for (const [k, p] of plan.entries()) {
+  const clipStart = tOut;
+  tOut += p.dur;
   const file = join(work, `clip-${String(k).padStart(2, '0')}.mp4`);
   const timed = `setpts=(PTS-STARTPTS)/${p.speed},fps=30`;
   const vf = [];
@@ -596,9 +727,21 @@ for (const [k, p] of plan.entries()) {
   const aIn = useAmbient
     ? `[${ambientIdx}:a]atrim=0:${f3(p.dur)},asetpts=PTS-STARTPTS`
     : `[0:a]asetpts=PTS-STARTPTS${p.speed !== 1 ? `,${atempo(p.speed)}` : ''}`;
+  let aMix = aIn;
+  const bed = !useAmbient && bedSpec(p);
+  if (bed) {
+    const { f, total } = bedFile(bed.name, bed.def);
+    const room = total - p.dur - 1;
+    inputs.push('-ss', f3(room > 0 ? clipStart % room : 0), '-i', f);
+    aMix =
+      `${aIn},aformat=sample_rates=48000:channel_layouts=stereo,asplit=2[g0][sc]` +
+      `;[${ambientIdx}:a]atrim=0:${f3(p.dur)},asetpts=PTS-STARTPTS,volume=${bed.gain}dB[bd]` +
+      `;[bd][sc]sidechaincompress=threshold=0.004:ratio=8:attack=40:release=1500[duck]` +
+      `;[g0][duck]amix=inputs=2:normalize=0:duration=first`;
+  }
   const aFadeIn = p.fadeIn ? FADE : HARD;
   const aFadeOut = p.fadeOut ? FADE : HARD;
-  graph += `;${aIn},afade=t=in:st=0:d=${aFadeIn},afade=t=out:st=${f3(Math.max(0, p.dur - aFadeOut))}:d=${aFadeOut},aresample=48000[a]`;
+  graph += `;${aMix},afade=t=in:st=0:d=${aFadeIn},afade=t=out:st=${f3(Math.max(0, p.dur - aFadeOut))}:d=${aFadeOut},aresample=48000[a]`;
   run([
     ...inputs,
     '-filter_complex',
