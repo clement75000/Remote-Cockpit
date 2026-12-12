@@ -13,21 +13,19 @@ import {
   type CameraTarget,
   type RunningTravel,
 } from '../models/camera';
+import { Card } from '../../../shared/components/Card';
 import { CommandStatus } from './CommandStatus';
-import { ControlPanel } from './ControlPanel';
 import { panelLegend } from './control-styles';
 
 const useStyles = makeStyles({
-  body: {
+  /** Beside the legend, the readout leads the line (the card's header is its only row). */
+  now: {
     display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: tokens.spacingHorizontalXXL,
-    rowGap: tokens.spacingVerticalM,
-    width: '100%',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalXXS,
+    minWidth: 0,
+    marginInlineStart: tokens.spacingHorizontalL,
   },
-  now: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXXS, minWidth: 0 },
   showing: {
     fontFamily: tokens.fontFamilyMonospace,
     fontSize: tokens.fontSizeBase600,
@@ -41,8 +39,6 @@ const useStyles = makeStyles({
     display: 'flex',
     flexWrap: 'wrap',
     gap: touchTarget.gap,
-    // Under the readout on a phone (the page grid is the container): the keys share the width.
-    '@container (max-width: 34rem)': { width: '100%' },
     // RESET VIEW's command status wrapper grows like the other keys.
     '& > *': { flexGrow: 1 },
   },
@@ -61,13 +57,18 @@ export interface CameraNowPanelProps {
 
 /**
  * CAM › VIEWS, first row: what the simulator shows now, and the page's three verbs: RESET VIEW,
- * RETURN to the view before the last jump, and STOP the travelling plan that is playing.
+ * RETURN to the view before the last jump, and STOP the travelling plan that is playing. One line:
+ * the readout beside the legend, the keys on the right (on a phone they wrap under it).
  */
 export function CameraNowPanel({ camera, commands, back, running }: CameraNowPanelProps) {
   const styles = useStyles();
   return (
-    <ControlPanel title="NOW SHOWING" id="camera-now-title" icon="camera" camera={false}>
-      <div className={styles.body}>
+    <Card
+      id="camera-now-title"
+      icon="camera"
+      title="NOW SHOWING"
+      density="comfortable"
+      tags={
         <div className={styles.now} aria-live="polite">
           <span className={styles.showing}>{showingLabel(camera)}</span>
           {running ? (
@@ -76,6 +77,8 @@ export function CameraNowPanel({ camera, commands, back, running }: CameraNowPan
             </span>
           ) : null}
         </div>
+      }
+      actions={
         <div className={styles.actions}>
           <Button
             className={styles.action}
@@ -108,7 +111,9 @@ export function CameraNowPanel({ camera, commands, back, running }: CameraNowPan
             </Button>
           </CommandStatus>
         </div>
-      </div>
-    </ControlPanel>
+      }
+    >
+      {null}
+    </Card>
   );
 }

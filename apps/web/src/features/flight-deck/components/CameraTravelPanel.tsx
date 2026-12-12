@@ -17,8 +17,8 @@ import { ControlPanel } from './ControlPanel';
 import { useTravelStyles } from './camera-travel-styles';
 
 /**
- * GROUND and ANY TIME first: both short, they share a row from a tablet up, IN FLIGHT's nine
- * plans under them.
+ * GROUND first (eight plans, most of them greyed at any one time), then ANY TIME, then IN
+ * FLIGHT's nine plans.
  */
 const GROUPS: readonly { readonly group: CameraTravelPlan['group']; readonly title: string }[] = [
   { group: 'ground', title: 'GROUND' },

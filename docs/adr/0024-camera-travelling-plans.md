@@ -31,7 +31,7 @@ Three decisions are hard to reverse:
   - `camera.stopTravel` is confirmed when the camera leaves it.
 - The rules refuse:
   - an unknown plan with `UNKNOWN_TRAVEL_PLAN`;
-  - a plan that does not fit what the aircraft is doing with `TRAVEL_PLAN_NOT_NOW` and a sentence ("Only on the ground.", "Only at taxi speed.");
+  - a plan that does not fit what the aircraft is doing with `TRAVEL_PLAN_NOT_NOW` and a sentence ("Only on the ground.", "Taxi speed only.");
   - a stop with nothing playing with `NO_TRAVEL_RUNNING`.
 - A plan **starts the moment it is pressed**. There are no armed plans that wait for a trigger such as rotation or touchdown: the pilot decides when.
 - The web app shows a TRAVELLING panel on CAM › VIEWS:
@@ -42,8 +42,8 @@ Three decisions are hard to reverse:
 
 ### Plans are a fixed catalogue in the domain
 
-- `packages/domain/src/cockpit/camera-travel.ts` holds the plans and the pure path maths. There are 14 plans. Twelve moves were ported from the director's shots, and two plans of held shots came later:
-  - on the ground: gate orbit, crane reveal, taxiway roadside, taxi follow;
+- `packages/domain/src/cockpit/camera-travel.ts` holds the plans and the pure path maths. There are 19 plans. Twelve moves were ported from the director's shots; two plans of held shots, four more ground moves and the walk-around came later:
+  - on the ground: **walk-around** (the pre-flight check on foot, at eye height: its path segments take heights from the ground, `fromGround`), gate orbit, crane reveal, taxiway roadside, taxi follow, nose gear, engine (close-up), high arc (parked), take-off chase (above 30 kt, through rotation);
   - in flight: high orbit, wing view, head-on pass, air flyby, tail chase, side arc, gear and belly, low hang, and **Fixed cuts** (seven still 6DOF shots around the aircraft, cutting from one to the next);
   - anywhere: **Seats & windows** (id `interiorCuts`, first named Interior), a sequence of the aircraft's own views (see below).
 - A plan is a list of segments, and each segment has a duration and an easing:

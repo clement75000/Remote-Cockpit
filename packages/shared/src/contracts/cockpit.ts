@@ -170,10 +170,15 @@ export const cameraViewTypeSchema = z.enum(CAMERA_VIEW_TYPES);
  * with the simulator's 6DOF camera. The catalogue (paths, conditions) is in the domain.
  */
 export const CAMERA_TRAVEL_PLANS = [
+  'walkAround',
   'gateOrbit',
   'craneReveal',
   'taxiRoadside',
   'taxiFollow',
+  'noseGear',
+  'engineCloseUp',
+  'apronHighArc',
+  'takeoffChase',
   'highOrbit',
   'wingView',
   'headOnPass',
