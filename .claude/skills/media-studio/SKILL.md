@@ -1,6 +1,6 @@
 ---
 name: media-studio
-description: Turn raw flight-sim footage into publishable Remote Cockpit media — a titled final cut that follows the flight phase by phase (from a sim-session recording, or any other video such as OBS or ShadowPlay), a short highlight cut, a vertical short (YouTube Shorts, TikTok, Reels), a YouTube thumbnail and link/square cards with the Remote Cockpit logo, stills, chapters, and ready-to-paste copy for YouTube, Reddit, Discord/X and the flightsim.to page. Use when the user asks to edit, cut, montage or compose a video, make a trailer, highlight, demo, Short or TikTok, a thumbnail, a social card or branded image, or to write a YouTube description, tags, title, Reddit post or any publication about a recorded flight or the app.
+description: Turn raw flight-sim footage into publishable Remote Cockpit media — a titled final cut that follows the flight phase by phase (from a sim-session recording, or any other video such as OBS or ShadowPlay), a short highlight cut, a vertical short (YouTube Shorts, TikTok, Reels), a set of designed YouTube thumbnails and link/square cards with the Remote Cockpit logo, stills, chapters, and ready-to-paste copy for YouTube, Reddit, Discord/X and the flightsim.to page. Use when the user asks to edit, cut, montage or compose a video, make a trailer, highlight, demo, Short or TikTok, a thumbnail, a social card or branded image, or to write a YouTube description, tags, title, Reddit post or any publication about a recorded flight or the app.
 argument-hint: '[project dir | video file] [cut | highlight | publish | card]'
 ---
 
@@ -78,9 +78,17 @@ Before writing an EDL, know the footage:
   appOffset = (appStartMs − gameStartMs) / 1000 from `marks.jsonl` (≈ −1.3 s, so app ≈ log time).
 - Not every step is in the log: MCDU typing in the sim leaves no taps. Find those on the sheets or
   frames of `game.mkv`, and check that each caption appears when its page is actually on screen.
-- Drone and free-camera shots: keep only those where the camera is still or moves in a straight
-  line. Find moves per second with `ffmpeg -i game.mkv -vf "fps=1,scale=192:108,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG" -f null -`
-  (a high YAVG on an exterior shot = the camera moving), then confirm on frames.
+- **No manual drone moves.** Outside the travelling plans, the pilot flies the drone or free
+  camera by hand to set up the next shot (after a plan "gives the camera back", between plans, the
+  `DRONE` picks in shots.jsonl): jerky pans, the drone HUD (compass top left, bar at the bottom).
+  None of it goes in any cut. A drone hold (camera still) is fine, and so are the pilot's head
+  turns in the cockpit (looking out at a turn, down at the pedestal): they stay (the user's call). Before writing the EDL, measure
+  motion per half second over every clip range with `ffmpeg -ss a -to b -i <seg>.game.mp4 -an -vf "fps=2,scale=192:108,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG" -f null -`;
+  sustained runs above ~4 that are not inside a must best take are camera moves (one or two
+  samples are a camera cut). Confirm each on a 1 fps contact sheet, then end the clip before the
+  move or split the clip around it. Clip edges go on the camera cut (`<seg>.game.mp4.cuts.json`)
+  or on the log time of the plan's start or end. Taxi clips at ×6 count too: a drone sweep there
+  flashes past.
 
 ## 3. The cut (`edit.mjs`)
 
@@ -142,6 +150,21 @@ is, what the app just did, and never feel the film rushing. The script enforces 
     distances stay readable. Check the crop before placing it.
 - **Brand**: `"logo": true` puts the logo small, top right, on every clip but intro and outro.
 - `ambient`: a take whose sound fills takes recorded without sound.
+- **No shot under a second.** A camera change just inside a clip's in or out point (or two close
+  together) flashes a shot nobody can read. edit.mjs splits every clip at the simulator's camera
+  changes (scene detection on `segments/<seg>.game.mp4`, once, cached in `<file>.cuts.json`) and
+  cuts out each shot shorter than `edl.minShot` (1 s on screen, after speed); an edge that runs
+  straight into the next clip of the same segment is not a cut. `--plan` lists what it cut. The
+  short trims each clip to its longest shot. Intro and outro keep their longest shot.
+- **No long silence.** Walk-arounds, crane reveals and high orbits are often near silent. Find
+  silences in the render (`ffmpeg -i final.mp4 -af silencedetect=noise=-45dB:d=2 -f null -`), then
+  give those clips an ambience bed: `edl.beds` names a few seconds of steady, clean sound from the
+  same take (apron at the gate, wind and engines in flight, the arrival apron; measure RMS per
+  second with `astats` and pick a stretch with no voice, click or camera change) with a `gain` in
+  dB that sits ~10 dB under the scene's normal level, and the clip says `"bed": "<name>"` (or
+  `{ "name", "gain" }`). The bed is looped with 2 s crossfades, ducked by the clip's own sound
+  (sidechain), and runs on across hard cuts. Re-run silencedetect after the render: what remains
+  should be under 2 s.
 
 Check frames before handing over (`ffmpeg -ss <t> -i final.mp4 -frames:v 1 x.png`): the intro, a
 phase title with the strip, a caption, a still, the inset up and hidden, the outro. If
@@ -184,16 +207,16 @@ all fit in 120 s, ask the user which go in `dropShots` rather than trimming them
 
 Make every piece; the user picks what to post. Follow `templates/publish.md` and `brand/brand.md`.
 
-| File                                        | How                                                                                            |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `thumbnail.png` 1280×720                    | `card.mjs` spec `thumbnail.json`: exterior shot, headline (2 lines), sub line, app inset, logo |
-| `card-1200x630.png`                         | same spec, `"size": "1200x630"` (link previews, Discord, forums)                               |
-| `square-1080.png`                           | `"size": "1080x1080"` (X, Instagram, Reddit image post)                                        |
-| `stills/`                                   | `frames.mjs`: 3–6 frames for the flightsim.to gallery                                          |
-| `youtube.md`                                | title, description (download link, chapters, flight, thanks, credits, disclaimer), tags        |
-| `reddit.md`, `social.md`, `flightsim-to.md` | from the templates                                                                             |
-| `shorts.md`                                 | title, caption (credits, disclaimer, full links), tags and hashtags for `short.mp4`            |
-| `short-cover-1…4.png` 1080×1920             | `cover.mjs`, specs in `specs/short-cover-N.json`: four covers that showcase Remote Cockpit     |
+| File                                        | How                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `thumbnail-1…N.png` 1280×720 (N ≥ 4)        | `card.mjs`, specs `specs/thumbnail-N.json`: a set of distinct, designed thumbnails (below) |
+| `card-1200x630.png`                         | same spec, `"size": "1200x630"` (link previews, Discord, forums)                           |
+| `square-1080.png`                           | `"size": "1080x1080"` (X, Instagram, Reddit image post)                                    |
+| `stills/`                                   | `frames.mjs`: 3–6 frames for the flightsim.to gallery                                      |
+| `youtube.md`                                | title, description (download link, chapters, flight, thanks, credits, disclaimer), tags    |
+| `reddit.md`, `social.md`, `flightsim-to.md` | from the templates                                                                         |
+| `shorts.md`                                 | title, caption (credits, disclaimer, full links), tags and hashtags for `short.mp4`        |
+| `short-cover-1…4.png` 1080×1920             | `cover.mjs`, specs in `specs/short-cover-N.json`: four covers that showcase Remote Cockpit |
 
 **Card layout** (`card.mjs` lays it out; don't fight it in the spec): one margin on all four
 sides (48 px at 1280); the headline, sub line and inset frame share the left edge; the logo's top
@@ -201,7 +224,33 @@ is level with the headline's cap top, its right edge on the margin; the headline
 room left of the logo (≤ 84 px: bigger runs into the aircraft); the inset sits bottom-left on the
 margin, ≤ 34 % of the width, under the text. What the spec controls is the picture: choose a
 background where the aircraft is centre-right, clear of the text and the inset, and crop the inset
-to what matters (`"crop"`). Several thumbnails make a set: `thumbnail-2…N.json`, one per phase.
+to what matters (`"crop"`).
+
+**Thumbnails: always a set of at least four, each one designed.** One thumbnail is never enough:
+the user picks (and can A/B test them on YouTube). Every one is a different concept, not the same
+picture with other words:
+
+- **A different moment and background for each**: e.g. the departure (exterior at the gate or on
+  the takeoff roll), a travelling plan from the best takes (crane reveal, high orbit, tail chase),
+  the cruise over the scenery, the approach or landing, the arrival at the gate. Best takes
+  (`"must"`, `"pick"`) first; never two backgrounds from the same shot.
+- **A different inset for each**, matched to the moment: the app page that was in use then (taxi
+  map at Taxi, overhead or ground services at the gate, FCU or VNAV in climb or descent, the
+  moving map in cruise), cropped tight to the part that reads at small size.
+- **A different headline for each**, still naming the flight or the phase ("LGAV → LGKR /
+  FULL FLIGHT", "ATHENS DEPARTURE / RUNWAY 21L", "CORFU ARRIVAL / RUNWAY 34").
+- **Designed, not just assembled**: pick frames by eye (sheets, then 5–10 candidate `frames.mjs`
+  stills per concept) for light, colour and a sharp aircraft; prefer golden light, contrast
+  against sky or sea, the aircraft big and centre-right with a clear diagonal or leading line;
+  no motion blur, no camera mid-move, no HUD or sim UI. Reject a frame where the text side is
+  busy or bright.
+- **Check at the size people see it**: scale each PNG to 320×180 (ffmpeg `scale=320:-1`) and Read
+  it: the headline must read, the aircraft must be recognisable, the inset must still say "app".
+  Redo any that fail.
+
+Hand them over side by side with one line each (concept, moment, why it works) and say which you
+recommend as the main one. The link card and square reuse the recommended concept's spec with
+`"size"`.
 
 Copy rules (each one came from the user):
 

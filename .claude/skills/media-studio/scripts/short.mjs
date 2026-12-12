@@ -19,7 +19,7 @@
 //             "text": "Brakes off, tug speed\nset from the tablet" } ] }
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { BRAND, FONTS, esc, opt, run } from './ff.mjs';
+import { BRAND, FONTS, esc, keepShots, opt, run, sceneCuts } from './ff.mjs';
 
 const project = resolve(process.argv[2] ?? '');
 const spec = JSON.parse(readFileSync(resolve(process.argv[3] ?? ''), 'utf8'));
@@ -58,7 +58,21 @@ const draw = (font, t, size, color, y, extra = '') =>
   `:x=(w-tw)/2:y=${y}:line_spacing=${Math.round(size * 0.18)}:text_align=center` +
   `:shadowcolor=black@0.75:shadowx=3:shadowy=3${extra}`;
 
-const clips = spec.clips ?? [];
+// One step, one shot: a clip that runs across a camera change of the simulator is trimmed to its
+// longest shot, so no shot under a second (spec.minShot) flashes past at either end.
+const cutCache = new Map();
+const clips = (spec.clips ?? []).map((c, i) => {
+  const game = join(project, 'segments', `${c.seg}.game.mp4`);
+  if (!cutCache.has(game)) cutCache.set(game, sceneCuts(game));
+  const { keep } = keepShots(cutCache.get(game), c.in, c.out, { min: spec.minShot ?? 1 });
+  if (!keep.length) throw new Error(`clip ${i} (${c.seg} ${c.in}-${c.out}): no shot of a second`);
+  const best = keep.reduce((x, y) => (y.out - y.in > x.out - x.in ? y : x));
+  if (best.in > c.in + 0.01 || best.out < c.out - 0.01)
+    console.log(
+      `clip ${i}: camera change, trimmed ${c.in}-${c.out} → ${best.in.toFixed(2)}-${best.out.toFixed(2)}`,
+    );
+  return { ...c, in: Number(best.in.toFixed(2)), out: Number(best.out.toFixed(2)) };
+});
 const parts = [];
 clips.forEach((c, i) => {
   const dur = c.out - c.in;
