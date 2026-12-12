@@ -10,19 +10,20 @@ const useStyles = makeStyles({
   /**
    * Tall and narrow: centred, never wider than it reads well, nor taller than the screen leaves
    * under the shell, the card's headline and its table (~560 px), so the card fits beside the
-   * entries on a desktop. Never under 200 px wide, where its labels stop reading.
+   * entries on a desktop. Never narrower than its viewBox (the card allowing), so its labels stay
+   * at least their drawing size, above the 13 px floor.
    */
   svg: {
     display: 'block',
     width: '100%',
-    maxWidth: `min(340px, calc((100dvh - 560px) * ${String(G.width)} / ${String(G.height)}))`,
-    minWidth: 'min(100%, 200px)',
+    maxWidth: `min(360px, calc((100dvh - 560px) * ${String(G.width)} / ${String(G.height)}))`,
+    minWidth: `min(100%, ${String(G.width)}px)`,
     height: 'auto',
     marginInline: 'auto',
   },
   text: {
     fontFamily: tokens.fontFamilyMonospace,
-    fontSize: '9.5px',
+    fontSize: `${String(G.fontSize)}px`,
     fontWeight: tokens.fontWeightSemibold,
     fill: tokens.colorNeutralForeground1,
   },

@@ -1,6 +1,7 @@
 import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
-import { usePerformanceStyles } from './styles';
+import type { ReactNode } from 'react';
+import { ONE_COLUMN, usePerformanceStyles } from './styles';
 
 const useStyles = makeStyles({
   /**
@@ -10,15 +11,15 @@ const useStyles = makeStyles({
   frame: {
     containerType: 'inline-size',
     minWidth: 0,
-    '@container perf-page (max-width: 659.98px)': { display: 'none' },
+    [ONE_COLUMN]: { display: 'none' },
   },
   readouts: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(88px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(68px, 1fr))',
     gap: tokens.spacingHorizontalS,
     margin: 0,
-    // Never three and one: below four abreast, two by two.
-    '@container (max-width: 375px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+    // Never three and one: below four abreast (three digits at 32 px fit a 68 px cell), two by two.
+    '@container (max-width: 299.98px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
   },
   readout: {
     display: 'flex',
@@ -97,5 +98,18 @@ export function Warnings({ messages }: { readonly messages: readonly string[] })
         <li key={message}>{message}</li>
       ))}
     </ul>
+  );
+}
+
+/** The verdict, or why there is none, beside the FR-OPS-06 advisory tag: one line. */
+export function StatusLine({ children }: { readonly children: ReactNode }) {
+  const perf = usePerformanceStyles();
+  return (
+    <div className={perf.statusLine}>
+      {children}
+      <p className={perf.simOnly} role="note">
+        SIMULATION USE ONLY · ADVISORY
+      </p>
+    </div>
   );
 }

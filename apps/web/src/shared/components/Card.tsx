@@ -96,6 +96,11 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
     minWidth: 0,
   },
+  /**
+   * A long title in a narrow card wraps onto a second line instead of pushing the actions (unit
+   * switches) onto a row of their own: the card keeps a line of height.
+   */
+  titleWraps: { flex: '1 1 8rem', minWidth: 0 },
   /** On a textured card the legend steps right, clear of the top-left fastener beside its icon. */
   headerTextured: { paddingInlineStart: tokens.spacingHorizontalS },
   actions: {
@@ -352,6 +357,8 @@ export interface CardProps {
   readonly label?: string | undefined;
   /** Shown on the right of the title: unit switches, a link to the page, a status chip. */
   readonly actions?: ReactNode;
+  /** The title wraps before the actions leave its line (narrow cards with long titles). */
+  readonly titleWraps?: boolean;
   /** `stale`: the data stopped updating; the card says so on its edge and in its header. */
   readonly status?: 'stale' | null;
   /** `comfortable`: panels of cockpit controls; `compact`: dense pages. */
@@ -378,6 +385,7 @@ export function Card({
   tags,
   label,
   actions,
+  titleWraps = false,
   status,
   density: densityProp = 'regular',
   texture: textureProp,
@@ -445,7 +453,12 @@ export function Card({
       ) : (
         <>
           <div className={mergeClasses(styles.header, texture !== null && styles.headerTextured)}>
-            <IconHeading icon={icon} id={id} as={headingLevel} className={styles[titleStyle]}>
+            <IconHeading
+              icon={icon}
+              id={id}
+              as={headingLevel}
+              className={mergeClasses(styles[titleStyle], titleWraps && styles.titleWraps)}
+            >
               {title}
             </IconHeading>
             {extras}
