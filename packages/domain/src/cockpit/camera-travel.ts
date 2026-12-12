@@ -404,7 +404,7 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
   }),
   plan({
     id: 'interiorCuts',
-    label: 'Interior',
+    label: 'Seats & windows',
     description:
       'The cockpit seats, then the passenger windows over the engine, the wing, aft and forward.',
     holds: true,

@@ -96,7 +96,7 @@ function renderPage(
 beforeEach(() => {
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
   useCameraShortcutsStore.setState({ follow: false, previous: null, local: {} });
-  useCameraTravelStore.setState({ holdSec: 6 });
+  useCameraTravelStore.setState({ holdSec: 6, showAbout: false });
   serverViews = {};
   fetchMock = vi.fn<Fetch>((url, init) => {
     if (url === '/api/v1/commands' && init?.method === 'POST')
@@ -237,14 +237,28 @@ describe('Cameras › VIEWS › TRAVELLING', () => {
     useCameraTravelStore.setState({ holdSec: 10 });
     renderPage('/camera/views');
     expect(screen.getByRole('button', { name: 'Gate orbit · 24 s' })).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Interior · 70 s' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Seats & windows · 70 s' }));
     await waitFor(() => {
       expect(posted()).toEqual([{ type: 'camera.travel', plan: 'interiorCuts', holdSec: 10 }]);
     });
-    expect(screen.getByText(/hold each shot 10 s/)).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Change in settings' }).getAttribute('href')).toBe(
-      '/settings/preferences#cameras',
-    );
+    const hold = screen.getByRole('link', { name: /hold each shot 10 s: change in settings$/ });
+    expect(hold.textContent).toBe('Hold 10 s');
+    expect(hold.getAttribute('href')).toBe('/settings/preferences#cameras');
+  });
+
+  it('writes what each move does under its key only with ABOUT, and remembers it', () => {
+    useCameraTravelStore.setState({ showAbout: false });
+    renderPage('/camera/views');
+    const gate = screen.getByRole('button', { name: /^Gate orbit/ });
+    const note = document.getElementById(gate.getAttribute('aria-describedby') ?? '');
+    expect(note?.hidden).toBe(true);
+    // Hidden, the note still describes the key to a screen reader.
+    expect(note?.textContent).toMatch(/full turn around the parked aircraft/);
+    fireEvent.click(screen.getByRole('button', { name: 'About moves' }));
+    expect(note?.hidden).toBe(false);
+    expect(screen.getByText(/anti-aliasing to FXAA/)).toBeDefined();
+    expect(useCameraTravelStore.getState().showAbout).toBe(true);
+    useCameraTravelStore.setState({ showAbout: false });
   });
 
   it('offers the flight plans in flight', () => {
@@ -414,7 +428,7 @@ describe('Settings › Cameras', () => {
     expect(useCameraShortcutsStore.getState().follow).toBe(false);
   });
 
-  it('sets how long Fixed cuts and Interior hold each shot, within 2 to 30 s', () => {
+  it('sets how long Fixed cuts and Seats & windows hold each shot, within 2 to 30 s', () => {
     render(
       <AppProviders queryClient={new QueryClient()}>
         <CameraSettings />

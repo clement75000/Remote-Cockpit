@@ -8,11 +8,14 @@ import {
 
 /**
  * How this device plays camera travelling plans (client-only, ADR-0008, ADR-0024): the hold
- * time of each shot in plans of held shots (Fixed cuts, Interior), sent with the plan.
+ * time of each shot in plans of held shots (Fixed cuts, Seats & windows), sent with the plan, and
+ * whether CAM › VIEWS writes what each plan does under its key (ABOUT; off once it is learnt).
  */
 interface CameraTravelState {
   readonly holdSec: number;
+  readonly showAbout: boolean;
   setHoldSec: (seconds: number) => void;
+  setShowAbout: (show: boolean) => void;
 }
 
 const clampHold = (value: unknown): number =>
@@ -24,19 +27,27 @@ export const useCameraTravelStore = create<CameraTravelState>()(
   persist(
     (set) => ({
       holdSec: TRAVEL_HOLD_DEFAULT_SEC,
+      showAbout: false,
       setHoldSec: (seconds) => {
         set({ holdSec: clampHold(seconds) });
+      },
+      setShowAbout: (show) => {
+        set({ showAbout: show });
       },
     }),
     {
       name: 'rc.camera-travel',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ holdSec: state.holdSec }),
+      partialize: (state) => ({ holdSec: state.holdSec, showAbout: state.showAbout }),
       merge: (persisted, current) => {
         const stored: unknown = persisted;
         const record = typeof stored === 'object' && stored !== null ? stored : {};
-        return { ...current, holdSec: clampHold('holdSec' in record ? record.holdSec : null) };
+        return {
+          ...current,
+          holdSec: clampHold('holdSec' in record ? record.holdSec : null),
+          showAbout: 'showAbout' in record && record.showAbout === true,
+        };
       },
     },
   ),
