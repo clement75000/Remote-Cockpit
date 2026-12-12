@@ -177,7 +177,7 @@ This walkthrough flies the A32NX from cold & dark to the stand. At every step, *
 | ----------------------------------------------- | --------------------------------- | -------------------------------- |
 | Cold & dark                                     | OVHD · F-PLN · W&B · SERVICES     | OVHD · LIGHTS · SERVICES · F-PLN |
 | Turnaround                                      | W&B · PERF · SERVICES · CHECKLIST | SERVICES · W&B · PERF · OVHD     |
-| Pushback                                        | SERVICES · ENG · OVHD · CHECKLIST | SERVICES · ENG · OVHD · LIGHTS   |
+| Pushback                                        | SERVICES · ENG · OVHD · CHECKLIST | SERVICES · ENG · LIGHTS · TAXI   |
 | Taxi out                                        | TAXI · LIGHTS · F/CTL · CHECKLIST | TAXI · LIGHTS · F/CTL · EFIS     |
 | Takeoff (sterile: NEXT and ALERTS cards hidden) | F/CTL · FCU · LIGHTS · CHECKLIST  | F/CTL · FCU · LIGHTS · EFIS      |
 | Climb                                           | FCU · MAP · F-PLN · RADIO         | FCU · MAP · LIGHTS · EFIS        |
