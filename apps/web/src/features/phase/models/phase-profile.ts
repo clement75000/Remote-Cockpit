@@ -129,7 +129,8 @@ export const PHASE_PROFILES = {
   pushback: {
     hero: 'engines',
     shortcuts: ['services', 'engines', 'overhead', 'checklist'],
-    quickKeys: ['services', 'engines', 'overhead', 'lighting'],
+    // TAXI: the clearance often comes during the push, before the phase turns to taxi out.
+    quickKeys: ['services', 'engines', 'lighting', 'taxi'],
     sterile: false,
     suggestions: [
       {

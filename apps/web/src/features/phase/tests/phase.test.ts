@@ -201,6 +201,12 @@ describe('phase profiles', () => {
     expect(PHASE_PROFILES.pushback.shortcuts).toContain('services');
   });
 
+  it('puts the taxi page one tap away from the pushback on, where the clearance comes', () => {
+    for (const phase of ['pushback', 'taxiOut', 'landing', 'taxiIn'] as const) {
+      expect(PHASE_PROFILES[phase].quickKeys, phase).toContain('taxi');
+    }
+  });
+
   it('keeps takeoff and landing sterile: no suggestions', () => {
     expect(pendingSuggestions(PHASE_PROFILES.takeoff, state())).toEqual([]);
     expect(pendingSuggestions(PHASE_PROFILES.landing, state())).toEqual([]);
