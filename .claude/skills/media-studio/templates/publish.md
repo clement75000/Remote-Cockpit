@@ -53,8 +53,8 @@ TAGS (≤ 500 characters, comma-separated; app tags first)
 remote cockpit, msfs tablet app, msfs companion app, flight sim tablet, efb, msfs, …
 ```
 
-Thumbnails: a set of at least four designed ones (`card.mjs`, 1280×720; see SKILL.md §4), each a different moment, inset and headline. The headline names the flight or the phase ("LFPG → CRUISE /
-FULL DEPARTURE"), never a claim about what the tablet does; the app is identified by its name in
+Thumbnails: a set of at least four designed ones (`card.mjs`, 1280×720; see SKILL.md §4), each a different moment, inset and headline. The headline names the route or a place ("LFPG → LFLL /
+FULL FLIGHT", "ATHENS / GATE B7"), never a flight phase and never a claim about what the tablet does; the app is identified by its name in
 the sub line and the logo.
 
 ## reddit.md
