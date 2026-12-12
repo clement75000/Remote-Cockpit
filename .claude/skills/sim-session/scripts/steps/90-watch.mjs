@@ -7,12 +7,16 @@
 //     app sends (POST/PUT/DELETE: commands with their body);
 //   - logs every command outcome from the server's command log (confirmed + round trip, failed or
 //     rejected + code) — from ANY device, so commands sent from a real tablet show up too;
-//   - logs flight milestones (brake, tug, engines, airborne, AP1) as cut points for media-studio.
+//   - logs flight milestones (brake, tug, engines, airborne, AP1) as cut points for media-studio;
+//   - logs the best takes: each camera action (CAM › VIEWS travelling plans and picked views) as a
+//     shot with its start and end, in logs/<take>.shots.jsonl, for media-studio to keep in the cut
+//     (camera-shots.mjs).
 // Never moves the sim camera, never sends a command, never stops the tug.
 // Ends on <session>/STOP, when the pilot closes the window, or after MINUTES (env).
 // Inputs also go to logs/<take>.inputs.jsonl ({t, kind, …}, t = seconds into the take).
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { shotTracker } from '../camera-shots.mjs';
 import { helpers } from '../lib.mjs';
 
 export const watch = true;
@@ -89,6 +93,13 @@ export default async (ctx) => {
   const jsonl = join(session, 'logs', `${name}.inputs.jsonl`);
   const t = () => Number(((Date.now() - startMs) / 1000).toFixed(1));
   const record = (entry) => appendFileSync(jsonl, `${JSON.stringify({ t: t(), ...entry })}\n`);
+  const shots = shotTracker({
+    jsonl: join(session, 'logs', `${name}.shots.jsonl`),
+    take: name,
+    log,
+    t,
+  });
+  const takeSec = (ms) => (ms - startMs) / 1000;
 
   // --- The pilot's inputs -------------------------------------------------------------------------
   await context.exposeBinding('__rcInput', (_source, e) => {
@@ -118,6 +129,8 @@ export default async (ctx) => {
       /* not JSON */
     }
     record({ kind: 'request', method: r.method(), path, body });
+    const type = body.match(/"type":"(camera\.\w+)"/)?.[1];
+    if (type) shots.request(type, new URL(page.url()).pathname);
     log(`→ ${r.method()} ${path} ${body.slice(0, 160)}`);
   });
   page.on('response', (r) => {
@@ -133,6 +146,7 @@ export default async (ctx) => {
   const first = await api('/commands');
   for (const c of first.json?.recent ?? []) seen.set(c.id, c.status);
   let prev = null;
+  let aircraft = null; // the last telemetry, for the shots' context
   const maxMs = Number(process.env.MINUTES ?? config.watch?.maxMinutes ?? 0) * 60_000;
   log(`watching: the pilot has the aircraft and the app${maxMs ? ` (${maxMs / 60_000} min)` : ''}`);
 
@@ -149,6 +163,8 @@ export default async (ctx) => {
         status: c.status,
         outcome: c.outcome,
       });
+      if (c.command.type.startsWith('camera.'))
+        shots.command(c, takeSec(c.settledAt ?? Date.now()), aircraft);
       if (c.status === 'confirmed') log(`command ${what} → confirmed ${c.roundTripMs ?? '?'} ms`);
       else if (c.status !== 'pending')
         log(
@@ -158,6 +174,8 @@ export default async (ctx) => {
 
     const s = await tele().catch(() => null);
     if (s?.ok) {
+      aircraft = s;
+      shots.poll(s.camera);
       const now = {
         brake: s.parkingBrake,
         tug: s.tug?.status ?? null,
@@ -178,6 +196,7 @@ export default async (ctx) => {
     }
     await wait(2).catch(() => undefined); // throws once the pilot closed the window
   }
+  shots.end();
   log(
     stopRequested()
       ? 'watch ended: STOP'

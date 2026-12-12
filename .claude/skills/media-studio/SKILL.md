@@ -43,7 +43,8 @@ Never run `compose`/`edit` (NVENC) while sim-session is recording.
   session with `node dropouts.mjs <session>`. If a user hears it in a cut made from older
   segments, re-run compose, then every render (final, highlight, short).
   The take's log (`logs/<take>.log`: taps, pages, commands, milestones; times = seconds into the
-  take, ~1 s after the segment's) is the map for the cut.
+  take, ~1 s after the segment's) is the map for the cut. `logs/<take>.shots.jsonl` holds the
+  **best takes** (see §2).
 - **Any other video**: `import.mjs <project> <video>` → `segments/<name>.game.mp4` (letterboxed to
   1920×1080, 30 fps, its own sound). With `--app` and `--app-offset`, also the inset layer. No log
   comes with it: ask the user what happens when, or watch the contact sheets.
@@ -56,6 +57,19 @@ Before writing an EDL, know the footage:
   shots (intro, outro, thumbnail background) and dead stretches.
 - The log: phases from commands and milestones (brake, tug, engines, airborne, AP1), checklist
   pages, `WARNING` lines (cut around failures, or tell the user).
+- **Best takes** (`logs/<take>.shots.jsonl`, written by sim-session from the pilot's camera actions;
+  times are take seconds like the log, so segment time ≈ `t0`/`t1` + the take's shift): list them
+  before writing the EDL.
+  - `"keep": "must"`: a travelling plan the pilot played from CAM › VIEWS (gate orbit, crane
+    reveal, flyby, tail chase…). They set it up for the film, so it goes in the final cut
+    **whole, in real time**, with its own clip if needed. edit.mjs refuses a cut that drops one,
+    cuts into it or speeds it up (even in taxi), and slides the inset out over it in `auto`.
+    Only the user can let one go: list its id (`"<seg>@<t0>"`, printed by the error) in
+    `edl.dropShots`. They are the first choice for the intro and outro, the highlight cut, the
+    short's `full` clips and the thumbnail background.
+  - `"keep": "pick"`: a view the pilot chose on the CAM page (drone, an external quickview…).
+    Prefer these over other footage for exterior shots. `cutShort` = a travelling plan they
+    stopped early: use it only if it looks good.
 - Facts for titles and copy: the app's OFP / briefing pages are in `app.mkv`: grab a frame
   (`frames.mjs`) to read the callsign, route, runway, SID, cruise level. Ask the user for
   anything not on screen (callsign wording, livery author and link, scenery add-ons; "no scenery"
@@ -140,7 +154,8 @@ written literally (`%` and `\` are escaped for drawtext).
 
 **Highlight cut** (Reddit, Discord, X, Shorts): a second EDL, `edl-highlight.json` →
 `--out highlight.mp4`, 60–120 s: intro (5 s), 4–6 moments where the app visibly does something
-(inset on), the takeoff, outro (5 s). Same rules.
+(inset on), the takeoff, outro (5 s). Same rules, best takes included: when the must shots don't
+all fit in 120 s, ask the user which go in `dropShots` rather than trimming them.
 
 **Vertical short** (YouTube Shorts, TikTok, Reels): `short.json` → `short.mjs` → `short.mp4`,
 1080×1920, 45–75 s, hard cuts, game sound. One clip per step, chronological:
