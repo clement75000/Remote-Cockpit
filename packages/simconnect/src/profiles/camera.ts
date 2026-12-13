@@ -6,6 +6,7 @@ import {
   type AircraftCommand,
   type CameraMode,
   type CameraState,
+  type CameraView,
   type CameraViewType,
   type SelectableCameraMode,
   type Vec3,
@@ -124,6 +125,17 @@ export const DEFAULT_CAMERA_EYEPOINT: Vec3 = [0, 2.5, 15];
 export interface CameraOptions {
   /** The pilot's eye in the aircraft frame, for travelling plans. */
   readonly eyepoint?: Vec3;
+}
+
+/** The view a camera write names (the `setSimVars` of `camera.selectView`), or `null`. */
+export function viewOfCameraWrite(
+  variables: readonly { readonly name: string; readonly value: number }[],
+): CameraView | null {
+  const type = viewTypeOf(variables.find((v) => v.name === VIEW_TYPE)?.value);
+  const index = variables.find((v) => v.name === VIEW_INDEX)?.value;
+  return type !== null && index !== undefined && Number.isFinite(index)
+    ? { type, index: Math.round(index) }
+    : null;
 }
 
 export function translateCameraCommand(

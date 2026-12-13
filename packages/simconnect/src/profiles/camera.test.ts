@@ -304,12 +304,18 @@ describe('camera travelling plans through the transport', () => {
         ],
       },
     ]);
-    camera([5, 5, 13, 5, 8, 6, 7, 19]); // passenger window over the engine
+    // Passenger window over the engine: the first reading of the new mode writes it again.
+    camera([5, 5, 13, 5, 8, 6, 7, 19]);
+    expect(session.actions).toHaveLength(5);
     at(100, 142); // over: back to seat 2, as before the sequence
-    expect(session.actions.slice(4)).toEqual([
+    expect(session.actions.slice(5)).toEqual([
       { kind: 'write', name: 'CAMERA STATE', value: 2 },
       seat(2),
     ]);
+    // The view given back is watched too: the cockpit falls back to its last seat, 3.
+    camera([2, 1, 2, 5, 8, 6, 7, 19]);
+    camera([2, 1, 3, 5, 8, 6, 7, 19]);
+    expect(session.actions.slice(7)).toEqual([seat(2), seat(2)]);
     expect(session.camera6dof).toEqual([]);
   });
 
@@ -335,23 +341,28 @@ describe('camera travelling plans through the transport', () => {
     expect(session.actions).toHaveLength(4);
     at(100, 112.1); // still the cockpit: the switch is under way, nothing asked again
     expect(session.actions).toHaveLength(4);
-    // The fixed cameras show, but on the simulator's own camera 0 (above the aircraft), not 13:
-    // asked again at once, so it only flashes.
-    camera([5, 5, 0, 5, 8, 6, 7, 19]);
-    at(20, 112.12);
-    expect(session.actions.slice(4)).toEqual([window13]);
-    at(20, 112.14);
-    at(20, 112.16);
-    expect(session.actions).toHaveLength(7);
-    at(20, 112.18); // three times at once, then not every frame
-    expect(session.actions).toHaveLength(7);
-    at(300, 112.48);
-    expect(session.actions.slice(7)).toEqual([window13]);
+    // As logged live: the simulator reads window 13 for a frame (written again, to land with the
+    // fallback), then falls back to its own camera 0, above the aircraft (written again at once).
     camera([5, 5, 13, 5, 8, 6, 7, 19]);
-    at(400, 112.9);
-    at(2_000, 114.9); // shown and settled: the shot holds
+    expect(session.actions.slice(4)).toEqual([window13]);
+    camera([5, 5, 0, 5, 8, 6, 7, 19]);
+    expect(session.actions.slice(5)).toEqual([window13]);
+    camera([5, 5, 13, 5, 8, 6, 7, 19]); // shown: nothing to write
+    expect(session.actions).toHaveLength(6);
+    camera([5, 5, 0, 5, 8, 6, 7, 19]);
+    camera([5, 5, 13, 5, 8, 6, 7, 19]);
+    camera([5, 5, 0, 5, 8, 6, 7, 19]);
+    expect(session.actions).toHaveLength(8); // three times at once, then capped
+    camera([5, 5, 13, 5, 8, 6, 7, 19]);
+    camera([5, 5, 0, 5, 8, 6, 7, 19]);
     expect(session.actions).toHaveLength(8);
-    at(3_200, 118.1); // its full 6 s, then the window over the wing
+    at(300, 112.4); // the sequence still asks every 300 ms within its grace
+    expect(session.actions.slice(8)).toEqual([window13]);
+    camera([5, 5, 13, 5, 8, 6, 7, 19]);
+    at(400, 112.8);
+    at(2_000, 114.8); // shown and settled: the shot holds
+    expect(session.actions).toHaveLength(9);
+    at(3_300, 118.1); // its full 6 s, then the window over the wing
     expect(session.actions.at(-1)).toEqual({
       ...window13,
       writes: [window13.writes[0], { name: 'CAMERA VIEW TYPE AND INDEX:1', value: 15 }],
