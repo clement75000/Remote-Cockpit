@@ -66,7 +66,7 @@ export function CameraTravelPanel({ camera, commands, running }: CameraTravelPan
       <Link
         className={styles.linkKey}
         to="/settings/preferences#cameras"
-        aria-label={`Fixed cuts and Seats & windows hold each shot ${String(holdSec)} s: change in settings`}
+        aria-label={`Fixed cuts, Seats & windows and Exterior cams hold each shot ${String(holdSec)} s: change in settings`}
       >
         <Settings20Regular aria-hidden />
         {`Hold ${String(holdSec)} s`}
@@ -113,8 +113,8 @@ export function CameraTravelPanel({ camera, commands, running }: CameraTravelPan
         </div>
         {showAbout ? (
           <p className={styles.note}>
-            Fixed cuts and Seats & windows hold each shot {String(holdSec)} s. Textures blinking
-            during a move? Set MSFS anti-aliasing to FXAA instead of TAA.
+            Fixed cuts, Seats & windows and Exterior cams hold each shot {String(holdSec)} s.
+            Textures blinking during a move? Set MSFS anti-aliasing to FXAA instead of TAA.
           </p>
         ) : null}
       </CommandStatus>

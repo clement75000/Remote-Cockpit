@@ -24,7 +24,7 @@ export function CameraSettings() {
       />
       <Field
         label={`Fixed views: hold each shot ${String(holdSec)} s`}
-        hint="Travelling plans Fixed cuts and Seats & windows (CAM › VIEWS)."
+        hint="Travelling plans Fixed cuts, Seats & windows and Exterior cams (CAM › VIEWS)."
       >
         <Slider
           min={TRAVEL_HOLD_MIN_SEC}

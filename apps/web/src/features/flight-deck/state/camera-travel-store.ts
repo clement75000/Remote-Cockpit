@@ -8,7 +8,7 @@ import {
 
 /**
  * How this device plays camera travelling plans (client-only, ADR-0008, ADR-0024): the hold
- * time of each shot in plans of held shots (Fixed cuts, Seats & windows), sent with the plan, and
+ * time of each shot in plans of held shots (Fixed cuts, Seats & windows, Exterior cams), sent with the plan, and
  * whether CAM › VIEWS writes what each plan does under its key (ABOUT; off once it is learnt).
  */
 interface CameraTravelState {
