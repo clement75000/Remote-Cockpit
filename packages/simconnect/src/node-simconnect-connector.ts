@@ -59,6 +59,8 @@ function dataType(type: SimVarType) {
       return SimConnectDataType.INT32;
     case 'string256':
       return SimConnectDataType.STRING256;
+    case 'xyz':
+      return SimConnectDataType.XYZ;
   }
 }
 
@@ -430,5 +432,7 @@ function readValue(data: SimObjectData['data'], type: SimVarType): SimVarValue {
       return data.readInt32();
     case 'string256':
       return data.readString256();
+    case 'xyz':
+      return [data.readFloat64(), data.readFloat64(), data.readFloat64()];
   }
 }

@@ -37,7 +37,7 @@ import type {
   SimVarValue,
 } from './session';
 import { TRAFFIC_SIMVARS, trafficAround } from './traffic-simvars';
-import { TRAVEL_POSE_SIMVARS, toTravelPose, travelSimTime } from './travel-simvars';
+import { TRAVEL_POSE_SIMVARS, toTravelPose, travelEyepoint, travelSimTime } from './travel-simvars';
 
 /**
  * A travel that has not shown the 6DOF camera within this time did not take (the simulator was in
@@ -233,7 +233,6 @@ export class SimConnectTransport implements StateTransport {
       return;
     }
     const run = createTravelRun(plan);
-    const [ex, ey, ez] = action.eyepoint;
     const startedAt = this.options.clock.now();
     // Plans are timed by the simulator's clock of each frame. Timed by when the data arrives
     // (in bursts), the camera stepped unevenly and the aircraft seemed to shake (found live).
@@ -265,6 +264,8 @@ export class SimConnectTransport implements StateTransport {
           return;
         }
         const [x, y, z] = camera.position;
+        // Relative to the simulator's eyepoint for this aircraft; the profile's only as a fallback.
+        const [ex, ey, ez] = travelEyepoint(values) ?? action.eyepoint;
         session.setCamera6dof(x - ex, y - ey, z - ez, camera.pitch, 0, camera.heading);
       },
     );
