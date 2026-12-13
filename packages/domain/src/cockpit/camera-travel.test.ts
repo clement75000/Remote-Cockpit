@@ -57,8 +57,10 @@ describe('camera travelling plans: catalogue', () => {
     for (const p of CAMERA_TRAVEL_PLAN_LIST) {
       expect(CAMERA_TRAVEL_PLAN_BY_ID[p.id]).toBe(p);
       expect(travelPlanDurationSec(p)).toBeGreaterThan(5);
-      // The walk-around goes all the way round the aircraft at a walk; the moves are short.
-      expect(travelPlanDurationSec(p)).toBeLessThanOrEqual(p.id === 'walkAround' ? 90 : 45);
+      // The walk-around goes all the way round the aircraft at a walk, and Exterior cams shows
+      // each of the 13 cameras; the moves are short.
+      const long = p.id === 'walkAround' || p.id === 'exteriorCuts';
+      expect(travelPlanDurationSec(p)).toBeLessThanOrEqual(long ? 90 : 45);
       for (const s of p.segments) if (s.kind === 'path') expect(s.keys.length).toBeGreaterThan(1);
     }
   });
@@ -179,6 +181,30 @@ describe('camera travelling plans: view sequences', () => {
     expect(isSequenceView({ type: 'instrument', index: 3 })).toBe(false);
   });
 
+  it('cuts through the 13 exterior aircraft cameras, CAM 1 to 13, anywhere', () => {
+    const exterior = CAMERA_TRAVEL_PLAN_BY_ID.exteriorCuts;
+    expect(exterior.views?.map(({ view }) => view)).toEqual(
+      Array.from({ length: 13 }, (_, index) => ({ type: 'fixed', index })),
+    );
+    expect(travelPlanDurationSec(exterior)).toBe(78);
+    expect(travelViewAt(withHold(exterior, 2), 24.5)).toEqual({
+      index: 12,
+      view: { type: 'fixed', index: 12 },
+    });
+    expect(travelPlanMismatch(exterior, { onGround: true, groundSpeed: 0 })).toBeNull();
+    expect(travelPlanMismatch(exterior, { onGround: false, groundSpeed: 300 })).toBeNull();
+    expect(isSequenceView({ type: 'fixed', index: 0 })).toBe(true);
+    const camera = {
+      mode: 'cockpit' as const,
+      view: null,
+      viewCounts: { pilot: 6, instrument: 11, quickview: 8, externalQuickview: 8, fixed: 13 },
+    };
+    expect(travelViewsMissing(exterior, camera)).toBeNull();
+    expect(
+      travelViewsMissing(exterior, { ...camera, viewCounts: { ...camera.viewCounts, fixed: 12 } }),
+    ).toBe('This aircraft does not have these views.');
+  });
+
   it('holds each shot for the time the pilot set, in plans of held shots only', () => {
     const held = withHold(interior, 10);
     expect(travelPlanDurationSec(held)).toBe(70);
@@ -191,6 +217,7 @@ describe('camera travelling plans: view sequences', () => {
     expect(CAMERA_TRAVEL_PLAN_LIST.filter((p) => p.holds).map((p) => p.id)).toEqual([
       'fixedCuts',
       'interiorCuts',
+      'exteriorCuts',
     ]);
   });
 

@@ -643,6 +643,22 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
       { view: { type: 'pilot', index: 1 }, durationSec: 6 },
     ],
   }),
+  plan({
+    id: 'exteriorCuts',
+    label: 'Exterior cams',
+    description: "The aircraft's own cameras around it, CAM 1 to 13, cutting from one to the next.",
+    holds: true,
+    // ANY TIME, with Seats & windows: the group is named for that plan, not for the views.
+    group: 'interior',
+    when: {},
+    segments: [],
+    // A32NX, found live: fixed cameras 0 to 12 (CAM 1 to 13 in AIRCRAFT CAMS) are outside the
+    // aircraft, 13 to 18 are the passenger windows (Seats & windows).
+    views: Array.from({ length: 13 }, (_, index) => ({
+      view: { type: 'fixed', index },
+      durationSec: 6,
+    })),
+  }),
 ];
 
 /** Whether a plan is a sequence of the simulator's views (not 6DOF moves). */
