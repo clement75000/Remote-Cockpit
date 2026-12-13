@@ -335,16 +335,22 @@ describe('camera travelling plans through the transport', () => {
     expect(session.actions).toHaveLength(4);
     at(100, 112.1); // still the cockpit: the switch is under way, nothing asked again
     expect(session.actions).toHaveLength(4);
-    // The fixed cameras show, but on the simulator's own camera 0, not 13.
+    // The fixed cameras show, but on the simulator's own camera 0 (above the aircraft), not 13:
+    // asked again at once, so it only flashes.
     camera([5, 5, 0, 5, 8, 6, 7, 19]);
-    at(300, 112.4);
+    at(20, 112.12);
     expect(session.actions.slice(4)).toEqual([window13]);
-    at(100, 112.5); // not every frame
-    expect(session.actions).toHaveLength(5);
+    at(20, 112.14);
+    at(20, 112.16);
+    expect(session.actions).toHaveLength(7);
+    at(20, 112.18); // three times at once, then not every frame
+    expect(session.actions).toHaveLength(7);
+    at(300, 112.48);
+    expect(session.actions.slice(7)).toEqual([window13]);
     camera([5, 5, 13, 5, 8, 6, 7, 19]);
     at(400, 112.9);
     at(2_000, 114.9); // shown and settled: the shot holds
-    expect(session.actions).toHaveLength(5);
+    expect(session.actions).toHaveLength(8);
     at(3_200, 118.1); // its full 6 s, then the window over the wing
     expect(session.actions.at(-1)).toEqual({
       ...window13,
