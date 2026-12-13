@@ -5,7 +5,8 @@ import type { Unsubscribe } from '@remote-cockpit/application';
  * of `node-simconnect`; tests use a fake. Keeping our own interface means the transport logic is
  * fully unit-testable and the third-party library stays at the very edge.
  */
-export type SimVarType = 'float64' | 'int32' | 'string256';
+/** `xyz`: a SimConnect XYZ structure (three float64, x y z), such as `EYEPOINT POSITION`. */
+export type SimVarType = 'float64' | 'int32' | 'string256' | 'xyz';
 
 export interface SimVarDefinition {
   readonly name: string;
@@ -20,7 +21,8 @@ export interface SimVarDefinition {
   readonly epsilon?: number;
 }
 
-export type SimVarValue = number | string;
+export type SimVarXyz = readonly [x: number, y: number, z: number];
+export type SimVarValue = number | string | SimVarXyz;
 
 export type SampleRate =
   /** Every N simulation frames (≈ 30-60 frames per second). */

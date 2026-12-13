@@ -117,8 +117,9 @@ const write = (name: string, value: number): SimAction => ({
 
 /**
  * The pilot's eye in the aircraft frame (x right, y up, z forward, metres from the reference
- * point) for an A320-size aircraft: measured live on the A32NX, an orbit centred 15 m behind the
- * eye circles the middle of the aircraft.
+ * point), used only when the simulator does not give `EYEPOINT POSITION` (the transport reads it
+ * on every frame of a plan, ADR-0024). An old guess for the A32NX, which is really at
+ * (-0.53, 1.33, 13.33).
  */
 export const DEFAULT_CAMERA_EYEPOINT: Vec3 = [0, 2.5, 15];
 

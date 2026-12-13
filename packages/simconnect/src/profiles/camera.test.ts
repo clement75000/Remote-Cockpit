@@ -254,6 +254,29 @@ describe('camera travelling plans through the transport', () => {
     expect(session.camera6dof).toHaveLength(2);
   });
 
+  it("places the camera relative to the simulator's eyepoint, the profile's only without it", async () => {
+    const firstPlacement = async (eyepointFeet?: readonly [number, number, number]) => {
+      const { transport, session, camera } = await setup();
+      await transport.execute({ type: 'camera.travel', plan: 'gateOrbit' });
+      camera(sixDof);
+      session.push('PLANE ALT ABOVE GROUND', [
+        ...pose,
+        100,
+        ...(eyepointFeet ? [eyepointFeet] : []),
+      ]);
+      return session.camera6dof[0]?.position ?? [0, 0, 0];
+    };
+    const feet = (m: number) => m / 0.3048;
+    const assumed = await firstPlacement();
+    const read = await firstPlacement([feet(-0.53), feet(1.33), feet(13.33)]);
+    // The A32NX's eyepoint as the simulator gives it, against the profile's [0, 2.5, 15].
+    expect(read[0] - assumed[0]).toBeCloseTo(0.53, 6);
+    expect(read[1] - assumed[1]).toBeCloseTo(1.17, 6);
+    expect(read[2] - assumed[2]).toBeCloseTo(1.67, 6);
+    // All zeros: the simulator does not know it, so the profile's stands.
+    expect(await firstPlacement([0, 0, 0])).toEqual(assumed);
+  });
+
   it("follows the simulator's clock, not when the frames arrive", async () => {
     const { transport, session, camera, clock } = await setup();
     const at = (wallMs: number, simSec: number) => {

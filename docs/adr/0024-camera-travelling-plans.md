@@ -66,8 +66,8 @@ Three decisions are hard to reverse:
 
 ### The SimConnect transport flies the camera
 
-- `withCamera` translates `camera.travel` into a `cameraTravel` `SimAction`. It carries the plan, the eyepoint (A32NX `[0, 2.5, 15]`) and the camera state to give back. `camera.stopTravel` becomes `cameraTravelStop`. The session gains `setCamera6dof`, which clamps the heading and the pitch.
-- While a plan plays, the transport subscribes to the aircraft pose on **every simulator frame** (`TRAVEL_POSE_SIMVARS`: AGL, position, altitude, true heading, ground speed). Each frame goes through the domain run and `setCamera6dof`, minus the eyepoint. The subscription exists only while a plan plays.
+- `withCamera` translates `camera.travel` into a `cameraTravel` `SimAction`. It carries the plan, a fallback eyepoint (the profile's, `[0, 2.5, 15]` by default) and the camera state to give back. `camera.stopTravel` becomes `cameraTravelStop`. The session gains `setCamera6dof`, which clamps the heading and the pitch.
+- While a plan plays, the transport subscribes to the aircraft pose on **every simulator frame** (`TRAVEL_POSE_SIMVARS`: AGL, position, altitude, true heading, ground speed, simulation time, `EYEPOINT POSITION`). Each frame goes through the domain run and `setCamera6dof`, minus the eyepoint the simulator gives; the fallback is used only when it gives none (all zeros). The subscription exists only while a plan plays.
 - When a plan ends:
   - **when its time is up, or on STOP**, the pilot's view from before the plan comes back. A plan started while another one plays keeps the view from before the first.
   - **when the pilot picks a view** in the app, or in the simulator (the camera stops reading `other`), the plan stops **without** giving the view back: the pilot chose that view.
@@ -93,4 +93,8 @@ Three decisions are hard to reverse:
 - The camera ignores terrain and buildings apart from the ground under the aircraft. Plans keep their distance (the gear and belly shot stays at least 12 m from the fuselage centreline).
 - Adding a plan takes a catalogue entry in the domain and its id in the shared contract; the tests catch a mismatch.
 - A view sequence depends on the aircraft's own views. Seats & windows is written for the A32NX's seats and fixed cameras; another aircraft's views may show something else, or the plan is refused when it has fewer views.
-- The eyepoint is a profile option. An aircraft with a very different cockpit position can pass its own eyepoint to `withCamera`.
+- The eyepoint comes from the simulator (`EYEPOINT POSITION`, an XYZ structure in feet). The profile's eyepoint is only a fallback.
+
+### Amendment (2026-12-13): the eyepoint is read, not assumed
+
+The A32NX eyepoint `[0, 2.5, 15]` was a guess. Found live with Shot Director: the simulator gives (−0.53, 1.33, 13.33) m on the A32NX, so every plan played 0.53 m left, 1.17 m low and 1.67 m aft; on a light aircraft (Flight Design CT) the camera ended up under the apron. 6DOF positions are relative to the simulator's eyepoint, so the transport now reads it on every frame of a plan. The plans keep their numbers: along the length they play where they did, and heights are now true (Wing view sits higher over the wing than when it was tuned).
