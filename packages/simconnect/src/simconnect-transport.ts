@@ -26,7 +26,7 @@ import {
   type SimulatorVersion,
   type Timestamp,
 } from '@remote-cockpit/domain';
-import { translateCameraCommand } from './profiles/camera';
+import { translateCameraCommand, viewOfCameraWrite } from './profiles/camera';
 import { resolveProfile } from './profiles/profiles';
 import type { AircraftProfile, SimAction } from './profiles/aircraft-profile';
 import { POSITION_SIMVARS, TITLE_SIMVAR, toPositionState } from './position-simvars';
@@ -46,11 +46,30 @@ import { TRAVEL_POSE_SIMVARS, toTravelPose, travelSimTime } from './travel-simva
 const TRAVEL_START_GRACE_MS = 1_500;
 /** How often a view sequence asks again for a view the simulator has not shown yet. */
 const VIEW_REASSERT_MS = 300;
+/** How long a view written with a mode change is watched (see `Settle`). */
+const SETTLE_MS = 1_500;
 /**
- * How many times a view is asked again at once (on the next readings, not `VIEW_REASSERT_MS`
- * apart) when the simulator shows another view of the new mode: its default one shows until then.
+ * How many times a watched view is written again when the new mode reads with another view: a
+ * cap, so a view the simulator settles on (fixed 18 for a fixed 19 the aircraft lacks) is not
+ * fought.
  */
-const VIEW_QUICK_REASSERTS = 3;
+const SETTLE_REWRITES = 3;
+
+/**
+ * A view written with a camera mode change, watched on the flight deck readings. Found live
+ * (MSFS 2020, A32NX, with Shot Director's frame log): the simulator reads that view for a frame,
+ * then falls back to the mode's default or last view (fixed camera 0 above the tail for passenger
+ * window 13, seat 4 for seat 1), which showed until the 300 ms rewrite. So the view is written
+ * again on the first reading of the new mode, to land with the fallback, then on any reading that
+ * shows another view of that mode.
+ */
+interface Settle {
+  readonly view: CameraView;
+  readonly writes: readonly { readonly variable: SimVarDefinition; readonly value: number }[];
+  readonly untilMs: number;
+  rewrites: number;
+  echoed: boolean;
+}
 
 interface RunningTravel {
   /** The view to give back: the pilot's, from before the first of chained travels. */
@@ -75,7 +94,6 @@ interface RunningTravel {
 /** After a camera mode change, the view is written again at these delays (see `perform`). */
 const CAMERA_VIEW_REWRITE_MS = [300, 900] as const;
 const CAMERA_STATE_SIMVAR = 'CAMERA STATE';
-const CAMERA_VIEW_TYPE_SIMVAR = 'CAMERA VIEW TYPE AND INDEX:0';
 
 /** How long an ending travel waits for its next frame before writing the view anyway. */
 const TRAVEL_END_FALLBACK_MS = 500;
@@ -172,6 +190,7 @@ export class SimConnectTransport implements StateTransport {
   private cockpitSubscription: Unsubscribe | null = null;
   private loadSubscription: Unsubscribe | null = null;
   private travel: RunningTravel | null = null;
+  private settle: Settle | null = null;
 
   constructor(private readonly options: SimConnectTransportOptions) {}
 
@@ -267,7 +286,6 @@ export class SimConnectTransport implements StateTransport {
     let shown = -1;
     let writtenAt = 0;
     let assertedAt = 0;
-    let quickReasserts = 0;
     // The view the simulator settled on after the last write: it may differ from the one asked
     // (found live: the A32NX has no seat 5 and shows seat 4).
     let settled: CameraView | null = null;
@@ -295,15 +313,15 @@ export class SimConnectTransport implements StateTransport {
           target &&
           at.index === shown &&
           now - writtenAt <= TRAVEL_START_GRACE_MS &&
-          (quickReasserts > 0 || now - assertedAt >= VIEW_REASSERT_MS) &&
+          now - assertedAt >= VIEW_REASSERT_MS &&
           camera?.mode === cameraViewMode(target.type) &&
           !sameCameraView(camera.view, target)
         ) {
           // Entering a new mode (seat → passenger window), the simulator finishes the switch after
           // taking the view and falls back to its own camera of that mode (fixed camera 0, above
-          // the aircraft): the shot was cut at once (found live). Asked again at once, so that
-          // camera only flashes, then every `VIEW_REASSERT_MS` until it shows, within the grace.
-          if (quickReasserts > 0) quickReasserts -= 1;
+          // the aircraft): the shot was cut at once (found live). `perform` writes it again on the
+          // next readings (see `Settle`); here, every `VIEW_REASSERT_MS` until it shows, within
+          // the grace.
           assertedAt = now;
           this.perform(
             session,
@@ -326,7 +344,6 @@ export class SimConnectTransport implements StateTransport {
         settled = null;
         writtenAt = now;
         assertedAt = now;
-        quickReasserts = VIEW_QUICK_REASSERTS;
         this.perform(
           session,
           translateCameraCommand(
@@ -531,12 +548,22 @@ export class SimConnectTransport implements StateTransport {
           }));
           session.setVariables(writes);
           // Found live: a camera mode change completes a moment after the view written with it,
-          // and then shows the mode's last (or default) view instead. The view goes again.
-          if (cameraModeChanged && action.variables.some((v) => v.name === CAMERA_VIEW_TYPE_SIMVAR))
+          // and then shows the mode's last (or default) view instead. The view goes again: on
+          // the next readings (see `Settle`), and 300 ms and 900 ms later.
+          const view = viewOfCameraWrite(action.variables);
+          if (cameraModeChanged && view) {
+            this.settle = {
+              view,
+              writes,
+              untilMs: this.options.clock.now() + SETTLE_MS,
+              rewrites: SETTLE_REWRITES,
+              echoed: false,
+            };
             for (const delayMs of CAMERA_VIEW_REWRITE_MS)
               this.after(delayMs, () => {
                 if (this.session === session) session.setVariables(writes);
               });
+          }
           break;
         }
         case 'setLVar':
@@ -592,9 +619,26 @@ export class SimConnectTransport implements StateTransport {
         this.lastRejected = '';
         this.cockpit = state;
         this.cockpitRaw = values;
+        this.settleCamera(state.camera);
         this.emit({ type: 'aircraft.cockpitSampled', state });
       },
     );
+  }
+
+  /** Writes a view again that a camera mode change dropped (see `Settle`). */
+  private settleCamera(camera: CameraState | null): void {
+    const settle = this.settle;
+    const session = this.session;
+    if (!settle || !session) return;
+    if (this.options.clock.now() > settle.untilMs || settle.rewrites <= 0) {
+      this.settle = null;
+      return;
+    }
+    if (camera?.mode !== cameraViewMode(settle.view.type)) return;
+    if (!settle.echoed) settle.echoed = true;
+    else if (sameCameraView(camera.view, settle.view)) return;
+    else settle.rewrites -= 1;
+    session.setVariables(settle.writes);
   }
 
   private lastRejected = '';
