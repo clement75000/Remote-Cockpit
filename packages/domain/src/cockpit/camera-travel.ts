@@ -625,22 +625,39 @@ export const CAMERA_TRAVEL_PLAN_LIST: readonly CameraTravelPlan[] = [
     id: 'interiorCuts',
     label: 'Seats & windows',
     description:
-      'The cockpit seats, then the passenger windows over the engine, the wing, aft and forward.',
+      'The cockpit seats, then the passenger windows over the engine, the wing and aft, and over the other engine.',
     holds: true,
     group: 'interior',
     when: {},
     segments: [],
-    // A32NX, found live: pilot seats 1 (captain) and 4 (copilot); fixed cameras 13, 15, 17 and 0
-    // are passenger windows (over the engine, over the wing, aft, forward).
+    // A32NX, found live: pilot seats 1 (captain) and 4 (copilot). Fixed cameras 0 to 12 are outside
+    // the aircraft (0 above the tail); 13 to 18 are passenger windows, one side then the other:
+    // 13/14 over the engine, 15/16 over the wing, 17/18 aft.
     views: [
       { view: { type: 'pilot', index: 1 }, durationSec: 6 },
       { view: { type: 'pilot', index: 4 }, durationSec: 6 },
       { view: { type: 'fixed', index: 13 }, durationSec: 6 },
       { view: { type: 'fixed', index: 15 }, durationSec: 6 },
       { view: { type: 'fixed', index: 17 }, durationSec: 6 },
-      { view: { type: 'fixed', index: 0 }, durationSec: 6 },
+      { view: { type: 'fixed', index: 14 }, durationSec: 6 },
       { view: { type: 'pilot', index: 1 }, durationSec: 6 },
     ],
+  }),
+  plan({
+    id: 'exteriorCuts',
+    label: 'Exterior cams',
+    description: "The aircraft's own cameras around it, CAM 1 to 13, cutting from one to the next.",
+    holds: true,
+    // ANY TIME, with Seats & windows: the group is named for that plan, not for the views.
+    group: 'interior',
+    when: {},
+    segments: [],
+    // A32NX, found live: fixed cameras 0 to 12 (CAM 1 to 13 in AIRCRAFT CAMS) are outside the
+    // aircraft, 13 to 18 are the passenger windows (Seats & windows).
+    views: Array.from({ length: 13 }, (_, index) => ({
+      view: { type: 'fixed', index },
+      durationSec: 6,
+    })),
   }),
 ];
 

@@ -254,6 +254,29 @@ describe('camera travelling plans through the transport', () => {
     expect(session.camera6dof).toHaveLength(2);
   });
 
+  it("places the camera relative to the simulator's eyepoint, the profile's only without it", async () => {
+    const firstPlacement = async (eyepointFeet?: readonly [number, number, number]) => {
+      const { transport, session, camera } = await setup();
+      await transport.execute({ type: 'camera.travel', plan: 'gateOrbit' });
+      camera(sixDof);
+      session.push('PLANE ALT ABOVE GROUND', [
+        ...pose,
+        100,
+        ...(eyepointFeet ? [eyepointFeet] : []),
+      ]);
+      return session.camera6dof[0]?.position ?? [0, 0, 0];
+    };
+    const feet = (m: number) => m / 0.3048;
+    const assumed = await firstPlacement();
+    const read = await firstPlacement([feet(-0.53), feet(1.33), feet(13.33)]);
+    // The A32NX's eyepoint as the simulator gives it, against the profile's [0, 2.5, 15].
+    expect(read[0] - assumed[0]).toBeCloseTo(0.53, 6);
+    expect(read[1] - assumed[1]).toBeCloseTo(1.17, 6);
+    expect(read[2] - assumed[2]).toBeCloseTo(1.67, 6);
+    // All zeros: the simulator does not know it, so the profile's stands.
+    expect(await firstPlacement([0, 0, 0])).toEqual(assumed);
+  });
+
   it("follows the simulator's clock, not when the frames arrive", async () => {
     const { transport, session, camera, clock } = await setup();
     const at = (wallMs: number, simSec: number) => {
@@ -304,12 +327,18 @@ describe('camera travelling plans through the transport', () => {
         ],
       },
     ]);
-    camera([5, 5, 13, 5, 8, 6, 7, 19]); // passenger window over the engine
+    // Passenger window over the engine: the first reading of the new mode writes it again.
+    camera([5, 5, 13, 5, 8, 6, 7, 19]);
+    expect(session.actions).toHaveLength(5);
     at(100, 142); // over: back to seat 2, as before the sequence
-    expect(session.actions.slice(4)).toEqual([
+    expect(session.actions.slice(5)).toEqual([
       { kind: 'write', name: 'CAMERA STATE', value: 2 },
       seat(2),
     ]);
+    // The view given back is watched too: the cockpit falls back to its last seat, 3.
+    camera([2, 1, 2, 5, 8, 6, 7, 19]);
+    camera([2, 1, 3, 5, 8, 6, 7, 19]);
+    expect(session.actions.slice(7)).toEqual([seat(2), seat(2)]);
     expect(session.camera6dof).toEqual([]);
   });
 
@@ -335,17 +364,28 @@ describe('camera travelling plans through the transport', () => {
     expect(session.actions).toHaveLength(4);
     at(100, 112.1); // still the cockpit: the switch is under way, nothing asked again
     expect(session.actions).toHaveLength(4);
-    // The fixed cameras show, but on the simulator's own camera 0, not 13.
-    camera([5, 5, 0, 5, 8, 6, 7, 19]);
-    at(300, 112.4);
-    expect(session.actions.slice(4)).toEqual([window13]);
-    at(100, 112.5); // not every frame
-    expect(session.actions).toHaveLength(5);
+    // As logged live: the simulator reads window 13 for a frame (written again, to land with the
+    // fallback), then falls back to its own camera 0, above the aircraft (written again at once).
     camera([5, 5, 13, 5, 8, 6, 7, 19]);
-    at(400, 112.9);
-    at(2_000, 114.9); // shown and settled: the shot holds
-    expect(session.actions).toHaveLength(5);
-    at(3_200, 118.1); // its full 6 s, then the window over the wing
+    expect(session.actions.slice(4)).toEqual([window13]);
+    camera([5, 5, 0, 5, 8, 6, 7, 19]);
+    expect(session.actions.slice(5)).toEqual([window13]);
+    camera([5, 5, 13, 5, 8, 6, 7, 19]); // shown: nothing to write
+    expect(session.actions).toHaveLength(6);
+    camera([5, 5, 0, 5, 8, 6, 7, 19]);
+    camera([5, 5, 13, 5, 8, 6, 7, 19]);
+    camera([5, 5, 0, 5, 8, 6, 7, 19]);
+    expect(session.actions).toHaveLength(8); // three times at once, then capped
+    camera([5, 5, 13, 5, 8, 6, 7, 19]);
+    camera([5, 5, 0, 5, 8, 6, 7, 19]);
+    expect(session.actions).toHaveLength(8);
+    at(300, 112.4); // the sequence still asks every 300 ms within its grace
+    expect(session.actions.slice(8)).toEqual([window13]);
+    camera([5, 5, 13, 5, 8, 6, 7, 19]);
+    at(400, 112.8);
+    at(2_000, 114.8); // shown and settled: the shot holds
+    expect(session.actions).toHaveLength(9);
+    at(3_300, 118.1); // its full 6 s, then the window over the wing
     expect(session.actions.at(-1)).toEqual({
       ...window13,
       writes: [window13.writes[0], { name: 'CAMERA VIEW TYPE AND INDEX:1', value: 15 }],

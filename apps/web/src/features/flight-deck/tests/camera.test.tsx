@@ -428,7 +428,7 @@ describe('Settings › Cameras', () => {
     expect(useCameraShortcutsStore.getState().follow).toBe(false);
   });
 
-  it('sets how long Fixed cuts and Seats & windows hold each shot, within 2 to 30 s', () => {
+  it('sets how long Fixed cuts, Seats & windows and Exterior cams hold each shot, within 2 to 30 s', () => {
     render(
       <AppProviders queryClient={new QueryClient()}>
         <CameraSettings />
