@@ -262,6 +262,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
   },
   ecamLights: ECAM_LIGHTS_OFF,
   toConfigNormal: false,
+  cabinReady: false,
   masterLights: MASTER_LIGHTS_OFF,
   flightControls: {
     thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },

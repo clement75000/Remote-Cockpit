@@ -121,6 +121,7 @@ describe('A32NX cockpit read-back (ACL)', () => {
     expect(state.ecamLights.bleed).toBe(false);
     expect(state.ecamLights.all).toBe(false);
     expect(state.toConfigNormal).toBe(true);
+    expect(state.cabinReady).toBe(true);
     expect(state.masterLights).toEqual({ warning: false, caution: true });
     expect(state.ground).toEqual({
       parkingBrake: true,

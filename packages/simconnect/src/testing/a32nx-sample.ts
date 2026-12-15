@@ -265,6 +265,7 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   // ECAM control panel: the ENG page key lit (its brightness), the rest dark.
   ecpEng: 1,
   toConfigNormal: 1,
+  cabinReady: 1,
   // MASTER CAUT lit, MASTER WARN dark.
   masterWarning: 0,
   masterCaution: 1,
