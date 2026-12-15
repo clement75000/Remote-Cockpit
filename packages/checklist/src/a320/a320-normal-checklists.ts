@@ -35,6 +35,7 @@ const gear = (down: boolean): StatePredicate =>
       equals(c(`flightControls.landingGear.legs.${leg}`), down ? 'down' : 'up'),
     ),
   );
+const cabinReady = equals(c('cabinReady'), true);
 const spoilersArmed = (armed: boolean) =>
   equals(c('flightControls.speedbrake.groundSpoilersArmed'), armed);
 
@@ -294,11 +295,19 @@ const TAXI: ChecklistDefinition = {
     // PWS on AUTO before the test, so T.O CONFIG checks the configuration the takeoff uses.
     { id: 'pws', challenge: 'PWS', response: 'AUTO', sensor: equals(c('radar.pws'), true) },
     {
+      id: 'cabin-ready',
+      challenge: 'CABIN',
+      response: 'READY',
+      // The cabin crew call (overhead CALLS FWD, AFT or ALL) latches CABIN READY in the T.O memo.
+      sensor: cabinReady,
+    },
+    {
       id: 'to-config',
       challenge: 'T.O CONFIG',
       response: 'TEST',
-      // T.O CONFIG NORMAL memo: the test passed and the configuration still holds.
-      sensor: equals(c('toConfigNormal'), true),
+      // T.O CONFIG NORMAL memo: the test passed and the configuration still holds. The cabin must
+      // be ready first, so a test run before the cabin call does not count.
+      sensor: all(cabinReady, equals(c('toConfigNormal'), true)),
     },
     { id: 'atc-clearance', challenge: 'ATC CLEARANCE', response: 'CONFIRMED' },
   ],
@@ -310,7 +319,6 @@ const BEFORE_TAKEOFF: ChecklistDefinition = {
   phase: 'taxiOut',
   items: [
     { id: 'takeoff-briefing', challenge: 'TAKEOFF BRIEFING', response: 'CONFIRMED' },
-    { id: 'cabin', challenge: 'CABIN', response: 'READY' },
     {
       id: 'tcas',
       challenge: 'TCAS',

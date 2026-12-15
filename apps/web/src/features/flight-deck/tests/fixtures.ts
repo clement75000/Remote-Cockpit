@@ -248,6 +248,7 @@ export const SYSTEMS: NonNullable<SystemsDto> = {
     rcl: false,
   },
   toConfigNormal: false,
+  cabinReady: false,
   masterLights: { warning: false, caution: false },
   flightControls: {
     thrustLevers: { lever1: 25, lever2: 25 },

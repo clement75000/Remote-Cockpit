@@ -384,6 +384,8 @@ export const systemsDtoSchema = z
     ecamLights: z.record(ecamButtonSchema, z.boolean()),
     /** T.O CONFIG NORMAL memo: the last T.O CONFIG test passed and the configuration holds. */
     toConfigNormal: z.boolean(),
+    /** CABIN READY: latched by an overhead CALLS FWD, AFT or ALL press. */
+    cabinReady: z.boolean(),
     /** Glareshield MASTER WARN and MASTER CAUT lights. */
     masterLights: z.record(masterLightSchema, z.boolean()),
     flightControls: z.object({

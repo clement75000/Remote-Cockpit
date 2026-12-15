@@ -615,6 +615,11 @@ export interface CockpitState {
    */
   readonly toConfigNormal: boolean;
   /**
+   * CABIN READY (T.O and LDG memos): the cabin crew reported the cabin ready. The FWS latches it
+   * when an overhead CALLS FWD, AFT or ALL pushbutton is pressed.
+   */
+  readonly cabinReady: boolean;
+  /**
    * Glareshield MASTER WARN and MASTER CAUT lights. The FWS lights the captain's and the first
    * officer's pair together; pressing either pair puts them out.
    */

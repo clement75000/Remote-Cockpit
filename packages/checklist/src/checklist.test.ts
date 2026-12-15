@@ -259,13 +259,26 @@ describe('A320 normal checklists', () => {
     expect(evaluatePredicate(sensor, withPws(true))).toBe(true);
   });
 
-  it('senses T.O CONFIG from the T.O CONFIG NORMAL memo', () => {
+  it('senses CABIN READY in the TAXI checklist, before T.O CONFIG', () => {
+    const items = checklist('taxi').items.map((item) => item.id);
+    expect(items.indexOf('cabin-ready')).toBeGreaterThanOrEqual(0);
+    expect(items.indexOf('cabin-ready')).toBeLessThan(items.indexOf('to-config'));
+    expect(checklist('before-takeoff').items.map((item) => item.id)).not.toContain('cabin');
+    const sensor = checklist('taxi').items.find((item) => item.id === 'cabin-ready')?.sensor;
+    if (!sensor) throw new Error('the CABIN READY item has no sensor');
+    const withCabin = (cabinReady: boolean) => sensing((cockpit) => ({ ...cockpit, cabinReady }));
+    expect(evaluatePredicate(sensor, withCabin(false))).toBe(false);
+    expect(evaluatePredicate(sensor, withCabin(true))).toBe(true);
+  });
+
+  it('senses T.O CONFIG from the T.O CONFIG NORMAL memo, once the cabin is ready', () => {
     const sensor = checklist('taxi').items.find((item) => item.id === 'to-config')?.sensor;
     if (!sensor) throw new Error('the T.O CONFIG item has no sensor');
-    const withMemo = (toConfigNormal: boolean) =>
-      sensing((cockpit) => ({ ...cockpit, toConfigNormal }));
+    const withMemo = (toConfigNormal: boolean, cabinReady = true) =>
+      sensing((cockpit) => ({ ...cockpit, toConfigNormal, cabinReady }));
     expect(evaluatePredicate(sensor, withMemo(false))).toBe(false);
     expect(evaluatePredicate(sensor, withMemo(true))).toBe(true);
+    expect(evaluatePredicate(sensor, withMemo(true, false))).toBe(false);
   });
 
   it('senses NAV & LOGO LT: ticked on either system, not off', () => {
