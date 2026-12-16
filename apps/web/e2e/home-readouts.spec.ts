@@ -69,6 +69,12 @@ function pinnedMessage(text: string, phase: string): string {
   return JSON.stringify({ ...message, payload: withPhase(message.payload, phase) });
 }
 
+// The app keeps polling the checklist session: a request can still be inside `route.fetch()` when
+// a test ends, and Playwright then fails the run with "route.fetch: Test ended" (CI run #330).
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 for (const { phase, set, first } of [
   { phase: 'cruise', set: 'flight', first: 'Altitude' },
   { phase: 'taxiOut', set: 'ground', first: 'Ground speed' },
