@@ -181,6 +181,9 @@ describe('applyMockCommand', () => {
       1013,
     );
     expect(applyAll([{ type: 'ecam.press', button: 'toConfig' }], state).toConfigNormal).toBe(true);
+    // A cabin call (FWD, AFT, ALL) latches CABIN READY; the MECH call does not.
+    expect(state.cabinReady).toBe(true);
+    expect(applyAll([{ type: 'calls.press', call: 'mech' }]).cabinReady).toBe(false);
     const lit = { ...state, masterLights: { warning: true, caution: true } };
     expect(applyAll([{ type: 'master.press', light: 'caution' }], lit).masterLights).toEqual({
       warning: true,

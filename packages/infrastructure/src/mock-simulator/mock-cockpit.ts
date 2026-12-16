@@ -237,6 +237,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
     },
     ecamLights: ECAM_LIGHTS_OFF,
     toConfigNormal: false,
+    cabinReady: false,
     masterLights: MASTER_LIGHTS_OFF,
     flightControls: {
       thrustLevers: { lever1: leverAngle(0), lever2: leverAngle(0) },
@@ -546,8 +547,11 @@ export function applyMockCommand(
         : state;
     case 'oxygen.crewSupply':
       return ovhd({ crewOxygen: command.on });
-    case 'calls.press': // released by the provider after a moment
-      return ovhd({ calls: { ...o.calls, [command.call]: true } });
+    case 'calls.press': {
+      // Released by the provider after a moment. A cabin call latches CABIN READY, as the FWS does.
+      const pressed = ovhd({ calls: { ...o.calls, [command.call]: true } });
+      return command.call === 'mech' ? pressed : { ...pressed, cabinReady: true };
+    }
     case 'wiper.set':
       return ovhd({ wipers: { ...o.wipers, [command.wiper]: command.speed } });
     case 'antiIce.set':

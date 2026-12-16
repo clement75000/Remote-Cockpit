@@ -551,6 +551,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['ecpClr', lvar('A32NX_ECP_LIGHT_CLR_1')],
   // T.O CONFIG NORMAL memo: set by the FWS once a T.O CONFIG test passes (FBW SystemsHost).
   ['toConfigNormal', lvar('A32NX_TO_CONFIG_NORMAL')],
+  // CABIN READY: latched by the FWS (FBW PseudoFWC) when an overhead CALLS FWD, AFT or ALL is pressed.
+  ['cabinReady', lvar('A32NX_CABIN_READY')],
   // Glareshield attention getters, lit by the FWS (FBW PseudoFWC) on both sides together.
   ['masterWarning', lvar('A32NX_MASTER_WARNING')],
   ['masterCaution', lvar('A32NX_MASTER_CAUTION')],
@@ -1085,6 +1087,7 @@ export function toA32nxCockpitState(
       rcl: false,
     },
     toConfigNormal: v('toConfigNormal') > 0.5,
+    cabinReady: v('cabinReady') > 0.5,
     masterLights: masterLights(on, v),
     flightControls: {
       thrustLevers: { lever1: leverAngle(v('tla1')), lever2: leverAngle(v('tla2')) },
