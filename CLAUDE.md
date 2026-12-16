@@ -48,6 +48,10 @@ How the pieces fit:
 - **Web state** (ADR-0008): TanStack Query owns all server-originated data. That includes WS-pushed telemetry, which is written into the cache with `setQueryData`. Zustand owns client-only state (prefs, layout, drafts, pairing token). There is one `queryKeys` factory.
 - **Web layout**: `apps/web/src/features/<workspace>/` contains `components/`, `hooks/`, `models/` (pure logic, kept out of JSX), `state/` and `tests/`. Features import each other only through their `index.ts`. Containers use feature hooks; presentational components don't fetch.
 
+## Skills
+
+Claude Code skills come from the shared `claude-skills` marketplace ([clement75000/Claude-Skills](https://github.com/clement75000/Claude-Skills)), enabled in `.claude/settings.json`. They are `issues:issue` and `issues:issue-reviewer`; `media:sim-session` (record a flight) and `media:studio` (cuts, thumbnails, publish copy); and `ui:design` (page review/redesign) and `ui:verify` (browser check). What they need to know about this repo is in `.claude/skill-notes/`. Change a skill in that repo, not here. `flight-debug` stays local in `.claude/skills/`.
+
 ## Rules that lint/tests enforce or reviewers expect
 
 - TypeScript is `strict`, with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. No `any`. No `as` casts to escape types. Parse at boundaries with zod. Use an exhaustive `switch` (lint-enforced) with `assertNever`.
