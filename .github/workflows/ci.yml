@@ -1,6 +1,8 @@
 # GitHub-hosted runners only. This repository is public, and a pull request runs the workflow file
 # from its own branch, so it could send its code to any runner registered here: never register a
 # self-hosted runner on it.
+#
+# Pushes to main and dev also notify App-Installer once the checks pass (notify-installer.yml).
 name: CI
 
 on:
@@ -77,3 +79,13 @@ jobs:
         with:
           name: playwright-report
           path: apps/web/playwright-report
+
+  # Pushes to main (Stable) or dev (Dev), once verify and e2e have passed: ask App-Installer for a
+  # build of this commit, when that is turned on (notify-installer.yml).
+  notify:
+    if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'dev')
+    needs: [verify, e2e]
+    uses: ./.github/workflows/notify-installer.yml
+    with:
+      branch: ${{ github.ref_name }}
+    secrets: inherit
