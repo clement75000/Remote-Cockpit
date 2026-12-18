@@ -1,4 +1,9 @@
-# Opt-in: asks App-Installer to build and publish this branch after each push.
+# Opt-in: asks App-Installer to build and publish a branch of Remote Cockpit (its
+# `pnpm-node-server` kind checks out the commit `sha` and packages it).
+# Called by ci.yml after a push to main (Stable) or dev (Dev), once its checks have passed, so a
+# commit that fails CI never reaches the installer. Shot Director sends the same dispatch from its
+# own notify-installer.yml, with a `tag` for the release to mirror.
+#
 # Off by default. To turn it on (Settings → Secrets and variables → Actions):
 #   - variable INSTALLER_AUTOBUILD = true
 #   - secret INSTALLER_DISPATCH_TOKEN = fine-grained token on App-Installer,
@@ -8,8 +13,12 @@
 name: Notify installer
 
 on:
-  push:
-    branches: [main, dev]
+  workflow_call:
+    inputs:
+      branch:
+        description: Channel branch (main = Stable, dev = Dev)
+        type: string
+        required: true
 
 permissions: {}
 
@@ -18,14 +27,14 @@ jobs:
     if: >-
       vars.INSTALLER_AUTOBUILD == 'true' &&
       contains(format(',{0},', vars.INSTALLER_AUTOBUILD_BRANCHES || 'main,dev'),
-               format(',{0},', github.ref_name))
+               format(',{0},', inputs.branch))
     runs-on: ubuntu-latest
     steps:
       - name: Send repository_dispatch to the installer repo
         shell: pwsh
         env:
           TOKEN: ${{ secrets.INSTALLER_DISPATCH_TOKEN }}
-          BRANCH: ${{ github.ref_name }}
+          BRANCH: ${{ inputs.branch }}
           SHA: ${{ github.sha }}
         run: |
           if (-not $env:TOKEN) {
