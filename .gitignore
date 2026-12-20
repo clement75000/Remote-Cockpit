@@ -17,3 +17,6 @@ test-results/
 
 # Local app screenshots
 shots/
+
+# Media skills working folder (venv, renders, music samples)
+out/
