@@ -50,7 +50,7 @@ How the pieces fit:
 
 ## Skills
 
-Claude Code skills come from the shared `claude-skills` marketplace ([clement75000/Claude-Skills](https://github.com/clement75000/Claude-Skills)), enabled in `.claude/settings.json`. They are `issues:issue` and `issues:issue-reviewer`; `media:sim-session` (record a flight) and `media:studio` (cuts, thumbnails, publish copy); and `ui:design` (page review/redesign) and `ui:verify` (browser check). What they need to know about this repo is in `.claude/skill-notes/`. Change a skill in that repo, not here. `flight-debug` stays local in `.claude/skills/`.
+Claude Code skills come from the shared `claude-skills` marketplace ([clement75000/Claude-Skills](https://github.com/clement75000/Claude-Skills)), enabled in `.claude/settings.json`. They are `issues:issue` and `issues:issue-reviewer`; `media:sim-session` (record a flight), `media:studio` (cuts, thumbnails, publish copy) and `media:music` (original scores, or Creative Commons tracks fitted to a cut, samples first); and `ui:design` (page review/redesign) and `ui:verify` (browser check). What they need to know about this repo is in `.claude/skill-notes/`. Change a skill in that repo, not here. `flight-debug` stays local in `.claude/skills/`.
 
 ## Rules that lint/tests enforce or reviewers expect
 
