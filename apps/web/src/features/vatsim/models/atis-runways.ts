@@ -68,7 +68,7 @@ function runwaysByUse(text: string): Map<Use, string[]> {
         : null;
     if (next !== null) {
       // `27L FOR DEP`: the use comes after the runways it qualifies.
-      if (afterFor && last !== null && last.use === 'any') {
+      if (afterFor && last?.use === 'any') {
         const moved = last.runways;
         found.set(
           'any',
