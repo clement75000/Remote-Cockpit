@@ -38,4 +38,4 @@ export interface CameraState {
 export const MAX_CAMERA_VIEW_INDEX = 99;
 
 export const sameCameraView = (a: CameraView | null, b: CameraView | null): boolean =>
-  a !== null && b !== null && a.type === b.type && a.index === b.index;
+  a !== null && a.type === b?.type && a.index === b.index;

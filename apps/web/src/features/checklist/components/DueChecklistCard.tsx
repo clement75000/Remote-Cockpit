@@ -80,7 +80,7 @@ export function DueChecklistCard() {
   const previous = previousChecklist(set, definition.id);
   const next = nextChecklist(set, definition.id);
   const previousDone =
-    previous !== null && checklistProgress(previous, session).done === previous.items.length;
+    previous === null ? false : checklistProgress(previous, session).done === previous.items.length;
 
   return (
     <div className={styles.card}>

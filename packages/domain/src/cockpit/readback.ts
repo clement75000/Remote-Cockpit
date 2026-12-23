@@ -396,8 +396,7 @@ export function expectedReadback(
       return ({ camera }) => camera?.mode === command.mode;
     case 'camera.selectView':
       return ({ camera }) =>
-        camera !== null &&
-        camera.mode === cameraViewMode(command.view) &&
+        camera?.mode === cameraViewMode(command.view) &&
         sameCameraView(camera.view, { type: command.view, index: command.index });
     case 'ecam.press':
     case 'master.press':
@@ -431,8 +430,7 @@ export function expectedReadback(
         Math.abs(ground.tug.steerFactor - command.factor) <= TUG_FACTOR_TOLERANCE;
     case 'loading.loadsheet':
       return ({ loading }) =>
-        loading !== null &&
-        loading.targetPassengers.length === command.passengers.length &&
+        loading?.targetPassengers.length === command.passengers.length &&
         loading.targetPassengers.every((n, i) => n === command.passengers[i]) &&
         loading.targetCargo.length === command.cargo.length &&
         loading.targetCargo.every(
