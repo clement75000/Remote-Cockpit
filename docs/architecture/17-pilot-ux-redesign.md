@@ -506,7 +506,7 @@ Design goal: the pilot understands SPD, HDG/TRK, ALT, V/S-FPA, FD, A/THR, AP1/2,
   - Below the value, in `readout-l` `fg-secondary`, is the **aircraft's actual value** ("IAS 251"), labelled, so it is never mistaken for the target (fixes A7).
 - **Step keys:** coarse keys on the top row (±10, ±1000, ±500) and fine keys below, 64 px, monospace. **Long press auto-repeats** with acceleration: 400 ms delay, then a step every 120 ms, and coarse steps after 2 s. A quick series of taps accumulates on the pending target (the current `pendingTarget` logic).
 - **Rotary gesture (`models/knob-turn.ts`, `hooks/use-knob-turn.ts`):**
-  - A vertical drag on the window turns the knob, up clockwise, one detent per 12 px, with a haptic tick. One detent is the window's coarse step (±10 kt, ±0.05 M, ±10°, ±1000 ft, ±500 ft/min).
+  - A vertical drag on the window turns the knob, up clockwise, one detent per 12 px, with a haptic tick. One detent is the window's coarse step (±10 kt, ±0.05 M, ±10°, ±1000 ft, ±500 ft/min, ±0.5° FPA).
   - A fast drag (0.6 px/ms or more) counts four times its travel, like the knob's own acceleration: 5000 ft to FL350 is one flick instead of 30 taps.
   - The window shows **TURN +12000** while the finger moves, and **one command** goes when it lifts, so a long turn never floods the aircraft. A cancelled gesture sends nothing.
   - It is an _addition_; the keys remain for accessibility and precision.

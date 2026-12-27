@@ -49,12 +49,30 @@ export type Percent = Brand<number, 'Percent'>;
 export type LeverAngle = Brand<number, 'LeverAngle'>;
 /** A trim surface deflection, degrees. */
 export type TrimAngle = Brand<number, 'TrimAngle'>;
+/** A flight path angle (FPA), degrees: positive up. The FCU shows tenths, -9.9 to +9.9. */
+export type FlightPathAngle = Brand<number, 'FlightPathAngle'>;
 
 export const mach = (value: number): Mach => finite(value, 'Mach') as Mach;
 export const kilohertz = (value: number): Kilohertz => finite(value, 'Kilohertz') as Kilohertz;
 export const percent = (value: number): Percent => finite(value, 'Percent') as Percent;
 export const leverAngle = (value: number): LeverAngle => finite(value, 'LeverAngle') as LeverAngle;
 export const trimAngle = (value: number): TrimAngle => finite(value, 'TrimAngle') as TrimAngle;
+export const flightPathAngle = (value: number): FlightPathAngle =>
+  finite(value, 'FlightPathAngle') as FlightPathAngle;
+
+const FPM_PER_KNOT = 6_076.12 / 60;
+/** Below this ground speed the angle flown means nothing. */
+const MIN_FPA_GROUND_SPEED_KT = 30;
+
+/** The flight path angle being flown, to a tenth of a degree; `null` when too slow to tell. */
+export function flightPathAngleOf(
+  verticalSpeed: FeetPerMinute,
+  groundSpeed: Knots,
+): FlightPathAngle | null {
+  if (groundSpeed < MIN_FPA_GROUND_SPEED_KT) return null;
+  const degrees = (Math.atan2(verticalSpeed, groundSpeed * FPM_PER_KNOT) * 180) / Math.PI;
+  return flightPathAngle(Math.round(degrees * 10) / 10);
+}
 
 // ── Autoflight (FCU) ─────────────────────────────────────────────────────────
 
@@ -75,7 +93,10 @@ export interface AutoflightState {
   readonly headingManaged: boolean;
   readonly selectedAltitude: Feet;
   readonly altitudeManaged: boolean;
+  /** V/S-FPA window in HDG-V/S mode; `null` when dashed or in TRK-FPA mode. */
   readonly selectedVerticalSpeed: FeetPerMinute | null;
+  /** V/S-FPA window in TRK-FPA mode; `null` when dashed or in HDG-V/S mode. */
+  readonly selectedFlightPathAngle: FlightPathAngle | null;
   readonly ap1: boolean;
   readonly ap2: boolean;
   readonly autothrust: AutothrustStatus;

@@ -226,7 +226,7 @@ The situation at a glance: an aircraft state card (IAS, ALT with ▲/▼ trend, 
 
 ### FLT — Flight
 
-- **FCU**: the autopilot panel. SPD/MACH, HDG/TRK, ALT, V/S/FPA knobs and windows, AP1, AP2, A/THR, LOC, APPR, EXPED. To turn a knob, drag your finger up or down its window: up turns it clockwise, and a fast flick turns it faster. The window shows **TURN +12000** while you drag, and the new value is sent once you lift your finger. One detent is a coarse step (±10 kt, ±10°, ±1000 ft, ±500 ft/min). The ± keys stay for the fine steps.
+- **FCU**: the autopilot panel. SPD/MACH, HDG/TRK, ALT, V/S/FPA knobs and windows, AP1, AP2, A/THR, LOC, APPR, EXPED. To turn a knob, drag your finger up or down its window: up turns it clockwise, and a fast flick turns it faster. The window shows **TURN +12000** while you drag, and the new value is sent once you lift your finger. One detent is a coarse step (±10 kt, ±10°, ±1000 ft, ±500 ft/min or ±0.5° of flight path angle). In TRK-FPA mode the V/S window becomes FPA: it shows and selects an angle, from −9.9° to +9.9°. The ± keys stay for the fine steps.
 - **EFIS**: captain and F/O EFIS. Baro (STD/QNH, hPa/inHg), LS, ND mode (LS, VOR, NAV, ARC, PLAN) and range, ND filters (CSTR, WPT, VOR.D, NDB), TERR ON ND, weather radar, the ECAM control panel, display brightness and panel lighting.
 - **RADIO**: COM and NAV frequencies with a transfer key, the ATC transponder (code, STBY/AUTO/ON) and TCAS (STBY, TA, TA/RA; THRT/ALL/ABV/BLW).
 - **F-PLN**: load a plan (**Load latest OFP**, **Open .pln file**) and read the legs in MCDU style. Every device shows the same active leg. The page says where the plan came from: SimBrief, `.pln`, or the aircraft FMS followed live.

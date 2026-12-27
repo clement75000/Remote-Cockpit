@@ -13,6 +13,7 @@ import {
   buttonLit,
   fcuSegmentText,
   fcuWindows,
+  formatFcuFlightPathAngle,
   formatFcuVerticalSpeed,
   stepCommand,
 } from '../models/fcu';
@@ -152,8 +153,65 @@ describe('FCU model', () => {
     expect(formatFcuVerticalSpeed(1500)).toBe('+1500');
     // The LCD writes the V/S hundreds as small "oo", as the aircraft's FCU does.
     expect(selected.map(fcuSegmentText)).toEqual(['250', '005', '5000', '−08oo']);
-    expect(fcuSegmentText({ knob: 'verticalSpeed', display: '00', value: 0 })).toBe('00oo');
-    expect(fcuSegmentText({ knob: 'verticalSpeed', display: '-----', value: null })).toBe('-----');
+    expect(fcuSegmentText({ label: 'V/S', display: '00', value: 0 })).toBe('00oo');
+    expect(fcuSegmentText({ label: 'V/S', display: '-----', value: null })).toBe('-----');
+  });
+
+  it('shows and turns a flight path angle in TRK-FPA mode (#159)', () => {
+    const fpa = { ...AUTOFLIGHT, trkFpa: true, selectedFlightPathAngle: -3 };
+    const flying = position({ groundSpeed: 140, verticalSpeed: -743 }).position;
+    const window = fcuWindows(fpa, flying)[3];
+    expect(window).toMatchObject({
+      knob: 'verticalSpeed',
+      label: 'FPA',
+      accessibleLabel: 'Selected flight path angle',
+      display: '−3.0',
+      accessibleValue: '−3.0 degrees',
+      selected: true,
+      value: -3,
+      actual: 'FPA −3.0',
+    });
+    expect(window?.steps.map((s) => s.label)).toEqual(['−.5', '−.1', '+.1', '+.5']);
+    if (!window) throw new Error('no FPA window');
+    expect(fcuSegmentText(window)).toBe('−3.0');
+    expect(formatFcuFlightPathAngle(0)).toBe('0.0');
+    expect(formatFcuFlightPathAngle(2.5)).toBe('+2.5');
+    // Dashed: nothing selected. Too slow for a meaningful angle: dashes there too.
+    expect(
+      fcuWindows({ ...fpa, selectedFlightPathAngle: null }, position({}).position)[3],
+    ).toMatchObject({
+      display: '-----',
+      accessibleValue: 'dashes',
+      value: null,
+      actual: 'FPA ---',
+    });
+
+    const turn = (delta: number, selected: number | null, justSent: number | null = null) =>
+      stepCommand(
+        'verticalSpeed',
+        delta,
+        { ...fpa, selectedFlightPathAngle: selected },
+        flying,
+        undefined,
+        justSent,
+      );
+    const angle = (flightPathAngle: number) => ({
+      type: 'fcu.setFlightPathAngle',
+      flightPathAngle,
+    });
+    expect(turn(0.1, -3)).toEqual(angle(-2.9));
+    expect(turn(-0.1, 0.3)).toEqual(angle(0.2));
+    expect(turn(0.1, -0.1)).toEqual(angle(0));
+    expect(turn(0.5, 9.8)).toEqual(angle(9.9));
+    expect(turn(-0.5, -9.8)).toEqual(angle(-9.9));
+    // Dashed: from the angle being flown. Auto-repeat: from the angle just sent.
+    expect(turn(-0.5, null)).toEqual(angle(-3.5));
+    expect(turn(0.1, -3, -2.9)).toEqual(angle(-2.8));
+    // A V/S still pending from before the mode change is not an angle.
+    const pendingVs = log(
+      execution({ command: { type: 'fcu.setVerticalSpeed', verticalSpeed: 1500 } }),
+    );
+    expect(stepCommand('verticalSpeed', 0.1, fpa, flying, pendingVs)).toEqual(angle(-2.9));
   });
 
   it('turns knobs from the read-back, the pending value, or the current flight value', () => {

@@ -87,6 +87,7 @@ export function readbackHint(command: AircraftCommand): string | null {
     case 'fcu.setAltitudeIncrement':
     case 'fcu.setHeading':
     case 'fcu.setVerticalSpeed':
+    case 'fcu.setFlightPathAngle':
     case 'fcu.pull':
     case 'autoflight.set':
     case 'lighting.set':
@@ -202,6 +203,8 @@ export function expectedReadback(
       return ({ autoflight: a }) => a.selectedAltitude === command.altitude;
     case 'fcu.setVerticalSpeed':
       return ({ autoflight: a }) => a.selectedVerticalSpeed === command.verticalSpeed;
+    case 'fcu.setFlightPathAngle':
+      return ({ autoflight: a }) => a.selectedFlightPathAngle === command.flightPathAngle;
     case 'fcu.push':
       switch (command.knob) {
         case 'speed':
@@ -211,8 +214,9 @@ export function expectedReadback(
         case 'altitude':
           return ({ autoflight: a }) => a.altitudeManaged;
         case 'verticalSpeed':
-          // Pushing the V/S knob levels off: V/S 0.
-          return ({ autoflight: a }) => a.selectedVerticalSpeed === 0;
+          // Pushing the V/S knob levels off: V/S 0, or FPA 0 in TRK-FPA mode.
+          return ({ autoflight: a }) =>
+            a.selectedVerticalSpeed === 0 || a.selectedFlightPathAngle === 0;
         default:
           return assertNever(command.knob);
       }
@@ -225,7 +229,8 @@ export function expectedReadback(
         case 'altitude':
           return ({ autoflight: a }) => !a.altitudeManaged;
         case 'verticalSpeed':
-          return ({ autoflight: a }) => a.selectedVerticalSpeed !== null;
+          return ({ autoflight: a }) =>
+            a.selectedVerticalSpeed !== null || a.selectedFlightPathAngle !== null;
         default:
           return assertNever(command.knob);
       }

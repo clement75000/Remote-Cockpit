@@ -4,6 +4,7 @@ import {
   celsius,
   feet,
   feetPerMinute,
+  flightPathAngle,
   hectopascals,
   kilograms,
   kilohertz,
@@ -41,6 +42,8 @@ export function toAircraftCommand(dto: AircraftCommandDto): AircraftCommand {
       return { type: dto.type, altitude: feet(dto.altitude) };
     case 'fcu.setVerticalSpeed':
       return { type: dto.type, verticalSpeed: feetPerMinute(dto.verticalSpeed) };
+    case 'fcu.setFlightPathAngle':
+      return { type: dto.type, flightPathAngle: flightPathAngle(dto.flightPathAngle) };
     case 'radio.setStandby':
       return { type: dto.type, radio: dto.radio, frequency: kilohertz(dto.frequency) };
     case 'efis.setBaro':

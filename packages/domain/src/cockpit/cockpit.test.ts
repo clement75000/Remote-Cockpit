@@ -15,6 +15,8 @@ import {
   commandTarget,
   expectedReadback,
   flapsInTransit,
+  flightPathAngle,
+  flightPathAngleOf,
   gearLegPosition,
   gearStatus,
   isValidFrequency,
@@ -53,6 +55,7 @@ const cockpit = (overrides: Partial<CockpitState> = {}): CockpitState => ({
     selectedAltitude: feet(5000),
     altitudeManaged: false,
     selectedVerticalSpeed: null,
+    selectedFlightPathAngle: null,
     ap1: false,
     ap2: false,
     autothrust: 'off',
@@ -307,6 +310,16 @@ describe('validateCommand', () => {
     [{ type: 'fcu.setVerticalSpeed', verticalSpeed: feetPerMinute(-1500) }, null],
     [{ type: 'fcu.setVerticalSpeed', verticalSpeed: feetPerMinute(6100) }, 'FCU_VS_OUT_OF_RANGE'],
     [{ type: 'fcu.setVerticalSpeed', verticalSpeed: feetPerMinute(150) }, 'FCU_VS_OUT_OF_RANGE'],
+    [{ type: 'fcu.setFlightPathAngle', flightPathAngle: flightPathAngle(-2.9) }, null],
+    [{ type: 'fcu.setFlightPathAngle', flightPathAngle: flightPathAngle(9.9) }, null],
+    [
+      { type: 'fcu.setFlightPathAngle', flightPathAngle: flightPathAngle(10) },
+      'FCU_FPA_OUT_OF_RANGE',
+    ],
+    [
+      { type: 'fcu.setFlightPathAngle', flightPathAngle: flightPathAngle(1.25) },
+      'FCU_FPA_OUT_OF_RANGE',
+    ],
     [{ type: 'lighting.set', light: 'strobe', position: 'auto' }, null],
     [{ type: 'lighting.set', light: 'beacon', position: 'auto' }, 'INVALID_LIGHT_POSITION'],
     [{ type: 'radio.setStandby', radio: 'com1', frequency: kilohertz(121_505) }, null],
@@ -599,6 +612,44 @@ describe('expectedReadback', () => {
     expect(holds({ type: 'fcu.setVerticalSpeed', verticalSpeed: feetPerMinute(0) }, levelOff)).toBe(
       true,
     );
+  });
+
+  it('confirms the V/S knob on the flight path angle in TRK-FPA mode', () => {
+    const fpa = (value: number | null) =>
+      cockpit({
+        autoflight: {
+          ...cockpit().autoflight,
+          trkFpa: true,
+          selectedFlightPathAngle: value === null ? null : flightPathAngle(value),
+        },
+      });
+    const set = { type: 'fcu.setFlightPathAngle', flightPathAngle: flightPathAngle(-3) } as const;
+    expect(holds(set, fpa(-3))).toBe(true);
+    expect(holds(set, fpa(-2.9))).toBe(false);
+    expect(holds({ type: 'fcu.pull', knob: 'verticalSpeed' }, fpa(-3))).toBe(true);
+    expect(holds({ type: 'fcu.pull', knob: 'verticalSpeed' }, fpa(null))).toBe(false);
+    expect(holds({ type: 'fcu.push', knob: 'verticalSpeed' }, fpa(0))).toBe(true);
+    expect(holds({ type: 'fcu.push', knob: 'verticalSpeed' }, fpa(-3))).toBe(false);
+  });
+
+  it('computes the flight path angle flown, none when too slow', () => {
+    expect(flightPathAngleOf(feetPerMinute(-743), knots(140))).toBe(-3);
+    expect(flightPathAngleOf(feetPerMinute(0), knots(140))).toBe(0);
+    expect(flightPathAngleOf(feetPerMinute(100), knots(10))).toBeNull();
+  });
+
+  it('refuses a V/S in TRK-FPA mode and an angle in HDG-V/S mode', () => {
+    const vs = { type: 'fcu.setVerticalSpeed', verticalSpeed: feetPerMinute(500) } as const;
+    const fpa = { type: 'fcu.setFlightPathAngle', flightPathAngle: flightPathAngle(1) } as const;
+    const inMode = (trkFpa: boolean) => ({
+      onGround: false,
+      groundSpeed: knots(250),
+      cockpit: cockpit({ autoflight: { ...cockpit().autoflight, trkFpa } }),
+    });
+    expect(operationalRejection(vs, inMode(false))).toBeNull();
+    expect(operationalRejection(fpa, inMode(true))).toBeNull();
+    expect(operationalRejection(vs, inMode(true))?.code).toBe('VERTICAL_MODE_MISMATCH');
+    expect(operationalRejection(fpa, inMode(false))?.code).toBe('VERTICAL_MODE_MISMATCH');
   });
 
   it('confirms autoflight pushbuttons from their annunciators', () => {

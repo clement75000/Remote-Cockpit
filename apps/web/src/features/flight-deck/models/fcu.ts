@@ -2,6 +2,8 @@ import {
   degreesMagnetic,
   feet,
   feetPerMinute,
+  flightPathAngle,
+  flightPathAngleOf,
   knots,
   mach,
   type AircraftCommand,
@@ -74,28 +76,82 @@ const step = (delta: number, digits = 0): FcuStep => {
   };
 };
 
-const STEPS: Readonly<Record<FcuKnob | 'mach', readonly FcuStep[]>> = {
+const STEPS: Readonly<Record<FcuKnob | 'mach' | 'flightPathAngle', readonly FcuStep[]>> = {
   speed: [step(-10), step(-1), step(1), step(10)],
   mach: [step(-0.05, 2), step(-0.01, 2), step(0.01, 2), step(0.05, 2)],
   heading: [step(-10), step(-1), step(1), step(10)],
   altitude: [step(-1000), step(-100), step(100), step(1000)],
   verticalSpeed: [step(-500), step(-100), step(100), step(500)],
+  flightPathAngle: [step(-0.5, 1), step(-0.1, 1), step(0.1, 1), step(0.5, 1)],
 };
 
 export const formatFcuVerticalSpeed = (fpm: number): string =>
   fpm === 0 ? '00' : `${fpm > 0 ? '+' : '−'}${String(Math.abs(fpm)).padStart(4, '0')}`;
 
+/** "+2.5", "−3.0", "0.0": the V/S-FPA window in TRK-FPA mode. */
+export const formatFcuFlightPathAngle = (degrees: number): string =>
+  `${degrees > 0 ? '+' : degrees < 0 ? '−' : ''}${Math.abs(degrees).toFixed(1)}`;
+
+/** The flight path angle being flown, `null` without a position or when too slow to tell. */
+const actualFlightPathAngle = (position: Position | undefined): number | null =>
+  position
+    ? flightPathAngleOf(feetPerMinute(position.verticalSpeed), knots(position.groundSpeed))
+    : null;
+
 /**
  * What a window's LCD draws for its value: the V/S window writes its hundreds as small "oo"
  * ("+1500" → "+15oo", 0 → "00oo"), as the aircraft's FCU does. Other windows draw their display.
  */
-export function fcuSegmentText(view: Pick<FcuWindowView, 'knob' | 'display' | 'value'>): string {
-  if (view.knob !== 'verticalSpeed' || view.value === null) return view.display;
+export function fcuSegmentText(view: Pick<FcuWindowView, 'label' | 'display' | 'value'>): string {
+  if (view.label !== 'V/S' || view.value === null) return view.display;
   return view.value === 0 ? '00oo' : `${view.display.slice(0, -2)}oo`;
 }
 
 const signed = (value: number) =>
   `${value > 0 ? '+' : value < 0 ? '−' : ''}${String(Math.abs(value))}`;
+
+/** The V/S-FPA window: a vertical speed in HDG-V/S mode, an angle in TRK-FPA mode. */
+function verticalWindow(a: Autoflight, position: Position | undefined): FcuWindowView {
+  const common = {
+    knob: 'verticalSpeed',
+    managed: false,
+    targets: ['fcu.verticalSpeed', 'fcu.flightPathAngle', 'fcu.verticalSpeed.mode'],
+    legends: [
+      { label: 'V/S', active: !a.trkFpa },
+      { label: 'FPA', active: a.trkFpa },
+    ],
+    pushHint: 'LVL OFF',
+    pullHint: 'SEL',
+  } as const;
+  if (a.trkFpa) {
+    const angle = a.selectedFlightPathAngle;
+    const flown = actualFlightPathAngle(position);
+    return {
+      ...common,
+      label: 'FPA',
+      accessibleLabel: 'Selected flight path angle',
+      display: angle === null ? '-----' : formatFcuFlightPathAngle(angle),
+      accessibleValue: angle === null ? 'dashes' : `${formatFcuFlightPathAngle(angle)} degrees`,
+      selected: angle !== null,
+      value: angle,
+      steps: STEPS.flightPathAngle,
+      // Too slow for an angle: dashes, so the line keeps its place.
+      actual: position ? `FPA ${flown === null ? '---' : formatFcuFlightPathAngle(flown)}` : null,
+    };
+  }
+  const speed = a.selectedVerticalSpeed;
+  return {
+    ...common,
+    label: 'V/S',
+    accessibleLabel: 'Selected vertical speed',
+    display: speed === null ? '-----' : formatFcuVerticalSpeed(speed),
+    accessibleValue: speed === null ? 'dashes' : `${signed(speed)} feet per minute`,
+    selected: speed !== null,
+    value: speed,
+    steps: STEPS.verticalSpeed,
+    actual: position ? `V/S ${signed(Math.round(position.verticalSpeed / 100) * 100)}` : null,
+  };
+}
 
 /** The four FCU windows, left to right, from the aircraft's read-back. */
 export function fcuWindows(a: Autoflight, position: Position | undefined): FcuWindowView[] {
@@ -162,31 +218,7 @@ export function fcuWindows(a: Autoflight, position: Position | undefined): FcuWi
       pushHint: 'MNGD',
       pullHint: 'OP',
     },
-    {
-      knob: 'verticalSpeed',
-      label: 'V/S',
-      accessibleLabel: 'Selected vertical speed',
-      display:
-        a.selectedVerticalSpeed === null
-          ? '-----'
-          : formatFcuVerticalSpeed(a.selectedVerticalSpeed),
-      accessibleValue:
-        a.selectedVerticalSpeed === null
-          ? 'dashes'
-          : `${signed(a.selectedVerticalSpeed)} feet per minute`,
-      managed: false,
-      selected: a.selectedVerticalSpeed !== null,
-      value: a.selectedVerticalSpeed,
-      steps: STEPS.verticalSpeed,
-      actual: position ? `V/S ${signed(Math.round(position.verticalSpeed / 100) * 100)}` : null,
-      targets: ['fcu.verticalSpeed', 'fcu.verticalSpeed.mode'],
-      legends: [
-        { label: 'V/S', active: !a.trkFpa },
-        { label: 'FPA', active: a.trkFpa },
-      ],
-      pushHint: 'LVL OFF',
-      pullHint: 'SEL',
-    },
+    verticalWindow(a, position),
   ];
 }
 
@@ -243,6 +275,19 @@ export function stepCommand(
       return { type: 'fcu.setAltitude', altitude: feet(clamp(next, 100, 49_000)) };
     }
     case 'verticalSpeed': {
+      if (a.trkFpa) {
+        const base =
+          pending('fcu.flightPathAngle') ??
+          a.selectedFlightPathAngle ??
+          actualFlightPathAngle(position) ??
+          0;
+        // `+ 0` turns -0 into 0.
+        const next = Math.round((base + delta) * 10) / 10 + 0;
+        return {
+          type: 'fcu.setFlightPathAngle',
+          flightPathAngle: flightPathAngle(clamp(next, -9.9, 9.9)),
+        };
+      }
       const base =
         pending('fcu.verticalSpeed') ??
         a.selectedVerticalSpeed ??
@@ -324,6 +369,7 @@ export function commandValue(command: AircraftCommandDto): number | null {
   if (command.type === 'fcu.setHeading') return command.heading;
   if (command.type === 'fcu.setAltitude') return command.altitude;
   if (command.type === 'fcu.setVerticalSpeed') return command.verticalSpeed;
+  if (command.type === 'fcu.setFlightPathAngle') return command.flightPathAngle;
   return null;
 }
 
