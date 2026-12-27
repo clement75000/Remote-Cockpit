@@ -54,5 +54,7 @@
 | [0021](adr/0021-simulator-cameras.md)                           | Simulator cameras: SimVar commands, views saved per card   |
 | [0022](adr/0022-gpl-3-licence-and-third-party-code.md)          | GPL-3.0 licence; third-party code and licences checked     |
 | [0023](adr/0023-in-app-problem-recording-and-github-reports.md) | Problems recorded in the app, reported as GitHub issues    |
+| [0024](adr/0024-camera-travelling-plans.md)                     | Camera travelling plans, flown by the SimConnect transport |
+| [0025](adr/0025-vnav-path-in-3d.md)                             | VNAV path in 3D: WebGL layer, one vertical scale           |
 
 To add an ADR, copy the structure of an existing one: Status, Context, Decision, Consequences, and the five-lens Rationale table. Number it sequentially and link it here.

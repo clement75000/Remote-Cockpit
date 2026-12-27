@@ -71,7 +71,7 @@ ws.on('event', (msg) => {
 ## 16.4 Zustand stores (small, sliced)
 
 ```
-usePreferencesStore   theme, density, units, mapOrientation       (persisted)
+usePreferencesStore   theme, density, units, mapOrientation, vnavView       (persisted)
 useLayoutStore        lastPageBySection, lastPage, pinned         (persisted, v2)
 useAlertStore         entries (global alert log), listOpen        (memory only)
 useSessionStore       taxiDraft, dismissedSuggestions               (session)

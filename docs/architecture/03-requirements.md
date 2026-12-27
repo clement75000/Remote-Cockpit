@@ -53,6 +53,7 @@
 | FR-NAV-10 | VNAV SHALL show the vertical profile with TOC, TOD, BOD and constraints.                                            | 6   |
 | FR-NAV-11 | VNAV SHALL show current, selected and managed altitude, next constraint and distance to it, and vertical deviation. | 6   |
 | FR-NAV-12 | VNAV descent advisor SHALL show the required V/S or FPA to meet the next constraint.                                | 6   |
+| FR-NAV-13 | VNAV SHALL show the computed path over the map in 3D: altitudes, constraints, and the aircraft's deviation from it. | 6   |
 
 ### 4.3 Workspace 3: Operations / EFB (FR-OPS)
 
