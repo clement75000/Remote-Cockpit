@@ -1,5 +1,5 @@
 import { motionSample, predictPosition, trackVectorEnd } from '@remote-cockpit/maps';
-import type { GeoPoint } from '@remote-cockpit/domain';
+import type { Feet, GeoPoint } from '@remote-cockpit/domain';
 import { mapBearing, type MapOrientation } from './map-camera';
 import type { OwnshipFrame } from './map-redraw';
 
@@ -9,6 +9,8 @@ export interface MapSample {
   readonly track: number;
   readonly groundSpeed: number;
   readonly onGround: boolean;
+  /** What the altimeter reads, as VNAV compares it with the path; `null` when unknown. */
+  readonly altitudeFt: Feet | null;
   /** Client time (ms) the sample arrived: dead reckoning starts from here. */
   readonly receivedAt: number;
 }
@@ -29,5 +31,6 @@ export function ownshipFrame(
     heading: sample.heading,
     bearing: mapBearing(view.orientation, sample.track),
     follow: view.follow,
+    altitudeFt: sample.altitudeFt,
   };
 }

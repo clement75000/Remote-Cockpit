@@ -2,7 +2,7 @@ import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl';
 import { routeStart, type FlightPlan, type GeoPoint } from '@remote-cockpit/domain';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import { labelImage } from './airport-layers';
-import { VECTOR_LEGS } from './flight-plan-format';
+import { isVectorLeg } from './flight-plan-format';
 
 /**
  * Flight plan on the moving map (FR-NAV-09), as on a navigation display: the route in the active
@@ -58,7 +58,6 @@ const stateOf = (plan: FlightPlan, index: number, active: number | null): LegSta
   if (active === null) return 'ahead';
   return index < active ? 'flown' : index === active ? 'active' : 'ahead';
 };
-const isVector = (legType: string | null): boolean => legType !== null && VECTOR_LEGS.has(legType);
 
 export function flightPlanFeatures(
   plan: FlightPlan | null,
@@ -71,7 +70,7 @@ export function flightPlanFeatures(
   plan.legs.forEach((leg, index) => {
     // No line across a discontinuity, nor for a vector leg (it has no defined end).
     const broken = plan.legs[index - 1]?.discontinuityAfter === true;
-    if (!broken && !isVector(leg.legType))
+    if (!broken && !isVectorLeg(leg.legType))
       collection.features.push({
         type: 'Feature',
         properties: { layer: 'leg', state: stateOf(plan, index, activeLegIndex) },
@@ -81,7 +80,7 @@ export function flightPlanFeatures(
   });
   // Waypoints after the legs, so labels draw above every line.
   plan.legs.forEach((leg, index) => {
-    if (isVector(leg.legType)) return;
+    if (isVectorLeg(leg.legType)) return;
     collection.features.push({
       type: 'Feature',
       properties: {
@@ -135,7 +134,8 @@ const byState = <T extends number | string>(
   ahead: T,
 ): ExpressionSpecification => ['match', ['get', 'state'], 'flown', flown, 'active', active, ahead];
 
-export function flightPlanLayers(built: BuiltTheme): LayerSpecification[] {
+/** `idents: false` leaves the names of the points to the caller's own overlay (3D view). */
+export function flightPlanLayers(built: BuiltTheme, idents = true): LayerSpecification[] {
   const { theme, definition } = built;
   const source = FLIGHT_PLAN_SOURCE;
   return [
@@ -177,6 +177,7 @@ export function flightPlanLayers(built: BuiltTheme): LayerSpecification[] {
       source,
       filter: ['all', is('waypoint'), ['!=', ['get', 'state'], 'flown'], notMissed],
       layout: {
+        visibility: idents ? 'visible' : 'none',
         'icon-image': labelImage('waypoint', definition.id),
         'icon-offset': [0, -14],
         'icon-allow-overlap': false,
@@ -200,6 +201,7 @@ export function flightPlanLayers(built: BuiltTheme): LayerSpecification[] {
       source,
       filter: is('marker'),
       layout: {
+        visibility: idents ? 'visible' : 'none',
         'icon-image': labelImage('waypoint', definition.id),
         'icon-offset': [0, 14],
         'icon-allow-overlap': true,

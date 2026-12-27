@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CustomLayerInterface } from 'maplibre-gl';
-import { geoPoint, type GeoPoint } from '@remote-cockpit/domain';
+import { feet, geoPoint, type GeoPoint } from '@remote-cockpit/domain';
 import { resolveTheme } from '@remote-cockpit/ui';
 import { startFollowLoop } from '../map/follow-loop';
-import { keepLayersOnTop, type MapOverlay } from '../map/map-extension';
+import { keepLayersOnTop, type FollowCamera, type MapOverlay } from '../map/map-extension';
 import { cameraOptions, pitchOptions, readCamera } from '../map/map-options';
 import type { MapViewProps } from '../map/map-view-props';
 import { detectUserMoves } from '../map/user-moved';
@@ -23,6 +23,7 @@ const parked: MapSample = {
   track: 271,
   groundSpeed: 0,
   onGround: true,
+  altitudeFt: feet(392),
   receivedAt: 1_000,
 };
 
@@ -188,7 +189,10 @@ describe('follow loop', () => {
     vi.useRealTimers();
   });
 
-  function setUp(props: Partial<typeof base>) {
+  function setUp(
+    props: Partial<typeof base>,
+    extra: { camera?: FollowCamera; outdated?: () => boolean } = {},
+  ) {
     const latest = { current: { ...base, ...props } };
     const { on, fire } = listeners();
     const jumpTo = vi.fn().mockImplementation(() => {
@@ -200,10 +204,13 @@ describe('follow loop', () => {
       x: lon * 100_000,
       y: -lat * 100_000,
     }));
-    const loop = startFollowLoop({ on, project, jumpTo, getSource: vi.fn() }, latest, {
-      draw,
-      remove,
-    });
+    const { camera, ...overlay } = extra;
+    const loop = startFollowLoop(
+      { on, project, jumpTo, getSource: vi.fn() },
+      latest,
+      { draw, remove, ...overlay },
+      camera,
+    );
     return { latest, jumpTo, draw, remove, loop, tick: () => vi.advanceTimersByTime(500) };
   }
 
@@ -252,6 +259,33 @@ describe('follow loop', () => {
     for (let i = 0; i < 4; i += 1) tick();
     expect(draw).toHaveBeenCalledOnce();
     expect(draw.mock.lastCall?.[0].aircraft).toBeNull();
+  });
+
+  it("leaves the camera to a 3D view's own, which also sees a climb", () => {
+    const step = vi.fn<FollowCamera['step']>().mockReturnValue({ pitch: 60 });
+    const camera = { bearing: () => 42, step, pixelsPerFoot: () => 0.1 };
+    const { latest, jumpTo, tick } = setUp({ sample: parked }, { camera });
+    tick();
+    expect(step).toHaveBeenLastCalledWith(expect.objectContaining({ bearing: 42 }), true);
+    expect(jumpTo).toHaveBeenLastCalledWith({ pitch: 60 });
+    tick();
+    expect(step).toHaveBeenCalledOnce();
+    latest.current = { ...latest.current, sample: { ...parked, altitudeFt: feet(500) } };
+    tick();
+    expect(step).toHaveBeenLastCalledWith(expect.objectContaining({ altitudeFt: 500 }), false);
+  });
+
+  it('redraws an outdated overlay without a map frame', () => {
+    const outdated = vi.fn().mockReturnValue(false);
+    const { jumpTo, draw, tick } = setUp({ sample: parked }, { outdated });
+    tick();
+    tick();
+    expect(draw).toHaveBeenCalledOnce();
+    outdated.mockReturnValueOnce(true);
+    tick();
+    tick();
+    expect(draw).toHaveBeenCalledTimes(2);
+    expect(jumpTo).toHaveBeenCalledOnce();
   });
 
   it('stops: no more frames, overlay removed', () => {

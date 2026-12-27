@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { geoPoint, type GeoPoint } from '@remote-cockpit/domain';
+import { feet, geoPoint, type GeoPoint } from '@remote-cockpit/domain';
 import { looksTheSame, turnBetween, type OwnshipFrame, type Project } from '../models/map-redraw';
 
 const point = (lat: number, lon: number): GeoPoint => {
@@ -17,6 +17,7 @@ const frame: OwnshipFrame = {
   heading: 90,
   bearing: 0,
   follow: true,
+  altitudeFt: feet(3_000),
 };
 
 describe('moving map redraw', () => {
@@ -44,6 +45,13 @@ describe('moving map redraw', () => {
     expect(looksTheSame(project, { ...frame, bearing: 359.9 }, { ...frame, bearing: 0.1 })).toBe(
       true,
     );
+  });
+
+  it('draws a climb only on a map that shows altitude, once it is two pixels high', () => {
+    const higher = { ...frame, altitudeFt: feet(3_100) };
+    expect(looksTheSame(project, frame, higher)).toBe(true);
+    expect(looksTheSame(project, frame, higher, 0.01)).toBe(true);
+    expect(looksTheSame(project, frame, higher, 0.02)).toBe(false);
   });
 
   it('draws when follow is switched', () => {
