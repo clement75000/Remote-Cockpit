@@ -7,10 +7,12 @@ export interface MapCamera {
   readonly center: GeoPoint;
   readonly zoom: number;
   readonly bearing: number;
+  /** Tilt from straight down, in degrees; always 0 on the flat maps. */
+  readonly pitch: number;
 }
 
-/** Each page with a moving map remembers its own view (Flight › MAP, Airport › TAXI). */
-export type MapViewId = 'map' | 'taxi';
+/** Each page with a moving map remembers its own view (Flight › MAP, Airport › TAXI, Flight › VNAV). */
+export type MapViewId = 'map' | 'taxi' | 'vnav';
 
 export interface MapViewMemory {
   readonly camera: MapCamera | null;
@@ -33,6 +35,7 @@ interface MapViewState {
 export const INITIAL_MAP_VIEWS: MapViewState['views'] = {
   map: INITIAL_MAP_VIEW,
   taxi: INITIAL_MAP_VIEW,
+  vnav: INITIAL_MAP_VIEW,
 };
 
 export const useMapViewStore = create<MapViewState>()((set) => ({

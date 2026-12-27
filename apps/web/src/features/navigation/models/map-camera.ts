@@ -1,3 +1,4 @@
+import type { GeoPoint } from '@remote-cockpit/domain';
 import type { MapOrientationPreference } from '../../../shared/state/preferences-store';
 
 /** Map orientation, as on a navigation display. Persisted as a preference. */
@@ -12,6 +13,31 @@ export const FOLLOW_ZOOM_GROUND = 15.5;
 export const FOLLOW_ZOOM_AIRBORNE = 11;
 export const followZoom = (onGround: boolean): number =>
   onGround ? FOLLOW_ZOOM_GROUND : FOLLOW_ZOOM_AIRBORNE;
+
+/**
+ * Tilt limit of a 3D view, in degrees. Beyond it the horizon nears the screen and MapLibre loads
+ * far more tiles.
+ */
+export const MAX_PITCH_3D = 60;
+
+/**
+ * One camera step of follow mode: over the aircraft, turned to the orientation. The tilt is left
+ * out, so the map keeps the pilot's own; so is the zoom when `zoom` is `null`.
+ */
+export function followStep(
+  to: { readonly position: GeoPoint; readonly bearing: number },
+  zoom: number | null,
+): {
+  readonly center: [number, number];
+  readonly bearing: number;
+  readonly zoom?: number;
+} {
+  return {
+    center: [to.position.lon, to.position.lat],
+    bearing: to.bearing,
+    ...(zoom === null ? {} : { zoom }),
+  };
+}
 
 /**
  * Whether the camera follows the aircraft. Following stops as soon as the pilot pans or
