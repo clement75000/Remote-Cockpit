@@ -14,6 +14,7 @@ flowchart TB
   wx[Weather<br/>aviationweather.gov]
   simbrief[SimBrief]
   osm[OpenStreetMap / OpenAIP]
+  dem[Terrain Tiles<br/>Amazon S3]
   pilot -- HTTPS / WebSocket --> rc
   rc -- REST/WS --> sb
   rc -- SimConnect + WASM --> msfs
@@ -22,6 +23,7 @@ flowchart TB
   rc --> wx
   rc --> simbrief
   rc --> osm
+  rc --> dem
 ```
 
 ## 7.2 C4 Level 2: Containers

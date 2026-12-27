@@ -233,6 +233,7 @@ The situation at a glance: an aircraft state card (IAS, ALT with ▲/▼ trend, 
 - **VNAV**: advisory vertical profile. An advice banner, readouts (deviation, distances to TOC/TOD/BOD, required V/S), a side view with your aircraft and the FMS T/D for comparison, and the constraints with predicted altitudes.
   - **3D** replaces the side view with the path over a tilted map; **PROFILE** goes back. The purple ribbon is the computed path, and the magenta line on the ground is the route. The line from your aircraft to the path is your deviation. ▽ is a ceiling, △ a floor, and amber means the profile does not meet the constraint.
   - **BEHIND**, **SIDE** and **TOP** choose the view and return to the aircraft. You can also drag, zoom and tilt the map by hand; **RECENTER** follows the aircraft again.
+  - **TERRAIN** shows the real shape of the ground, and is on at first. Tap it for a flat map: this is quicker to draw and downloads less. The app remembers your choice. The shading is only light and shade: it does not warn you of terrain, and **TERRAIN NOT FOR CLEARANCE** means just that. Mountains hide the parts of the path behind them; turn the view, or switch the terrain off, to see them.
   - **VERT ×5** means that heights are drawn five times taller than they are. The scale changes with the zoom.
 - **MAP**: moving map. The layer button toggles Base map, Airport diagram, Airport labels, Flight plan, Taxi route, Traffic, VATSIM traffic, ATC coverage, Track vector and Range rings. Buttons zoom in and out, recentre on the aircraft and switch **TRK UP** / **N UP**. Traffic labels read like TCAS: `AFR1234 +05↑`.
 
@@ -309,20 +310,21 @@ Open Settings from the gear key at the right of the status strip. Preferences ar
 
 ### Common problems
 
-| Symptom                                              | Likely cause                                   | Fix                                                                                                                           |
-| ---------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Tablet cannot open the page                          | Not reachable from the network, or firewall    | In App Installer, turn on **Reachable from other devices** and fix the **Windows Firewall** prerequisite. Use the same Wi-Fi. |
-| Pairing code rejected                                | Mistyped code                                  | Re-read the 6 digits on App Installer's **Home** page                                                                         |
-| Server stops right after Start                       | Port in use, or a startup error                | Click **Open logs**; try another **Port** in the app settings                                                                 |
-| Connection light shows disconnected                  | MSFS not running, or no flight loaded          | Load a flight in MSFS; the server reconnects on its own                                                                       |
-| Connection shows degraded, MCDU/OFP features missing | SimBridge not running                          | **Start SimBridge** from the Prerequisites tab                                                                                |
-| F-PLN says "FMS link: Developer Mode off"            | MSFS Developer Mode is off                     | Turn it on to follow the MCDU, or load from SimBrief / `.pln`                                                                 |
-| F-PLN empty though you imported a plan               | The app follows the MCDU, which is still empty | Enter the plan in the MCDU (INIT / F-PLN)                                                                                     |
-| A press shows "failed"                               | The aircraft did not respond within 1 s        | Press again; if it keeps failing, check **Settings › DIAG**                                                                   |
-| Overhead switches or ECAM keys do nothing            | MobiFlight WASM module missing or outdated     | **Install** / **Update** it from the Prerequisites tab, then restart MSFS                                                     |
-| Amber `---` and ⚠ STALE                              | Data stopped updating                          | Check the Wi-Fi link and that the server still reads **Running**                                                              |
-| No airport diagram                                   | OpenStreetMap unreachable                      | Check the PC's internet access; an airport is kept once it has loaded                                                         |
-| SimBrief load fails                                  | Wrong username or pilot ID                     | Correct it in **Settings › PREFS › Pilot identity**                                                                           |
+| Symptom                                              | Likely cause                                     | Fix                                                                                                                           |
+| ---------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Tablet cannot open the page                          | Not reachable from the network, or firewall      | In App Installer, turn on **Reachable from other devices** and fix the **Windows Firewall** prerequisite. Use the same Wi-Fi. |
+| Pairing code rejected                                | Mistyped code                                    | Re-read the 6 digits on App Installer's **Home** page                                                                         |
+| Server stops right after Start                       | Port in use, or a startup error                  | Click **Open logs**; try another **Port** in the app settings                                                                 |
+| Connection light shows disconnected                  | MSFS not running, or no flight loaded            | Load a flight in MSFS; the server reconnects on its own                                                                       |
+| Connection shows degraded, MCDU/OFP features missing | SimBridge not running                            | **Start SimBridge** from the Prerequisites tab                                                                                |
+| F-PLN says "FMS link: Developer Mode off"            | MSFS Developer Mode is off                       | Turn it on to follow the MCDU, or load from SimBrief / `.pln`                                                                 |
+| F-PLN empty though you imported a plan               | The app follows the MCDU, which is still empty   | Enter the plan in the MCDU (INIT / F-PLN)                                                                                     |
+| A press shows "failed"                               | The aircraft did not respond within 1 s          | Press again; if it keeps failing, check **Settings › DIAG**                                                                   |
+| Overhead switches or ECAM keys do nothing            | MobiFlight WASM module missing or outdated       | **Install** / **Update** it from the Prerequisites tab, then restart MSFS                                                     |
+| Amber `---` and ⚠ STALE                              | Data stopped updating                            | Check the Wi-Fi link and that the server still reads **Running**                                                              |
+| No airport diagram                                   | OpenStreetMap unreachable                        | Check the PC's internet access; an airport is kept once it has loaded                                                         |
+| The ground stays flat in VNAV 3D                     | Terrain tiles unreachable, or **TERRAIN** is off | Check the internet access of the tablet, which loads them itself; move or zoom the map after 30 seconds                       |
+| SimBrief load fails                                  | Wrong username or pilot ID                       | Correct it in **Settings › PREFS › Pilot identity**                                                                           |
 
 ### Reporting a problem
 

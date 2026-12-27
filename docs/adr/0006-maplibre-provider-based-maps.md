@@ -25,6 +25,7 @@ The app needs a moving map and geo-referenced airport diagrams from interchangea
   - The source reaches clients through `GET /api/v1/map/sources`, so the web app never hard-codes a provider.
   - Providers live in `@remote-cockpit/maps/providers`, which only `apps/api` may import (lint-enforced).
 - **OpenStreetMap tile usage policy.** Attribution is always shown. Automated tests run with `RC_MAP_TILES=none` and never request OSM tiles. Heavy use must switch to `custom`.
+- **Terrain for the 3D view** (added with [ADR-0025](0025-vnav-path-in-3d.md)). `RC_MAP_TERRAIN=terrarium|custom|none` chooses the elevation tiles in the same way, in the same response. Automated tests run with `RC_MAP_TERRAIN=none`, or with tiles of their own.
 - **Theme-driven map.**
   - Background, track vector and own-ship colours come from the active theme.
   - Raster toning (brightness cap, saturation, contrast) is part of each `ThemeDefinition` (ADR-0009), so Night dims and desaturates the base map.

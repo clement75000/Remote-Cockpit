@@ -81,18 +81,20 @@ These are low-fidelity ASCII wireframes. They define layout and hierarchy, not f
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-`PROFILE | 3D` in the heading replaces the side view with the path over a tilted map ([ADR-0025](../adr/0025-vnav-path-in-3d.md)). The readouts above and the constraint table below stay.
+`PROFILE | 3D` in the heading replaces the side view with the path over a tilted map ([ADR-0025](../adr/0025-vnav-path-in-3d.md)). The readouts above and the constraint table below stay. `TERRAIN` switches between the real shape of the ground and a flat map.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ VERT ×5 ADVISORY                                                            │
+│ TERRAIN NOT FOR CLEARANCE                                                   │
 │   ○ T/D FL350                                                               │
 │ ━━┿━━━━━╲                                                                   │
 │ ░░│░░░░░░╲  +350 ft HIGH                                                    │
 │ ░░│░░░░░░░╲━━ ✈ ━╲          KERAX FL110                            [BEHIND] │
 │ ░░│░░░░░░░░░░ ┆ ░░╲━━━━━━━━━━━━━ ▽ ━━━╲     ○ BOD 3000             [ SIDE ] │
 │ ──┴────────── ┴ ──────────────── ┴ ────╲━━━━┿━━━                   [ TOP  ] │
-│               route on the ground (magenta)                          [+] [−]│
+│               route on the ground (magenta)                       [TERRAIN] │
+│                                                                    [+] [−]  │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
