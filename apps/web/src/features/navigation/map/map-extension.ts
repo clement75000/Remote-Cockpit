@@ -1,3 +1,4 @@
+import type { CustomLayerInterface, Map as MapLibreMap } from 'maplibre-gl';
 import type { BuiltTheme } from '@remote-cockpit/ui';
 import type { MapLayerVisibility } from '../models/map-layers';
 import type { OwnshipFrame } from '../models/map-redraw';
@@ -17,4 +18,34 @@ export interface OverlayScene {
 export interface MapOverlay {
   draw(scene: OverlayScene): void;
   remove(): void;
+}
+
+export interface MapAdditions {
+  /** Drawn above every layer of the style, in this order. */
+  readonly layers: readonly CustomLayerInterface[];
+  /** Replaces the flat own-ship, track vector and range rings (`createFlatOverlay`). */
+  readonly overlay: MapOverlay;
+}
+
+/** What a page adds to its map: see `MapViewProps.extend`. */
+export type MapExtension = (map: MapLibreMap) => MapAdditions;
+
+/** The part of the map that places layers (tests supply a fake). */
+export type LayerHost = Pick<
+  MapLibreMap,
+  'on' | 'getLayer' | 'addLayer' | 'moveLayer' | 'getLayersOrder'
+>;
+
+/**
+ * Keeps custom layers on the map, above the style's layers. They are not part of the style: a
+ * restyle that MapLibre can diff keeps them but may add layers above them, and one that it cannot
+ * (or a restored WebGL context) drops them. 'style.load' follows both, and the first load.
+ */
+export function keepLayersOnTop(map: LayerHost, layers: readonly CustomLayerInterface[]): void {
+  map.on('style.load', () => {
+    for (const layer of layers) if (!map.getLayer(layer.id)) map.addLayer(layer);
+    const top = map.getLayersOrder().slice(-layers.length);
+    if (layers.every((layer, i) => layer.id === top[i])) return;
+    for (const layer of layers) map.moveLayer(layer.id);
+  });
 }

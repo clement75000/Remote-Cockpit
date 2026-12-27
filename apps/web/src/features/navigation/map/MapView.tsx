@@ -5,6 +5,7 @@ import { BASEMAP_SOURCE } from '../models/map-style';
 import { canUseWebGL, createMap } from './create-map';
 import { createFlatOverlay } from './flat-overlay';
 import { startFollowLoop, type FollowLoop } from './follow-loop';
+import { keepLayersOnTop } from './map-extension';
 import { readCamera } from './map-options';
 import type { MapViewProps } from './map-view-props';
 import { useMapViewStyles } from './map-view-styles';
@@ -17,7 +18,7 @@ export type { MapViewHandle, MapViewProps } from './map-view-props';
 
 /**
  * The only component that talks to MapLibre (ADR-0006). Imperative by necessity, kept small: the
- * modules beside it each hold one part.
+ * modules beside it each hold one part, and a page adds its own drawing through `extend`.
  */
 export function MapView({ ref, ...props }: MapViewProps) {
   const styles = useMapViewStyles();
@@ -63,7 +64,9 @@ export function MapView({ ref, ...props }: MapViewProps) {
       if ('sourceId' in event && event.sourceId === BASEMAP_SOURCE)
         latest.current.onBaseMapError?.();
     });
-    const loop = startFollowLoop(map, latest, createFlatOverlay(map));
+    const additions = latest.current.extend?.(map);
+    if (additions) keepLayersOnTop(map, additions.layers);
+    const loop = startFollowLoop(map, latest, additions?.overlay ?? createFlatOverlay(map));
     loopRef.current = loop;
 
     return () => {

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CustomLayerInterface } from 'maplibre-gl';
 import { geoPoint, type GeoPoint } from '@remote-cockpit/domain';
 import { resolveTheme } from '@remote-cockpit/ui';
 import { startFollowLoop } from '../map/follow-loop';
-import type { MapOverlay } from '../map/map-extension';
+import { keepLayersOnTop, type MapOverlay } from '../map/map-extension';
 import { cameraOptions, pitchOptions, readCamera } from '../map/map-options';
 import type { MapViewProps } from '../map/map-view-props';
 import { detectUserMoves } from '../map/user-moved';
@@ -117,6 +118,46 @@ describe('user moves', () => {
     canvas.dispatchEvent(pointer('pointerdown', 100));
     canvas.dispatchEvent(pointer('pointermove', 200));
     expect(onUserMoved).not.toHaveBeenCalled();
+  });
+});
+
+describe('custom layers', () => {
+  const layer = (id: string): CustomLayerInterface => ({ id, type: 'custom', render: vi.fn() });
+
+  function setUp(order: string[]) {
+    const { on, fire } = listeners();
+    const map = {
+      on,
+      getLayer: vi.fn().mockImplementation((id: string) => order.includes(id)),
+      addLayer: vi.fn().mockImplementation(({ id }: { id: string }) => order.push(id)),
+      moveLayer: vi.fn().mockImplementation((id: string) => {
+        order.splice(order.indexOf(id), 1);
+        order.push(id);
+      }),
+      getLayersOrder: () => order,
+    };
+    keepLayersOnTop(map, [layer('curtain'), layer('gates')]);
+    return { map, load: () => fire('style.load') };
+  }
+
+  it('adds them above the style, and again after a rebuild dropped them', () => {
+    const order = ['background', 'route'];
+    const { load } = setUp(order);
+    load();
+    expect(order).toEqual(['background', 'route', 'curtain', 'gates']);
+    order.splice(0, order.length, 'background');
+    load();
+    expect(order).toEqual(['background', 'curtain', 'gates']);
+  });
+
+  it('lifts them back over layers a restyle added, and otherwise leaves the order alone', () => {
+    const order = ['background', 'curtain', 'gates', 'traffic'];
+    const { map, load } = setUp(order);
+    load();
+    expect(order).toEqual(['background', 'traffic', 'curtain', 'gates']);
+    map.moveLayer.mockClear();
+    load();
+    expect(map.moveLayer).not.toHaveBeenCalled();
   });
 });
 

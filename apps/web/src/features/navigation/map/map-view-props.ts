@@ -8,6 +8,7 @@ import type { MapLayerVisibility } from '../models/map-layers';
 import type { MapContent } from '../models/map-style';
 import type { MapSample } from '../models/ownship-frame';
 import type { MapCamera } from '../state/map-view-store';
+import type { MapExtension } from './map-extension';
 
 export interface MapViewHandle {
   zoomIn(): void;
@@ -48,6 +49,11 @@ export interface MapViewProps extends MapStyleInputs {
    * the map is created. By default the map stays flat and gestures only pan, zoom and rotate it.
    */
   readonly maxPitch?: number;
+  /**
+   * Adds WebGL layers to the map and takes over the drawing above it. Called once, when the map is
+   * created: what it draws may change later through the page's own reference to it.
+   */
+  readonly extend?: MapExtension;
   /** The camera came to rest (pilot gesture, zoom key or follow step): remember it. */
   readonly onCameraChange: (camera: MapCamera) => void;
   /** The pilot panned or rotated the map: stop following. */
