@@ -12,6 +12,17 @@ export const mapTileSourceDtoSchema = z.object({
 });
 export type MapTileSourceDto = z.infer<typeof mapTileSourceDtoSchema>;
 
+export const mapTerrainSourceDtoSchema = mapTileSourceDtoSchema.extend({
+  kind: z.literal('raster-dem'),
+  /** How a pixel's colour holds the height. */
+  encoding: z.enum(['terrarium', 'mapbox']),
+});
+export type MapTerrainSourceDto = z.infer<typeof mapTerrainSourceDtoSchema>;
+
 /** `GET /api/v1/map/sources`: base maps configured on the server. Empty = no base map. */
-export const mapSourcesResponseSchema = z.object({ sources: z.array(mapTileSourceDtoSchema) });
+export const mapSourcesResponseSchema = z.object({
+  sources: z.array(mapTileSourceDtoSchema),
+  /** Ground heights for the 3D view; `null` (also from a server that has none to say) = flat. */
+  terrain: mapTerrainSourceDtoSchema.nullable().default(null),
+});
 export type MapSourcesResponse = z.infer<typeof mapSourcesResponseSchema>;

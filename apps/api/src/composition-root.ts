@@ -90,7 +90,7 @@ import { healthRoutes } from './http/health.routes';
 import { diagnosticsRoutes } from './http/diagnostics.routes';
 import { DiagnosticsRecorder, type RecorderLimits } from './diagnostics/diagnostics-recorder';
 import { LogTee, type LogDestination } from './diagnostics/log-tee';
-import { mapRoutes, resolveMapSources } from './http/map.routes';
+import { mapRoutes, resolveMapSources, resolveMapTerrain } from './http/map.routes';
 import { pairingRoutes } from './http/pairing.routes';
 import { requireDevice } from './http/auth';
 import { registerWebApp } from './http/web-app';
@@ -508,7 +508,10 @@ export async function composeApp(
       await paired.register(commandRoutes, { commands });
       await paired.register(weightBalanceRoutes, { aircraftState });
       await paired.register(performanceRoutes, { aircraftState });
-      await paired.register(mapRoutes, { sources: resolveMapSources(config.mapTiles) });
+      await paired.register(mapRoutes, {
+        sources: resolveMapSources(config.mapTiles),
+        terrain: resolveMapTerrain(config.mapTerrain),
+      });
       await paired.register(airportRoutes, { airports });
       await paired.register(flightPlanRoutes, { flightPlans });
       await paired.register(vnavRoutes, { vnav });

@@ -57,6 +57,8 @@ export default defineConfig({
         RC_LOG_LEVEL: 'warn',
         // Never load OpenStreetMap tiles from automated tests (OSM tile usage policy).
         RC_MAP_TILES: 'none',
+        // Nor elevation tiles: the terrain test serves its own.
+        RC_MAP_TERRAIN: 'none',
         // Ground-only mock loop: the taxi assistant flow is then reachable at any time.
         RC_MOCK_SCENARIO: 'ground',
         // The script runs 3× faster: the taxi flow reaches the holding point sooner.

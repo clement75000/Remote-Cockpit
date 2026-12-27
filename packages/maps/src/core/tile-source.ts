@@ -2,10 +2,23 @@
  * Base-map tile source (ADR-0006). Providers produce these; the renderer only consumes them, so
  * swapping OpenStreetMap for a self-hosted, offline or commercial source is a configuration change.
  */
-export interface MapTileSource {
+export interface MapTileSource extends TileSet {
+  readonly kind: 'raster';
+}
+
+/** How the red, green and blue of a pixel hold its height. */
+export type TerrainEncoding = 'terrarium' | 'mapbox';
+
+/** Heights of the ground as image tiles, for the 3D view (ADR-0025). */
+export interface MapTerrainSource extends TileSet {
+  readonly kind: 'raster-dem';
+  readonly encoding: TerrainEncoding;
+}
+
+/** Tiles of either kind. */
+interface TileSet {
   readonly id: string;
   readonly name: string;
-  readonly kind: 'raster';
   /** URL templates with `{z}`, `{x}`, `{y}` placeholders. */
   readonly tiles: readonly string[];
   readonly tileSize: 256 | 512;
