@@ -85,7 +85,7 @@ Flight plan imports answer `404 SIMBRIEF_PILOT_NOT_FOUND`, `503 FLIGHT_PLAN_SOUR
 - Answers:
   - `202 { commandId, status: 'pending' }` once the command is sent. The outcome follows on the `commands` channel and on `GET /commands/:id`.
   - `400 INVALID_COMMAND` when the body does not parse (unknown type, extra writes, NaN).
-  - `422` with the rule's code when the domain refuses the command: `FCU_ALT_OUT_OF_RANGE`, `INVALID_FREQUENCY`, `NOT_STOPPED_ON_GROUND`, `DOOR_MOVING`, `APU_MASTER_OFF`, `SPEED_MODE_MISMATCH`, `UNSUPPORTED_BY_AIRCRAFT` or `GUARD_CONFIRMATION_REQUIRED`. The `detail` field is a sentence for the pilot.
+  - `422` with the rule's code when the domain refuses the command: `FCU_ALT_OUT_OF_RANGE`, `INVALID_FREQUENCY`, `NOT_STOPPED_ON_GROUND`, `DOOR_MOVING`, `APU_MASTER_OFF`, `SPEED_MODE_MISMATCH`, `VERTICAL_MODE_MISMATCH`, `UNSUPPORTED_BY_AIRCRAFT` or `GUARD_CONFIRMATION_REQUIRED`. The `detail` field is a sentence for the pilot.
   - `409` with `NOT_CONNECTED`, `NO_AIRCRAFT` or `NO_AIRCRAFT_STATE` while the simulator is not ready.
   - `503 SIMULATOR_UNAVAILABLE` without a provider.
 - **Camera travelling plans** ([ADR-0024](../adr/0024-camera-travelling-plans.md)): `camera.travel { plan, holdSec? }` starts a cinematic camera move from a fixed catalogue, and `camera.stopTravel` ends it and gives the pilot's view back. `holdSec` (2 to 30) sets how long each shot is held in plans of held shots (Fixed cuts, Seats & windows, Exterior cams); other plans ignore it. Their rule codes are `UNKNOWN_TRAVEL_PLAN`, `TRAVEL_HOLD_OUT_OF_RANGE`, `TRAVEL_PLAN_NOT_NOW` (the plan does not fit what the aircraft is doing, or the aircraft lacks the views it needs) and `NO_TRAVEL_RUNNING`.

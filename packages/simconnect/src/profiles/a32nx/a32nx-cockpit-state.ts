@@ -2,6 +2,7 @@ import {
   degreesMagnetic,
   feet,
   feetPerMinute,
+  flightPathAngle,
   hectopascals,
   kilohertz,
   knots,
@@ -291,6 +292,8 @@ export const A32NX_COCKPIT_VARIABLES = [
   ['altitudeManaged', lvar('A32NX_FCU_ALT_MANAGED')],
   ['altitudeManagedAfs', lvar('A32NX_FCU_AFS_DISPLAY_LVL_CH_MANAGED')],
   ['vsSelected', lvar('A32NX_AUTOPILOT_VS_SELECTED')],
+  // Degrees; to confirm in the simulator (#159).
+  ['fpaSelected', lvar('A32NX_AUTOPILOT_FPA_SELECTED')],
   ['vsDashes', lvar('A32NX_FCU_VS_MANAGED')],
   ['vsDashesAfs', lvar('A32NX_FCU_AFS_DISPLAY_VS_FPA_DASHES')],
   ['ap1', lvar('A32NX_AUTOPILOT_1_ACTIVE')],
@@ -878,6 +881,7 @@ export function toA32nxCockpitState(
     on(deprecated) || on(documented);
   const inMach = either('speedInMach', 'machModeAfs');
   const speedShown = !either('speedDashes', 'speedDashesAfs');
+  const verticalShown = !either('vsDashes', 'vsDashesAfs');
   const altitude = v('altitudeDisplay') > 0 ? v('altitudeDisplay') : v('altitudeSelected');
   const onOff = (key: VariableKey) => (on(key) ? 'on' : 'off');
   const khz = (key: VariableKey) => kilohertz(Math.round(v(key)));
@@ -894,9 +898,12 @@ export function toA32nxCockpitState(
       headingManaged: either('headingDot', 'headingDotAfs'),
       selectedAltitude: feet(Math.round(altitude)),
       altitudeManaged: either('altitudeManaged', 'altitudeManagedAfs'),
-      selectedVerticalSpeed: either('vsDashes', 'vsDashesAfs')
-        ? null
-        : feetPerMinute(Math.round(v('vsSelected'))),
+      selectedVerticalSpeed:
+        verticalShown && !on('trkFpa') ? feetPerMinute(Math.round(v('vsSelected'))) : null,
+      selectedFlightPathAngle:
+        verticalShown && on('trkFpa')
+          ? flightPathAngle(Math.round(v('fpaSelected') * 10) / 10)
+          : null,
       ap1: either('ap1', 'ap1Light'),
       ap2: either('ap2', 'ap2Light'),
       autothrust,

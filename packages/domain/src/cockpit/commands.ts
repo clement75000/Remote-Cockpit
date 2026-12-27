@@ -31,6 +31,7 @@ import type {
   FlapsPosition,
   LeverAngle,
   TrimAngle,
+  FlightPathAngle,
   EngineModeSelector,
   EngineNumber,
   FireAgentId,
@@ -80,6 +81,8 @@ export type AircraftCommand =
   | { readonly type: 'fcu.setHeading'; readonly heading: DegreesMagnetic }
   | { readonly type: 'fcu.setAltitude'; readonly altitude: Feet }
   | { readonly type: 'fcu.setVerticalSpeed'; readonly verticalSpeed: FeetPerMinute }
+  /** The V/S-FPA window in TRK-FPA mode. */
+  | { readonly type: 'fcu.setFlightPathAngle'; readonly flightPathAngle: FlightPathAngle }
   /** Push = managed (or level off, for V/S). */
   | { readonly type: 'fcu.push'; readonly knob: FcuKnob }
   /** Pull = selected. */
@@ -250,6 +253,8 @@ export function commandTarget(command: AircraftCommand): string {
       return 'fcu.altitude';
     case 'fcu.setVerticalSpeed':
       return 'fcu.verticalSpeed';
+    case 'fcu.setFlightPathAngle':
+      return 'fcu.flightPathAngle';
     case 'fcu.push':
     case 'fcu.pull':
       return `fcu.${command.knob}.mode`;
@@ -413,6 +418,7 @@ export function requiredCapability(command: AircraftCommand): Capability {
     case 'fcu.setHeading':
     case 'fcu.setAltitude':
     case 'fcu.setVerticalSpeed':
+    case 'fcu.setFlightPathAngle':
     case 'fcu.push':
     case 'fcu.pull':
       return 'fcu';

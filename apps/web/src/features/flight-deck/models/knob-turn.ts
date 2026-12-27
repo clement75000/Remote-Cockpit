@@ -3,9 +3,10 @@ import { splitSteps, type FcuWindowView } from './fcu';
 /**
  * Turning an FCU knob with a finger (docs/architecture/17 §8.2.1, rotary gesture): a vertical
  * drag on the window turns its knob, up clockwise (increase), down anticlockwise. Horizontal
- * travel is ignored, so a swipe never turns a knob by accident. One detent is a coarse step (±10 kt, ±10°, ±1000 ft, ±500 ft/min); the keys
- * stay for the fine steps. A fast spin counts several detents per pixel, as the knob's own
- * acceleration does, so FL350 is one flick from 5000 ft, not thirty taps.
+ * travel is ignored, so a swipe never turns a knob by accident. One detent is a coarse step
+ * (±10 kt, ±10°, ±1000 ft, ±500 ft/min, ±0.5° of flight path angle); the keys stay for the fine
+ * steps. A fast spin counts several detents per pixel, as the knob's own acceleration does, so
+ * FL350 is one flick from 5000 ft, not thirty taps.
  */
 
 /** Finger travel for one detent, px. */
@@ -30,11 +31,11 @@ export function detentStep(view: Pick<FcuWindowView, 'steps'>): number {
   return up?.delta ?? 0;
 }
 
-/** What a turn in progress adds, as the window counts it: "+12000", "−30", "+0.05". */
+/** What a turn in progress adds, as the window counts it: "+12000", "−30", "+0.05", "−1.5". */
 export function turnText(view: Pick<FcuWindowView, 'steps'>, detents: number): string {
   const step = detentStep(view);
   const change = detents * step;
-  const digits = Number.isInteger(step) ? 0 : 2;
+  const digits = Number.isInteger(step) ? 0 : Number.isInteger(step * 10) ? 1 : 2;
   const text = Math.abs(change).toFixed(digits);
   return `${change < 0 ? '−' : '+'}${text}`;
 }

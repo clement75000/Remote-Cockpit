@@ -55,7 +55,7 @@ const finite = z.number();
 /**
  * The closed `AircraftCommand` union on the wire (ADR-0007). Structure only: value ranges are
  * domain invariants, checked by the server, which answers `422` with the rule's code.
- * Quantities: kt, Mach, °M, ft, ft/min, kHz, hPa, %, kg.
+ * Quantities: kt, Mach, °M, ft, ft/min, °, kHz, hPa, %, kg.
  */
 export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('fcu.setSpeed'), speed: finite }),
@@ -66,6 +66,7 @@ export const aircraftCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('fcu.setHeading'), heading: finite.min(0).lt(360) }),
   z.object({ type: z.literal('fcu.setAltitude'), altitude: finite }),
   z.object({ type: z.literal('fcu.setVerticalSpeed'), verticalSpeed: finite }),
+  z.object({ type: z.literal('fcu.setFlightPathAngle'), flightPathAngle: finite }),
   z.object({ type: z.literal('fcu.push'), knob: fcuKnobSchema }),
   z.object({ type: z.literal('fcu.pull'), knob: fcuKnobSchema }),
   z.object({ type: z.literal('autoflight.set'), button: autoflightButtonSchema, on: z.boolean() }),

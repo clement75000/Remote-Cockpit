@@ -229,7 +229,10 @@ export const autoflightDtoSchema = z
     headingManaged: z.boolean(),
     selectedAltitude: z.number(),
     altitudeManaged: z.boolean(),
+    /** HDG-V/S mode, ft/min; `null` when dashed or in TRK-FPA mode. */
     selectedVerticalSpeed: z.number().nullable(),
+    /** TRK-FPA mode, degrees; `null` when dashed or in HDG-V/S mode. */
+    selectedFlightPathAngle: z.number().nullable(),
     ap1: z.boolean(),
     ap2: z.boolean(),
     autothrust: z.enum(['off', 'armed', 'active']),

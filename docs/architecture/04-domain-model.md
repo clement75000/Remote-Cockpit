@@ -131,6 +131,7 @@ type AircraftCommand =
   | { type: 'fcu.setHeading'; heading: DegreesMagnetic }
   | { type: 'fcu.setAltitude'; altitude: Feet }
   | { type: 'fcu.setVerticalSpeed'; verticalSpeed: FeetPerMinute }
+  | { type: 'fcu.setFlightPathAngle'; flightPathAngle: FlightPathAngle } // TRK-FPA mode
   | { type: 'fcu.push'; knob: FcuKnob } // managed (V/S: level off)
   | { type: 'fcu.pull'; knob: FcuKnob } // selected
   | {

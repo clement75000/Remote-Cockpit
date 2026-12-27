@@ -30,6 +30,7 @@ export function coldAndDarkCockpit(): CockpitState {
       selectedAltitude: feet(100),
       altitudeManaged: false,
       selectedVerticalSpeed: null,
+      selectedFlightPathAngle: null,
       ap1: false,
       ap2: false,
       autothrust: 'off',

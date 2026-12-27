@@ -29,7 +29,7 @@ Phase 7 implements [ADR-0007](0007-intent-commands-with-readback.md) for the Fly
 - **Rejected** (never sent, `422`, or `409` when the simulator is not ready):
   - value invariants (`FCU_ALT_OUT_OF_RANGE`, `INVALID_FREQUENCY` …);
   - no simulator, no aircraft, or a missing capability;
-  - operational rules (`NOT_STOPPED_ON_GROUND`, `DOOR_MOVING`, `APU_MASTER_OFF`, `SPEED_MODE_MISMATCH`);
+  - operational rules (`NOT_STOPPED_ON_GROUND`, `DOOR_MOVING`, `APU_MASTER_OFF`, `SPEED_MODE_MISMATCH`, `VERTICAL_MODE_MISMATCH`);
   - an unconfirmed guard (`GUARD_CONFIRMATION_REQUIRED`).
 - **Failed:**
   - `NO_READBACK` after 1 s;

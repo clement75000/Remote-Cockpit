@@ -23,6 +23,7 @@ const PARKED: Readonly<Record<A32nxVariableKey, number>> = {
   altitudeManaged: 0,
   altitudeManagedAfs: 0,
   vsSelected: 0,
+  fpaSelected: 0,
   vsDashes: 1,
   vsDashesAfs: 0,
   ap1: 0,

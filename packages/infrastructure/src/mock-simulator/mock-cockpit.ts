@@ -2,6 +2,8 @@ import {
   degreesMagnetic,
   feet,
   feetPerMinute,
+  flightPathAngle,
+  flightPathAngleOf,
   hectopascals,
   kilohertz,
   knots,
@@ -44,6 +46,7 @@ export function initialMockCockpit(sampledAt: Timestamp): CockpitState {
       selectedAltitude: feet(5000),
       altitudeManaged: true,
       selectedVerticalSpeed: null,
+      selectedFlightPathAngle: null,
       ap1: false,
       ap2: false,
       autothrust: 'off',
@@ -283,6 +286,15 @@ export function applyMockCommand(
   });
   const fcu = (patch: Partial<CockpitState['autoflight']>) =>
     with_({ autoflight: { ...a, ...patch } });
+  /** The V/S-FPA window in the given mode: the vertical path being flown, or dashes. */
+  const verticalWindow = (trkFpa: boolean, shown: boolean) => ({
+    selectedVerticalSpeed:
+      shown && !trkFpa ? feetPerMinute(roundTo(flight.verticalSpeed, 100)) : null,
+    selectedFlightPathAngle:
+      shown && trkFpa
+        ? (flightPathAngleOf(flight.verticalSpeed, flight.groundSpeed) ?? flightPathAngle(0))
+        : null,
+  });
   const o = state.overhead;
   const fc = state.flightControls;
   const controls = (patch: Partial<CockpitState['flightControls']>) =>
@@ -330,7 +342,14 @@ export function applyMockCommand(
             selectedMach: command.unit === 'mach' && !a.speedManaged ? mach(0.78) : null,
           });
     case 'fcu.setTrkFpa':
-      return fcu({ trkFpa: command.on });
+      // The window keeps its selection across the change, as the vertical path being flown.
+      return fcu({
+        trkFpa: command.on,
+        ...verticalWindow(
+          command.on,
+          a.selectedVerticalSpeed !== null || a.selectedFlightPathAngle !== null,
+        ),
+      });
     case 'fcu.setAltitudeIncrement':
       return fcu({ altitudeIncrement: command.increment });
     case 'fcu.setHeading':
@@ -339,6 +358,8 @@ export function applyMockCommand(
       return fcu({ selectedAltitude: command.altitude });
     case 'fcu.setVerticalSpeed':
       return fcu({ selectedVerticalSpeed: command.verticalSpeed });
+    case 'fcu.setFlightPathAngle':
+      return fcu({ selectedFlightPathAngle: command.flightPathAngle });
     case 'fcu.push':
       switch (command.knob) {
         case 'speed':
@@ -348,7 +369,11 @@ export function applyMockCommand(
         case 'altitude':
           return fcu({ altitudeManaged: true });
         case 'verticalSpeed':
-          return fcu({ selectedVerticalSpeed: feetPerMinute(0) });
+          return fcu(
+            a.trkFpa
+              ? { selectedFlightPathAngle: flightPathAngle(0) }
+              : { selectedVerticalSpeed: feetPerMinute(0) },
+          );
         default:
           return assertNever(command.knob);
       }
@@ -371,10 +396,9 @@ export function applyMockCommand(
         case 'altitude':
           return fcu({ altitudeManaged: false });
         case 'verticalSpeed':
-          return fcu({
-            selectedVerticalSpeed:
-              a.selectedVerticalSpeed ?? feetPerMinute(roundTo(flight.verticalSpeed, 100)),
-          });
+          return a.selectedVerticalSpeed !== null || a.selectedFlightPathAngle !== null
+            ? state
+            : fcu(verticalWindow(a.trkFpa, true));
         default:
           return assertNever(command.knob);
       }
