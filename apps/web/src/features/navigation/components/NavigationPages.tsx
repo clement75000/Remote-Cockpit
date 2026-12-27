@@ -1,4 +1,5 @@
-import { makeStyles, tokens } from '@fluentui/react-components';
+import { Suspense, lazy } from 'react';
+import { Spinner, makeStyles, tokens } from '@fluentui/react-components';
 import { BottomSheet } from '@remote-cockpit/ui';
 import { MEDIA, useMediaQuery } from '../../../shared/hooks/use-media-query';
 import { useTaxiRouteStore } from '../state/taxi-route-store';
@@ -8,6 +9,11 @@ import { AirportPanel } from './AirportPanel';
 import { FlightPlanPanel } from './FlightPlanPanel';
 import { MovingMap } from './MovingMap';
 import { TaxiPanel } from './TaxiPanel';
+
+// With MapLibre: loaded only when the pilot opens the 3D view (NFR-08).
+const VerticalPathMap = lazy(() =>
+  import('./VerticalPathMap').then((m) => ({ default: m.VerticalPathMap })),
+);
 
 /**
  * Navigation pages, each one touch away in its section (docs/architecture/17 §3): MAP, F-PLN and
@@ -61,7 +67,16 @@ export function PlanPage() {
 /** Flight › VNAV: the computed vertical profile and descent advisor (advisory). */
 export function VnavRoutePage() {
   const plan = useFlightPlan().data ?? null;
-  return <VnavPage hasPlan={plan !== null} />;
+  return (
+    <VnavPage
+      hasPlan={plan !== null}
+      renderPath3d={(slot) => (
+        <Suspense fallback={<Spinner label="Loading map…" />}>
+          <VerticalPathMap {...slot} />
+        </Suspense>
+      )}
+    />
+  );
 }
 
 /**
