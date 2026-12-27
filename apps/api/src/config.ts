@@ -44,7 +44,8 @@ const configSchema = z
     RC_MAP_ATTRIBUTION: z.string().default('Map data © contributors'),
     RC_MAP_MAX_ZOOM: z.coerce.number().int().min(1).max(22).default(19),
     // Ground heights of the 3D view (ADR-0025), fetched by the browser while terrain is shown.
-    RC_MAP_TERRAIN: z.enum(['terrarium', 'custom', 'none']).default('terrarium'),
+    // Unset, they follow the base map: a setup without public tiles contacts no new server.
+    RC_MAP_TERRAIN: z.enum(['terrarium', 'custom', 'none']).optional(),
     RC_MAP_TERRAIN_URL: z.string().optional(),
     RC_MAP_TERRAIN_ENCODING: z.enum(['terrarium', 'mapbox']).default('terrarium'),
     RC_MAP_TERRAIN_ATTRIBUTION: z.string().default('Terrain data © contributors'),
@@ -219,9 +220,10 @@ export function loadConfig(
               attribution: c.RC_MAP_TERRAIN_ATTRIBUTION,
               maxZoom: c.RC_MAP_TERRAIN_MAX_ZOOM,
             }
-          : c.RC_MAP_TERRAIN === 'none'
-            ? { kind: 'none' }
-            : { kind: 'terrarium' },
+          : (c.RC_MAP_TERRAIN ?? (c.RC_MAP_TILES === 'openstreetmap' ? 'terrarium' : 'none')) ===
+              'terrarium'
+            ? { kind: 'terrarium' }
+            : { kind: 'none' },
       airportData: c.RC_AIRPORT_DATA,
       overpassUrls: c.RC_OVERPASS_URL,
       simBriefUrl: c.RC_SIMBRIEF_URL,

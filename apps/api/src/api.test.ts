@@ -204,6 +204,19 @@ describe('map sources', () => {
     expect(noneResponse.json()).toEqual({ sources: [], terrain: null });
   });
 
+  it('offers public terrain by default only beside the public base map', () => {
+    const url = 'http://192.168.1.10:8080/{z}/{x}/{y}.png';
+    const terrainOf = (env: Record<string, string>) => {
+      const config = loadConfig(env);
+      return config.ok ? config.value.mapTerrain.kind : config.error;
+    };
+    expect(terrainOf({})).toBe('terrarium');
+    expect(terrainOf({ RC_MAP_TILES: 'none' })).toBe('none');
+    expect(terrainOf({ RC_MAP_TILES: 'custom', RC_MAP_TILE_URL: url })).toBe('none');
+    expect(terrainOf({ RC_MAP_TILES: 'none', RC_MAP_TERRAIN: 'terrarium' })).toBe('terrarium');
+    expect(terrainOf({ RC_MAP_TERRAIN: 'none' })).toBe('none');
+  });
+
   it('rejects a custom tile configuration without a valid template', () => {
     const result = loadConfig({ RC_MAP_TILES: 'custom', RC_MAP_TILE_URL: 'tiles.png' });
     expect(result.ok).toBe(false);

@@ -133,11 +133,11 @@ All optional; full list with defaults in `.env.example`.
 | `RC_WEATHER`          | `vatsim` \| `mock` \| `none`          | `vatsim`                |
 | `RC_FMS_LINK`         | `auto` \| `on` \| `off`               | `auto`                  |
 | `RC_MAP_TILES`        | `openstreetmap` \| `custom` \| `none` | `openstreetmap`         |
-| `RC_MAP_TERRAIN`      | `terrarium` \| `custom` \| `none`     | `terrarium`             |
+| `RC_MAP_TERRAIN`      | `terrarium` \| `custom` \| `none`     | `terrarium`, see below  |
 | `RC_DATA_DIR`         | folder for pairings and caches        | `.data`                 |
 | `RC_LOG_LEVEL`        | pino log level                        | `info`                  |
 
-With `RC_MAP_TERRAIN=terrarium`, the browser loads the ground heights of **FLT › VNAV › 3D** from Amazon S3, for the area on screen. Set `none` to never request them, also when `RC_MAP_TILES` is `none` or `custom`: the two settings are separate. `custom` takes `RC_MAP_TERRAIN_URL`, for example a tile server on your network.
+With `RC_MAP_TERRAIN=terrarium`, the browser loads the ground heights of **FLT › VNAV › 3D** from Amazon S3, for the area on screen. That is the default with the OpenStreetMap base map. When `RC_MAP_TILES` is `none` or `custom`, the default is `none`, so an offline setup contacts no new server. Set `none` to never request them. `custom` takes `RC_MAP_TERRAIN_URL`, for example a tile server on your network.
 
 ## Tests and checks
 
