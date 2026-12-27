@@ -1,8 +1,44 @@
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { pairDevice } from './fixtures';
 
 const PLAN_FILE = fileURLToPath(new URL('./fixtures/lfpg-lfpo.pln', import.meta.url));
+/** One elevation tile (terrarium encoding): 500 m everywhere. */
+const TERRAIN_TILE = fileURLToPath(new URL('./fixtures/terrain-500m.png', import.meta.url));
+
+/**
+ * Terrain without the public tiles: the server offers a source that only this page can answer.
+ * Returns how many tiles were requested so far.
+ */
+async function serveTerrain(page: Page): Promise<() => number> {
+  let requested = 0;
+  await page.route('**/api/v1/map/sources', (route) =>
+    route.fulfill({
+      json: {
+        sources: [],
+        terrain: {
+          id: 'e2e',
+          name: 'E2E terrain',
+          kind: 'raster-dem',
+          encoding: 'terrarium',
+          tiles: ['https://terrain.test/{z}/{x}/{y}.png'],
+          tileSize: 256,
+          minZoom: 0,
+          maxZoom: 12,
+          attribution: 'E2E terrain',
+        },
+      },
+    }),
+  );
+  await page.route('https://terrain.test/**', (route) => {
+    requested += 1;
+    return route.fulfill({
+      path: TERRAIN_TILE,
+      headers: { 'access-control-allow-origin': '*' },
+    });
+  });
+  return () => requested;
+}
 
 /**
  * Flight plan end to end (Phase 5): load an MSFS .pln file, read it like the F-PLN page, and see
@@ -14,6 +50,7 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
   // The active plan is server-wide state: running this in both layouts at once would let one
   // run clear the plan under the other. The panel layout is covered by component tests.
   test.skip(testInfo.project.name !== 'tablet-landscape', 'server-wide plan: one layout only');
+  const terrainTiles = await serveTerrain(page);
   await pairDevice(page);
   await page.getByTitle('Flight', { exact: true }).click();
   await page
@@ -48,6 +85,8 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
     map.getByRole('group', { name: /^Distance to next waypoint, \d+\.\d nautical miles$/ }),
   ).toBeVisible();
 
+  expect(terrainTiles()).toBe(0);
+
   // VNAV (Phase 6): the computed profile of this plan, labelled advisory, on its own page.
   await page
     .getByRole('navigation', { name: 'Flight pages' })
@@ -78,8 +117,23 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
   await view('Side view of the path').press('Enter');
   await expect(view('Side view of the path')).toHaveAttribute('aria-pressed', 'true');
   await expect(view('Behind the aircraft')).toHaveAttribute('aria-pressed', 'false');
+  // The terrain is there from the start, on this page only, and never without its warning.
+  const terrain = path3d.getByRole('button', { name: 'Terrain', exact: true });
+  const notForClearance = path3d.getByText('TERRAIN NOT FOR CLEARANCE');
+  await expect(terrain).toHaveAttribute('aria-pressed', 'true');
+  await expect(notForClearance).toBeVisible();
+  await expect.poll(terrainTiles).toBeGreaterThan(0);
+  await terrain.press('Enter');
+  await expect(terrain).toHaveAttribute('aria-pressed', 'false');
+  await expect(notForClearance).toBeHidden();
+  await expect(view('Side view of the path')).toHaveAttribute('aria-pressed', 'true');
+  // Off is remembered, and loads nothing.
   await page.reload();
+  const requested = terrainTiles();
   await expect(path3d.getByTestId('path-3d-overlay')).toBeAttached({ timeout: 20_000 });
+  await expect(terrain).toHaveAttribute('aria-pressed', 'false');
+  await view('Top view').click();
+  expect(terrainTiles()).toBe(requested);
   await vnav.getByRole('button', { name: 'PROFILE' }).click();
   await expect(chart).toBeVisible();
   await expect(path3d).toBeHidden();

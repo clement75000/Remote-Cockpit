@@ -92,7 +92,7 @@ const ROUTE = resolve();
 
 function renderAt(ui: React.ReactNode, lat: number, lon: number, heading = 270) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClient.setQueryData(queryKeys.mapSources(), []);
+  queryClient.setQueryData(queryKeys.mapSources(), { sources: [], terrain: null });
   queryClient.setQueryData(queryKeys.aircraftState(), {
     sampledAt: Date.now(),
     position: {

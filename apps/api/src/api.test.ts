@@ -142,6 +142,12 @@ describe('map sources', () => {
     });
     expect(response.json()).toMatchObject({
       sources: [{ id: 'openstreetmap', attribution: '© OpenStreetMap contributors' }],
+      terrain: {
+        kind: 'raster-dem',
+        encoding: 'terrarium',
+        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+        attribution: 'Terrain: Mapzen, USGS and others',
+      },
     });
   });
 
@@ -153,6 +159,11 @@ describe('map sources', () => {
         RC_MAP_TILE_URL: 'http://192.168.1.10:8080/{z}/{x}/{y}.png',
         RC_MAP_ATTRIBUTION: '© Local tiles',
         RC_MAP_MAX_ZOOM: '16',
+        RC_MAP_TERRAIN: 'custom',
+        RC_MAP_TERRAIN_URL: 'http://192.168.1.10:8080/dem/{z}/{x}/{y}.png',
+        RC_MAP_TERRAIN_ENCODING: 'mapbox',
+        RC_MAP_TERRAIN_ATTRIBUTION: '© Local heights',
+        RC_MAP_TERRAIN_MAX_ZOOM: '11',
       },
     );
     const token = await pair(custom.app);
@@ -170,22 +181,51 @@ describe('map sources', () => {
           attribution: '© Local tiles',
         },
       ],
+      terrain: {
+        id: 'custom-terrain',
+        name: 'Custom terrain',
+        kind: 'raster-dem',
+        encoding: 'mapbox',
+        tiles: ['http://192.168.1.10:8080/dem/{z}/{x}/{y}.png'],
+        tileSize: 256,
+        minZoom: 0,
+        maxZoom: 11,
+        attribution: '© Local heights',
+      },
     });
     await custom.app.close();
 
-    const none = await start({}, { RC_MAP_TILES: 'none' });
+    const none = await start({}, { RC_MAP_TILES: 'none', RC_MAP_TERRAIN: 'none' });
     const noneToken = await pair(none.app);
     const noneResponse = await none.app.inject({
       url: '/api/v1/map/sources',
       headers: { authorization: `Bearer ${noneToken}` },
     });
-    expect(noneResponse.json()).toEqual({ sources: [] });
+    expect(noneResponse.json()).toEqual({ sources: [], terrain: null });
+  });
+
+  it('offers public terrain by default only beside the public base map', () => {
+    const url = 'http://192.168.1.10:8080/{z}/{x}/{y}.png';
+    const terrainOf = (env: Record<string, string>) => {
+      const config = loadConfig(env);
+      return config.ok ? config.value.mapTerrain.kind : config.error;
+    };
+    expect(terrainOf({})).toBe('terrarium');
+    expect(terrainOf({ RC_MAP_TILES: 'none' })).toBe('none');
+    expect(terrainOf({ RC_MAP_TILES: 'custom', RC_MAP_TILE_URL: url })).toBe('none');
+    expect(terrainOf({ RC_MAP_TILES: 'none', RC_MAP_TERRAIN: 'terrarium' })).toBe('terrarium');
+    expect(terrainOf({ RC_MAP_TERRAIN: 'none' })).toBe('none');
   });
 
   it('rejects a custom tile configuration without a valid template', () => {
     const result = loadConfig({ RC_MAP_TILES: 'custom', RC_MAP_TILE_URL: 'tiles.png' });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.issues[0]).toContain('RC_MAP_TILE_URL');
+    for (const url of [undefined, 'dem.png', 'file:///dem/{z}/{x}/{y}.png']) {
+      const terrain = loadConfig({ RC_MAP_TERRAIN: 'custom', RC_MAP_TERRAIN_URL: url });
+      expect(terrain.ok).toBe(false);
+      if (!terrain.ok) expect(terrain.error.issues[0]).toContain('RC_MAP_TERRAIN_URL');
+    }
   });
 });
 

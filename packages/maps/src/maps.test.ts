@@ -7,7 +7,12 @@ import {
   predictPosition,
   trackVectorEnd,
 } from './core';
-import { customTileSource, openStreetMapTiles } from './providers';
+import {
+  customTerrainSource,
+  customTileSource,
+  openStreetMapTiles,
+  terrariumTerrain,
+} from './providers';
 
 const LFPG = { lat: 49.0097, lon: 2.5479 };
 
@@ -76,6 +81,19 @@ describe('tile sources', () => {
       value: { id: 'custom', maxZoom: 16, attribution: '© Me' },
     });
     expect(customTileSource('nope', '© Me')).toEqual({
+      ok: false,
+      error: { kind: 'invalidTemplate', template: 'nope' },
+    });
+  });
+
+  it('provides terrain with its credit, and custom terrain in either encoding', () => {
+    expect(terrariumTerrain).toMatchObject({ kind: 'raster-dem', encoding: 'terrarium' });
+    expect(terrariumTerrain.attribution).toContain('Mapzen');
+    expect(isValidTileTemplate(terrariumTerrain.tiles[0] ?? '')).toBe(true);
+    expect(
+      customTerrainSource('http://localhost:8080/{z}/{x}/{y}.png', '© Me', 'mapbox'),
+    ).toMatchObject({ ok: true, value: { encoding: 'mapbox', attribution: '© Me', maxZoom: 12 } });
+    expect(customTerrainSource('nope', '© Me', 'terrarium')).toEqual({
       ok: false,
       error: { kind: 'invalidTemplate', template: 'nope' },
     });

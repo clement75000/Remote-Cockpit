@@ -51,6 +51,7 @@ The backend can **command an aircraft and the simulator PC's local services**, a
 ### Secrets & third parties
 
 - VATSIM Connect uses OAuth2 Authorization Code + PKCE. The token exchange happens on the backend, the client secret never reaches the browser, and access tokens are kept server-side.
+- The browser loads map tiles straight from their servers, so these see the pilot's IP address and the area on screen: OpenStreetMap for the base map (`RC_MAP_TILES`), Amazon S3 for the terrain of FLT › VNAV › 3D while its `TERRAIN` key is on (`RC_MAP_TERRAIN`). Each can point at a server of your own or be `none`. Terrain is only on by default beside the OpenStreetMap base map.
 - `.env` files are git-ignored, and `.env.example` documents the variables.
 - Dependency hygiene: `pnpm audit` in CI, Renovate/Dependabot for updates, pinned versions, lockfile committed.
 

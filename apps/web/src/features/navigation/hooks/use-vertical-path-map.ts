@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { STALE_AFTER_MS, feet, feetToMeters } from '@remote-cockpit/domain';
 import type { MapTileSourceDto } from '@remote-cockpit/shared';
-import { useMapSources } from '../../../shared/api/use-map-sources';
+import { useMapSources, useMapTerrain } from '../../../shared/api/use-map-sources';
 import { useNow } from '../../../shared/hooks/use-now';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { useResolvedTheme } from '../../../shared/theme/use-theme';
@@ -78,6 +78,13 @@ export function useVerticalPathMap() {
       onExaggeration: setExaggeration,
     }),
   );
+  const offered = useMapTerrain().data ?? null;
+  const terrainOn = usePreferencesStore((s) => s.vnavTerrain);
+  const setVnavTerrain = usePreferencesStore((s) => s.setVnavTerrain);
+  const terrain = useMemo(
+    () => (offered && terrainOn ? { source: offered, exaggeration: scene.exaggeration } : null),
+    [offered, terrainOn, scene],
+  );
   useEffect(() => {
     scene.setPath(path, built);
   }, [scene, path, built]);
@@ -99,6 +106,12 @@ export function useVerticalPathMap() {
     built,
     flightPlan,
     visibility,
+    terrain,
+    /** `null` when the server offers no terrain: there is nothing to switch. */
+    terrainOn: offered ? terrainOn : null,
+    toggleTerrain: () => {
+      setVnavTerrain(!terrainOn);
+    },
     sample,
     stale: sample !== null && now - sample.receivedAt > STALE_AFTER_MS,
     follow,

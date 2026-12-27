@@ -1,13 +1,17 @@
-import { Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
+import { Map as MapLibreMap, addProtocol, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { DEM_SCHEME } from '../models/dem-tiles';
 import { buildMapStyle } from '../models/map-style';
+import { demLoader } from './dem-protocol';
 import { cameraOptions, pitchOptions } from './map-options';
 import type { MapViewProps } from './map-view-props';
 
 // MapLibre locates its worker relative to its own module, which bundlers' dependency
 // pre-bundling breaks. Hand it the bundled asset URL explicitly (dev and production).
 setWorkerUrl(maplibreWorkerUrl);
+addProtocol(DEM_SCHEME.terrarium, demLoader('terrarium'));
+addProtocol(DEM_SCHEME.mapbox, demLoader('mapbox'));
 
 /** WebGL is required by MapLibre; old tablets and some locked-down browsers lack it. */
 export function canUseWebGL(): boolean {

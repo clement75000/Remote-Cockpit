@@ -22,7 +22,7 @@
 | POST   | `/api/v1/commands`                         | Submit an `AircraftCommand` → `202 {commandId, status}`     | 7   |
 | GET    | `/api/v1/commands`                         | Recent commands (newest change first) + round-trip p50/p95  | 7   |
 | GET    | `/api/v1/commands/:id`                     | Command status                                              | 7   |
-| GET    | `/api/v1/map/sources`                      | Base-map tile sources configured on the server (ADR-0006)   | 2   |
+| GET    | `/api/v1/map/sources`                      | Base-map tiles and terrain set on the server (ADR-0006)     | 2   |
 | GET    | `/api/v1/airports/:icao`                   | Airport layout (runways, taxiways, stands, …)               | 3   |
 | GET    | `/api/v1/airports/nearest?lat=&lon=`       | Nearest airport with an ICAO code (≤ 10 km), or `null`      | 3   |
 | POST   | `/api/v1/airports/:icao/taxi-route`        | Resolve `{instruction}` → `TaxiRoute`                       | 4   |

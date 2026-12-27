@@ -1,9 +1,11 @@
 import { meters, toRadians, type GeoPoint, type Meters } from '@remote-cockpit/domain';
-import { toMercator } from './mercator';
+import { GROUND_TOLERANCE, lowestVisible, type GroundHeight } from './ground';
+import { toMercator, type MercatorPoint } from './mercator';
 import { placeLabels, type Box, type LabelRequest } from './label-layout';
 import type { ScreenPoint } from './ownship-overlay';
 import type { Path3d, PathGate, PathMarker } from './path-3d';
 import {
+  cameraPoint,
   pixelAt,
   projectPoint,
   projectSegment,
@@ -61,6 +63,8 @@ export interface PictureInput {
     readonly altitude: Meters;
   } | null;
   readonly vnav: VnavMark | null;
+  /** The terrain marks stand on and hide behind; `null` = flat ground at sea level. */
+  readonly ground: GroundHeight | null;
   /** Width of a label's text, in CSS pixels. */
   readonly measure: (text: string) => number;
   /** Parts of the map under its controls: no labels there. */
@@ -76,7 +80,7 @@ const LABEL_PADDING_PX = 4;
 const GATE_PX = { halfWidth: 7, height: 11 } as const;
 const DEVIATION_CAP_PX = 7;
 const AIRCRAFT_CLEAR_PX = 24;
-const GROUND = meters(0);
+const SEA_LEVEL = meters(0);
 
 /** Airliner seen from above, nose up, in half wingspans; the fin stands on its tail. */
 const PLANFORM: readonly (readonly [number, number])[] = [
@@ -113,11 +117,37 @@ const raised = (p: { readonly x: number; readonly y: number }, altitude: Meters)
   altitude,
 });
 
+interface Sight {
+  readonly ground: Meters;
+  /** Marks are seen from this altitude up. */
+  readonly from: Meters;
+  readonly shows: (altitude: Meters) => boolean;
+}
+
 class Drawing {
   readonly lines: PictureLine[] = [];
   readonly dots: ScreenPoint[] = [];
   readonly shapes: PictureShape[] = [];
-  constructor(readonly frame: SceneFrame) {}
+  private readonly camera: ScenePoint;
+  constructor(
+    readonly frame: SceneFrame,
+    private readonly height: GroundHeight | null,
+  ) {
+    this.camera = cameraPoint(frame);
+  }
+
+  /** What shows of the air above a place: from the ground, or from the ridge in front of it. */
+  sight(at: MercatorPoint): Sight {
+    if (!this.height) return { ground: SEA_LEVEL, from: SEA_LEVEL, shows: () => true };
+    const ground = this.height(at);
+    const from = lowestVisible(this.camera, at, this.height);
+    return { ground, from, shows: (altitude) => altitude + GROUND_TOLERANCE >= from };
+  }
+
+  /** What shows of a pole between the ground and `top`. */
+  pole(p: MercatorPoint, { from }: Sight, top: Meters, tone: PictureTone, width?: number): void {
+    if (top > from) this.line(raised(p, from), raised(p, top), tone, width ? { width } : {});
+  }
 
   line(
     a: ScenePoint,
@@ -134,13 +164,18 @@ class Drawing {
   }
 }
 
-/** ▽ under a ceiling, △ over a floor, their tips on the altitude, as on the side view chart. */
+/**
+ * ▽ under a ceiling, △ over a floor, their tips on the altitude, as on the side view chart. Like
+ * the path itself, what a mountain hides is not drawn: the constraint table lists every point.
+ */
 function gate(drawing: Drawing, g: PathGate): ScreenPoint | null {
   const tone = g.met ? 'neutral' : 'caution';
   const top = meters(Math.max(g.ceiling ?? 0, g.floor ?? 0, g.predicted));
-  drawing.line(raised(g, GROUND), raised(g, top), tone);
+  const sight = drawing.sight(g);
+  drawing.pole(g, sight, top, tone);
   const tip = (limit: Meters | null, direction: 1 | -1) => {
-    const at = limit === null ? null : projectPoint(drawing.frame, raised(g, limit));
+    const at =
+      limit === null || !sight.shows(limit) ? null : projectPoint(drawing.frame, raised(g, limit));
     if (!at) return;
     const y = at.y + direction * GATE_PX.height;
     const base = [
@@ -151,17 +186,22 @@ function gate(drawing: Drawing, g: PathGate): ScreenPoint | null {
   };
   tip(g.ceiling, -1);
   tip(g.floor, 1);
-  return projectPoint(drawing.frame, raised(g, top));
+  return sight.shows(top) ? projectPoint(drawing.frame, raised(g, top)) : null;
 }
 
 function marker(drawing: Drawing, m: PathMarker): ScreenPoint | null {
-  drawing.line(raised(m, GROUND), raised(m, m.altitude), 'advisory', { width: 2 });
+  const sight = drawing.sight(m);
+  if (!sight.shows(m.altitude)) return null;
+  drawing.pole(m, sight, m.altitude, 'advisory', 2);
   const at = projectPoint(drawing.frame, raised(m, m.altitude));
   if (at) drawing.dots.push(at);
   return at;
 }
 
-/** The aircraft in perspective, a line to the path that shows the deviation, and one down. */
+/**
+ * The aircraft in perspective, a line to the path that shows the deviation, and one down to the
+ * ground. The aircraft and its deviation show even behind a mountain: they are what the view is for.
+ */
 function aircraft(
   drawing: Drawing,
   { position, heading, altitude }: NonNullable<PictureInput['aircraft']>,
@@ -171,7 +211,9 @@ function aircraft(
   const ground = toMercator(position);
   const at = raised(ground, altitude);
   const lowest = vnav ? meters(Math.min(altitude, vnav.pathAltitude)) : altitude;
-  drawing.line(raised(ground, lowest), raised(ground, GROUND), 'aircraft', { dashed: true });
+  const { from } = drawing.sight(ground);
+  if (lowest > from)
+    drawing.line(raised(ground, lowest), raised(ground, from), 'aircraft', { dashed: true });
   if (vnav) {
     const tone = vnav.caution ? 'caution' : 'aircraft';
     const onPath = raised(ground, vnav.pathAltitude);
@@ -220,7 +262,7 @@ const around = (at: ScreenPoint, half: number): Box => ({
 
 /** The picture for `input` under the camera of `frame`. */
 export function path3dPicture(frame: SceneFrame, input: PictureInput): Path3dPicture {
-  const drawing = new Drawing(frame);
+  const drawing = new Drawing(frame, input.ground);
   const compact = frame.width < COMPACT_WIDTH_PX || frame.height < COMPACT_HEIGHT_PX;
   const flownNm = input.vnav?.distanceNm ?? 0;
   const gates = (input.path?.gates ?? []).map((g) => ({ g, at: gate(drawing, g) }));
@@ -263,8 +305,11 @@ export function path3dPicture(frame: SceneFrame, input: PictureInput): Path3dPic
     ahead.slice(1).forEach(gateLabel);
     // A gate already carries the name of its waypoint.
     for (const fix of input.path?.fixes ?? [])
-      if (fix.distanceNm >= flownNm)
-        label(projectPoint(frame, raised(fix, GROUND)), fix.ident, 'managed', 7, true);
+      if (fix.distanceNm >= flownNm) {
+        const { ground, shows } = drawing.sight(fix);
+        if (shows(ground))
+          label(projectPoint(frame, raised(fix, ground)), fix.ident, 'managed', 7, true);
+      }
   }
   const symbols = [
     ...(plane ? [around(plane, AIRCRAFT_CLEAR_PX - 2)] : []),

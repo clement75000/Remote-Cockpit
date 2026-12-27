@@ -86,6 +86,16 @@ describe('presets', () => {
     );
   });
 
+  it('shades terrain in greys only: a tint could be read as a terrain warning', () => {
+    for (const id of PRESET_IDS) {
+      const { relief } = resolveTheme({ kind: 'preset', id }).map;
+      for (const hex of [relief.light, relief.shade]) {
+        const rgb = parseHex(hex);
+        expect(Math.max(...rgb) - Math.min(...rgb)).toBeLessThan(0.06);
+      }
+    }
+  });
+
   it('recognises preset ids', () => {
     expect(isPresetId('glass')).toBe(true);
     expect(isPresetId('toString')).toBe(false);

@@ -75,7 +75,7 @@ describe('traffic on the map', () => {
 
   it('receives traffic over the WebSocket and hands it to the map with the own altitude', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    queryClient.setQueryData(queryKeys.mapSources(), []);
+    queryClient.setQueryData(queryKeys.mapSources(), { sources: [], terrain: null });
     queryClient.setQueryData(queryKeys.aircraftState(), {
       sampledAt: Date.now(),
       position: {

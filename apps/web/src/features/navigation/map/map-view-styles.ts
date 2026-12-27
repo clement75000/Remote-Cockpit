@@ -14,9 +14,10 @@ export const useMapViewStyles = makeStyles({
       color: tokens.colorNeutralForeground2,
     },
     '& .maplibregl-ctrl-attrib a': { color: tokens.colorNeutralForeground2 },
-    // Keep the attribution left of the map keys' column (MapControls), never under it.
+    // Keep the attribution left of the map keys' column (MapControls), never under it. A page
+    // with wider keys says how wide.
     '& .maplibregl-ctrl-bottom-right': {
-      right: `calc(${tokens.spacingHorizontalS} + ${touchTarget.minimum})`,
+      right: `calc(${tokens.spacingHorizontalS} + var(--rc-map-keys, ${touchTarget.minimum}))`,
     },
   },
   /** The attribution button's icon is a dark image: invert it on dark themes. */

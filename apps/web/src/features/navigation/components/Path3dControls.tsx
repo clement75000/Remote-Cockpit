@@ -4,12 +4,18 @@ import { VIEWS_3D, type View3d } from '../models/view-3d';
 import { RecenterKey } from './RecenterKey';
 import { useMapControlStyles } from './map-control-styles';
 
+/** Fits the longest label, TERRAIN. */
+export const PATH_3D_KEY_WIDTH = '64px';
+
 // One column of equal keys: Fluent caps the width of a key that has only an icon.
-const useStyles = makeStyles({ key: { maxWidth: 'none' } });
+const useStyles = makeStyles({ key: { width: PATH_3D_KEY_WIDTH, maxWidth: 'none' } });
 
 export interface Path3dControlsProps {
   readonly view: View3d;
   readonly onSelectView: (view: View3d) => void;
+  /** Whether the relief of the ground is shown; `null` = there is none to show, and no key. */
+  readonly terrain: boolean | null;
+  readonly onToggleTerrain: () => void;
   readonly follow: boolean;
   readonly onRecenter: () => void;
   readonly onZoomIn: () => void;
@@ -47,6 +53,17 @@ export function Path3dControls(props: Path3dControlsProps) {
             </Button>
           );
         })}
+        {props.terrain === null ? null : (
+          <Button
+            className={key}
+            appearance={props.terrain ? 'primary' : 'secondary'}
+            aria-label="Terrain"
+            aria-pressed={props.terrain}
+            onClick={props.onToggleTerrain}
+          >
+            TERRAIN
+          </Button>
+        )}
         <Button
           className={key}
           icon={<Add20Regular />}

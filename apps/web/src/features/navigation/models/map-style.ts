@@ -13,6 +13,7 @@ import {
 } from './flight-plan-layers';
 import { TAXI_ROUTE_SOURCE, taxiRouteFeatures, taxiRouteLayers } from './taxi-route-layers';
 import { TRAFFIC_SOURCE, trafficFeatures, trafficLayers } from './traffic-layers';
+import { reliefLayers, terrainStyle, type MapTerrain } from './terrain-layers';
 import { COVERAGE_SOURCE, coverageFeatures, coverageLayers } from './coverage-layers';
 
 export const BASEMAP_SOURCE = 'basemap';
@@ -44,6 +45,8 @@ export interface MapContent {
   } | null;
   /** Online ATC coverage (Phase 9); none when `null`. */
   readonly coverage?: NetworkCoverageDto | null;
+  /** The ground in relief (3D view); flat when `null`. */
+  readonly terrain?: MapTerrain | null;
   /** Layer filter; everything visible by default. */
   readonly visibility?: MapLayerVisibility;
 }
@@ -78,6 +81,8 @@ export function buildMapStyle(
       },
     });
   }
+  const ground = terrainStyle(content.terrain ?? null);
+  if (ground.terrain) layers.push(...reliefLayers(built));
   // ATC coverage right above the base map: a faint background to everything else.
   layers.push(...coverageLayers(built));
   // The airport sits on the base map; the own-ship overlay always stays on top of everything.
@@ -99,7 +104,9 @@ export function buildMapStyle(
 
   return {
     version: 8,
+    ...ground,
     sources: {
+      ...ground.sources,
       ...(basemap
         ? {
             [BASEMAP_SOURCE]: {

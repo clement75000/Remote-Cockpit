@@ -26,11 +26,40 @@ Everything else included is under permissive licences (MIT, ISC, BSD, Apache-2.0
 
 ## Data
 
-| Source                                                   | Licence or terms                       | Use                                         |
-| -------------------------------------------------------- | -------------------------------------- | ------------------------------------------- |
-| [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0, © OpenStreetMap contributors | Airport layouts (Overpass API), map tiles.  |
-| [SimBrief](https://www.simbrief.com)                     | SimBrief terms                         | The pilot's own flight plans, fetched live. |
-| [VATSIM](https://vatsim.net)                             | VATSIM public data feed terms          | Online network data, fetched live.          |
+| Source                                                                        | Licence or terms                       | Use                                                           |
+| ----------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------- |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright)                      | ODbL 1.0, © OpenStreetMap contributors | Airport layouts (Overpass API), map tiles.                    |
+| [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (AWS Open Data) | Open licences of the sources below     | Ground heights in the 3D view of Flight › VNAV, fetched live. |
+| [SimBrief](https://www.simbrief.com)                                          | SimBrief terms                         | The pilot's own flight plans, fetched live.                   |
+| [VATSIM](https://vatsim.net)                                                  | VATSIM public data feed terms          | Online network data, fetched live.                            |
+
+### Terrain Tiles
+
+The terrain is made from public elevation data by [Mapzen](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), and its sources require this attribution:
+
+```text
+* Mapzen
+* ArcticDEM terrain data DEM(s) were created from DigitalGlobe, Inc., imagery and
+  funded under National Science Foundation awards 1043681, 1559691, and 1542736;
+* Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017;
+* Austria terrain data © offene Daten Österreichs – Digitales Geländemodell (DGM)
+  Österreich;
+* Canada terrain data contains information licensed under the Open Government
+  Licence – Canada;
+* Europe terrain data produced using Copernicus data and information funded by the
+  European Union - EU-DEM layers;
+* Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration
+* Mexico terrain data source: INEGI, Continental relief, 2016;
+* New Zealand terrain data Copyright 2011 Crown copyright (c) Land Information New
+  Zealand and the New Zealand Government (All rights reserved);
+* Norway terrain data © Kartverket;
+* United Kingdom terrain data © Environment Agency copyright and/or database right
+  2015. All rights reserved;
+* United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data
+  courtesy of the U.S. Geological Survey.
+```
+
+Remote-Cockpit changes the data: heights below sea level are shown at sea level.
 
 ## Rules for contributors
 

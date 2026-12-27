@@ -4,7 +4,14 @@ import { overlaps, placeLabels } from '../models/label-layout';
 import { toMercator } from '../models/mercator';
 import { buildPath3d } from '../models/path-3d';
 import { path3dPicture, pixelsPerMeterUp, type PictureInput } from '../models/path-3d-picture';
-import { meshMatrix, pixelAt, projectPoint, projectSegment } from '../models/scene-projection';
+import {
+  cameraPoint,
+  depthNearer,
+  meshMatrix,
+  pixelAt,
+  projectPoint,
+  projectSegment,
+} from '../models/scene-projection';
 import { frameOf, planOf, profileOf, type TestCamera } from './scene-fixtures';
 
 const altitude = (ft: number) => feetToMeters(feet(ft));
@@ -45,6 +52,35 @@ describe('scene projection', () => {
     expect(m[13]).toBeCloseTo(0, 2);
     expect(m[15]).toBeCloseTo(900, 2);
     expect(pixelAt(frame, { ...here, altitude: meters(0) })).toBeCloseTo(frame.pixel, 12);
+  });
+});
+
+describe('camera of a frame', () => {
+  it('is where the geometry puts it: behind what it looks at, above it', () => {
+    const at = { center: [45, 5], elevation: 2_000, exaggeration: 2 } as const;
+    const middle = toMercator({ lat: 45, lon: 5 });
+    const frame = frameOf(at);
+    const eye = cameraPoint(frame);
+    const distance = 900 * frame.pixel;
+    expect(eye.x).toBeCloseTo(middle.x, 10);
+    expect(eye.y - middle.y).toBeCloseTo(distance * Math.sin(Math.PI / 3), 10);
+    // 2 000 m as drawn is an altitude of 1 000 m at ×2.
+    expect(eye.altitude).toBeCloseTo(1_000 + distance / 2 / frame.zPerMeter, 3);
+    expect(cameraPoint(frameOf({ ...at, pitch: 0 })).y).toBeCloseTo(middle.y, 10);
+  });
+
+  it('brings depth nearer by a share of the distance, tilted or not', () => {
+    // MapLibre's depth: clip z = a × w + b.
+    const [a, b] = [1.02, -40];
+    for (const pitch of [0, 60]) {
+      const matrix = [...Array.from(frameOf({ center: [45, 5], pitch }).matrix)];
+      for (const column of [0, 4, 8, 12])
+        matrix[column + 2] = a * (matrix[column + 3] ?? 0) + (column === 12 ? b : 0);
+      const nearer = depthNearer(matrix, 0.1);
+      const depth = (w: number, add = 0) => (a * w + b + add) / w;
+      expect(depth(900, nearer)).toBeCloseTo(depth(810), 9);
+      expect(depthNearer(matrix, 0)).toBeCloseTo(0, 9);
+    }
   });
 });
 
@@ -98,6 +134,7 @@ describe('3D picture', () => {
       path,
       aircraft: null,
       vnav: null,
+      ground: null,
       measure: (text) => text.length * 7,
       covered: [],
       ...input,
@@ -167,6 +204,35 @@ describe('3D picture', () => {
     const camera = { zoom: 10, elevation: altitude(29_000) };
     const box = picture(flying(-6_000, true), camera).labels.find((l) => l.text === 'DEV')?.box;
     expect(box?.y).toBeGreaterThan(300);
+  });
+
+  it('stands on the terrain, and flat ground at sea level changes nothing', () => {
+    const lowEnds = (p: ReturnType<typeof picture>) => p.lines.map((l) => l.from.y);
+    const flat = picture(flying(0));
+    expect(picture({ ...flying(0), ground: () => meters(0) })).toEqual(flat);
+    const hills = picture({ ...flying(0), ground: () => meters(800) });
+    expect(hills.lines).toHaveLength(flat.lines.length);
+    expect(lowEnds(hills)).not.toEqual(lowEnds(flat));
+    const label = (p: typeof flat) => p.labels.find((l) => l.text === 'DEST')?.box.y ?? NaN;
+    expect(label(hills)).toBeLessThan(label(flat));
+  });
+
+  it('hides what a mountain covers, but never the aircraft', () => {
+    // Between the camera (south) and the route: far above the path.
+    const wall = (p: { readonly y: number }) =>
+      meters(p.y > toMercator({ lat: 44.95, lon: 0 }).y ? 30_000 : 0);
+    const p = picture({ ...flying(1_200, true), ground: wall }, { bearing: 0 });
+    expect(p.dots).toEqual([]);
+    expect(p.shapes.every((s) => s.tone === 'aircraft')).toBe(true);
+    expect(p.shapes.length).toBeGreaterThan(0);
+    expect(texts(p)).toEqual(['DEV']);
+  });
+
+  it('keeps the ends of the path on ground a little higher than the airport', () => {
+    const markers = path.markers.map((m) => ({ ...m, altitude: altitude(400) }));
+    const above = (m: number) => () => meters(altitude(400) + m);
+    expect(picture({ path: { ...path, markers }, ground: above(40) }).dots).toHaveLength(3);
+    expect(picture({ path: { ...path, markers }, ground: above(400) }).dots).toEqual([]);
   });
 
   it('never lets labels overlap', () => {

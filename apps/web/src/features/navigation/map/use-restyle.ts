@@ -12,9 +12,20 @@ import type { LatestProps, MapStyleInputs } from './map-view-props';
 export function useRestyle(
   mapRef: RefObject<MapLibreMap | null>,
   latest: LatestProps,
-  { sources, built, airport, route, flightPlan, coverage, visibility }: MapStyleInputs,
+  inputs: MapStyleInputs,
 ): void {
-  const appliedStyle = useRef({ sources, built, airport, route, flightPlan, coverage, visibility });
+  const { sources, built, airport, route, flightPlan, coverage, visibility } = inputs;
+  const terrain = inputs.terrain ?? null;
+  const appliedStyle = useRef({
+    sources,
+    built,
+    airport,
+    route,
+    flightPlan,
+    coverage,
+    terrain,
+    visibility,
+  });
   useEffect(() => {
     const applied = appliedStyle.current;
     if (
@@ -24,13 +35,13 @@ export function useRestyle(
       applied.route === route &&
       applied.flightPlan === flightPlan &&
       applied.coverage === coverage &&
+      applied.terrain === terrain &&
       applied.visibility === visibility
     )
       return;
-    appliedStyle.current = { sources, built, airport, route, flightPlan, coverage, visibility };
+    const content = { airport, route, flightPlan, coverage, terrain, visibility };
+    appliedStyle.current = { sources, built, ...content };
     const { traffic } = latest.current;
-    mapRef.current?.setStyle(
-      buildMapStyle(sources, built, { airport, route, flightPlan, coverage, visibility, traffic }),
-    );
-  }, [mapRef, latest, sources, built, airport, route, flightPlan, coverage, visibility]);
+    mapRef.current?.setStyle(buildMapStyle(sources, built, { ...content, traffic }));
+  }, [mapRef, latest, sources, built, airport, route, flightPlan, coverage, terrain, visibility]);
 }

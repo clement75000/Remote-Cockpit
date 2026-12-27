@@ -26,11 +26,34 @@ export interface MapRasterTuning {
   readonly saturation: number;
   /** -1..1. */
   readonly contrast: number;
+  /** Hill shading on terrain. */
+  readonly relief: ReliefTuning;
+}
+
+/**
+ * Light and shade of the terrain. Greys, even in Night: a tinted slope could be read as a terrain
+ * warning display, where red, amber and green tell the height below the aircraft.
+ */
+export interface ReliefTuning {
+  /** 0..1. */
+  readonly strength: number;
+  readonly light: string;
+  readonly shade: string;
 }
 
 export const DEFAULT_MAP_TUNING: Readonly<Record<ThemeMode, MapRasterTuning>> = {
-  light: { brightnessMax: 1, saturation: 0, contrast: 0 },
-  dark: { brightnessMax: 0.55, saturation: -0.35, contrast: 0.05 },
+  light: {
+    brightnessMax: 1,
+    saturation: 0,
+    contrast: 0,
+    relief: { strength: 0.35, light: '#FFFFFF', shade: '#2E3236' },
+  },
+  dark: {
+    brightnessMax: 0.55,
+    saturation: -0.35,
+    contrast: 0.05,
+    relief: { strength: 0.35, light: '#A7ADB3', shade: '#050607' },
+  },
 };
 
 /**
@@ -88,7 +111,12 @@ export const PRESETS: Readonly<Record<PresetId, ThemeDefinition>> = {
     mode: 'dark',
     accent: '#BF5A17',
     aviation: AVIATION_PALETTES.night,
-    map: { brightnessMax: 0.3, saturation: -0.9, contrast: 0 },
+    map: {
+      brightnessMax: 0.3,
+      saturation: -0.9,
+      contrast: 0,
+      relief: { strength: 0.35, light: '#5C5854', shade: '#040303' },
+    },
     neutrals: {
       colorNeutralBackground1: '#0A0605',
       colorNeutralBackground2: '#120B08',
@@ -140,7 +168,12 @@ export const PRESETS: Readonly<Record<PresetId, ThemeDefinition>> = {
     mode: 'dark',
     accent: '#4FC3F7',
     aviation: AVIATION_PALETTES.dark,
-    map: { brightnessMax: 0.5, saturation: -1, contrast: 0.25 },
+    map: {
+      brightnessMax: 0.5,
+      saturation: -1,
+      contrast: 0.25,
+      relief: { strength: 0.45, light: '#C8C8C8', shade: '#000000' },
+    },
     neutrals: {
       colorNeutralBackground1: '#000000',
       colorNeutralBackground2: '#000000',

@@ -1,9 +1,12 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { isValidTileTemplate } from '@remote-cockpit/maps';
+import { isValidTileTemplate, type TerrainEncoding } from '@remote-cockpit/maps';
 import { DEFAULT_SIMBRIEF_URL } from '@remote-cockpit/infrastructure';
-import { DEFAULT_OVERPASS_ENDPOINT } from '@remote-cockpit/maps/providers';
+import {
+  DEFAULT_OVERPASS_ENDPOINT,
+  DEFAULT_TERRAIN_MAX_ZOOM,
+} from '@remote-cockpit/maps/providers';
 import {
   DEFAULT_VATSIM_API_URL,
   DEFAULT_VATSIM_DATA_URL,
@@ -40,6 +43,18 @@ const configSchema = z
     RC_MAP_TILE_URL: z.string().optional(),
     RC_MAP_ATTRIBUTION: z.string().default('Map data © contributors'),
     RC_MAP_MAX_ZOOM: z.coerce.number().int().min(1).max(22).default(19),
+    // Ground heights of the 3D view (ADR-0025), fetched by the browser while terrain is shown.
+    // Unset, they follow the base map: a setup without public tiles contacts no new server.
+    RC_MAP_TERRAIN: z.enum(['terrarium', 'custom', 'none']).optional(),
+    RC_MAP_TERRAIN_URL: z.string().optional(),
+    RC_MAP_TERRAIN_ENCODING: z.enum(['terrarium', 'mapbox']).default('terrarium'),
+    RC_MAP_TERRAIN_ATTRIBUTION: z.string().default('Terrain data © contributors'),
+    RC_MAP_TERRAIN_MAX_ZOOM: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(15)
+      .default(DEFAULT_TERRAIN_MAX_ZOOM),
     RC_AIRPORT_DATA: z.enum(['overpass', 'mock', 'none']).default('overpass'),
     // One or more interpreter URLs, comma-separated, tried in turn (own instance first).
     RC_OVERPASS_URL: z
@@ -70,12 +85,17 @@ const configSchema = z
     RC_PROCESS_PRIORITY: z.enum(['below-normal', 'normal']).default('below-normal'),
   })
   .superRefine((env, ctx) => {
-    if (env.RC_MAP_TILES !== 'custom') return;
-    if (!env.RC_MAP_TILE_URL || !isValidTileTemplate(env.RC_MAP_TILE_URL)) {
+    for (const [setting, url] of [
+      ['RC_MAP_TILES', 'RC_MAP_TILE_URL'],
+      ['RC_MAP_TERRAIN', 'RC_MAP_TERRAIN_URL'],
+    ] as const) {
+      if (env[setting] !== 'custom') continue;
+      const template = env[url];
+      if (template && isValidTileTemplate(template)) continue;
       ctx.addIssue({
         code: 'custom',
-        path: ['RC_MAP_TILE_URL'],
-        message: 'must be an http(s) URL template with {z}, {x} and {y} when RC_MAP_TILES=custom',
+        path: [url],
+        message: `must be an http(s) URL template with {z}, {x} and {y} when ${setting}=custom`,
       });
     }
   });
@@ -103,6 +123,17 @@ export type MapTilesSetting =
     }
   | { readonly kind: 'none' };
 
+export type MapTerrainSetting =
+  | { readonly kind: 'terrarium' }
+  | {
+      readonly kind: 'custom';
+      readonly url: string;
+      readonly encoding: TerrainEncoding;
+      readonly attribution: string;
+      readonly maxZoom: number;
+    }
+  | { readonly kind: 'none' };
+
 export interface AppConfig {
   readonly host: string;
   readonly port: number;
@@ -120,6 +151,8 @@ export interface AppConfig {
   /** Fixed pairing code for development/e2e only. */
   readonly devPairingCode: string | null;
   readonly mapTiles: MapTilesSetting;
+  /** Ground heights for the 3D view of the vertical path. */
+  readonly mapTerrain: MapTerrainSetting;
   /** Airport layout provider (Phase 3). `mock` serves the Mock scenario's synthetic airport. */
   readonly airportData: AirportDataSetting;
   readonly overpassUrls: readonly string[];
@@ -178,6 +211,19 @@ export function loadConfig(
           : c.RC_MAP_TILES === 'none'
             ? { kind: 'none' }
             : { kind: 'openstreetmap' },
+      mapTerrain:
+        c.RC_MAP_TERRAIN === 'custom' && c.RC_MAP_TERRAIN_URL
+          ? {
+              kind: 'custom',
+              url: c.RC_MAP_TERRAIN_URL,
+              encoding: c.RC_MAP_TERRAIN_ENCODING,
+              attribution: c.RC_MAP_TERRAIN_ATTRIBUTION,
+              maxZoom: c.RC_MAP_TERRAIN_MAX_ZOOM,
+            }
+          : (c.RC_MAP_TERRAIN ?? (c.RC_MAP_TILES === 'openstreetmap' ? 'terrarium' : 'none')) ===
+              'terrarium'
+            ? { kind: 'terrarium' }
+            : { kind: 'none' },
       airportData: c.RC_AIRPORT_DATA,
       overpassUrls: c.RC_OVERPASS_URL,
       simBriefUrl: c.RC_SIMBRIEF_URL,

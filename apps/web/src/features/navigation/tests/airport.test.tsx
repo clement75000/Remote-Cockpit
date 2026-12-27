@@ -160,7 +160,7 @@ function renderWith(
   position: { lat: number; lon: number; onGround: boolean },
 ) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClient.setQueryData(queryKeys.mapSources(), []);
+  queryClient.setQueryData(queryKeys.mapSources(), { sources: [], terrain: null });
   queryClient.setQueryData(queryKeys.aircraftState(), {
     sampledAt: Date.now(),
     position: {

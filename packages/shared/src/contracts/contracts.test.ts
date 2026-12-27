@@ -4,6 +4,7 @@ import {
   aircraftStateDtoSchema,
   clientMessageSchema,
   healthResponseSchema,
+  mapSourcesResponseSchema,
   pairingRequestSchema,
   serverMessageSchema,
 } from './index';
@@ -90,5 +91,11 @@ describe('Pairing contract', () => {
     expect(pairingRequestSchema.safeParse({ code: '123456', deviceName: '  ' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('Map sources contract', () => {
+  it('reads the answer of a server from before terrain as one without it', () => {
+    expect(mapSourcesResponseSchema.parse({ sources: [] })).toEqual({ sources: [], terrain: null });
   });
 });
