@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import {
   buildFlightPlan,
@@ -24,7 +24,8 @@ import { queryKeys } from '../../../shared/api/query-keys';
 import { usePairingStore } from '../../../shared/state/pairing-store';
 import { applyServerMessage } from '../../../shared/telemetry/bridge';
 import { flightPlanFeatures } from '../../navigation/models/flight-plan-layers';
-import { VnavPage } from '../components/VnavPage';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
+import { VnavPage, type Path3dSlot } from '../components/VnavPage';
 import { chartWindow, profileChart } from '../models/profile-chart';
 import {
   ADVICE_VIEW,
@@ -321,5 +322,80 @@ describe('computed VNAV markers on the moving map', () => {
       ['T/D ADV', true],
       ['BOD ADV', true],
     ]);
+  });
+});
+
+describe('VNAV page: side view or 3D', () => {
+  const chart = () => screen.queryByRole('img', { name: /Computed vertical profile, advisory/ });
+  const button = (name: string) => screen.getByRole('button', { name });
+
+  function renderWith3d() {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(queryKeys.verticalProfile(), PROFILE);
+    queryClient.setQueryData(queryKeys.vnavStatus(), statusAt(100, 0));
+    const slot = ({ description, onUnavailable }: Path3dSlot) => (
+      <button type="button" aria-label="3D map" title={description} onClick={onUnavailable} />
+    );
+    return render(
+      <AppProviders queryClient={queryClient}>
+        <VnavPage hasPlan renderPath3d={slot} />
+      </AppProviders>,
+    );
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    usePreferencesStore.setState({ vnavView: 'profile' });
+  });
+
+  it('opens on the side view and switches to 3D and back, keeping readouts and table', () => {
+    renderWith3d();
+    expect(screen.getByRole('group', { name: 'Vertical profile view' })).not.toBeNull();
+    expect(button('PROFILE').getAttribute('aria-pressed')).toBe('true');
+    expect(chart()).not.toBeNull();
+    expect(screen.queryByRole('button', { name: '3D map' })).toBeNull();
+
+    fireEvent.click(button('3D'));
+    expect(button('3D').getAttribute('aria-pressed')).toBe('true');
+    expect(chart()).toBeNull();
+    expect(button('3D map').title).toMatch(/^Computed vertical profile, advisory\. Cruise FL350/);
+    expect(screen.getByText('ADVISORY')).not.toBeNull();
+    expect(tableColumn('WPT')).toContain('T/D');
+
+    fireEvent.click(button('PROFILE'));
+    expect(chart()).not.toBeNull();
+  });
+
+  it('remembers the choice', () => {
+    const { unmount } = renderWith3d();
+    fireEvent.click(button('3D'));
+    unmount();
+    expect(localStorage.getItem('rc.preferences')).toContain('"vnavView":"3d"');
+    renderWith3d();
+    expect(button('3D map')).not.toBeNull();
+  });
+
+  it('ignores a stored view it does not know', async () => {
+    const stored = { state: { vnavView: 'hologram', massUnit: 'lb' }, version: 2 };
+    localStorage.setItem('rc.preferences', JSON.stringify(stored));
+    await usePreferencesStore.persist.rehydrate();
+    expect(usePreferencesStore.getState()).toMatchObject({ vnavView: 'profile', massUnit: 'lb' });
+    usePreferencesStore.setState({ massUnit: 'kg' });
+  });
+
+  it('falls back to the side view with a message where 3D cannot be drawn', () => {
+    renderWith3d();
+    fireEvent.click(button('3D'));
+    fireEvent.click(button('3D map'));
+    expect(chart()).not.toBeNull();
+    expect(screen.getByRole('note').textContent).toMatch(/needs WebGL.*Showing the side view/);
+    fireEvent.click(button('PROFILE'));
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it('has no switch without a 3D view to show', () => {
+    renderPage(PROFILE, statusAt(100, 0));
+    expect(screen.queryByRole('group', { name: 'Vertical profile view' })).toBeNull();
+    expect(chart()).not.toBeNull();
   });
 });

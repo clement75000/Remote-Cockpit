@@ -2,7 +2,7 @@ import { makeStyles, tokens } from '@fluentui/react-components';
 import { aviationVars } from '@remote-cockpit/ui';
 import type { VerticalProfileDto, VnavStatusDto } from '@remote-cockpit/shared';
 import { CHART, profileChart } from '../models/profile-chart';
-import { formatLevel } from '../models/vnav-view';
+import { describeProfile } from '../models/vnav-view';
 
 export interface VerticalProfileChartProps {
   readonly profile: VerticalProfileDto;
@@ -47,22 +47,6 @@ const useStyles = makeStyles({
   },
 });
 
-/** Accessible summary of what the chart shows. */
-function describe(profile: VerticalProfileDto, status: VnavStatusDto): string {
-  const toGo = (nm: number) => Math.round(profile.totalDistanceNm - nm);
-  const parts = [
-    `Computed vertical profile, advisory. Cruise ${formatLevel(profile.cruiseAltitudeFt)}`,
-    `top of climb ${String(toGo(profile.toc.distanceFromOriginNm))} nautical miles to go`,
-    `top of descent ${String(toGo(profile.tod.distanceFromOriginNm))} nautical miles to go`,
-    `bottom of descent at ${formatLevel(profile.bod.altitudeFt)}`,
-  ];
-  if (status)
-    parts.push(
-      `aircraft ${String(Math.round(profile.totalDistanceNm - status.distanceFromOriginNm))} nautical miles to go`,
-    );
-  return `${parts.join(', ')}.`;
-}
-
 /** Side view of the profile (W-4): presentational, geometry from `profileChart`. */
 export function VerticalProfileChart({ profile, status }: VerticalProfileChartProps) {
   const styles = useStyles();
@@ -73,7 +57,7 @@ export function VerticalProfileChart({ profile, status }: VerticalProfileChartPr
       className={styles.svg}
       viewBox={`0 0 ${String(CHART.width)} ${String(CHART.height)}`}
       role="img"
-      aria-label={describe(profile, status)}
+      aria-label={describeProfile(profile, status)}
     >
       {g.yTicks.map((t) => (
         <g key={`y${t.label}`}>

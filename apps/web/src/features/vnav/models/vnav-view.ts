@@ -137,3 +137,19 @@ export const NO_PROFILE_TEXT = {
   noProfile:
     'The vertical profile cannot be computed for this plan: it needs a cruise altitude and a route.',
 } as const;
+
+/** Accessible summary of the profile, for the side view and the 3D view alike. */
+export function describeProfile(profile: VerticalProfileDto, status: VnavStatusDto): string {
+  const toGo = (nm: number) => Math.round(profile.totalDistanceNm - nm);
+  const parts = [
+    `Computed vertical profile, advisory. Cruise ${formatLevel(profile.cruiseAltitudeFt)}`,
+    `top of climb ${String(toGo(profile.toc.distanceFromOriginNm))} nautical miles to go`,
+    `top of descent ${String(toGo(profile.tod.distanceFromOriginNm))} nautical miles to go`,
+    `bottom of descent at ${formatLevel(profile.bod.altitudeFt)}`,
+  ];
+  if (status)
+    parts.push(
+      `aircraft ${String(Math.round(profile.totalDistanceNm - status.distanceFromOriginNm))} nautical miles to go`,
+    );
+  return `${parts.join(', ')}.`;
+}

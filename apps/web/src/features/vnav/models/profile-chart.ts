@@ -80,7 +80,8 @@ function scale(window: ChartWindow) {
   };
 }
 
-function altitudeAt(points: VerticalProfileDto['points'], nm: number): number {
+/** Altitude of the profile at a distance from the origin (linear between break points). */
+export function profileAltitudeAt(points: VerticalProfileDto['points'], nm: number): number {
   for (let i = 1; i < points.length; i += 1) {
     const a = points[i - 1];
     const b = points[i];
@@ -106,9 +107,9 @@ export function profileChart(profile: VerticalProfileDto, status: VnavStatusDto)
     (p) => p.distanceFromOriginNm > window.fromNm && p.distanceFromOriginNm < window.toNm,
   );
   const vertices = [
-    { nm: window.fromNm, ft: altitudeAt(profile.points, window.fromNm) },
+    { nm: window.fromNm, ft: profileAltitudeAt(profile.points, window.fromNm) },
     ...inner.map((p) => ({ nm: p.distanceFromOriginNm, ft: p.altitudeFt })),
-    { nm: window.toNm, ft: altitudeAt(profile.points, window.toNm) },
+    { nm: window.toNm, ft: profileAltitudeAt(profile.points, window.toNm) },
   ];
   const path = vertices
     .map((v, i) => `${i === 0 ? 'M' : 'L'}${s.x(v.nm).toFixed(1)},${s.y(v.ft).toFixed(1)}`)
