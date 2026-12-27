@@ -30,7 +30,7 @@ vi.mock('../map/MapView', () => ({
         <button
           type="button"
           onClick={() => {
-            props.onCameraChange({ center: { lat: 49, lon: 2.5 }, zoom: 13, bearing: 0 });
+            props.onCameraChange({ center: { lat: 49, lon: 2.5 }, zoom: 13, bearing: 0, pitch: 0 });
           }}
         >
           simulate move end

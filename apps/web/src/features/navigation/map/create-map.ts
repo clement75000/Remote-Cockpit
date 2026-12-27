@@ -2,7 +2,7 @@ import { Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { buildMapStyle } from '../models/map-style';
-import { cameraOptions } from './map-options';
+import { cameraOptions, pitchOptions } from './map-options';
 import type { MapViewProps } from './map-view-props';
 
 // MapLibre locates its worker relative to its own module, which bundlers' dependency
@@ -36,8 +36,7 @@ export function createMap(
       // WebGL frames competed with MSFS for the GPU and CPU: the sim fell to a quarter of its
       // frame rate on this page.
       fadeDuration: 0,
-      pitchWithRotate: false,
-      maxPitch: 0,
+      ...pitchOptions(props.maxPitch),
     });
   } catch {
     return null;

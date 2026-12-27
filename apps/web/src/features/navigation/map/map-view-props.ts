@@ -43,6 +43,11 @@ export interface MapViewProps extends MapStyleInputs {
   readonly follow: boolean;
   /** Where the map was left last time it was shown; `null` = start from the world view. */
   readonly initialCamera: MapCamera | null;
+  /**
+   * How far the pilot may tilt the map, in degrees (`MAX_PITCH_3D` for a 3D view). Read once, when
+   * the map is created. By default the map stays flat and gestures only pan, zoom and rotate it.
+   */
+  readonly maxPitch?: number;
   /** The camera came to rest (pilot gesture, zoom key or follow step): remember it. */
   readonly onCameraChange: (camera: MapCamera) => void;
   /** The pilot panned or rotated the map: stop following. */

@@ -3,10 +3,10 @@ import { geoPoint, type GeoPoint } from '@remote-cockpit/domain';
 import { resolveTheme } from '@remote-cockpit/ui';
 import { startFollowLoop } from '../map/follow-loop';
 import type { MapOverlay } from '../map/map-extension';
-import { cameraOptions, readCamera } from '../map/map-options';
+import { cameraOptions, pitchOptions, readCamera } from '../map/map-options';
 import type { MapViewProps } from '../map/map-view-props';
 import { detectUserMoves } from '../map/user-moved';
-import { FOLLOW_ZOOM_AIRBORNE, FOLLOW_ZOOM_GROUND } from '../models/map-camera';
+import { FOLLOW_ZOOM_AIRBORNE, FOLLOW_ZOOM_GROUND, MAX_PITCH_3D } from '../models/map-camera';
 import { ALL_LAYERS_VISIBLE } from '../models/map-layers';
 import { ownshipFrame, type MapSample } from '../models/ownship-frame';
 
@@ -35,20 +35,26 @@ function listeners() {
 }
 
 describe('camera options', () => {
-  const camera = { center: point(49, 2.5), zoom: 12, bearing: 90 };
+  const camera = { center: point(49, 2.5), zoom: 12, bearing: 90, pitch: 45 };
 
-  it('restores the camera it reads', () => {
+  it('restores the camera it reads, tilt included', () => {
     const map = {
       getCenter: vi.fn().mockReturnValue({ lng: 2.5, lat: 49 }),
       getZoom: () => 12,
       getBearing: () => 90,
+      getPitch: () => 45,
     };
     expect(readCamera(map)).toEqual(camera);
-    expect(cameraOptions(camera)).toEqual({ center: [2.5, 49], zoom: 12, bearing: 90 });
+    expect(cameraOptions(camera)).toEqual({ center: [2.5, 49], zoom: 12, bearing: 90, pitch: 45 });
   });
 
-  it('starts on the world view with nothing remembered', () => {
-    expect(cameraOptions(null)).toEqual({ center: [0, 20], zoom: 2, bearing: 0 });
+  it('starts on the flat world view with nothing remembered', () => {
+    expect(cameraOptions(null)).toEqual({ center: [0, 20], zoom: 2, bearing: 0, pitch: 0 });
+  });
+
+  it('keeps the map flat unless a page asks for tilt', () => {
+    expect(pitchOptions()).toEqual({ maxPitch: 0, pitchWithRotate: false });
+    expect(pitchOptions(MAX_PITCH_3D)).toEqual({ maxPitch: 60, pitchWithRotate: true });
   });
 });
 
@@ -160,7 +166,7 @@ describe('follow loop', () => {
     return { latest, jumpTo, draw, remove, loop, tick: () => vi.advanceTimersByTime(500) };
   }
 
-  it('zooms in on the aircraft once, then keeps the zoom', () => {
+  it('zooms in on the aircraft once, then keeps the zoom and never sets the tilt', () => {
     const { latest, jumpTo, tick } = setUp({ sample: parked });
     tick();
     expect(jumpTo).toHaveBeenLastCalledWith({
@@ -180,7 +186,7 @@ describe('follow loop', () => {
     expect(first.jumpTo).toHaveBeenLastCalledWith(
       expect.objectContaining({ zoom: FOLLOW_ZOOM_AIRBORNE }),
     );
-    const initialCamera = { center: point(49, 2.5), zoom: 9, bearing: 0 };
+    const initialCamera = { center: point(49, 2.5), zoom: 9, bearing: 0, pitch: 0 };
     const again = setUp({ sample: airborne, initialCamera });
     again.tick();
     expect(again.jumpTo).toHaveBeenLastCalledWith({ center: [2.5, 49], bearing: 0 });
