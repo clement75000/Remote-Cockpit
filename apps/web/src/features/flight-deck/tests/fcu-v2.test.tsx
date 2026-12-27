@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { QueryClient } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { feet, knots } from '@remote-cockpit/domain';
+import type { AutoflightDto } from '@remote-cockpit/shared';
 import { AppProviders } from '../../../app/AppProviders';
 import { queryKeys } from '../../../shared/api/query-keys';
 import { usePairingStore } from '../../../shared/state/pairing-store';
@@ -86,6 +87,9 @@ describe('FCU v2 models', () => {
     expect(turnText({ steps: [{ label: '+.05', accessibleLabel: '', delta: 0.05 }] }, 2)).toBe(
       '+0.10',
     );
+    expect(turnText({ steps: [{ label: '+.5', accessibleLabel: '', delta: 0.5 }] }, -3)).toBe(
+      '−1.5',
+    );
   });
 
   it('says ARMED or ACTIVE on A/THR only', () => {
@@ -121,7 +125,7 @@ describe('FCU v2 page', () => {
     vi.unstubAllGlobals();
   });
 
-  const renderFcu = (phone = false) => {
+  const renderFcu = (phone = false, autoflight: AutoflightDto = AUTOFLIGHT) => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: phone && query === '(max-width: 599px)',
       addEventListener: () => undefined,
@@ -130,7 +134,7 @@ describe('FCU v2 page', () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     queryClient.setQueryData(queryKeys.aircraftIdentity(), IDENTITY);
     queryClient.setQueryData(queryKeys.aircraftState(), position({ groundSpeed: 0 }));
-    queryClient.setQueryData(queryKeys.autoflight(), AUTOFLIGHT);
+    queryClient.setQueryData(queryKeys.autoflight(), autoflight);
     queryClient.setQueryData(queryKeys.systems(), SYSTEMS);
     queryClient.setQueryData(queryKeys.commandLog(), log());
     render(
@@ -140,6 +144,7 @@ describe('FCU v2 page', () => {
         </MemoryRouter>
       </AppProviders>,
     );
+    return queryClient;
   };
 
   it('shows A/THR armed and the mode keys, and turns a knob from the keyboard', async () => {
@@ -158,6 +163,42 @@ describe('FCU v2 page', () => {
         { type: 'fcu.setAltitude', altitude: 6000 },
         { type: 'fcu.pull', knob: 'altitude' },
         { type: 'fcu.setTrkFpa', on: true },
+      ]);
+    });
+  });
+
+  it('selects an angle, not a vertical speed, in TRK-FPA mode (#159)', async () => {
+    const fpa = { ...AUTOFLIGHT, trkFpa: true, selectedFlightPathAngle: -3 };
+    renderFcu(false, fpa);
+    const window = screen.getByRole('spinbutton', {
+      name: 'Selected flight path angle: −3.0 degrees',
+    });
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    await waitFor(() => {
+      expect(commandsPosted()).toEqual([{ type: 'fcu.setFlightPathAngle', flightPathAngle: -3.1 }]);
+    });
+  });
+
+  it('does not chain a V/S just sent into an angle when the mode changes', async () => {
+    const queryClient = renderFcu(false, { ...AUTOFLIGHT, selectedVerticalSpeed: 1000 });
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: /^Selected vertical speed/ }), {
+      key: 'ArrowUp',
+    });
+    act(() => {
+      queryClient.setQueryData(queryKeys.autoflight(), {
+        ...AUTOFLIGHT,
+        trkFpa: true,
+        selectedFlightPathAngle: 2,
+      });
+    });
+    fireEvent.keyDown(
+      await screen.findByRole('spinbutton', { name: /^Selected flight path angle/ }),
+      { key: 'ArrowUp' },
+    );
+    await waitFor(() => {
+      expect(commandsPosted()).toEqual([
+        { type: 'fcu.setVerticalSpeed', verticalSpeed: 1100 },
+        { type: 'fcu.setFlightPathAngle', flightPathAngle: 2.1 },
       ]);
     });
   });

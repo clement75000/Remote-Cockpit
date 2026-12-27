@@ -95,13 +95,15 @@ export function FcuPage() {
   const phone = useMediaQuery(MEDIA.phone);
   const haptics = usePreferencesStore((state) => state.haptics);
   const [knob, setKnob] = useState<FcuKnob>('altitude');
-  const sent = useRef(new Map<FcuKnob, { readonly value: number; readonly at: number }>());
+  // By window label too: a V/S just sent is no base for an angle, nor a speed for a Mach number.
+  const sent = useRef(new Map<string, { readonly value: number; readonly at: number }>());
   if (!autoflight) return <ControlsUnavailable />;
 
   const fcu = can('fcu');
   const views = fcu ? fcuWindows(autoflight, position) : [];
   const step = (view: FcuWindowView, delta: number, accelerated: boolean) => {
-    const recent = sent.current.get(view.knob);
+    const window = `${view.knob} ${view.label}`;
+    const recent = sent.current.get(window);
     const justSent = recent && Date.now() - recent.at < RECENT_MS ? recent.value : null;
     const command = stepCommand(
       view.knob,
@@ -112,7 +114,7 @@ export function FcuPage() {
       justSent,
     );
     const value = commandValue(command);
-    if (value !== null) sent.current.set(view.knob, { value, at: Date.now() });
+    if (value !== null) sent.current.set(window, { value, at: Date.now() });
     commands.send(command);
   };
   const push = (view: FcuWindowView) => {

@@ -425,6 +425,10 @@ export function translateA32nxCommand(
       return [event('A32NX.FCU_ALT_SET', command.altitude)];
     case 'fcu.setVerticalSpeed':
       return [event('A32NX.FCU_VS_SET', command.verticalSpeed)];
+    case 'fcu.setFlightPathAngle':
+      // The same event, which takes whole numbers: degrees × 10 in TRK-FPA mode. The scale is not
+      // confirmed in the simulator yet (#159); a wrong one fails the read-back.
+      return [event('A32NX.FCU_VS_SET', Math.round(command.flightPathAngle * 10))];
     case 'fcu.push':
       return [event(`A32NX.FCU_${KNOB[command.knob]}_PUSH`)];
     case 'fcu.pull':

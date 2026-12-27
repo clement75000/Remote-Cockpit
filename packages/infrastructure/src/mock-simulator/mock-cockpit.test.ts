@@ -12,6 +12,7 @@ import {
   expectedReadback,
   feet,
   feetPerMinute,
+  flightPathAngle,
   hectopascals,
   kilohertz,
   knots,
@@ -87,6 +88,35 @@ describe('applyMockCommand', () => {
       { type: 'fcu.setAltitudeIncrement', increment: 100 },
     ]);
     expect(state.autoflight).toMatchObject({ trkFpa: true, altitudeIncrement: 100 });
+  });
+
+  it('selects an angle in TRK-FPA mode, and goes back to a vertical speed (#159)', () => {
+    const angle = applyAll([
+      { type: 'fcu.setTrkFpa', on: true },
+      { type: 'fcu.pull', knob: 'verticalSpeed' },
+      { type: 'fcu.setFlightPathAngle', flightPathAngle: flightPathAngle(-3) },
+    ]);
+    expect(angle.autoflight).toMatchObject({
+      selectedVerticalSpeed: null,
+      selectedFlightPathAngle: -3,
+    });
+    const level = applyAll([
+      { type: 'fcu.setTrkFpa', on: true },
+      { type: 'fcu.push', knob: 'verticalSpeed' },
+    ]);
+    expect(level.autoflight).toMatchObject({
+      selectedVerticalSpeed: null,
+      selectedFlightPathAngle: 0,
+    });
+    const back = applyAll([
+      { type: 'fcu.setTrkFpa', on: true },
+      { type: 'fcu.pull', knob: 'verticalSpeed' },
+      { type: 'fcu.setTrkFpa', on: false },
+    ]);
+    expect(back.autoflight).toMatchObject({
+      selectedVerticalSpeed: 1800,
+      selectedFlightPathAngle: null,
+    });
   });
 
   it('takes the current flight values when a knob is pulled from managed', () => {

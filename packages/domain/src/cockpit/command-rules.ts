@@ -29,6 +29,8 @@ export type RejectionCode =
   | 'FCU_HDG_OUT_OF_RANGE'
   | 'FCU_ALT_OUT_OF_RANGE'
   | 'FCU_VS_OUT_OF_RANGE'
+  | 'FCU_FPA_OUT_OF_RANGE'
+  | 'VERTICAL_MODE_MISMATCH'
   | 'SPEED_MODE_MISMATCH'
   | 'INVALID_LIGHT_POSITION'
   | 'INVALID_FREQUENCY'
@@ -135,6 +137,13 @@ export function validateCommand(command: AircraftCommand): CommandRejection | nu
         : reject(
             'FCU_VS_OUT_OF_RANGE',
             'FCU vertical speed must be between -6000 and +6000 ft/min in 100 ft/min steps.',
+          );
+    case 'fcu.setFlightPathAngle':
+      return isStep(command.flightPathAngle, 0.1) && Math.abs(command.flightPathAngle) <= 9.9
+        ? null
+        : reject(
+            'FCU_FPA_OUT_OF_RANGE',
+            'FCU flight path angle must be between -9.9 and +9.9 degrees in 0.1 degree steps.',
           );
     case 'lighting.set':
       return LIGHT_POSITIONS[command.light].includes(command.position)
@@ -367,6 +376,20 @@ export function operationalRejection(
       return cockpit.autoflight.speedUnit === 'mach'
         ? null
         : reject('SPEED_MODE_MISMATCH', 'The speed window shows knots: switch it to Mach first.');
+    case 'fcu.setVerticalSpeed':
+      return cockpit.autoflight.trkFpa
+        ? reject(
+            'VERTICAL_MODE_MISMATCH',
+            'The FCU is in TRK-FPA mode: select an angle, or switch it to HDG-V/S first.',
+          )
+        : null;
+    case 'fcu.setFlightPathAngle':
+      return cockpit.autoflight.trkFpa
+        ? null
+        : reject(
+            'VERTICAL_MODE_MISMATCH',
+            'The FCU is in HDG-V/S mode: select a vertical speed, or switch it to TRK-FPA first.',
+          );
     case 'apu.start':
       return cockpit.apu.master
         ? null
@@ -491,7 +514,6 @@ export function operationalRejection(
     case 'fcu.setAltitudeIncrement':
     case 'fcu.setHeading':
     case 'fcu.setAltitude':
-    case 'fcu.setVerticalSpeed':
     case 'fcu.push':
     case 'fcu.pull':
     case 'lighting.set':
@@ -708,6 +730,7 @@ export function commandGuard(
     case 'fcu.setHeading':
     case 'fcu.setAltitude':
     case 'fcu.setVerticalSpeed':
+    case 'fcu.setFlightPathAngle':
     case 'fcu.push':
     case 'fcu.pull':
     case 'autoflight.set':

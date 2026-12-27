@@ -18,6 +18,7 @@ export const AUTOFLIGHT: NonNullable<AutoflightDto> = {
   selectedAltitude: 5000,
   altitudeManaged: false,
   selectedVerticalSpeed: null,
+  selectedFlightPathAngle: null,
   ap1: true,
   ap2: false,
   autothrust: 'armed',

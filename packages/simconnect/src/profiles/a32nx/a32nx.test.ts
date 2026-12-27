@@ -5,6 +5,7 @@ import {
   degreesMagnetic,
   feet,
   feetPerMinute,
+  flightPathAngle,
   hectopascals,
   kilohertz,
   knots,
@@ -53,6 +54,20 @@ describe('A32NX FCU modes and pushback read-back', () => {
     );
     expect(state?.autoflight).toMatchObject({ trkFpa: true, altitudeIncrement: 100 });
     expect(state?.ground.pushback).toBe(true);
+  });
+
+  it('reads the V/S window as an angle in TRK-FPA mode, a vertical speed otherwise (#159)', () => {
+    const read = (values: Parameters<typeof a32nxCockpitValues>[0]) =>
+      toA32nxCockpitState(a32nxCockpitValues({ vsDashes: 0, ...values }), at)?.autoflight;
+    expect(read({ trkFpa: 1, vsSelected: 0, fpaSelected: -3.0000001 })).toMatchObject({
+      selectedVerticalSpeed: null,
+      selectedFlightPathAngle: -3,
+    });
+    expect(read({ trkFpa: 0, vsSelected: -1500, fpaSelected: 0 })).toMatchObject({
+      selectedVerticalSpeed: -1500,
+      selectedFlightPathAngle: null,
+    });
+    expect(read({ trkFpa: 1, vsDashes: 1, fpaSelected: 2 })?.selectedFlightPathAngle).toBeNull();
   });
 
   it('reads the tug driving up, attached, then driving away', () => {
@@ -450,6 +465,11 @@ describe('A32NX command translation', () => {
     [
       { type: 'fcu.setVerticalSpeed', verticalSpeed: feetPerMinute(-1200) },
       [ev('A32NX.FCU_VS_SET', -1200)],
+    ],
+    // The event takes whole numbers: tenths of a degree in TRK-FPA mode (to confirm in the simulator).
+    [
+      { type: 'fcu.setFlightPathAngle', flightPathAngle: flightPathAngle(-2.9) },
+      [ev('A32NX.FCU_VS_SET', -29)],
     ],
     [{ type: 'fcu.push', knob: 'altitude' }, [ev('A32NX.FCU_ALT_PUSH')]],
     [{ type: 'fcu.pull', knob: 'verticalSpeed' }, [ev('A32NX.FCU_VS_PULL')]],
