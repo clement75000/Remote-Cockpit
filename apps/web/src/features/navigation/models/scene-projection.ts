@@ -1,4 +1,4 @@
-import type { Meters } from '@remote-cockpit/domain';
+import { meters, type Meters } from '@remote-cockpit/domain';
 import { nearestCopy, type MercatorPoint } from './mercator';
 import type { ScreenPoint } from './ownship-overlay';
 
@@ -51,6 +51,18 @@ export function meshMatrix(
   return out;
 }
 
+/**
+ * What to add to clip z so that the depth test takes everything to be nearer by a share of its
+ * distance. Clip z is a × w + b for every point of a perspective view, and b alone sets the depth.
+ */
+export function depthNearer(matrix: ArrayLike<number>, share: number): number {
+  const m = (i: number) => matrix[i] ?? 0;
+  // `a`, from the column where w changes most: a map seen from above has zeros in the others.
+  const column = [0, 4, 8].reduce((a, b) => (Math.abs(m(b + 3)) > Math.abs(m(a + 3)) ? b : a));
+  const b = m(14) - (m(column + 2) / m(column + 3)) * m(15);
+  return (b * share) / (1 - share);
+}
+
 function toClip(frame: SceneFrame, p: ScenePoint): Clip {
   const m = (i: number) => frame.matrix[i] ?? 0;
   const x = nearestCopy(p.x, frame.centerX);
@@ -86,6 +98,30 @@ export function projectSegment(
     return [mix(0), mix(1), NEAR];
   };
   return [toScreen(frame, cut(ca, cb)), toScreen(frame, cut(cb, ca))];
+}
+
+/**
+ * Where the camera is: the one place that clip x, y and w all vanish, so the matrix alone gives it.
+ */
+export function cameraPoint(frame: SceneFrame): ScenePoint {
+  const row = (i: number) => [0, 4, 8, 12].map((column) => frame.matrix[column + i] ?? 0);
+  const rows = [row(0), row(1), row(3)] as const;
+  const determinant = (a: number, b: number, c: number): number => {
+    const [p, q, r] = rows.map((r) => [r[a] ?? 0, r[b] ?? 0, r[c] ?? 0] as const);
+    if (!p || !q || !r) return 0;
+    return (
+      p[0] * (q[1] * r[2] - q[2] * r[1]) -
+      p[1] * (q[0] * r[2] - q[2] * r[0]) +
+      p[2] * (q[0] * r[1] - q[1] * r[0])
+    );
+  };
+  // Cramer's rule, with the constant column (3) moved to the other side.
+  const all = determinant(0, 1, 2);
+  return {
+    x: -determinant(3, 1, 2) / all,
+    y: -determinant(0, 3, 2) / all,
+    altitude: meters(-determinant(0, 1, 3) / all / frame.zPerMeter),
+  };
 }
 
 /** Mercator units in one pixel at a point: distant things need more to look the same size. */

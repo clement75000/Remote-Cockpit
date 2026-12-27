@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
+import type { MapTerrainSourceDto } from '@remote-cockpit/shared';
 import { AppProviders } from '../../../app/AppProviders';
 import { queryKeys } from '../../../shared/api/query-keys';
+import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { usePairingStore } from '../../../shared/state/pairing-store';
 import { VerticalPathMap } from '../components/VerticalPathMap';
 import type { MapViewProps } from '../map/MapView';
@@ -39,9 +41,24 @@ const position = {
   onGround: false,
 };
 
-function renderMap({ sampledAt = Date.now() } = {}) {
+const terrain: MapTerrainSourceDto = {
+  id: 'dem',
+  name: 'DEM',
+  kind: 'raster-dem',
+  encoding: 'terrarium',
+  tiles: ['https://dem.test/{z}/{x}/{y}.png'],
+  tileSize: 256,
+  minZoom: 0,
+  maxZoom: 12,
+  attribution: '© Heights',
+};
+
+function renderMap({
+  sampledAt = Date.now(),
+  offered = null,
+}: { sampledAt?: number; offered?: MapTerrainSourceDto | null } = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClient.setQueryData(queryKeys.mapSources(), []);
+  queryClient.setQueryData(queryKeys.mapSources(), { sources: [], terrain: offered });
   queryClient.setQueryData(queryKeys.flightPlan(), plan);
   queryClient.setQueryData(queryKeys.verticalProfile(), profileOf(plan));
   queryClient.setQueryData(
@@ -62,6 +79,7 @@ const button = (name: string) => screen.getByRole('button', { name });
 beforeEach(() => {
   props = null;
   useMapViewStore.setState({ views: INITIAL_MAP_VIEWS, view3d: 'behind' });
+  usePreferencesStore.setState({ vnavTerrain: true });
   usePairingStore.setState({ token: 'tok', deviceId: 'd1' });
   vi.stubGlobal(
     'fetch',
@@ -139,5 +157,31 @@ describe('3D vertical path', () => {
     await waitFor(() => {
       expect(screen.getByRole('status').textContent).toContain('Position not updating');
     });
+  });
+
+  it('shows the terrain by default, never without saying what it is not for', () => {
+    renderMap({ offered: terrain });
+    expect(props?.terrain?.source).toEqual(terrain);
+    expect(props?.terrain?.exaggeration()).toBe(1);
+    expect(screen.getByText('TERRAIN NOT FOR CLEARANCE')).not.toBeNull();
+    const before = props?.extend;
+    expect(button('Terrain').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button('Terrain'));
+    expect(button('Terrain').getAttribute('aria-pressed')).toBe('false');
+    expect(props?.terrain).toBeNull();
+    expect(screen.queryByText('TERRAIN NOT FOR CLEARANCE')).toBeNull();
+    // Remembered, and the view stays: the same scene, still following.
+    expect(localStorage.getItem('rc.preferences')).toContain('"vnavTerrain":false');
+    expect(props?.extend).toBe(before);
+    expect(props?.follow).toBe(true);
+    fireEvent.click(button('Terrain'));
+    expect(props?.terrain).not.toBeNull();
+  });
+
+  it('has no terrain key when the server offers none', () => {
+    renderMap();
+    expect(screen.queryByRole('button', { name: 'Terrain' })).toBeNull();
+    expect(screen.queryByText('TERRAIN NOT FOR CLEARANCE')).toBeNull();
+    expect(props?.terrain).toBeNull();
   });
 });

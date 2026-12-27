@@ -55,7 +55,7 @@ const position = {
 
 function renderMap(withPosition = true, viewId: MapViewId = 'map') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  queryClient.setQueryData(queryKeys.mapSources(), []);
+  queryClient.setQueryData(queryKeys.mapSources(), { sources: [], terrain: null });
   queryClient.setQueryData(
     queryKeys.aircraftState(),
     withPosition ? { sampledAt: Date.now(), position } : null,

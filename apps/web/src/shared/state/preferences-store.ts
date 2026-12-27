@@ -52,6 +52,8 @@ interface PreferencesState {
   /** Unit of every horizontal distance and length (runways, takeoff/landing, taxi, elevation). */
   readonly lengthUnit: LengthUnit;
   readonly vnavView: VnavView;
+  /** Relief of the ground in the 3D view (default on). */
+  readonly vnavTerrain: boolean;
   setTheme: (theme: ThemeSelection) => void;
   setMapOrientation: (orientation: MapOrientationPreference) => void;
   setSimBriefPilot: (pilot: string) => void;
@@ -67,6 +69,7 @@ interface PreferencesState {
   setMassUnit: (unit: MassUnit) => void;
   setLengthUnit: (unit: LengthUnit) => void;
   setVnavView: (view: VnavView) => void;
+  setVnavTerrain: (on: boolean) => void;
 }
 
 export const DEFAULT_THEME: ThemeSelection = { kind: 'preset', id: 'dark' };
@@ -118,6 +121,7 @@ const DEFAULTS: Preferences = {
   massUnit: 'kg',
   lengthUnit: 'm',
   vnavView: 'profile',
+  vnavTerrain: true,
 };
 
 const oneOf =
@@ -149,6 +153,7 @@ const PARSERS: {
   massUnit: oneOf('kg', 'lb'),
   lengthUnit: oneOf('m', 'ft'),
   vnavView: oneOf('profile', '3d'),
+  vnavTerrain: aBoolean,
 };
 
 /** The stored preferences, each one validated, over the current ones. */
@@ -174,6 +179,7 @@ function readPreferences(persisted: unknown, current: Preferences): Preferences 
     massUnit: read('massUnit'),
     lengthUnit: read('lengthUnit'),
     vnavView: read('vnavView'),
+    vnavTerrain: read('vnavTerrain'),
   };
 }
 
@@ -204,6 +210,7 @@ export const usePreferencesStore = create<PreferencesState>()(
         setMassUnit: setter('massUnit'),
         setLengthUnit: setter('lengthUnit'),
         setVnavView: setter('vnavView'),
+        setVnavTerrain: setter('vnavTerrain'),
       };
     },
     {

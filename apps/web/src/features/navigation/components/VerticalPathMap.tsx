@@ -1,16 +1,16 @@
 import { useId, useRef, useState } from 'react';
-import { Caption1, Spinner, makeStyles, tokens } from '@fluentui/react-components';
+import { Caption1, Spinner, makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import { aviationVars, visuallyHidden } from '@remote-cockpit/ui';
 import type { Path3dSlot } from '../../vnav';
 import { useVerticalPathMap } from '../hooks/use-vertical-path-map';
 import { MapView, type MapViewHandle } from '../map/MapView';
 import { MAX_PITCH_3D } from '../models/map-camera';
-import { Path3dControls } from './Path3dControls';
+import { PATH_3D_KEY_WIDTH, Path3dControls } from './Path3dControls';
 import { useMovingMapStyles } from './moving-map-styles';
 
 const useStyles = makeStyles({
   // Out of the flow: the page sizes the frame, and the map needs a definite height.
-  root: { position: 'absolute', inset: 0 },
+  root: { position: 'absolute', inset: 0, '--rc-map-keys': PATH_3D_KEY_WIDTH },
   top: {
     position: 'absolute',
     top: tokens.spacingVerticalS,
@@ -68,6 +68,7 @@ export function VerticalPathMap({ description, onUnavailable }: Path3dSlot) {
           route={null}
           flightPlan={map.flightPlan}
           coverage={null}
+          terrain={map.terrain}
           visibility={map.visibility}
           traffic={null}
           sample={map.sample}
@@ -97,6 +98,11 @@ export function VerticalPathMap({ description, onUnavailable }: Path3dSlot) {
           )}
           <span className={styles.advisory}>ADVISORY</span>
         </div>
+        {map.terrain ? (
+          <Caption1 className={mergeClasses(styles.scale, styles.advisory)}>
+            TERRAIN NOT FOR CLEARANCE
+          </Caption1>
+        ) : null}
         {notice ? (
           <Caption1 className={mapStyles.notice} role="status">
             {notice}
@@ -106,6 +112,8 @@ export function VerticalPathMap({ description, onUnavailable }: Path3dSlot) {
       <Path3dControls
         view={map.view}
         onSelectView={map.selectView}
+        terrain={map.terrainOn}
+        onToggleTerrain={map.toggleTerrain}
         follow={map.follow}
         onRecenter={map.recenter}
         onZoomIn={() => handle.current?.zoomIn()}

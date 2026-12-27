@@ -6,6 +6,7 @@ import type { BuiltTheme } from '@remote-cockpit/ui';
 import type { MapOrientation } from '../models/map-camera';
 import type { MapLayerVisibility } from '../models/map-layers';
 import type { MapContent } from '../models/map-style';
+import type { MapTerrain } from '../models/terrain-layers';
 import type { MapSample } from '../models/ownship-frame';
 import type { MapCamera } from '../state/map-view-store';
 import type { MapExtension } from './map-extension';
@@ -29,6 +30,8 @@ export interface MapStyleInputs {
   readonly flightPlan: NonNullable<MapContent['flightPlan']> | null;
   /** Online ATC coverage (Phase 9); `null` = none. */
   readonly coverage: NetworkCoverageDto | null;
+  /** The ground in relief, on the 3D view only; `null` or absent = flat. */
+  readonly terrain?: MapTerrain | null;
   /** Layer filter chosen by the pilot. */
   readonly visibility: MapLayerVisibility;
 }

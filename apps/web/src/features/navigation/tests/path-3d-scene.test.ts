@@ -45,6 +45,7 @@ class FakeGl {
   useProgram = vi.fn();
   disable = vi.fn();
   depthMask = vi.fn();
+  uniform1f = vi.fn();
   uniform1i = vi.fn();
   uniform2f = vi.fn();
   uniform3f = vi.fn();
@@ -94,24 +95,39 @@ function fakeMap() {
     .mockImplementation(({ center, ...to }: { center?: [number, number]; zoom?: number }) => {
       Object.assign(camera, to, center ? { center: new LngLat(center[0], center[1]) } : {});
     });
+  /** The terrain of the style, and its true height everywhere. */
+  const ground: { terrain: { source: string; exaggeration?: number } | null; height: number } = {
+    terrain: null,
+    height: 0,
+  };
+  const handlers = new Map<string, () => void>();
   const map = {
     getCenter: () => camera.center,
     getCenterElevation: () => camera.elevation,
     getContainer: () => container,
     getPitch: () => camera.pitch,
+    getTerrain: () => ground.terrain,
     getZoom: () => camera.zoom,
     jumpTo,
-    on: vi.fn(),
+    on: vi.fn().mockImplementation((event: string, handler: () => void) => {
+      handlers.set(event, handler);
+    }),
+    queryTerrainElevation: () =>
+      ground.terrain && ground.height * (ground.terrain.exaggeration ?? 1),
     setCenterClampedToGround: vi.fn(),
     setCenterElevation: vi.fn().mockImplementation((elevation: number) => {
       camera.elevation = elevation;
+    }),
+    setTerrain: vi.fn().mockImplementation((terrain: typeof ground.terrain) => {
+      ground.terrain = terrain;
     }),
     setTransformCameraUpdate: vi.fn().mockImplementation((fn: typeof update) => {
       update = fn;
     }),
     triggerRepaint: vi.fn(),
   } satisfies SceneMap;
-  return { map, camera, container, cameraUpdate: () => update };
+  const fire = (event: string) => handlers.get(event)?.();
+  return { map, camera, container, ground, fire, cameraUpdate: () => update };
 }
 
 const gl = () => new WebGL2RenderingContext();
@@ -348,5 +364,92 @@ describe('3D path scene: drawing', () => {
     expect(container.querySelector('canvas')).not.toBeNull();
     additions.overlay.remove();
     expect(container.querySelector('canvas')).toBeNull();
+  });
+});
+
+describe('3D path scene: terrain', () => {
+  const follow = (altitudeFt = FL350) => ({
+    position: sample.position,
+    vectorEnd: null,
+    heading: 95,
+    follow: true,
+    altitudeFt,
+    bearing: 90,
+  });
+
+  it('stretches the terrain with the one scale: after a new style and after a camera change', () => {
+    const { attach, scene, map, ground, fire } = setUp({ restored: true });
+    attach();
+    scene.setPath(path, dark);
+    expect(map.setTerrain).not.toHaveBeenCalled();
+    ground.terrain = { source: 'terrain', exaggeration: 1 };
+    fire('style.load');
+    expect(scene.exaggeration()).toBe(20);
+    expect(map.setTerrain).toHaveBeenLastCalledWith({ source: 'terrain', exaggeration: 20 });
+    fire('move');
+    fire('style.load');
+    expect(map.setTerrain).toHaveBeenCalledOnce();
+  });
+
+  it('leaves room for ground higher than the path, once it is known', () => {
+    const { attach, scene, map, ground, fire, onExaggeration } = setUp({ restored: true });
+    attach();
+    map.jumpTo({ center: [4, 45], zoom: 9 });
+    scene.setPath(null, dark);
+    const without = scene.exaggeration();
+    ground.terrain = { source: 'terrain', exaggeration: without };
+    ground.height = 4_600;
+    fire('idle');
+    expect(scene.exaggeration()).toBeLessThan(without);
+    expect(ground.terrain.exaggeration).toBe(scene.exaggeration());
+    const calls = onExaggeration.mock.calls.length;
+    fire('idle');
+    expect(onExaggeration).toHaveBeenCalledTimes(calls);
+    // Switched off: flat again.
+    ground.terrain = null;
+    fire('idle');
+    expect(scene.exaggeration()).toBe(without);
+  });
+
+  it('moves a camera that the terrain loaded around, once', () => {
+    const { attach, map, ground, fire } = setUp({ restored: true });
+    const layer = layerOf(attach());
+    map.jumpTo({ center: [4, 45], zoom: 13 });
+    const { matrix } = frameOf({ center: [45, 4], zoom: 13 });
+    ground.terrain = { source: 'terrain', exaggeration: 1 };
+    ground.height = 2_000;
+    fire('idle');
+    // The camera of this frame is some 3 000 m up.
+    layer.render(gl(), renderInput(matrix));
+    map.jumpTo.mockClear();
+    fire('idle');
+    expect(map.jumpTo).not.toHaveBeenCalled();
+    ground.height = 9_000;
+    fire('idle');
+    expect(map.jumpTo).toHaveBeenCalledOnce();
+  });
+
+  it('takes the view back after a mountain lifted the camera, unless the pilot changed it', () => {
+    const { attach, camera, fire } = setUp();
+    const { camera: following } = attach();
+    const step = (first = false) => {
+      const to = following?.step(follow(), first);
+      Object.assign(camera, { zoom: to?.zoom ?? camera.zoom, pitch: to?.pitch ?? camera.pitch });
+      return to;
+    };
+    const lift = () => {
+      Object.assign(camera, { zoom: 9.4, pitch: 35 });
+    };
+    step(true);
+    lift();
+    fire('moveend');
+    expect(step()).toMatchObject({ zoom: 10, pitch: 60 });
+    lift();
+    fire('moveend');
+    // The pilot zooms from there: that is the view to keep.
+    camera.zoom = 11;
+    fire('moveend');
+    expect(step()).not.toHaveProperty('zoom');
+    expect(camera).toMatchObject({ zoom: 11, pitch: 35 });
   });
 });

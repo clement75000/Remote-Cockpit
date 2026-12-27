@@ -80,7 +80,7 @@ describe('map layer groups', () => {
 describe('Layers menu', () => {
   it('toggles a layer group and remembers it', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    queryClient.setQueryData(queryKeys.mapSources(), []);
+    queryClient.setQueryData(queryKeys.mapSources(), { sources: [], terrain: null });
     queryClient.setQueryData(queryKeys.aircraftState(), null);
     render(
       <AppProviders queryClient={queryClient}>
