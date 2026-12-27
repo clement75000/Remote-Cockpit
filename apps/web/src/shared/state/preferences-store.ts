@@ -17,6 +17,9 @@ import {
 /** Moving map orientation (docs §16.4). Kept here: a UI preference, not navigation logic. */
 export type MapOrientationPreference = 'northUp' | 'trackUp';
 
+/** Flight › VNAV: the side view of the profile, or the path over the map in 3D. */
+export type VnavView = 'profile' | '3d';
+
 export type MassUnit = 'kg' | 'lb';
 export type LengthUnit = 'm' | 'ft';
 
@@ -48,6 +51,7 @@ interface PreferencesState {
   readonly massUnit: MassUnit;
   /** Unit of every horizontal distance and length (runways, takeoff/landing, taxi, elevation). */
   readonly lengthUnit: LengthUnit;
+  readonly vnavView: VnavView;
   setTheme: (theme: ThemeSelection) => void;
   setMapOrientation: (orientation: MapOrientationPreference) => void;
   setSimBriefPilot: (pilot: string) => void;
@@ -62,6 +66,7 @@ interface PreferencesState {
   setConfirmDestructive: (on: boolean) => void;
   setMassUnit: (unit: MassUnit) => void;
   setLengthUnit: (unit: LengthUnit) => void;
+  setVnavView: (view: VnavView) => void;
 }
 
 export const DEFAULT_THEME: ThemeSelection = { kind: 'preset', id: 'dark' };
@@ -112,6 +117,7 @@ const DEFAULTS: Preferences = {
   confirmDestructive: false,
   massUnit: 'kg',
   lengthUnit: 'm',
+  vnavView: 'profile',
 };
 
 const oneOf =
@@ -142,6 +148,7 @@ const PARSERS: {
   confirmDestructive: aBoolean,
   massUnit: oneOf('kg', 'lb'),
   lengthUnit: oneOf('m', 'ft'),
+  vnavView: oneOf('profile', '3d'),
 };
 
 /** The stored preferences, each one validated, over the current ones. */
@@ -166,6 +173,7 @@ function readPreferences(persisted: unknown, current: Preferences): Preferences 
     confirmDestructive: read('confirmDestructive'),
     massUnit: read('massUnit'),
     lengthUnit: read('lengthUnit'),
+    vnavView: read('vnavView'),
   };
 }
 
@@ -195,6 +203,7 @@ export const usePreferencesStore = create<PreferencesState>()(
         setConfirmDestructive: setter('confirmDestructive'),
         setMassUnit: setter('massUnit'),
         setLengthUnit: setter('lengthUnit'),
+        setVnavView: setter('vnavView'),
       };
     },
     {

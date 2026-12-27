@@ -45,7 +45,9 @@ export const SEGMENT_LABEL: Readonly<Record<LegSegment, string>> = {
 /** Leg types that end at an altitude or a course rather than a fix: the MCDU shows `(1900)`. */
 const PSEUDO_FIX_LEGS = new Set(['CA', 'VA', 'FA', 'CI', 'VI', 'CD', 'VD', 'CR', 'VR']);
 /** Vector legs (manual termination): no end point, nothing to draw. */
-export const VECTOR_LEGS = new Set(['FM', 'VM']);
+const VECTOR_LEGS = new Set(['FM', 'VM']);
+export const isVectorLeg = (legType: string | null): boolean =>
+  legType !== null && VECTOR_LEGS.has(legType);
 
 export function legIdent(ident: string, legType: string | null): string {
   return legType && PSEUDO_FIX_LEGS.has(legType) ? `(${ident})` : ident;

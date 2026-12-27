@@ -10,13 +10,13 @@ import { useMapSources } from '../../../shared/api/use-map-sources';
 import { useNow } from '../../../shared/hooks/use-now';
 import { usePreferencesStore } from '../../../shared/state/preferences-store';
 import { useResolvedTheme } from '../../../shared/theme/use-theme';
-import type { MapSample } from '../map/MapView';
 import { describeLocation } from '../models/airport-location';
 import { describeTaxiAlert } from '../models/taxi-alerts';
 import { useTaxiRouteStore } from '../state/taxi-route-store';
 import type { FollowAction } from '../models/map-camera';
 import { useMapViewStore, type MapCamera, type MapViewId } from '../state/map-view-store';
 import { useAirportMap } from './use-airport-map';
+import { useOwnshipSample } from './use-ownship-sample';
 import { useFlightPlan, useFlightPlanProgress } from './use-flight-plan';
 import { useVnavMapMarkers } from '../../vnav';
 import {
@@ -54,21 +54,7 @@ export function useMovingMap(viewId: MapViewId) {
   const now = useNow(1_000);
 
   const p = state.data?.position;
-  const receivedAt = state.dataUpdatedAt;
-  const sample = useMemo<MapSample | null>(
-    () =>
-      p
-        ? {
-            position: { lat: p.lat, lon: p.lon },
-            heading: p.heading,
-            track: p.track,
-            groundSpeed: p.groundSpeed,
-            onGround: p.onGround,
-            receivedAt,
-          }
-        : null,
-    [p, receivedAt],
-  );
+  const sample = useOwnshipSample();
 
   const fix = useMemo(() => (p ? { lat: p.lat, lon: p.lon, onGround: p.onGround } : null), [p]);
   const airportMap = useAirportMap(fix);

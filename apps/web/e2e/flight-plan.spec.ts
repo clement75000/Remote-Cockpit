@@ -64,6 +64,26 @@ test('loads an MSFS flight plan and shows its active leg', async ({ page }, test
   // The mock aircraft is on the ground at LFPG: before departure, no descent advice.
   await expect(vnav.getByRole('status')).toContainText('PREFLIGHT', { timeout: 10_000 });
 
+  // The same path over the map in 3D: loaded on demand, seen three ways, remembered.
+  const chart = vnav.getByRole('img', { name: /Computed vertical profile, advisory/ });
+  await vnav.getByRole('button', { name: '3D' }).click();
+  const path3d = vnav.getByRole('region', { name: 'Vertical path in 3D' });
+  await expect(path3d.getByTestId('path-3d-overlay')).toBeAttached({ timeout: 20_000 });
+  await expect(chart).toBeHidden();
+  await expect(path3d.getByText(/^VERT ×\d+$/)).toBeVisible();
+  await expect(path3d.getByText('ADVISORY', { exact: true })).toBeVisible();
+  await expect(points).toBeVisible();
+  const view = (name: string) => path3d.getByRole('button', { name });
+  await expect(view('Behind the aircraft')).toHaveAttribute('aria-pressed', 'true');
+  await view('Side view of the path').press('Enter');
+  await expect(view('Side view of the path')).toHaveAttribute('aria-pressed', 'true');
+  await expect(view('Behind the aircraft')).toHaveAttribute('aria-pressed', 'false');
+  await page.reload();
+  await expect(path3d.getByTestId('path-3d-overlay')).toBeAttached({ timeout: 20_000 });
+  await vnav.getByRole('button', { name: 'PROFILE' }).click();
+  await expect(chart).toBeVisible();
+  await expect(path3d).toBeHidden();
+
   await page
     .getByRole('navigation', { name: 'Flight pages' })
     .getByRole('link', { name: 'F-PLN' })

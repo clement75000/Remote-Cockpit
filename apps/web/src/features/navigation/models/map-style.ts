@@ -34,6 +34,8 @@ export interface MapContent {
     readonly activeLegIndex: number | null;
     /** Computed VNAV TOC/TOD/BOD (Phase 6, advisory). */
     readonly profileMarkers?: readonly ComputedProfileMarker[];
+    /** `false`: an overlay names the points instead of the map. */
+    readonly idents?: boolean;
   } | null;
   /** Other aircraft, labelled relative to the own altitude. */
   readonly traffic?: {
@@ -86,7 +88,7 @@ export function buildMapStyle(
   const isRouteMarker = (layer: LayerSpecification) => layer.id.startsWith('taxi-limit');
   layers.push(
     // The flight plan is drawn under the airport: on the ground the taxi picture matters most.
-    ...flightPlanLayers(built),
+    ...flightPlanLayers(built, flightPlan?.idents),
     ...airportStack.filter((l) => l.type !== 'symbol'),
     ...routeStack.filter((l) => !isRouteMarker(l)),
     ...airportStack.filter((l) => l.type === 'symbol'),

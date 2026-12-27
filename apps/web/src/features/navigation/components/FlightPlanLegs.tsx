@@ -5,7 +5,7 @@ import { aviationVars } from '@remote-cockpit/ui';
 import type { FlightPlan } from '@remote-cockpit/domain';
 import {
   SEGMENT_LABEL,
-  VECTOR_LEGS,
+  isVectorLeg,
   formatAltitude,
   formatConstraint,
   legIdent,
@@ -88,7 +88,7 @@ export function FlightPlanLegs({ plan, activeLegIndex, distanceToNextNm }: Fligh
           const flown = activeLegIndex !== null && index < activeLegIndex;
           const missed = leg.segment === 'missedApproach';
           const firstMissed = missed && plan.legs[index - 1]?.segment !== 'missedApproach';
-          const vector = leg.legType !== null && VECTOR_LEGS.has(leg.legType);
+          const vector = isVectorLeg(leg.legType);
           const cell = styles.td;
           const legMarkers = profileMarkers.get(index) ?? [];
           const distances = legPointDistances(

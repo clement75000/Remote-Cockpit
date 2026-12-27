@@ -45,7 +45,7 @@ Each section answers one pilot question:
   /efis                             Baro, LS, ND mode, brightness
   /radio                            COM · NAV · XPDR
   /plan                             Flight plan (F-PLN)
-  /vnav                             Vertical profile & descent advisor
+  /vnav                             Vertical profile (side view or 3D) & descent advisor
   /map                              Moving map
 /aircraft
   /overhead                         ADIRS · ELEC · FUEL · AIR · ANTI-ICE (default)

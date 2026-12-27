@@ -1,4 +1,4 @@
-import type { GeoPoint } from '@remote-cockpit/domain';
+import type { Feet, GeoPoint } from '@remote-cockpit/domain';
 
 /**
  * Whether the moving map needs a new frame (pure; MapView supplies MapLibre's projection).
@@ -21,6 +21,8 @@ export interface OwnshipFrame {
   /** Map bearing (track-up turns the map). */
   readonly bearing: number;
   readonly follow: boolean;
+  /** Altitude; `null` when unknown. Flat maps draw nothing with it. */
+  readonly altitudeFt: Feet | null;
 }
 
 /** Screen position of a point under the current camera, in CSS pixels. */
@@ -39,9 +41,19 @@ function samePixel(project: Project, a: GeoPoint | null, b: GeoPoint | null): bo
   return Math.hypot(pa.x - pb.x, pa.y - pb.y) < MIN_MOVE_PX;
 }
 
-/** Whether `next` would look the same as `drawn`, to `MIN_MOVE_PX` and the half degree. */
-export function looksTheSame(project: Project, drawn: OwnshipFrame, next: OwnshipFrame): boolean {
+/**
+ * Whether `next` would look the same as `drawn`, to `MIN_MOVE_PX` and the half degree. A climb or
+ * descent counts only on a map that shows altitude, `pixelsPerFoot` high.
+ */
+export function looksTheSame(
+  project: Project,
+  drawn: OwnshipFrame,
+  next: OwnshipFrame,
+  pixelsPerFoot = 0,
+): boolean {
+  const climbedFt = Math.abs((next.altitudeFt ?? 0) - (drawn.altitudeFt ?? 0));
   return (
+    climbedFt * pixelsPerFoot < MIN_MOVE_PX &&
     drawn.follow === next.follow &&
     turnBetween(drawn.heading, next.heading) < MIN_TURN_DEG &&
     turnBetween(drawn.bearing, next.bearing) < MIN_TURN_DEG &&

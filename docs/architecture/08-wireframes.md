@@ -81,6 +81,21 @@ These are low-fidelity ASCII wireframes. They define layout and hierarchy, not f
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
+`PROFILE | 3D` in the heading replaces the side view with the path over a tilted map ([ADR-0025](../adr/0025-vnav-path-in-3d.md)). The readouts above and the constraint table below stay.
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ VERT ×5 ADVISORY                                                            │
+│   ○ T/D FL350                                                               │
+│ ━━┿━━━━━╲                                                                   │
+│ ░░│░░░░░░╲  +350 ft HIGH                                                    │
+│ ░░│░░░░░░░╲━━ ✈ ━╲          KERAX FL110                            [BEHIND] │
+│ ░░│░░░░░░░░░░ ┆ ░░╲━━━━━━━━━━━━━ ▽ ━━━╲     ○ BOD 3000             [ SIDE ] │
+│ ──┴────────── ┴ ──────────────── ┴ ────╲━━━━┿━━━                   [ TOP  ] │
+│               route on the ground (magenta)                          [+] [−]│
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
 ## W-5 Operations › Weight & Balance
 
 ```

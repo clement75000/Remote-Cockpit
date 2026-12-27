@@ -23,7 +23,7 @@ Phase 6 adds VNAV (FR-NAV-10..12): the vertical profile with TOC, TOD and BOD, t
   - Aircraft parameters are a `VnavPerformance` value; `A320_VNAV_PERFORMANCE` is the A32NX's (descent 2.8 / 3.0 / 3.1 NM per 1,000 ft below FL100 / to FL250 / above, 6 NM deceleration at FL100, 4 NM level before the final approach).
 - **Computed on the server** by `VnavService`, like sequencing (ADR-0011), so every device shows the same profile and advice. The profile is computed once per plan. The status follows each `flightPlan.progressed` event.
 - **Transport** (ADR-0005): `GET /api/v1/flight-plan/vertical-profile` returns `{ profile, unavailable }` (`noPlan`, `noRoute`, `noCruiseAltitude`). WS channel `vnav` carries the profile when it changes; `vnav.status` carries the status at 1 Hz. Contracts in `packages/shared/src/contracts/vnav.ts`.
-- **Display:** Navigation › VNAV is its own page (W-4): advice banner, readouts, side view of the profile with the aircraft, the FMS T/D for comparison, and the constraints with the predicted altitudes. The computed path and markers use the **advisory** colour, never the managed magenta that belongs to the FMS. The moving map draws the computed `T/C ADV`, `T/D ADV` and `BOD ADV` beside the FMS T/C and T/D.
+- **Display:** Navigation › VNAV is its own page (W-4): advice banner, readouts, side view of the profile with the aircraft, the FMS T/D for comparison, and the constraints with the predicted altitudes. The computed path and markers use the **advisory** colour, never the managed magenta that belongs to the FMS. The moving map draws the computed `T/C ADV`, `T/D ADV` and `BOD ADV` beside the FMS T/C and T/D. The path can also be shown over the map in 3D ([ADR-0025](0025-vnav-path-in-3d.md)).
 
 ## Consequences
 

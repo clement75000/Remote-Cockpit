@@ -59,6 +59,8 @@ export interface MapViewProps extends MapStyleInputs {
   /** The pilot panned or rotated the map: stop following. */
   readonly onUserMoved: () => void;
   readonly onBaseMapError?: () => void;
+  /** No usable WebGL: the map shows a message instead, and the page may show something else. */
+  readonly onUnsupported?: () => void;
   readonly ref?: Ref<MapViewHandle>;
 }
 

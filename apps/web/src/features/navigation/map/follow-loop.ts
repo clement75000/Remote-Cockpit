@@ -4,7 +4,7 @@ import { followStep, followZoom } from '../models/map-camera';
 import { looksTheSame, type OwnshipFrame } from '../models/map-redraw';
 import { ownshipFrame } from '../models/ownship-frame';
 import { TRAFFIC_SOURCE, trafficFeatures } from '../models/traffic-layers';
-import type { MapOverlay } from './map-extension';
+import type { FollowCamera, MapOverlay } from './map-extension';
 import type { LatestProps } from './map-view-props';
 
 // At most 2 fps: every map frame is CPU and GPU time, which a browser on the simulator PC takes
@@ -24,6 +24,7 @@ export function startFollowLoop(
   map: Pick<MapLibreMap, 'on' | 'project' | 'jumpTo' | 'getSource'>,
   latest: LatestProps,
   overlay: MapOverlay,
+  camera?: FollowCamera,
 ): FollowLoop {
   let frame = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -62,14 +63,22 @@ export function startFollowLoop(
       }
       return;
     }
-    const next = ownshipFrame(sample, latest.current, Date.now());
+    const flat = ownshipFrame(sample, latest.current, Date.now());
+    const next = camera ? { ...flat, bearing: camera.bearing(sample) } : flat;
     const previous = drawn === 'none' ? null : drawn;
     const settled = zoomedToAircraft || !follow;
-    if (previous !== null && settled && looksTheSame(project, previous, next)) return;
+    const pixelsPerFoot = camera?.pixelsPerFoot() ?? 0;
+    if (previous !== null && settled && looksTheSame(project, previous, next, pixelsPerFoot)) {
+      if (overlay.outdated?.()) paint();
+      return;
+    }
     drawn = { ...next, track: sample.track };
     if (follow) {
       // The camera move repaints the map, and the overlay with it ('render').
-      map.jumpTo(followStep(next, zoomedToAircraft ? null : followZoom(sample.onGround)));
+      const first = !zoomedToAircraft;
+      map.jumpTo(
+        camera?.step(next, first) ?? followStep(next, first ? followZoom(sample.onGround) : null),
+      );
       zoomedToAircraft = true;
     } else {
       // The map itself has not changed: only the overlay is redrawn.

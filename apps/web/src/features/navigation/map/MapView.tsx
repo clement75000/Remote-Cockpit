@@ -66,7 +66,8 @@ export function MapView({ ref, ...props }: MapViewProps) {
     });
     const additions = latest.current.extend?.(map);
     if (additions) keepLayersOnTop(map, additions.layers);
-    const loop = startFollowLoop(map, latest, additions?.overlay ?? createFlatOverlay(map));
+    const overlay = additions?.overlay ?? createFlatOverlay(map);
+    const loop = startFollowLoop(map, latest, overlay, additions?.camera);
     loopRef.current = loop;
 
     return () => {
@@ -90,6 +91,10 @@ export function MapView({ ref, ...props }: MapViewProps) {
   useEffect(() => {
     if (orientation === 'northUp') mapRef.current?.rotateTo(0, { duration: 300 });
   }, [orientation]);
+
+  useEffect(() => {
+    if (unsupported) latest.current.onUnsupported?.();
+  }, [unsupported]);
 
   if (unsupported) {
     return (

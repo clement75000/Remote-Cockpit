@@ -1,6 +1,6 @@
 # Remote-Cockpit — User Tutorial
 
-_Last updated: 2026-12-03. For simulation use only._
+_Last updated: 2026-12-27. For simulation use only._
 
 This guide is for pilots. It shows how to install Remote-Cockpit with **App Installer**, pair a tablet, and use the app from cold & dark to the stand. Developers who want to run from source should read [running.md](running.md) instead.
 
@@ -211,7 +211,7 @@ The four keys in the status strip follow the phase too: they open the pages the 
 
 1. Use **FLT › FCU** for speed, heading, altitude, vertical speed, AP1/AP2, A/THR, LOC and APPR, and **FLT › EFIS** for baro, ND mode and range.
 2. Watch the flight on **FLT › MAP**: route, traffic, track vector and range rings, in **TRK UP** or **N UP**.
-3. In descent, open **FLT › VNAV**: an advisory profile with T/D, deviation and advice such as _DESCEND NOW_, _ON PATH_, _HIGH_ or _EXPEDITE_.
+3. In descent, open **FLT › VNAV**: an advisory profile with T/D, deviation and advice such as _DESCEND NOW_, _ON PATH_, _HIGH_ or _EXPEDITE_. Tap **3D** to see the path over the map, with your aircraft above, on or below it.
 4. Before landing, compute **OPS › PERF › LANDING**: VLS, VAPP and the landing distance for each flap and autobrake setting.
 
 ### After landing
@@ -231,6 +231,9 @@ The situation at a glance: an aircraft state card (IAS, ALT with ▲/▼ trend, 
 - **RADIO**: COM and NAV frequencies with a transfer key, the ATC transponder (code, STBY/AUTO/ON) and TCAS (STBY, TA, TA/RA; THRT/ALL/ABV/BLW).
 - **F-PLN**: load a plan (**Load latest OFP**, **Open .pln file**) and read the legs in MCDU style. Every device shows the same active leg. The page says where the plan came from: SimBrief, `.pln`, or the aircraft FMS followed live.
 - **VNAV**: advisory vertical profile. An advice banner, readouts (deviation, distances to TOC/TOD/BOD, required V/S), a side view with your aircraft and the FMS T/D for comparison, and the constraints with predicted altitudes.
+  - **3D** replaces the side view with the path over a tilted map; **PROFILE** goes back. The purple ribbon is the computed path, and the magenta line on the ground is the route. The line from your aircraft to the path is your deviation. ▽ is a ceiling, △ a floor, and amber means the profile does not meet the constraint.
+  - **BEHIND**, **SIDE** and **TOP** choose the view and return to the aircraft. You can also drag, zoom and tilt the map by hand; **RECENTER** follows the aircraft again.
+  - **VERT ×5** means that heights are drawn five times taller than they are. The scale changes with the zoom.
 - **MAP**: moving map. The layer button toggles Base map, Airport diagram, Airport labels, Flight plan, Taxi route, Traffic, VATSIM traffic, ATC coverage, Track vector and Range rings. Buttons zoom in and out, recentre on the aircraft and switch **TRK UP** / **N UP**. Traffic labels read like TCAS: `AFR1234 +05↑`.
 
 ### ACFT — Aircraft › F/CTL

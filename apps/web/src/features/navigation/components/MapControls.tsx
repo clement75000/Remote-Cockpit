@@ -26,7 +26,6 @@ import {
   Layer20Regular,
   Navigation20Regular,
   Subtract20Regular,
-  Target24Regular,
 } from '@fluentui/react-icons';
 import { touchTarget } from '@remote-cockpit/ui';
 import { ZOOM_PRESETS, type MapOrientation } from '../models/map-camera';
@@ -35,6 +34,8 @@ import {
   type MapLayerGroup,
   type MapLayerVisibility,
 } from '../models/map-layers';
+import { RecenterKey } from './RecenterKey';
+import { useMapControlStyles } from './map-control-styles';
 
 const LAYER_ICONS: Readonly<Record<MapLayerGroup, ReactElement>> = {
   basemap: <Map20Regular />,
@@ -49,25 +50,7 @@ const LAYER_ICONS: Readonly<Record<MapLayerGroup, ReactElement>> = {
   rangeRings: <CircleMultipleConcentric20Regular />,
 };
 
-/** Phones and landscape phones: the smallest keys, hugging the edge, so the map stays visible. */
-const SMALL = '@media (max-width: 767px), (max-height: 499px)';
-
 const useStyles = makeStyles({
-  // Lower right edge: the thumb of a hand holding the tablet (docs/architecture/17 §8.4.1).
-  root: {
-    position: 'absolute',
-    right: tokens.spacingHorizontalS,
-    // A bottom sheet over the map (phones) sets how much room it takes. The attribution badge
-    // sits left of this column (MapView), so the keys can use the whole edge.
-    bottom: `var(--rc-map-bottom, ${tokens.spacingVerticalS})`,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalXS,
-    // A short map: the column scrolls rather than running off the top.
-    maxHeight: `calc(100% - ${tokens.spacingVerticalS} - var(--rc-map-bottom, ${tokens.spacingVerticalS}))`,
-    overflowY: 'auto',
-    scrollbarWidth: 'none',
-  },
   presets: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS },
   layerPopover: { padding: tokens.spacingVerticalXXS, minWidth: '200px' },
   // Compact rows that still meet the minimum touch target, with a larger, bolder label.
@@ -77,37 +60,6 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
     fontSize: tokens.fontSizeBase400,
     fontWeight: tokens.fontWeightSemibold,
-  },
-  // Compact keys that still meet the minimum touch target (NFR-05).
-  button: {
-    width: touchTarget.minimum,
-    minWidth: touchTarget.minimum,
-    height: touchTarget.minimum,
-    minHeight: touchTarget.minimum,
-    paddingInline: 0,
-    boxShadow: tokens.shadow8,
-    fontFamily: tokens.fontFamilyMonospace,
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightBold,
-  },
-  // The orientation key carries a label next to its icon: let it widen.
-  labelled: { width: 'auto', paddingInline: tokens.spacingHorizontalXS },
-  // After a pan: a large pill at the lower left, away from the zoom keys.
-  recenter: {
-    position: 'absolute',
-    left: tokens.spacingHorizontalM,
-    // Above the attribution badge (a pan collapses it to its 24 px info key).
-    bottom: `var(--rc-map-bottom, 40px)`,
-    minHeight: touchTarget.standard,
-    paddingInline: tokens.spacingHorizontalL,
-    borderRadius: tokens.borderRadiusCircular,
-    [SMALL]: {
-      left: tokens.spacingHorizontalS,
-      minHeight: touchTarget.minimum,
-    },
-    boxShadow: tokens.shadow16,
-    fontFamily: tokens.fontFamilyMonospace,
-    fontWeight: tokens.fontWeightBold,
   },
 });
 
@@ -128,22 +80,13 @@ export interface MapControlsProps {
 /** Large, always-reachable map controls (NFR-05), with one-touch zoom presets. */
 export function MapControls(props: MapControlsProps) {
   const styles = useStyles();
+  const keys = useMapControlStyles();
   const trackUp = props.orientation === 'trackUp';
   return (
     <>
-      {props.follow ? null : (
-        <Button
-          className={styles.recenter}
-          appearance="primary"
-          icon={<Target24Regular />}
-          aria-label="Recenter on aircraft"
-          onClick={props.onRecenter}
-        >
-          RECENTER
-        </Button>
-      )}
+      {props.follow ? null : <RecenterKey onRecenter={props.onRecenter} />}
       <div
-        className={styles.root}
+        className={keys.root}
         role="toolbar"
         aria-label="Map controls"
         aria-orientation="vertical"
@@ -153,7 +96,7 @@ export function MapControls(props: MapControlsProps) {
             {ZOOM_PRESETS.map((preset) => (
               <Button
                 key={preset.id}
-                className={styles.button}
+                className={keys.button}
                 aria-label={preset.name}
                 onClick={() => {
                   props.onZoomTo(preset.zoom);
@@ -165,19 +108,19 @@ export function MapControls(props: MapControlsProps) {
           </div>
         ) : null}
         <Button
-          className={styles.button}
+          className={keys.button}
           icon={<Add20Regular />}
           aria-label="Zoom in"
           onClick={props.onZoomIn}
         />
         <Button
-          className={styles.button}
+          className={keys.button}
           icon={<Subtract20Regular />}
           aria-label="Zoom out"
           onClick={props.onZoomOut}
         />
         <Button
-          className={mergeClasses(styles.button, styles.labelled)}
+          className={mergeClasses(keys.button, keys.labelled)}
           icon={trackUp ? <Navigation20Regular /> : <CompassNorthwest20Regular />}
           aria-label={trackUp ? 'Track up, switch to north up' : 'North up, switch to track up'}
           title={trackUp ? 'TRK UP' : 'N UP'}
@@ -197,7 +140,7 @@ export function MapControls(props: MapControlsProps) {
           }}
         >
           <MenuTrigger disableButtonEnhancement>
-            <Button className={styles.button} icon={<Layer20Regular />} aria-label="Map layers" />
+            <Button className={keys.button} icon={<Layer20Regular />} aria-label="Map layers" />
           </MenuTrigger>
           <MenuPopover className={styles.layerPopover}>
             <MenuList aria-label="Map layers">
