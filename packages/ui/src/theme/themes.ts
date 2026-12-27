@@ -13,4 +13,5 @@ export {
   hexToOklch,
   isHexColor,
   oklchToHex,
+  parseHex,
 } from './color';
