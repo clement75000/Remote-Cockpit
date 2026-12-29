@@ -303,8 +303,8 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
       '@fontsource/b612-mono':
-        specifier: 5.3.1
-        version: 5.3.1
+        specifier: 6.0.0
+        version: 6.0.0
       '@remote-cockpit/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -1500,8 +1500,8 @@ packages:
   '@fluentui/tokens@1.0.0-alpha.25':
     resolution: {integrity: sha512-4CiBaJELy/aJV0Gjkw9kZwd4fmUnm5jyvYrTbngHmT31vCMcSZ9gcm1yzJUc5/QtIZ4rEXctXJ4cXE+EQxQxZw==}
 
-  '@fontsource/b612-mono@5.3.1':
-    resolution: {integrity: sha512-p2HeU6635VTmoCntMHDGeGHLiP5b0Mv7NSNDYy5aN1sKWmwhmOiou8EPI4qRyjpGCuVvJFUZLf5/EmuHNxa2Ag==}
+  '@fontsource/b612-mono@6.0.0':
+    resolution: {integrity: sha512-n4/NWtkT+powdIBG0n+EC95D/cCUkvKK2pvYGUs52jqqF5NXwRPhMPVXggWGH+e07BidaIGubCTAlNqqtQyggw==}
 
   '@fontsource/b612@5.3.1':
     resolution: {integrity: sha512-Vq7gDC4OlNDArQNBNa/6Uy57ft6eOVfUwTnzDGt4n2pbYQ5zV/LrQNG62C21SFGk/CaILbsTpUBg0J3eyKo7Mg==}
@@ -4961,7 +4961,7 @@ snapshots:
     dependencies:
       '@swc/helpers': 0.5.24
 
-  '@fontsource/b612-mono@5.3.1': {}
+  '@fontsource/b612-mono@6.0.0': {}
 
   '@fontsource/b612@5.3.1': {}
 
