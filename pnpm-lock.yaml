@@ -300,8 +300,8 @@ importers:
         specifier: 2.0.348
         version: 2.0.348(react@19.3.1)
       '@fontsource/b612':
-        specifier: 5.3.1
-        version: 5.3.1
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/b612-mono':
         specifier: 6.0.0
         version: 6.0.0
@@ -1503,8 +1503,8 @@ packages:
   '@fontsource/b612-mono@6.0.0':
     resolution: {integrity: sha512-n4/NWtkT+powdIBG0n+EC95D/cCUkvKK2pvYGUs52jqqF5NXwRPhMPVXggWGH+e07BidaIGubCTAlNqqtQyggw==}
 
-  '@fontsource/b612@5.3.1':
-    resolution: {integrity: sha512-Vq7gDC4OlNDArQNBNa/6Uy57ft6eOVfUwTnzDGt4n2pbYQ5zV/LrQNG62C21SFGk/CaILbsTpUBg0J3eyKo7Mg==}
+  '@fontsource/b612@6.0.0':
+    resolution: {integrity: sha512-5MpkBeiPvAoOPDEYiV8AeP++tzeDTpI5w6qJCjQln9OxB43GnrOh3BnhtM6pI2Z0Xv3p01+qlM4tmNHeSCzi/Q==}
 
   '@griffel/core@1.21.4':
     resolution: {integrity: sha512-Pt6tjaBCOYYC76L7U5yl3r+UqOGXEbeskvYuqUsUzaVQR2ueoMErA2+bRjvVPFr8NvvhPVU+QNBqd9Deg5st2A==}
@@ -4963,7 +4963,7 @@ snapshots:
 
   '@fontsource/b612-mono@6.0.0': {}
 
-  '@fontsource/b612@5.3.1': {}
+  '@fontsource/b612@6.0.0': {}
 
   '@griffel/core@1.21.4':
     dependencies:
